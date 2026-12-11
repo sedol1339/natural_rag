@@ -277,7 +277,7 @@ def seed_entities_equal(reference: list[dict[str, Any]], replay: list[dict[str, 
 
 
 async def run(args: argparse.Namespace) -> int:
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     print(f"reading {args.calib}", flush=True)
     masses = load_masses(args.calib, args.calib_member)
     print(f"{len(masses)} saved prompts", flush=True)

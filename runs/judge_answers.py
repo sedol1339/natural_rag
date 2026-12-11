@@ -185,7 +185,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = dataset_name_from_path(args.dataset_path)
     _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
 

@@ -305,7 +305,7 @@ def main() -> int:
         from natural_rag.pipelines.wikontic_pipeline import WikonticPipeline
 
         _, answers_dir, _ = resolve_run_dirs(output_dir, dataset_path, index_model)
-        dataset = RAGDataset.load_auto(dataset_path)
+        dataset = RAGDataset.load_from_dir(dataset_path)
         questions = dataset.questions
         if args.limit_questions:
             questions = questions[: args.limit_questions]

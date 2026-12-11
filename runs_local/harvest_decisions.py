@@ -84,7 +84,7 @@ def main() -> None:
     args = parse_args()
     logger.remove()
     index_dir = (REPO_ROOT / args.index_dir).resolve()
-    ds = RAGDataset.load_auto(str(REPO_ROOT / args.dataset_path))
+    ds = RAGDataset.load_from_dir(str(REPO_ROOT / args.dataset_path))
     dataset_name = Path(args.dataset_path).stem if Path(args.dataset_path).suffix else Path(args.dataset_path).name
 
     # candidate text -> objects, built with the same formatters DecisionSearch uses

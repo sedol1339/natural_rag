@@ -102,7 +102,7 @@ def main() -> None:
     if not args.embed_base_url:
         args.embed_base_url = args.openai_base_url
 
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = args.dataset_path.stem if args.dataset_path.is_file() else args.dataset_path.name
     
     index_dir = args.output_dir / dataset_name / "index"

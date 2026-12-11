@@ -21,14 +21,8 @@
 
 ## Форматы
 
-- **yaml-dir**: `corpus_info.yaml` + `docs/*.md` + `questions.yaml` (BL-семейство).
-- **jsonl**: `corpus.jsonl` (`doc_id`, `title`, `text`) + `questions.jsonl`
-  (`question`, `answer`, `answer_aliases`, `gold_doc_ids`).
-- **single-json**: один файл 2WikiMultihopQA; документы собираются из
-  `context`/`evidences` вопросов (дедуп → 6120 доков).
-
-Загрузка: `RAGDataset.load_auto(path)` — формат определяется по структуре
-каталога/файла.
+Загрузка: `RAGDataset.load_from_dir(path)` — YAML-формат BL-семейства:
+`corpus_info.yaml` + `docs/*.md` + `questions.yaml`.
 
 ## Особенности по датасетам
 

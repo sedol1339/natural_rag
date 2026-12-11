@@ -65,7 +65,7 @@ async def main(args: argparse.Namespace) -> None:
     index = kg.index
 
     # gold documents -> chunk ids (RAGU stores doc_id = md5 of the document text)
-    ds = RAGDataset.load_auto(str(dataset_path))
+    ds = RAGDataset.load_from_dir(str(dataset_path))
     corpus_doc = {key: compute_mdhash_id(doc.text) for key, doc in ds.documents.items() if doc.text}
     chunks = json.loads((index_dir / "kv_chunks.json").read_text(encoding="utf-8"))
     chunks_by_doc = defaultdict(set)

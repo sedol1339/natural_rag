@@ -149,7 +149,7 @@ def main() -> None:
     if not args.openai_api_key:
         raise ValueError("OPENAI_API_KEY is required")
 
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     if args.limit_docs is not None or args.limit_questions is not None:
         documents = (
             dict(list(dataset.documents.items())[: args.limit_docs])

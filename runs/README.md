@@ -2,7 +2,7 @@
 
 This directory contains scripts to run various RAG engines on benchmark datasets.
 
-All scripts share a common dataset interface (`RAGDataset.load_auto()`) and output structure.
+All scripts share a common dataset interface (`RAGDataset.load_from_dir()`) and output structure.
 
 ## File Map
 

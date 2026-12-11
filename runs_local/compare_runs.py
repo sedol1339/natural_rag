@@ -108,16 +108,16 @@ def load_questions(args: argparse.Namespace) -> list[dict]:
     """Questions as dicts with id, answer, aliases and a grouping key (``hops``).
 
     Uses ``datasets/<dataset>/questions.jsonl`` when present; otherwise loads the
-    dataset with RAGDataset (e.g. the single-file 2WikiMultiHopQA), with ids taken
-    from the question metadata as in ``runs/build_graphrag_bench_input.py`` and the
-    question type in place of the hop count.
+    YAML dataset with RAGDataset, with ids taken from the question metadata as in
+    ``runs/build_graphrag_bench_input.py`` and the question type in place of the
+    hop count.
     """
     path = REPO_ROOT / "datasets" / args.dataset / "questions.jsonl"
     if path.exists():
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     sys.path.insert(0, str(REPO_ROOT))
     from natural_rag.dataset import RAGDataset
-    ds = RAGDataset.load_auto(str(REPO_ROOT / (args.dataset_path or f"datasets/{args.dataset}")))
+    ds = RAGDataset.load_from_dir(str(REPO_ROOT / (args.dataset_path or f"datasets/{args.dataset}")))
     out = []
     for i, q in enumerate(ds.questions):
         answers = list(q.reference_answers or [])

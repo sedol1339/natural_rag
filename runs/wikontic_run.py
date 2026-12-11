@@ -456,7 +456,7 @@ def main() -> None:
             "KEY / OPENROUTER_KEY or pass --api-key."
         )
 
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = dataset_name_from_path(args.dataset_path)
 
     index_dir, answers_dir, base_dir = resolve_run_dirs(

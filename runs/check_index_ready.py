@@ -141,7 +141,7 @@ def check_files(engine: str, index_dir: Path) -> bool:
 
 def probe(args: argparse.Namespace, index_dir: Path) -> bool:
     print("\nProbe: loading pipeline with indexing DISABLED and answering Q0 ...")
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     if not dataset.questions:
         print("  no questions in dataset.")
         return False

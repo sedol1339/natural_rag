@@ -68,7 +68,7 @@ parser.add_argument("--dataset-name", default="bl_medium")
 parser.add_argument("--answers-dir", type=Path, default=None)
 args = parser.parse_args()
 
-dataset = RAGDataset.load_auto(f'datasets/{args.dataset_name}')
+dataset = RAGDataset.load_from_dir(f'datasets/{args.dataset_name}')
 
 answers_dir = args.answers_dir or Path(f'generated/ragu_{args.dataset_name}/answers')
 

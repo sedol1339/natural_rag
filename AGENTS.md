@@ -17,7 +17,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | `runs_cluster/` | SLURM-обёртки для кластера НГУ: sbatch-скрипты, smoke, экспорт индексов, прогресс (см. `runs_cluster/README.md`) |
 | `runs_local/` | Локальные утилиты: ответы по готовому индексу через API, валидация/экспорт индексов, отчёты (см. `runs_local/README.md`) |
 | `scripts/` | Утилиты установки (`setup_wikontic_ontology.py`) и самопроверка репо (`validate_repo.py`) |
-| `datasets/` | Бенчмарки; 9 датасетов в репо + 3 внешних ставятся вручную (`docs/benchmarks.md`) |
+| `datasets/` | BL-бенчмарки: `bl_tiny`, `bl_medium`, `bl`; только YAML-формат |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса (bl, bl_medium, bl_tiny) |
 | `legacy/` | `bl_orig_questions.yaml` — исходные вопросы BL до чистки |
 | `generated/` | Выводы прогонов (gitignored): `generated/<engine>_<dataset>/<dataset>/[<index-model>/]{index,answers}` |
@@ -52,8 +52,8 @@ OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 Реестр — `natural_rag/benchmarks.py` (имя → путь, формат, язык, кол-ва,
 флаги). Таблица для людей — `docs/benchmarks.md` (обновляется
 `python -m natural_rag.benchmarks`). Загрузка любого датасета:
-`RAGDataset.load_auto(path)` — формат определяется автоматически
-(yaml-dir / jsonl / single-json).
+`RAGDataset.load_from_dir(path)` — загрузка YAML-каталога с `corpus_info.yaml`,
+`questions.yaml` и `docs/`.
 
 ## Установка
 

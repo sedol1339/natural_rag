@@ -7,7 +7,7 @@ A research framework for running Retrieval-Augmented Generation (RAG) pipelines 
 ```
 natural_rag/
 ├── natural_rag/           # Python package
-│   ├── dataset.py         # Dataset loading (YAML, JSONL, JSON auto-detect)
+│   ├── dataset.py         # YAML dataset loading
 │   ├── benchmarks.py      # Benchmark registry (name → path, format, flags)
 │   ├── data.py            # Data model
 │   ├── paths.py           # Output-dir resolver (<engine>_<dataset>/<dataset>/[<model>]/...)
@@ -63,22 +63,14 @@ Add `.[ragu]` to also install RAGU (`graph-ragu`) from GitHub — see [Engine-Sp
 
 ## Datasets
 
-Nine benchmarks are committed to the repo; three more (multiq, chegeka,
-graphrag_bench_medical) are installed manually. Full table with document and
-question counts, languages and per-benchmark flags:
-[docs/benchmarks.md](docs/benchmarks.md). Supported formats:
-
-| Format | Files | Example |
-|--------|-------|---------|
-| YAML   | `corpus_info.yaml` + `questions.yaml` + `docs/` | `bl_tiny/` |
-| JSONL  | `corpus.jsonl` + `questions.jsonl` | `bioasq/` |
-| JSON   | Single `.json` file | `2wikimultihopqa/` |
+Three BL benchmarks are committed to the repo: `bl_tiny`, `bl_medium` and `bl`.
+They use the YAML format: `corpus_info.yaml` + `questions.yaml` + `docs/`.
 
 Load any dataset with:
 
 ```python
 from natural_rag.dataset import RAGDataset
-dataset = RAGDataset.load_auto("datasets/bl_tiny")
+dataset = RAGDataset.load_from_dir("datasets/bl_tiny")
 ```
 
 ## Running RAGU

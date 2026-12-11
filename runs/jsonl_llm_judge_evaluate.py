@@ -173,7 +173,7 @@ def run_benchmark_evaluation(
         answers_dir = Path(f"generated/{engine}_{dataset_name}") / "answers"
     answers_dir = Path(answers_dir)
 
-    dataset = RAGDataset.load_auto(f"datasets/{dataset_name}")
+    dataset = RAGDataset.load_from_dir(f"datasets/{dataset_name}")
     logger.info("Loading answers for %s from %s (%s)", dataset_name, answers_dir, answers_pattern)
     answers_by_question = _read_answers_file(answers_dir=answers_dir, answers_pattern=answers_pattern)
 

@@ -88,7 +88,7 @@ def main() -> int:
     )
     out_path = args.out or (base_dir / "graphrag_bench_input.json")
 
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
 
     items: list[dict] = []
     missing: list[int] = []

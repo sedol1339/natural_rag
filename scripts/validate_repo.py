@@ -3,8 +3,8 @@
 Verifies three things:
 
 1. Every benchmark from ``natural_rag.benchmarks`` loads through
-   ``RAGDataset.load_auto`` (format detected, documents/questions counted and
-   cross-checked against the registry). Benchmarks marked ``in_repo=False``
+   ``RAGDataset.load_from_dir`` (documents/questions counted and cross-checked
+   against the registry). Benchmarks marked ``in_repo=False``
    are checked only when their directory exists.
 2. Every ``.py`` file in the script directories compiles (``py_compile``).
 3. Every ``.sh`` file passes ``bash -n`` syntax check.
@@ -47,7 +47,7 @@ def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
                 results.append((name, True, "not installed (optional, see docs/benchmarks.md)"))
             continue
         try:
-            dataset = RAGDataset.load_auto(path)
+            dataset = RAGDataset.load_from_dir(path)
         except Exception as exc:  # noqa: BLE001 - report, don't crash
             results.append((name, False, f"load failed: {type(exc).__name__}: {exc}"))
             continue

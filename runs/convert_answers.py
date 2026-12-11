@@ -59,7 +59,7 @@ def main() -> None:
         "ANSWERS_JSON_FILE", f"{args.dataset_name}_answers.json"
     )
 
-    dataset = RAGDataset.load_auto(f"datasets/{args.dataset_name}")
+    dataset = RAGDataset.load_from_dir(f"datasets/{args.dataset_name}")
 
     answers_json = []
     for q_idx, question in enumerate(dataset.questions):

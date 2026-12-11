@@ -111,7 +111,7 @@ def build_pipeline(args: argparse.Namespace):
 
 
 def load_dataset(args: argparse.Namespace) -> RAGDataset:
-    dataset = RAGDataset.load_auto(args.dataset_path)
+    dataset = RAGDataset.load_from_dir(args.dataset_path)
     if args.limit_questions is not None:
         dataset = RAGDataset(
             documents=dataset.documents,
