@@ -400,7 +400,7 @@ runs_local/run_musique_variant.sh dm_h2p30_na 498 --always-answer --query-engine
 `meno_t01` дословно. Векторы запросов даёт сервер из раздела 1:
 
 ```bash
-EMBED_BASE_URL=http://127.0.0.1:8002/v1 python runs_local/replay_decisions.py --ids 0-19
+EMBED_BASE_URL=http://127.0.0.1:8002/v1 python engines/ragu/local/replay_decisions.py --ids 0-19
 ```
 
 Оценка судьёй. Скрипт сам собирает `graphrag_bench_input.json` и оценивает только

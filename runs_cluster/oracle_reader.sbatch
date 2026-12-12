@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reader ceiling on an ideal context (runs_local/oracle_reader.py), Meno-Lite on vLLM.
+# Reader ceiling on an ideal context (engines/ragu/local/oracle_reader.py), Meno-Lite on vLLM.
 #
 #   sbatch runs_cluster/oracle_reader.sbatch [ids] [kinds...]
 #
@@ -68,14 +68,14 @@ export PYTHONPATH="$W/natural_rag:$W/RAGU"
 PY="$RUN_ENV/bin/python"
 START="${IDS%-*}"
 SMOKE="${START}-$((START + 9))"
-"$PY" -u runs_local/oracle_reader.py docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
+"$PY" -u engines/ragu/local/oracle_reader.py docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
 ANSWERED=$(ls generated/ragu_musique__meno_oracle_docs/musique/gpt-oss-20b/answers/*.txt 2>/dev/null | wc -l)
 if [ "$ANSWERED" -lt 10 ]; then
   echo "smoke failed: $ANSWERED answers"; exit 1
 fi
 echo "smoke ok: $(date '+%F %T')"
 
-"$PY" -u runs_local/oracle_reader.py "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
+"$PY" -u engines/ragu/local/oracle_reader.py "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
 RC=$?
 echo "done rc=$RC: $(date '+%F %T')"
 [ "$RC" = 0 ] && touch "$W/logs/oracle_${IDS}.done"

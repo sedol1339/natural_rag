@@ -4,7 +4,7 @@ A run made with ``--decision-log`` keeps every judged candidate with its ``P(Y)`
 ``metrics["decisions"]``. This script fills the context again the way
 ``DecisionSearchEngine._fill_context`` does, so the walk and the decisions stay exactly
 those of the logged run and only the budget or the layout changes. The output holds
-``<i>.context.json`` only; answer it with ``runs_local/oracle_reader.py saved``.
+``<i>.context.json`` only; answer it with ``engines/ragu/local/oracle_reader.py saved``.
 
     python runs_local/refill_contexts.py a_log ctx_1500 --budget 1500 --ids 100-497
     python runs_local/refill_contexts.py a_log ctx_sections --layout sections --ids 100-497

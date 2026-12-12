@@ -46,7 +46,7 @@ SCRIPTS = [
     },
     {
         "name": "ragu",
-        "script": "ragu_run.py",
+        "script": "engines/ragu/ragu_run.py",
         "dataset": "datasets/bl_tiny",
         "extra_args": ["--build-index", "--answer", "--force", "--chunker", "simple",
             "--builder-model-name", "qwen/qwen3-vl-8b-instruct",
@@ -57,7 +57,7 @@ SCRIPTS = [
     },
     {
         "name": "ragu_2wiki",
-        "script": "ragu_run.py",
+        "script": "engines/ragu/ragu_run.py",
         "dataset": "datasets/2wikimultihopqa/2wikimultihopqa.json",
         "extra_args": ["--build-index", "--answer", "--force", "--limit-questions", "50",
             "--builder-model-name", "qwen/qwen3-vl-8b-instruct",
@@ -96,6 +96,7 @@ def run_script(
     """Run a single test script and return (success, message)."""
     name = script_info["name"]
     script = script_info["script"]
+    script_path = script if "/" in script else f"runs/{script}"
     dataset = script_info["dataset"]
     extra_args = script_info["extra_args"]
     env_vars = script_info.get("env", {})
@@ -106,7 +107,7 @@ def run_script(
     # Build command
     cmd = [
         python_exe,
-        f"runs/{script}",
+        script_path,
         "--dataset-path", dataset,
         "--output-dir", str(output_dir),
     ] + extra_args

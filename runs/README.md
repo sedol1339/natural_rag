@@ -12,7 +12,7 @@ for smoke tests.
 
 | File | Purpose |
 |---|---|
-| `ragu_run.py` | **RAGU** runner (primary engine): indexing + answers; `--query-engine local/query_plan/naive/decision/query_plan_decision`, `--short-answers`, `--index-model` |
+| `../engines/ragu/ragu_run.py` | **RAGU** runner (primary engine): indexing + answers; `--query-engine local/query_plan/naive/decision/query_plan_decision`, `--short-answers`, `--index-model` |
 | `lightrag_run.py` | **LightRAG** runner |
 | `fast_graphrag_run.py` | **FastGraphRAG** runner |
 | `nano_graphrag_run.py` | **NanoGraphRAG** runner |
@@ -26,7 +26,8 @@ for smoke tests.
 | `build_graphrag_bench_input.py` | Build the eval input JSON for external GraphRAG-Benchmark |
 | `prepare_graphrag_bench.py` | Prepare GraphRAG-Bench datasets into the repo layout |
 | `index_stats.py` | Indexing-cost summary (time, LLM calls per document) |
-| `check_index_ready.py` | Verify a downloaded index loads without re-indexing |
+| `../engines/ragu/check_index_ready.py` | Verify a downloaded RAGU index loads without re-indexing |
+| `../engines/lightrag/check_index_ready.py` | Verify a downloaded LightRAG index loads without re-indexing |
 | `ragu_dash.py` | Launch the results dashboard |
 | `test_all.py` | Smoke-test every pipeline on a small dataset (`--dry-run` prints commands) |
 
@@ -94,7 +95,7 @@ export LLM_MODEL="qwen/qwen3-vl-8b-instruct"
 export EMBED_MODEL="/data"
 export EMBEDDING_DIM="768"
 
-python runs/ragu_run.py \
+python engines/ragu/ragu_run.py \
   --dataset-path datasets/musique \
   --output-dir generated/ragu_musique \
   --no-build-index --answer --force \
@@ -477,17 +478,18 @@ Fallback chain: **key** — `WIKONTIC_API_KEY` → `OPENAI_API_KEY` → `KEY` �
 
 ## Index Readiness Check
 
-`runs/check_index_ready.py` verifies a downloaded index is laid out correctly so
-answers can be generated **without** re-indexing.
+`engines/ragu/check_index_ready.py` and `engines/lightrag/check_index_ready.py`
+verify that a downloaded index is laid out correctly so answers can be generated
+**without** re-indexing.
 
 ```bash
 # Create the (model-scoped) folders, then drop the index files into index/
-python runs/check_index_ready.py --engine ragu \
+python engines/ragu/check_index_ready.py --engine ragu \
   --dataset-path datasets/bioasq --output-dir generated/ragu_bioasq \
   --index-model gpt-oss-20b --make-dirs
 
 # Full probe: load the index and answer question 0 (needs live embedder + LLM)
-python runs/check_index_ready.py --engine ragu \
+python engines/ragu/check_index_ready.py --engine ragu \
   --dataset-path datasets/bioasq --output-dir generated/ragu_bioasq \
   --index-model gpt-oss-20b --probe
 ```

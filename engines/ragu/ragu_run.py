@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
 import os
 from pathlib import Path
-from typing import Any
 
 from ragu import QueryPlanEngine
 from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
@@ -13,8 +11,9 @@ from ragu.models.embedder import EmbedderOpenAI
 
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
-from natural_rag.pipelines.ragu_pipelines import RAGUPipeline
 from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, attach_counter
+from context import write_context
+from ragu_pipelines import RAGUPipeline
 
 
 def parse_args() -> argparse.Namespace:
@@ -378,7 +377,7 @@ def main() -> None:
     embedder = EmbedderOpenAI(embed_client, args.embedding_model_name, dim=args.embedding_dim, batch_size=args.embed_batch_size)
     decision_stub = None
     if args.decision_stub == "cosine":
-        from natural_rag.pipelines.cosine_decision_model import CosineDecisionModel
+        from cosine_decision_model import CosineDecisionModel
 
         decision_stub = CosineDecisionModel(embedder)
 
@@ -478,34 +477,6 @@ def main() -> None:
                     )
 
         asyncio.run(_generate_all())
-
-
-def write_context(path: Path, pipeline: RAGUPipeline, context: Any, seconds: float | None) -> None:
-    """Save the context an answer was generated from, as the answer prompt saw it.
-
-    The text is passed through the engine's own truncation, so ``context_tokens``
-    is the size of what the answering LLM actually read.
-    """
-    text = str(context) if context is not None else ""
-    truncation = getattr(pipeline.search_engine, "truncation", None) or getattr(
-        getattr(pipeline, "graph_engine", None), "truncation", None
-    )
-    tokens: int | None = None
-    if truncation is not None and text:
-        text = truncation(text)
-        encoder = getattr(truncation, "encoder", None)
-        tokens = len(encoder.encode(text)) if encoder is not None else None
-    metrics = getattr(context, "metrics", None)
-    payload = {
-        "context": [text] if text else [],
-        "context_tokens": tokens,
-        "answer_seconds": seconds,
-        "metrics": json.loads(json.dumps(metrics, default=str)) if metrics else None,
-    }
-    raw_answer = getattr(pipeline, "last_raw_answer", None)
-    if raw_answer is not None:
-        payload["raw_answer"] = raw_answer
-    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

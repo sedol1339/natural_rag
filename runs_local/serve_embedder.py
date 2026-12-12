@@ -6,7 +6,7 @@ index only needs the *query* side, so a small local server is enough. RAGU
 talks to it through ``EmbedderOpenAI`` exactly as it talks to vLLM:
 
     python runs_local/serve_embedder.py --port 8002
-    python runs/ragu_run.py ... --embed-base-url http://127.0.0.1:8002/v1 \\
+    python engines/ragu/ragu_run.py ... --embed-base-url http://127.0.0.1:8002/v1 \\
         --embedding-model-name gte-multilingual-base --embedding-dim 768
 
 Queries must be embedded by the same model that embedded the index, otherwise

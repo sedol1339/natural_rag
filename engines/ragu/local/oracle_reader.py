@@ -16,7 +16,7 @@ Output has the usual layout (``answers/<i>.txt``, ``<i>.context.json``), so
 ``eval_graphrag_bench.sh`` and ``compare_runs.py`` work on variants named
 ``<prefix>_docs`` and so on. Answered questions are skipped.
 
-    python runs_local/oracle_reader.py docs facts noisy --ids 100-497 --prefix meno_oracle \
+    python engines/ragu/local/oracle_reader.py docs facts noisy --ids 100-497 --prefix meno_oracle \
         --noise-variant meno_base_na --base-url http://127.0.0.1:8711/v1 --model meno-lite-0.1
 """
 from __future__ import annotations
@@ -35,10 +35,11 @@ import networkx as nx
 from jinja2 import Template
 from openai import AsyncOpenAI, BadRequestError
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RAGU_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAGU_DIR))
 
-from natural_rag.pipelines.ragu_pipelines import (
+from ragu_pipelines import (
     NO_ABSTAIN_SHORT_ANSWER_PROMPT,
     SHORT_ANSWER_PROMPT,
     extract_final_answer,

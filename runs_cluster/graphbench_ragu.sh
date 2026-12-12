@@ -4,7 +4,7 @@
 # RAGU на GraphRAG-Bench (medical), фаза индексации.
 #
 # Движок запускается раннером Ивана из bond005/GraphRAG-Benchmark, а не нашим
-# runs/ragu_run.py: раннер уже отлажен против этого бенчмарка и сам пишет
+# engines/ragu/ragu_run.py: раннер уже отлажен против этого бенчмарка и сам пишет
 # predictions_*.json в схеме, которую принимает Evaluation/generation_eval.py.
 # Наше здесь только SLURM-обвязка и замер времени.
 #
@@ -76,7 +76,7 @@ ICL_NUM_EXAMPLES="${ICL_NUM_EXAMPLES:-1}"
 # Движок поиска — local, как во всех остальных прогонах сравнения. Дефолт
 # раннера здесь mix, но брать его нельзя: движок поиска должен быть один и тот
 # же везде, иначе строки таблицы меряют разные вещи. Выбор у run_ragu.py:
-# local | global | mix (query_plan из нашего runs/ragu_run.py тут недоступен).
+# local | global | mix (query_plan из нашего engines/ragu/ragu_run.py тут недоступен).
 SEARCH_ENGINE="${SEARCH_ENGINE:-local}"
 
 # А про top-k статья молчит; остаётся дефолт раннера, одинаковый у всех трёх.

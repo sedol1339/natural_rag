@@ -38,7 +38,7 @@ INDEX_MODEL="${INDEX_MODEL:-gpt-oss-20b}"
 CACHE_ROOT="${LLM_CACHE_ROOT:-tmp/llm_cache}"
 
 cd "$ROOT"
-PYTHONPATH="$ROOT" "${PYTHON:-python}" -u runs/ragu_run.py \
+PYTHONPATH="$ROOT" "${PYTHON:-python}" -u engines/ragu/ragu_run.py \
   --dataset-path "datasets/${DATASET}" \
   --output-dir "generated/ragu_${DATASET}__${VARIANT}" \
   --index-model "${INDEX_MODEL}" \

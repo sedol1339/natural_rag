@@ -7,11 +7,11 @@ word. Prompts come from ``runs_local/harvest_decisions.py`` output (fields
 ``messages``, ``mass_y``, ``mass_n``), read from a ``.jsonl`` or from a member of a
 ``.tar.gz``.
 
-The check goes through ``RAGUPipeline`` and ``write_context`` of ``runs/ragu_run.py``,
-only the decision model and the answering LLM are stubs. Query vectors still need
-the embedder of the index (``runs_local/serve_embedder.py``).
+The check goes through ``RAGUPipeline`` and ``write_context`` of
+``engines/ragu/context.py``, only the decision model and the answering LLM are stubs.
+Query vectors still need the embedder of the index (``runs_local/serve_embedder.py``).
 
-    python runs_local/replay_decisions.py --ids 0-19 --embed-base-url http://127.0.0.1:8002/v1
+    python engines/ragu/local/replay_decisions.py --ids 0-19 --embed-base-url http://127.0.0.1:8002/v1
 
 The saved data has a gap at the seed hop: ``harvest_decisions.py`` keeps one row per
 unique prompt, and seed-hop prompts of different runs coincide, so their masses come
@@ -42,9 +42,9 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, TypeVar
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "runs"))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RAGU_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAGU_DIR))
 
 from ragu.common.prompts.messages import render
 from ragu.decision import BaseDecisionModel, DecisionModel, DecisionOutput, SingleDecision
@@ -53,8 +53,8 @@ from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
 from ragu.search_engine.decision_search import _format_chunk, _format_entity, _format_relation
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.pipelines.ragu_pipelines import RAGUPipeline
-from ragu_run import write_context
+from ragu_pipelines import RAGUPipeline
+from context import write_context
 
 T = TypeVar("T")
 

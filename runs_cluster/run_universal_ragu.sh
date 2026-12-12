@@ -223,7 +223,7 @@ RUN_ARGS=(
 [ "${LIMIT_QUESTIONS}" -gt 0 ] 2>/dev/null && RUN_ARGS+=(--limit-questions "${LIMIT_QUESTIONS}")
 
 echo "=== Starting RAGU pipeline ===" | tee -a "${log_file}"
-python runs/ragu_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+python engines/ragu/ragu_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== RAGU pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
