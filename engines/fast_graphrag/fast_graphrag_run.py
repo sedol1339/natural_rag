@@ -9,7 +9,7 @@ from fast_graphrag import GraphRAG
 from fast_graphrag._llm import OpenAILLMService
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.pipelines.fast_graphrag_pipelines import FastGraphRAGPipeline
+from fast_graphrag_pipelines import FastGraphRAGPipeline
 
 
 class AiohttpEmbeddingService:

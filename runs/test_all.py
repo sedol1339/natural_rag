@@ -18,7 +18,7 @@ from typing import Any
 SCRIPTS = [
     {
         "name": "fast_graphrag",
-        "script": "fast_graphrag_run.py",
+        "script": "engines/fast_graphrag/fast_graphrag_run.py",
         "dataset": "datasets/bl_tiny",
         "extra_args": ["--build-index", "--answer", "--force"],
         "env": {},

@@ -18,7 +18,7 @@
 # в runs_cluster/README.md.
 #
 # Вызывает канонические раннеры (engines/lightrag/lightrag_run.py,
-# runs/fast_graphrag_run.py, runs/convert_answers.py,
+# engines/fast_graphrag/fast_graphrag_run.py, runs/convert_answers.py,
 # runs/jsonl_llm_judge_evaluate.py).
 # ============================================================
 
@@ -213,7 +213,7 @@ echo "=== Starting RAG pipeline (${RAG_ENGINE}) ===" | tee -a "${log_file}"
 cd "${project_root}" || exit 1
 
 if [ "${RAG_ENGINE}" = "fast_graphrag" ]; then
-    python runs/fast_graphrag_run.py >> "${log_file}" 2>&1
+    python engines/fast_graphrag/fast_graphrag_run.py >> "${log_file}" 2>&1
 else
     python engines/lightrag/lightrag_run.py >> "${log_file}" 2>&1
 fi
