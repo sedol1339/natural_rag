@@ -9,14 +9,14 @@ import numpy as np
 import pandas as pd
 from ragu.models.llm import LLM
 
-from natural_rag.baseline.tree import TreeKnowledgeBase, Excerpt
-from natural_rag.baseline.prompts import (
+from tree import TreeKnowledgeBase, Excerpt
+from prompts import (
     CLARIFY_PROMPT, INSERT_PROMPT, BUILD_PROMPT, OPTIMIZE_PROMPT, SPLITTING_PROMPT # , KEYWORDS_PROMPT
 )
-from natural_rag.baseline.struct import (
+from struct import (
     Change, Changes, EntriesList, Entry, Names, SplitDocument #, Keywords
 )
-from natural_rag.baseline.utils import redirect_to_stdout
+from utils import redirect_to_stdout
 
 routines_logger = logging.getLogger("routines")
 routines_logger.propagate = False

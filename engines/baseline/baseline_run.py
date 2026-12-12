@@ -10,8 +10,8 @@ from diskcache import Index
 from ragu.models.llm import LLMOpenAI
 from ragu.models.openai import CachedAsyncOpenAI
 
-from natural_rag.baseline.tree import TreeKnowledgeBase
-from natural_rag.baseline.build import build_base_from_docs
+from tree import TreeKnowledgeBase
+from build import build_base_from_docs
 from natural_rag.dataset import RAGDataset
 
 

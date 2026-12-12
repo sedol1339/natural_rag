@@ -3,13 +3,13 @@ from pathlib import Path
 
 from ragu.models.llm import LLM
 
-from natural_rag.baseline.tree import TreeKnowledgeBase
-from natural_rag.baseline.routines import (
+from tree import TreeKnowledgeBase
+from routines import (
     apply_optimizations_inplace, extract_entries, routines_logger,  # extract_keywords, find_entries_by_keywords,
     find_similar_entries, get_random_excerpt, insert_entries_inplace,
     propose_optimizations, refine_entries, select_entries_of_interest, split_large_document
 )
-from natural_rag.baseline.utils import log_to_file
+from utils import log_to_file
 from natural_rag.data import Document
 
 async def add_document_to_base(

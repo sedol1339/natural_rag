@@ -2,8 +2,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Literal
 
-from natural_rag.baseline.vector_index import VectorIndex
-from natural_rag.baseline.struct import Entry
+from vector_index import VectorIndex
+from struct import Entry
 
 
 class TreeKnowledgeBase:

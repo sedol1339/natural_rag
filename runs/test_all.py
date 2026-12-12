@@ -39,7 +39,7 @@ SCRIPTS = [
     },
     {
         "name": "baseline",
-        "script": "baseline_run.py",
+        "script": "engines/baseline/baseline_run.py",
         "dataset": "datasets/bl_tiny",
         "extra_args": ["--build-index", "--answer"],
         "env": {},
