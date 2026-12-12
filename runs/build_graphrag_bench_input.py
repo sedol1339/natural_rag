@@ -29,7 +29,7 @@ import json
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.paths import dataset_name_from_path, resolve_run_dirs
+from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
 
 # Default question_type per dataset (only affects which metrics run; bioasq is
 # factoid, the multi-hop sets are reasoning — both -> rouge + answer_correctness).

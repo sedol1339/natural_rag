@@ -11,7 +11,7 @@ from lightrag.llm.openai import openai_complete_if_cache
 from lightrag.utils import EmbeddingFunc
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.paths import resolve_run_dirs
+from natural_rag_evals.run_layout import resolve_run_dirs
 from natural_rag.pipelines.lightrag_pipelines import LightRAGPipeline
 
 

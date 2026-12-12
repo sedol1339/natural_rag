@@ -12,9 +12,9 @@ from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
 from ragu.models.embedder import EmbedderOpenAI
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.paths import dataset_name_from_path, resolve_run_dirs
+from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
 from natural_rag.pipelines.ragu_pipelines import RAGUPipeline
-from natural_rag.timing import IndexTimer, LLMCallCounter, attach_counter
+from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, attach_counter
 
 
 def parse_args() -> argparse.Namespace:

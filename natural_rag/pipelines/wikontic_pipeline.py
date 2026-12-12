@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from natural_rag.data import Document
-from natural_rag.pipelines import RAGPipeline
-from natural_rag.timing import IndexTimer, LLMCallCounter, count_openai_calls
+from natural_rag_evals.rag_pipeline import RAGPipeline
+from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
 from natural_rag.wikontic_prefix import PrefixedBackend
 
 logger = logging.getLogger(__name__)

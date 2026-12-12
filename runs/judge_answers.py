@@ -1,6 +1,6 @@
 """Score ``answers/<i>.txt`` produced by any engine in this repo.
 
-Works off the shared run layout (``natural_rag.paths.resolve_run_dirs``), so the
+Works off the shared run layout (``natural_rag_evals.run_layout.resolve_run_dirs``), so the
 same command scores Wikontic and RAGU runs and the numbers are comparable.
 
 Reports three things per run:
@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.paths import dataset_name_from_path, resolve_run_dirs
+from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
 
 JUDGE_PROMPT = """You are grading a question-answering system.
 

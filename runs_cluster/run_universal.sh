@@ -166,7 +166,7 @@ export FLASHINFER_WORKSPACE_DIR="${cache_root}/flashinfer_workspace"
 mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_DIR}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 # Канонические раннеры раскладывают вывод как
-#   <OUTPUT_DIR>/<датасет>/{index,answers}  (natural_rag.paths.resolve_run_dirs)
+#   <OUTPUT_DIR>/<датасет>/{index,answers}  (natural_rag_evals.run_layout.resolve_run_dirs)
 export OUTPUT_DIR="${project_root}/generated/${RUN_ID}"
 
 # ---------- ЭТАП 1: Запуск LLM и эмбеддера ----------

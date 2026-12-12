@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from natural_rag.timing import IndexTimer  # noqa: E402
+from natural_rag_evals.engine_timing import IndexTimer  # noqa: E402
 
 
 def parse_args() -> tuple[argparse.Namespace, list[str]]:

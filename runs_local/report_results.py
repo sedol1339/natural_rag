@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from natural_rag.paths import resolve_run_dirs  # noqa: E402
+from natural_rag_evals.run_layout import resolve_run_dirs  # noqa: E402
 
 # Order metrics the way GraphRAG-Bench's metric_config defines them per type,
 # so the table reads like the benchmark's own reporting.

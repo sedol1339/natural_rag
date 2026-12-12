@@ -5,7 +5,7 @@ from typing import Any, Callable
 from nano_graphrag import GraphRAG, QueryParam
 from nano_graphrag._utils import wrap_embedding_func_with_attrs
 
-from natural_rag.pipelines import RAGPipeline
+from natural_rag_evals.rag_pipeline import RAGPipeline
 from natural_rag.data import Document
 
 

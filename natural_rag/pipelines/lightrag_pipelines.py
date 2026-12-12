@@ -7,7 +7,7 @@ from typing import Any, Callable
 from lightrag import LightRAG, QueryParam
 from lightrag.utils import EmbeddingFunc
 
-from natural_rag.pipelines import RAGPipeline
+from natural_rag_evals.rag_pipeline import RAGPipeline
 from natural_rag.data import Document
 
 

@@ -5,7 +5,7 @@ from hipporag import HippoRAG
 from hipporag.utils.config_utils import BaseConfig
 
 from natural_rag.data import Document
-from natural_rag.pipelines import RAGPipeline
+from natural_rag_evals.rag_pipeline import RAGPipeline
 
 
 class HippoRAGPipeline(RAGPipeline):

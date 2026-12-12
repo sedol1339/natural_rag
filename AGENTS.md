@@ -12,7 +12,8 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 
 | Путь | Назначение |
 |---|---|
-| `natural_rag/` | Пакет: загрузка датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), пути вывода (`paths.py`), тайминг (`timing.py`), обёртки движков (`pipelines/`), чек-лист-оценка, дашборд |
+| `natural_rag/` | Пакет: загрузка датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), обёртки движков (`pipelines/`), чек-лист-оценка, дашборд |
+| `natural_rag_evals/` | Общая инфраструктура оценки: базовый интерфейс (`rag_pipeline.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`) |
 | `runs/` | **Канонические раннеры и оценка** — по одному python-скрипту на движок + скрипты оценки/утилиты (см. `runs/README.md`) |
 | `runs_cluster/` | SLURM-обёртки для кластера НГУ: sbatch-скрипты, smoke, экспорт индексов, прогресс (см. `runs_cluster/README.md`) |
 | `runs_local/` | Локальные утилиты: ответы по готовому индексу через API, валидация/экспорт индексов, отчёты (см. `runs_local/README.md`) |

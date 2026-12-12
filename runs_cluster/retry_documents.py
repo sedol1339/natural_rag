@@ -38,7 +38,7 @@ from natural_rag.wikontic_prefix import sanitize_prefix  # noqa: E402
 
 import httpx
 
-from natural_rag.url_guard import assert_http_url
+from natural_rag_evals.endpoint_guard import assert_http_url
 
 #: Only these decide whether count_triplets() considers a document done.
 #: entity_aliases / property_aliases are a shared dictionary that re-populates

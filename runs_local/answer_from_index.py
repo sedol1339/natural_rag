@@ -40,7 +40,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from natural_rag.dataset import RAGDataset  # noqa: E402
-from natural_rag.paths import sanitize_model_name  # noqa: E402
+from natural_rag_evals.run_layout import sanitize_model_name  # noqa: E402
 from runs.wikontic_run import run_answers  # noqa: E402
 
 
@@ -301,7 +301,7 @@ def main() -> int:
 
         # Imported late: constructing the pipeline loads contriever, and there is
         # no reason to pay for that before the graph has been verified.
-        from natural_rag.paths import resolve_run_dirs
+        from natural_rag_evals.run_layout import resolve_run_dirs
         from natural_rag.pipelines.wikontic_pipeline import WikonticPipeline
 
         _, answers_dir, _ = resolve_run_dirs(output_dir, dataset_path, index_model)

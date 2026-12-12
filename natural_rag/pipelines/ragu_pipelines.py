@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from natural_rag.dataset import Document
-from natural_rag.pipelines import RAGPipeline
+from natural_rag_evals.rag_pipeline import RAGPipeline
 
 from ragu import (
     SimpleChunker,

@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import httpx
 
-from natural_rag.url_guard import assert_http_url
+from natural_rag_evals.endpoint_guard import assert_http_url
 
 import argparse
 import json

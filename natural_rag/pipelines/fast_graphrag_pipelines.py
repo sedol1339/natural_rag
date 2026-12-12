@@ -4,7 +4,7 @@ from typing import Any
 
 from fast_graphrag import GraphRAG
 
-from natural_rag.pipelines import RAGPipeline
+from natural_rag_evals.rag_pipeline import RAGPipeline
 from natural_rag.data import Document
 
 

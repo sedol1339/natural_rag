@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.paths import resolve_run_dirs
+from natural_rag_evals.run_layout import resolve_run_dirs
 
 # Files RAGU persists into the index folder (see ragu DEFAULT_FILENAMES).
 RAGU_REQUIRED = [

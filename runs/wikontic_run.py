@@ -30,9 +30,9 @@ except ImportError:  # python-dotenv ships with the [wikontic] extra
 
 from natural_rag.dataset import RAGDataset
 from natural_rag.graph_health import collect_from_backend
-from natural_rag.paths import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
+from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
 from natural_rag.pipelines.wikontic_pipeline import FAILED_ANSWER, IndexUnit, WikonticPipeline
-from natural_rag.timing import IndexTimer
+from natural_rag_evals.engine_timing import IndexTimer
 
 # Wikontic's answer prompts live inside the installed package and are not
 # parameterised, so short-answer mode is applied by appending an instruction to
