@@ -3,7 +3,7 @@
 # ============================================================
 # Универсальный скрипт для Wikontic: индексация + генерация ответов.
 # Все пути (логи, кэш, индекс, ответы) изолированы с помощью RUN_ID.
-# Вызывает канонический раннер runs/wikontic_run.py.
+# Вызывает канонический раннер engines/wikontic/wikontic_run.py.
 #
 # Отличия от скриптов LightRAG/FastGraphRAG:
 #   * vLLM для эмбеддера НЕ поднимается — Wikontic использует локальный
@@ -306,11 +306,11 @@ cd "${project_root}" || exit 1
 if [ "${WIKONTIC_MODE}" = "structured" ] && [ "${BUILD_ONTOLOGY}" = "1" ]; then
     echo "=== Building Wikidata ontology DB (one-time) ===" | tee -a "${log_file}"
     if [ "${STORAGE}" = "mongo" ]; then
-        python -m scripts.setup_wikontic_ontology --backend mongo \
+        python engines/wikontic/setup_ontology.py --backend mongo \
             --mongo-uri "${MONGO_URI}" --ontology-db-name "${MONGO_ONTOLOGY_DB}" \
             >> "${log_file}" 2>&1
     else
-        python -m scripts.setup_wikontic_ontology --backend qdrant \
+        python engines/wikontic/setup_ontology.py --backend qdrant \
             --qdrant-url "${QDRANT_URL:-:memory:}" >> "${log_file}" 2>&1
     fi
     echo "=== Ontology DB ready ===" | tee -a "${log_file}"
@@ -342,7 +342,7 @@ RUN_ARGS=(
 [ "${LIMIT_DOCS}" != "0" ] && RUN_ARGS+=(--limit-docs "${LIMIT_DOCS}")
 
 echo "=== Starting Wikontic pipeline ===" | tee -a "${log_file}"
-python runs/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+python engines/wikontic/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
@@ -353,7 +353,7 @@ echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}
 if [ "${DO_INDEX}" = "1" ] && [ -n "${QDRANT_URL:-}" ]; then
     echo "=== Validating index ===" | tee -a "${log_file}"
     # ${PIPESTATUS[0]}, а не $?: через конвейер с tee возвращается код tee.
-    python runs_local/validate_index.py \
+    python engines/wikontic/local/validate_index.py \
         --qdrant-url "${QDRANT_URL}" \
         --collection-prefix "${RUN_ID}" 2>&1 | tee -a "${log_file}"
     validate_status=${PIPESTATUS[0]}

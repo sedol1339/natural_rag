@@ -165,7 +165,7 @@ if not summary.get("collection_prefix"):
 prefix = summary["collection_prefix"]
 mode = summary.get("mode")
 # Имена коллекций захардкожены в wikontic; PrefixedBackend склеивает их через
-# двойное подчёркивание (natural_rag/wikontic_prefix.py). Список нужен, чтобы
+# двойное подчёркивание (engines/wikontic/wikontic_prefix.py). Список нужен, чтобы
 # preflight на ноутбуке мог проверить, что граф действительно на месте, до
 # первого обращения к платному API.
 #

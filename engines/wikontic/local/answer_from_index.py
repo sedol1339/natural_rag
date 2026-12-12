@@ -11,7 +11,7 @@ Wikontic simply retrieves nothing and every answer comes back empty, which costs
 a full dataset of API calls to discover. Hence the preflight in
 :func:`check_collections`, which refuses to start when the graph is not there.
 
-    python runs_local/answer_from_index.py \\
+    python engines/wikontic/local/answer_from_index.py \\
         --bundle ~/wikontic_bundles/wikontic_musique_dynamic \\
         --model gpt-4o-mini --short-answers
 
@@ -35,13 +35,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WIKONTIC_DIR = Path(__file__).resolve().parent.parent
+for path in (REPO_ROOT, WIKONTIC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
+from answers import run_answers  # noqa: E402
 from natural_rag.dataset import RAGDataset  # noqa: E402
 from natural_rag_evals.run_layout import sanitize_model_name  # noqa: E402
-from runs.wikontic_run import run_answers  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -302,7 +304,7 @@ def main() -> int:
         # Imported late: constructing the pipeline loads contriever, and there is
         # no reason to pay for that before the graph has been verified.
         from natural_rag_evals.run_layout import resolve_run_dirs
-        from natural_rag.pipelines.wikontic_pipeline import WikonticPipeline
+        from wikontic_pipeline import WikonticPipeline
 
         _, answers_dir, _ = resolve_run_dirs(output_dir, dataset_path, index_model)
         dataset = RAGDataset.load_from_dir(dataset_path)

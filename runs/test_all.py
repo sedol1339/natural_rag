@@ -67,6 +67,13 @@ SCRIPTS = [
         "env": {},
     },
     {
+        "name": "wikontic",
+        "script": "engines/wikontic/wikontic_run.py",
+        "dataset": "datasets/bl_tiny",
+        "extra_args": ["--build-index", "--answer", "--force"],
+        "env": {},
+    },
+    {
         "name": "run_hippo",
         "script": "engines/hipporag/run_hippo.py",
         "dataset": "datasets/2wikimultihopqa/2wikimultihopqa.json",

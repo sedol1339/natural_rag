@@ -231,7 +231,7 @@ class PrefixedBackend:
         raise AttributeError(
             "VectorQuery has no known collection field "
             f"(tried {_COLLECTION_FIELD_CANDIDATES}); wikontic's db/interfaces.py "
-            "changed and natural_rag/wikontic_prefix.py needs updating."
+            "changed and engines/wikontic/wikontic_prefix.py needs updating."
         )
 
     def __getattr__(self, item: str) -> Any:

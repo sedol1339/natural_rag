@@ -43,7 +43,7 @@ DEFAULT_QUESTION_TYPE = {
 def read_context(answers_dir: Path, index: int) -> list[str]:
     """Retrieved context for question ``index``, or [] when it was not saved.
 
-    ``runs/wikontic_run.py --save-context`` writes these; without them
+    ``engines/wikontic/wikontic_run.py --save-context`` writes these; without them
     GraphRAG-Benchmark's ``faithfulness`` (Creative Generation) and the whole of
     ``retrieval_eval.py`` have nothing to score.
     """

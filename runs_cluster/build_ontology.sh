@@ -124,7 +124,7 @@ echo "=== Qdrant ready ===" | tee -a "${log_file}"
 # LLM не нужен: contriever эмбеддит алиасы из Wikidata-маппингов, лежащих в пакете.
 cd "${project_root}" || exit 1
 echo "=== Building Wikidata ontology DB ===" | tee -a "${log_file}"
-python -m scripts.setup_wikontic_ontology \
+python engines/wikontic/setup_ontology.py \
     --backend qdrant \
     --qdrant-url "http://127.0.0.1:${QDRANT_PORT}" \
     --qdrant-timeout 300 >> "${log_file}" 2>&1

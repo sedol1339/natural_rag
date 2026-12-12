@@ -14,7 +14,7 @@ random 3-entity seed exceeded the limit at depth 2, yet the hub ``cancer``
 alone reached 116 007 tokens there and the run failed. So the hub row below,
 not the percentiles, is what should decide the depth.
 
-    python runs_local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
+    python engines/wikontic/local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
 """
 from __future__ import annotations
 
@@ -31,10 +31,11 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WIKONTIC_DIR = Path(__file__).resolve().parent.parent
+for path in (REPO_ROOT, WIKONTIC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 from answer_from_index import (  # noqa: E402
     free_port,

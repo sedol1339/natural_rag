@@ -22,7 +22,7 @@ from typing import Any, Literal
 from natural_rag.data import Document
 from natural_rag_evals.rag_pipeline import RAGPipeline
 from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
-from natural_rag.wikontic_prefix import PrefixedBackend
+from wikontic_prefix import PrefixedBackend
 
 logger = logging.getLogger(__name__)
 
@@ -255,7 +255,7 @@ class WikonticPipeline(RAGPipeline):
             if not hasattr(self, "ontology_db") or self.ontology_db is None:
                 raise ValueError(
                     "Structured mode requires a pre-built ontology database. "
-                    "Run: python -m scripts.setup_wikontic_ontology"
+                    "Run: python engines/wikontic/setup_ontology.py"
                 )
             logger.info("Initializing structured aligner")
             self.aligner = StructuredAligner(

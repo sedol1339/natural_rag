@@ -275,7 +275,7 @@ RUN_ARGS=(
 [ "${LIMIT_DOCS}" != "0" ] && RUN_ARGS+=(--limit-docs "${LIMIT_DOCS}")
 
 echo "=== Starting Wikontic pipeline ===" | tee -a "${log_file}"
-python runs/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+python engines/wikontic/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 

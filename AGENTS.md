@@ -17,8 +17,8 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | `engines/` | Перенесённые адаптеры, раннеры и утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `runs/` | **Канонические раннеры и оценка** — по одному python-скрипту на движок + скрипты оценки/утилиты (см. `runs/README.md`) |
 | `runs_cluster/` | SLURM-обёртки для кластера НГУ: sbatch-скрипты, smoke, экспорт индексов, прогресс (см. `runs_cluster/README.md`) |
-| `runs_local/` | Локальные утилиты: ответы по готовому индексу через API, валидация/экспорт индексов, отчёты (см. `runs_local/README.md`) |
-| `scripts/` | Утилиты установки (`setup_wikontic_ontology.py`) и самопроверка репо (`validate_repo.py`) |
+| `runs_local/` | Локальные отчёты и утилиты (см. `runs_local/README.md`) |
+| `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | BL-бенчмарки: `bl_tiny`, `bl_medium`, `bl`; только YAML-формат |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса (bl, bl_medium, bl_tiny) |
 | `legacy/` | `bl_orig_questions.yaml` — исходные вопросы BL до чистки |
@@ -34,7 +34,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
 | HippoRAG | `engines/hipporag/run_hippo.py` | |
 | Baseline (без графа) | `runs/baseline_run.py` | |
-| Wikontic | `runs/wikontic_run.py` | режимы dynamic/structured, scope corpus/per_sample |
+| Wikontic | `engines/wikontic/wikontic_run.py` | режимы dynamic/structured, scope corpus/per_sample |
 | .txt → JSON ответов | `runs/convert_answers.py` | |
 | LLM-судья | `runs/jsonl_llm_judge_evaluate.py` | не зависит от движка (чистый OpenAI-клиент) |
 | Чек-лист-оценка BL | `runs/ragu_evaluate.py` | |
@@ -98,9 +98,9 @@ Python ≥3.12, uv или pip. База: `uv pip install -e .`. Движки —
   (пин `>=4.40,<5` в extra wikontic); `VLLM_USE_FLASHINFER_SAMPLER=0` при
   CUDA 11.
 - Точка в имени модели → имя qdrant-коллекции: см. `sanitize_prefix`
-  (`natural_rag/wikontic_prefix.py`).
+  (`engines/wikontic/wikontic_prefix.py`).
 - Молчаливая потеря документов: следить за `NO TRIPLETS STORED`/`empty_docs`
-  (`natural_rag/graph_health.py`).
+  (`engines/wikontic/graph_health.py`).
 - Забытый `export` в сессии до sbatch когда-то молча подменил датасет —
   поэтому пресеты `runs_cluster/launch_*.sh` зашивают конфиг и запускаются
   голым `sbatch`.

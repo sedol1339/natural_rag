@@ -36,7 +36,7 @@ import httpx
 
 from natural_rag_evals.endpoint_guard import assert_http_url
 
-from natural_rag.wikontic_prefix import sanitize_prefix
+from wikontic_prefix import sanitize_prefix
 
 SCROLL_PAGE = 1000
 

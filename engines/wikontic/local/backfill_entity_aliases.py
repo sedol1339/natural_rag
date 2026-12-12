@@ -9,7 +9,7 @@ unreachable no matter how deep the hop expansion goes.
 In the ``graphrag_bench_medical`` bundle that collection held 463 entries for a
 graph of 4717 distinct entities, because Wikontic's Qdrant adapter deleted and
 rebuilt it whenever an alias document arrived without a vector -- see
-``_VectorSafeCollection`` in ``natural_rag/wikontic_prefix.py`` for the full
+``_VectorSafeCollection`` in ``engines/wikontic/wikontic_prefix.py`` for the full
 chain. Three of those rebuilds exceeded Qdrant's request limit and left the
 collection empty; the exception was swallowed and the indexing job still
 reported ``failures: 0``.
@@ -23,7 +23,7 @@ The entries it writes are identity aliases (``alias == label``). The original
 surface-form-to-canonical mapping is gone and cannot be reconstructed; say so
 wherever these numbers are reported.
 
-    python runs_local/backfill_entity_aliases.py \\
+    python engines/wikontic/local/backfill_entity_aliases.py \\
         --bundle ~/wikontic_bundles/<RUN_ID> --dry-run
 """
 from __future__ import annotations
@@ -38,11 +38,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+WIKONTIC_DIR = Path(__file__).resolve().parent.parent
+for path in (REPO_ROOT, WIKONTIC_DIR):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
 from answer_from_index import (  # noqa: E402
     free_port,
@@ -138,7 +138,7 @@ def main() -> int:
         from wikontic.db.factory import create_backend
         from wikontic.utils.dynamic_aligner import Aligner
 
-        from natural_rag.wikontic_prefix import PrefixedBackend
+        from wikontic_prefix import PrefixedBackend
 
         backend = PrefixedBackend(
             create_backend(backend_type="qdrant", qdrant_url=url), prefix
