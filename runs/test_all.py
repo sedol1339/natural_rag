@@ -25,7 +25,7 @@ SCRIPTS = [
     },
     {
         "name": "lightrag",
-        "script": "lightrag_run.py",
+        "script": "engines/lightrag/lightrag_run.py",
         "dataset": "datasets/bl_tiny",
         "extra_args": ["--build-index", "--answer", "--force", "--query-mode", "naive"],
         "env": {},
@@ -75,7 +75,7 @@ SCRIPTS = [
     },
     {
         "name": "lightrag_bioasq",
-        "script": "lightrag_run.py",
+        "script": "engines/lightrag/lightrag_run.py",
         "dataset": "datasets/bioasq",
         "extra_args": ["--build-index", "--answer", "--force", "--limit-docs", "100",
             "--limit-questions", "10",

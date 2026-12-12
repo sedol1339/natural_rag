@@ -92,7 +92,7 @@ def probe(args: argparse.Namespace, index_dir: Path) -> bool:
     from openai import AsyncOpenAI
     from lightrag.llm.openai import openai_complete_if_cache
     from lightrag.utils import EmbeddingFunc
-    from natural_rag.pipelines.lightrag_pipelines import LightRAGPipeline
+    from lightrag_pipelines import LightRAGPipeline
 
     async def embed(texts):
         client = AsyncOpenAI(base_url=args.embed_base_url, api_key=args.openai_api_key)

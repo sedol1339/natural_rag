@@ -12,7 +12,7 @@ from lightrag.utils import EmbeddingFunc
 
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import resolve_run_dirs
-from natural_rag.pipelines.lightrag_pipelines import LightRAGPipeline
+from lightrag_pipelines import LightRAGPipeline
 
 
 def parse_args() -> argparse.Namespace:

@@ -29,7 +29,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Движок/задача | Скрипт | Примечание |
 |---|---|---|
 | RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--short-answers`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; движки decision и query_plan_decision (нужна RAGU из ветки `feature/decision-model`): `--decision-model-name`, `--decision-*`, `--select-*` |
-| LightRAG | `runs/lightrag_run.py` | |
+| LightRAG | `engines/lightrag/lightrag_run.py` | |
 | FastGraphRAG | `runs/fast_graphrag_run.py` | |
 | NanoGraphRAG | `runs/nano_graphrag_run.py` | |
 | HippoRAG | `runs/run_hippo.py` | |

@@ -4,7 +4,7 @@
 # LightRAG на GraphRAG-Bench (medical), фаза индексации.
 #
 # Движок запускается раннером Ивана из bond005/GraphRAG-Benchmark, а не нашим
-# runs/lightrag_run.py: раннер уже отлажен против этого бенчмарка и сам пишет
+# engines/lightrag/lightrag_run.py: раннер уже отлажен против этого бенчмарка и сам пишет
 # predictions_*.json в схеме, которую принимает Evaluation/generation_eval.py.
 # Наше здесь только SLURM-обвязка и замер времени.
 #

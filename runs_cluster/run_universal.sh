@@ -17,8 +17,9 @@
 # Готовые комбинации «датасет × движок × модель» — таблицей примеров
 # в runs_cluster/README.md.
 #
-# Вызывает канонические раннеры из runs/ (lightrag_run.py,
-# fast_graphrag_run.py, convert_answers.py, jsonl_llm_judge_evaluate.py).
+# Вызывает канонические раннеры (engines/lightrag/lightrag_run.py,
+# runs/fast_graphrag_run.py, runs/convert_answers.py,
+# runs/jsonl_llm_judge_evaluate.py).
 # ============================================================
 
 #SBATCH --job-name=rag_universal
@@ -196,7 +197,7 @@ CUDA_VISIBLE_DEVICES=${EMBED_GPUS} vllm serve "${EMBED_MODEL}" \
 
 wait_for_vllm "${EMBED_LOG}" "Embedder" "$!" || exit 1
 
-# Экспорт переменных для канонических python-раннеров из runs/
+# Экспорт переменных для канонических python-раннеров
 export OPENAI_BASE_URL="http://localhost:${BIG_LLM_PORT}/v1"
 export EMBED_BASE_URL="http://localhost:${EMBED_PORT}/v1"
 export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"
@@ -214,7 +215,7 @@ cd "${project_root}" || exit 1
 if [ "${RAG_ENGINE}" = "fast_graphrag" ]; then
     python runs/fast_graphrag_run.py >> "${log_file}" 2>&1
 else
-    python runs/lightrag_run.py >> "${log_file}" 2>&1
+    python engines/lightrag/lightrag_run.py >> "${log_file}" 2>&1
 fi
 echo "=== RAG pipeline finished ===" | tee -a "${log_file}"
 
