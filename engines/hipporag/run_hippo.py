@@ -2,13 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-project_root_str = str(PROJECT_ROOT)
-if project_root_str not in sys.path:
-    sys.path.insert(0, project_root_str)
 
 from natural_rag.dataset import RAGDataset
 
@@ -91,7 +85,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def build_pipeline(args: argparse.Namespace):
-    from natural_rag.pipelines.hipporag_pipelines import HippoRAGPipeline
+    from hipporag_pipelines import HippoRAGPipeline
 
     api_key = args.openai_api_key or args.embedding_api_key
     if not api_key:

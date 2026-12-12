@@ -32,7 +32,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | LightRAG | `engines/lightrag/lightrag_run.py` | |
 | FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | |
 | NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
-| HippoRAG | `runs/run_hippo.py` | |
+| HippoRAG | `engines/hipporag/run_hippo.py` | |
 | Baseline (без графа) | `runs/baseline_run.py` | |
 | Wikontic | `runs/wikontic_run.py` | режимы dynamic/structured, scope corpus/per_sample |
 | .txt → JSON ответов | `runs/convert_answers.py` | |

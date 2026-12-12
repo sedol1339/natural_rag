@@ -68,7 +68,7 @@ SCRIPTS = [
     },
     {
         "name": "run_hippo",
-        "script": "run_hippo.py",
+        "script": "engines/hipporag/run_hippo.py",
         "dataset": "datasets/2wikimultihopqa/2wikimultihopqa.json",
         "extra_args": ["--build-index", "--answer", "--force", "--limit-questions", "50"],
         "env": {},
