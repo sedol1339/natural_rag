@@ -32,7 +32,7 @@ SCRIPTS = [
     },
     {
         "name": "nano_graphrag",
-        "script": "nano_graphrag_run.py",
+        "script": "engines/nano_graphrag/nano_graphrag_run.py",
         "dataset": "datasets/bl_tiny",
         "extra_args": ["--build-index", "--answer", "--force", "--query-mode", "naive"],
         "env": {},

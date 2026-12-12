@@ -9,7 +9,7 @@ import numpy as np
 from openai import AsyncOpenAI
 
 from natural_rag.dataset import RAGDataset
-from natural_rag.pipelines.nano_graphrag_pipelines import NanoGraphRAGPipeline
+from nano_graphrag_pipelines import NanoGraphRAGPipeline
 
 
 def parse_args() -> argparse.Namespace:
