@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from sample_documents import sample_id_for
 from wikontic_pipeline import FAILED_ANSWER, WikonticPipeline
 
 # Wikontic's answer prompts live inside the installed package and are not
@@ -16,11 +17,6 @@ SHORT_ANSWER_SUFFIX = (
     "explanations, no full sentences. If the answer is unsupported, output "
     "exactly: I don't know."
 )
-
-
-def sample_id_for(question, index: int) -> str:
-    """Stable per-question sample id."""
-    return str(question.metadata.get("id") or index)
 
 
 def run_answers(

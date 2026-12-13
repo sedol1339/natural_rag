@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import signal
+from time import perf_counter
 from uuid import uuid4
 
 from fast_graphrag_runtime import ModelSettings, add_model_arguments, open_pipeline
@@ -73,8 +74,11 @@ def validate_documents(documents):
 def validate_params(params, operation):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
-    if params:
-        raise ValueError(f"unknown {operation} parameter: {next(iter(params))}")
+    unknown = params.keys() - ({"debug"} if operation == "answer" else set())
+    if unknown:
+        raise ValueError(f"unknown {operation} parameter: {min(unknown)}")
+    if type(params.get("debug", False)) is not bool:
+        raise ValueError("debug must be a boolean")
 
 
 class FastGraphRAGServer(HTTPServer):
@@ -227,14 +231,24 @@ class FastGraphRAGServer(HTTPServer):
         question = request.get("question")
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
+        started = perf_counter()
         try:
-            answer, _ = self.pipeline.generate_answer(question)
+            answer, context = self.pipeline.generate_answer(question)
             if not isinstance(answer, str):
                 raise TypeError("expected a string from FastGraphRAG")
+            result = {"answer": answer}
+            if request["params"].get("debug"):
+                debug = {"answer_seconds": perf_counter() - started}
+                if context is not None:
+                    debug["fragments"] = [
+                        {"chunk_id": str(chunk.id), "text": chunk.content, "score": float(score)}
+                        for chunk, score in context.chunks
+                    ]
+                result["debug"] = debug
         except Exception as exc:
             LOG.exception("FastGraphRAG answer failed")
             raise APIError(500, "FastGraphRAG answer failed; see server logs") from exc
-        return {"answer": answer}
+        return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):

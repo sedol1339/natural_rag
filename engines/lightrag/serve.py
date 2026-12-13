@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import signal
+from time import perf_counter
 from uuid import uuid4
 
 from lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
@@ -86,6 +87,8 @@ def validate_params(params, operation, allowed=()):
     for key in params:
         if key not in allowed:
             raise ValueError(f"unknown {operation} parameter: {key}")
+    if type(params.get("debug", False)) is not bool:
+        raise ValueError("debug must be a boolean")
 
 
 class LightRAGServer(HTTPServer):
@@ -224,7 +227,7 @@ class LightRAGServer(HTTPServer):
 
     def answer(self, request):
         params = request.get("params")
-        validate_params(params, "answer", ("query_mode",))
+        validate_params(params, "answer", ("query_mode", "debug"))
         mode = params.get("query_mode", self.settings.query_mode)
         if mode not in QUERY_MODES:
             raise ValueError(f"query_mode must be one of {', '.join(QUERY_MODES)}")
@@ -235,16 +238,23 @@ class LightRAGServer(HTTPServer):
         question = request.get("question")
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
+        debug = params.get("debug", False)
+        started = perf_counter()
         try:
-            answer, _ = self.worker.submit(
-                self.pipeline.generate_answer, question, query_mode=mode, include_context=False
+            answer, retrieval = self.worker.submit(
+                self.pipeline.generate_answer, question, query_mode=mode, include_context=debug,
             ).result()
             if not isinstance(answer, str):
                 raise TypeError("expected a string from LightRAG")
         except Exception as exc:
             LOG.exception("LightRAG answer failed")
             raise APIError(500, "LightRAG answer failed; see server logs") from exc
-        return {"answer": answer}
+        result = {"answer": answer}
+        if debug:
+            result["debug"] = {"answer_seconds": perf_counter() - started}
+            if retrieval is not None:
+                result["debug"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
+        return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):

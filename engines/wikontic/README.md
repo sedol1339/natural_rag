@@ -6,7 +6,7 @@ Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префикс
 
 Все команды запускаются из корня репозитория.
 
-## HTTP-сервис для `scope=corpus`
+## HTTP-сервис
 
 Сервис принимает общий HTTP-контракт Natural RAG. Манифест хранится в
 `--index-dir`, триплеты и алиасы — в отдельном persistent Qdrant. Для нового
@@ -56,11 +56,13 @@ HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
 
 При запуске без Docker экспортируйте переменные LLM из примера выше
 в окружение процесса. Для авторизации Qdrant сервер поддерживает
-`WIKONTIC_QDRANT_API_KEY`. Для индексации поддерживаются `mode` (`dynamic` по
-умолчанию), `language` (`en` или `ru`) и `normalize_llm_replies` (по умолчанию
-включено). Для ответа доступны `hop_depth` (по умолчанию 1), `short_answers`,
-`use_qualifiers`, `use_filtered_triplets` и `qa_collapsing`. К ответу добавляются
-доступные триплеты в текстовом виде.
+`WIKONTIC_QDRANT_API_KEY`. `POST /v1/index` принимает `mode` (`dynamic` по
+умолчанию), `language` (`en` или `ru`), `normalize_llm_replies` (по умолчанию
+включено) и `scope`. `POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
+`short_answers`, `use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
+`debug`. К ответу добавляются доступные триплеты в текстовом виде. При
+`debug=true` клиент сохраняет их, доступные ID документов и длительность в
+`answers/<i>.debug.json`.
 
 ```bash
 client=(python -m natural_rag_evals)
@@ -76,7 +78,29 @@ api=(--url http://127.0.0.1:8080)
 `empty`, после сборки и рестарта с тем же томом — `ready` и прежний ID.
 
 Для экспортированных кластерных бандлов используйте [проверку и локальный
-раннер](local/README.md). Режим `per_sample` поддерживает канонический CLI.
+раннер](local/README.md).
+
+### HTTP для `scope=per_sample`
+
+Запустите сервер с постоянными томами, как показано выше, затем выполните
+[отдельный пример](../../examples/wikontic_per_sample.sh):
+
+```bash
+WIKONTIC_PER_SAMPLE_DOCS=20 bash examples/wikontic_per_sample.sh
+```
+
+`prepare_per_sample.py` оставляет эталонные документы каждого вопроса и добавляет
+детерминированные отвлекающие документы до заданного размера набора. Он пишет
+`index_params.json` с `scope=per_sample` и массивом `samples`, а также
+`question_params.json` с `sample_id` по исходным номерам вопросов. Общий клиент
+передаёт первый файл через `index --params-file`, второй — через
+`infer --question-params`. В запрос ответа попадают только `index_id`, текст
+вопроса и параметры с нужным `sample_id`; эталоны не отправляются.
+
+Переменные `DATASET_PATH`, `OUTPUT_DIR`, `WIKONTIC_URL`, `WIKONTIC_MODE`,
+`WIKONTIC_LANGUAGE` и `WIKONTIC_ANSWER_PARAMS` переопределяют настройки примера.
+Повторный запуск используйте с новым пустым каталогом индекса сервера и новым
+`OUTPUT_DIR`.
 
 ## CLI и постоянное хранилище
 

@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import signal
+from time import perf_counter
 from uuid import uuid4
 
 from nano_graphrag_runtime import (
@@ -76,11 +77,13 @@ def validate_documents(documents):
 def validate_params(params, operation):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
-    allowed = {"query_mode"} if operation == "answer" else set()
+    allowed = {"query_mode", "debug"} if operation == "answer" else set()
     for name in params.keys() - allowed:
         raise ValueError(f"unknown {operation} parameter: {name}")
     if operation == "answer" and params.get("query_mode", DEFAULT_QUERY_MODE) not in QUERY_MODES:
         raise ValueError("query_mode must be local, global or naive")
+    if type(params.get("debug", False)) is not bool:
+        raise ValueError("debug must be a boolean")
 
 
 class NanoGraphRAGServer(HTTPServer):
@@ -254,11 +257,13 @@ class NanoGraphRAGServer(HTTPServer):
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
         query_mode = request["params"].get("query_mode", DEFAULT_QUERY_MODE)
+        debug = request["params"].get("debug", False)
+        started = perf_counter()
         try:
             if self.pipeline is None:
                 self.pipeline = self.pipeline_context.enter_context(self.open_pipeline())
-            answer, _ = self.pipeline.generate_answer(
-                question, query_mode=query_mode, include_context=False,
+            answer, retrieval = self.pipeline.generate_answer(
+                question, query_mode=query_mode, include_context=debug,
             )
             if not isinstance(answer, str):
                 raise TypeError("expected a string from NanoGraphRAG")
@@ -272,7 +277,12 @@ class NanoGraphRAGServer(HTTPServer):
             except Exception:
                 LOG.exception("Failed to close NanoGraphRAG after an answer error")
             raise APIError(500, "NanoGraphRAG answer failed; see server logs") from exc
-        return {"answer": answer}
+        result = {"answer": answer}
+        if debug:
+            result["debug"] = {"answer_seconds": perf_counter() - started}
+            if retrieval:
+                result["debug"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
+        return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):

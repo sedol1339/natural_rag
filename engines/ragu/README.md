@@ -51,14 +51,16 @@ api=(--url http://127.0.0.1:8080)
 
 | Операция | Параметры `--params` |
 |---|---|
-| `index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), `use_llm_summarization` (`true`). Используется простой чанкер. |
-| `infer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `short_answers`, `always_answer`, `reason_first`, `save_context`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
-| `infer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
+| `POST /v1/index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), `use_llm_summarization` (`true`). Используется простой чанкер. |
+| `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `short_answers`, `always_answer`, `reason_first`, `save_context`, `debug`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
+| `POST /v1/answer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
 
 Сборка возвращает `index_seconds` и сохраняет его в манифесте. Клиент по
 умолчанию записывает `<i>.context.json` с контекстом, `context_tokens`,
 `answer_seconds`, метриками retrieval и `raw_answer` при `reason_first`.
-Для replay нужны также записанные вероятности decision-модели. Пример
+При `debug=true` те же фрагменты, метрики и длительность дополнительно пишутся
+в `<i>.debug.json`, даже если `save_context=false`; формат контекста RAGU не
+меняется. Для replay нужны также записанные вероятности decision-модели. Пример
 сквозной проверки с фиксированным провайдером есть в
 [тесте RAGU HTTP](../../tests/integration/test_ragu_api.py).
 

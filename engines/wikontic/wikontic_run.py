@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import random
 from pathlib import Path
 
 try:
@@ -27,7 +26,8 @@ except ImportError:  # .env files are optional
     def load_dotenv(*args, **kwargs) -> bool:
         return False
 
-from answers import run_answers, sample_id_for
+from answers import run_answers
+from sample_documents import select_sample_documents
 from graph_health import collect_from_backend
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
@@ -309,21 +309,9 @@ def build_per_sample_units(dataset: RAGDataset, per_sample_docs: int) -> list[In
     sampled distractors keeps the per-sample graph the same size as the paper's
     instead of handing Wikontic a gold-only corpus with perfect retrieval.
     """
-    all_doc_ids = list(dataset.documents)
     units: list[IndexUnit] = []
 
-    for q_idx, question in enumerate(dataset.questions):
-        sample_id = sample_id_for(question, q_idx)
-        gold_ids = [src.doc_id for src in (question.relevant or [])]
-        selected = list(dict.fromkeys(gold_ids))
-
-        if per_sample_docs > len(selected):
-            rng = random.Random(f"{sample_id}")
-            gold_set = set(selected)
-            pool = [doc_id for doc_id in all_doc_ids if doc_id not in gold_set]
-            n_extra = min(per_sample_docs - len(selected), len(pool))
-            selected.extend(rng.sample(pool, n_extra))
-
+    for sample_id, selected in select_sample_documents(dataset, per_sample_docs):
         for idx, doc_id in enumerate(selected):
             doc = dataset.documents.get(doc_id)
             if doc is None or not doc.text:

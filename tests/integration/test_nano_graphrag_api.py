@@ -216,6 +216,11 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                 with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
                     client.build([], {})
                 self.assertEqual(stub.calls, [])
+                question, expected = next(iter(ANSWERS.items()))
+                response = client.answer(ready["index_id"], question, {"debug": True})
+                self.assertEqual(response["answer"], expected)
+                self.assertTrue(any(expected in fragment for fragment in response["debug"]["fragments"]))
+                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--url", url], env, cwd)
                 for mode in ("local", "global"):
                     question, expected = next(iter(ANSWERS.items()))

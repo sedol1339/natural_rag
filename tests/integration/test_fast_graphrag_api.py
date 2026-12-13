@@ -201,6 +201,11 @@ class FastGraphRAGAPITest(unittest.TestCase):
                 with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
                     client.build([], {})
                 self.assertEqual(stub.calls, [])
+                question, expected = next(iter(ANSWERS.items()))
+                response = client.answer(ready["index_id"], question, {"debug": True})
+                self.assertEqual(response["answer"], expected)
+                self.assertIn(expected, [fragment["text"] for fragment in response["debug"]["fragments"]])
+                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)

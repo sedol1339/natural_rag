@@ -244,11 +244,24 @@ class RAGUAPITest(unittest.TestCase):
                     self.assertTrue(response["context"]["context"], mode)
                     if mode == "query_plan_decision":
                         self.assertGreater(response["context"]["metrics"]["decision_usage"]["calls"], 0)
-                response = client.answer(index_id, question, {
+                debug_options = {
                     "query_engine": "decision", "decision_stub": "cosine",
-                    "short_answers": True, "reason_first": True, "save_context": False,
-                })
-                self.assertEqual(response, {"answer": ANSWERS[question]})
+                    "short_answers": True, "reason_first": True, "save_context": False, "debug": True,
+                }
+                response = client.answer(index_id, question, debug_options)
+                self.assertEqual(set(response), {"answer", "debug"})
+                self.assertEqual(response["answer"], ANSWERS[question])
+                self.assertIn(ANSWERS[question], "".join(response["debug"]["fragments"]))
+                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
+                self.assertIn("timing", response["debug"]["metrics"])
+                debug_output = cwd / "debug"
+                run([
+                    *cli, "infer", *data, "--url", url, "--output-dir", str(debug_output),
+                    "--params", json.dumps(debug_options), "--limit-questions", "1",
+                ], env, cwd)
+                debug_answers = debug_output / DATASET.name / "answers"
+                self.assertTrue((debug_answers / "0.debug.json").is_file())
+                self.assertFalse((debug_answers / "0.context.json").exists())
                 before_decision = len(stub.calls)
                 output = cwd / "decision"
                 run([

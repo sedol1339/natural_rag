@@ -49,7 +49,7 @@ class LightRAGServerTest(unittest.TestCase):
 
         def answer(question, *, query_mode, include_context):
             record("answer", question, query_mode, include_context)
-            return question, None
+            return question, f"context: {question}" if include_context else None
 
         return SimpleNamespace(
             build_index=build, generate_answer=answer, close=lambda: record("close")
@@ -96,11 +96,18 @@ class LightRAGServerTest(unittest.TestCase):
                         client.answer(result["index_id"], question, {"query_mode": "hybrid"}),
                         {"answer": question},
                     )
+                response = client.answer(
+                    result["index_id"], "third", {"query_mode": "hybrid", "debug": True},
+                )
+                self.assertEqual(response["answer"], "third")
+                self.assertEqual(response["debug"]["fragments"], ["context: third"])
+                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
 
             worker, *_ = self.events[0]
             self.assertEqual(self.events, [
                 (worker, "open", ""), (worker, "answer", "first", "hybrid", False),
-                (worker, "answer", "second", "hybrid", False), (worker, "close"),
+                (worker, "answer", "second", "hybrid", False),
+                (worker, "answer", "third", "hybrid", True), (worker, "close"),
             ])
 
             self.settings.embedding_dim = 9

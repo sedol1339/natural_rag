@@ -190,7 +190,7 @@ class BaselineAPITest(unittest.TestCase):
                     client.answer("wrong", next(iter(ANSWERS)), {})
                 with self.assertRaisesRegex(EngineHTTPError, "top_k must be a positive integer"):
                     client.answer(health["index_id"], next(iter(ANSWERS)), {"top_k": True})
-                run([*cli, "infer", *data, "--url", url, "--params", '{"top_k":1}'], env)
+                run([*cli, "infer", *data, "--url", url, "--params", '{"top_k":1,"debug":true}'], env)
             self.assertEqual(stub.calls[calls_before_restart:], ["fixture-answer", "fixture-answer"])
             self.assertFalse(stub.errors, stub.errors)
             self.assertEqual((index / "index.json").read_bytes(), before)
@@ -199,6 +199,10 @@ class BaselineAPITest(unittest.TestCase):
                 self.assertEqual((results / "answers" / f"{idx}.txt").read_text(), answer)
                 context = json.loads((results / "answers" / f"{idx}.context.json").read_text())
                 self.assertEqual([entry["text"] for entry in context["context"]], [answer])
+                debug = json.loads((results / "answers" / f"{idx}.debug.json").read_text())
+                self.assertEqual([entry["text"] for entry in debug["fragments"]], [answer])
+                self.assertEqual(debug["matches"], context["matches"])
+                self.assertGreaterEqual(debug["answer_seconds"], 0)
             run([*cli, "evaluate", *data, "--no-judge"], env)
             summary = json.loads((results / "eval_results.json").read_text())["summary"]
             self.assertEqual((summary["em"], summary["f1"]), (1.0, 1.0))

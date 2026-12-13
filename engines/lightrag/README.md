@@ -27,9 +27,11 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
   `ready` содержит постоянный ID индекса, версию движка и отпечаток корпуса.
 - `POST /v1/index` принимает `params: {}` и корпус в одном JSON-запросе
   размером до 16 МиБ. Для индексации нужен пустой каталог.
-- `POST /v1/answer` принимает `params: {"query_mode":"hybrid"}`.
+- `POST /v1/answer` принимает `params: {"query_mode":"hybrid","debug":false}`.
   Доступны `naive`, `local`, `global`, `hybrid` и `mix`. С пустыми
-  `params` используется `QUERY_MODE`, по умолчанию `naive`.
+  `params` используется `QUERY_MODE`, по умолчанию `naive`. При `debug=true`
+  ответ содержит доступный retrieval-контекст и длительность генерации;
+  общий клиент сохраняет объект в `answers/<i>.debug.json`.
 
 Для повторного использования запустите контейнер с тем же томом и теми
 же настройками моделей, `QUERY_MODE`, `SHORT_ANSWERS` и `LLM_CACHE`.

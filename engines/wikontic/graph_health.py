@@ -174,6 +174,7 @@ def scroll_payloads(
 def collect(
     url: str, prefix: str, *, api_key: str | None = None,
     expected_document_ids: Collection[str] = (), mode: str = "dynamic",
+    expected_sample_documents: dict[tuple[str, str], str] | None = None,
 ) -> GraphHealth:
     """Measure the graph namespaced under ``prefix`` in the Qdrant at ``url``.
 
@@ -215,6 +216,16 @@ def collect(
                 if isinstance(sample_id, str) and row.get("source_text_id") == "full_text":
                     missing.discard(sample_id)
         health.missing_documents = sorted(missing)
+    if expected_sample_documents:
+        stored = {
+            (row.get("sample_id"), row.get("source_text_id"))
+            for row in initial_triplets + triplets
+        }
+        health.missing_documents = [
+            f"{sample_id}/{doc_id}"
+            for (sample_id, source_id), doc_id in expected_sample_documents.items()
+            if (sample_id, source_id) not in stored
+        ]
 
     entities: set[str] = set()
     relations: set[str] = set()

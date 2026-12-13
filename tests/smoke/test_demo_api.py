@@ -238,6 +238,52 @@ class DemoAPITest(unittest.TestCase):
         self.assertEqual(index_responses, [200])
         self.assertEqual(health_checks, ["/v1/health"] * 3)
 
+    def test_question_params_override_debug_and_check_resume_identity(self):
+        answer_requests = []
+        engine_answer = self.server_class.answer
+
+        def answer(server, request):
+            answer_requests.append(request)
+            return engine_answer(server, request)
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "results"
+            index_params = root / "index.json"
+            index_params.write_text("{}", encoding="utf-8")
+            question_params = root / "questions.json"
+            question_params.write_text('{"0": {"debug": true}}', encoding="utf-8")
+            with self.server(root / "index") as port:
+                built = json.loads(self.cli(
+                    "index", port, FIXTURE, output, "--params-file", str(index_params),
+                ))
+                with patch.object(self.server_class, "answer", answer):
+                    self.cli(
+                        "infer", port, FIXTURE, output,
+                        "--params", '{"debug": false}',
+                        "--question-params", str(question_params),
+                    )
+                answers = output / FIXTURE.name / "demo_model" / "answers"
+                debug = json.loads((answers / "0.debug.json").read_text(encoding="utf-8"))
+                self.assertEqual(debug["fragments"], [self.documents[0]["text"]])
+                self.assertEqual(debug["document_ids"], [self.questions[0]["relevant"][0]["doc_id"]])
+                self.assertGreaterEqual(debug["answer_seconds"], 0)
+                self.assertFalse((answers / "1.debug.json").exists())
+                self.assertEqual(answer_requests, [
+                    {
+                        "index_id": built["index_id"],
+                        "question": question["text"],
+                        "params": {"debug": index == 0},
+                    }
+                    for index, question in enumerate(self.questions)
+                ])
+                self.assertTrue(all("reference_answers" not in request for request in answer_requests))
+                error = self.cli(
+                    "infer", port, FIXTURE, output, "--params", '{"debug": false}', status=1,
+                )
+                self.assertIn("Run settings changed (question_params_fingerprint)", error)
+                self.assertEqual(len(answer_requests), 2)
+
     def test_infer_resumes_second_question_and_checks_run_identity(self):
         answer_requests = []
         engine_answer = self.server_class.answer

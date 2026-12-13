@@ -85,13 +85,15 @@ def validate_documents(documents):
 def validate_params(params, operation):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
-    allowed = {"top_k"} if operation == "answer" else set()
+    allowed = {"top_k", "debug"} if operation == "answer" else set()
     unknown = params.keys() - allowed
     if unknown:
         raise ValueError(f"unknown {operation} parameter: {min(unknown)}")
     top_k = params.get("top_k", 5)
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
+    if type(params.get("debug", False)) is not bool:
+        raise ValueError("debug must be a boolean")
     return top_k
 
 
@@ -238,13 +240,21 @@ class BaselineServer(HTTPServer):
         question = request.get("question")
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
+        started = perf_counter()
         try:
             llm = self.llm(self.settings.answer_model)
             answer, context = self.runner.run(generate_answer(llm, self.base, question, top_k=top_k))
         except Exception as exc:
             LOG.exception("Baseline answer failed")
             raise APIError(500, "Baseline answer failed; see server logs") from exc
-        return {"answer": answer, "context": context}
+        result = {"answer": answer, "context": context}
+        if request["params"].get("debug"):
+            result["debug"] = {
+                "answer_seconds": perf_counter() - started,
+                "fragments": context["context"],
+                "matches": context["matches"],
+            }
+        return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):

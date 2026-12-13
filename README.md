@@ -35,8 +35,10 @@ uv run --locked bash examples/demo.sh
 по образцу [bl_tiny](datasets/bl_tiny) с `corpus_info.yaml`, `questions.yaml` и
 `docs/`. Запустите сервер по инструкции движка. В [примере клиента](examples/demo.sh)
 замените путь к датасету, URL и каталог результатов. Передавайте параметры
-каждой операции отдельно через `--params` в формате JSON. Ключи задавайте
-на сервере, параметры попадут в `run.json`.
+каждой операции отдельно через `--params` в формате JSON. Для больших объектов
+используйте `--params-file`; `infer --question-params` принимает JSON с
+переопределениями по исходным номерам вопросов. Ключи задавайте на сервере,
+параметры и отпечаток per-question настроек попадут в `run.json`.
 
 | Сборка и запуск | Особенности |
 |---|---|
@@ -46,7 +48,7 @@ uv run --locked bash examples/demo.sh
 | [NanoGraphRAG](engines/nano_graphrag/README.md) | Размерность эмбеддингов задаёт `EMBEDDING_DIM` |
 | [RAGU](engines/ragu/README.md) | [Эксперименты с decision model](engines/ragu/local/README.md) |
 | [Baseline](engines/baseline/README.md) | Поиск по дереву, число записей задаёт `top_k` |
-| [Wikontic](engines/wikontic/README.md) | HTTP для `scope=corpus`, [проверка вывезенного индекса](engines/wikontic/local/README.md) |
+| [Wikontic](engines/wikontic/README.md) | HTTP для `corpus` и [per_sample](examples/wikontic_per_sample.sh), [проверка вывезенного индекса](engines/wikontic/local/README.md) |
 
 При сборке нативных зависимостей из исходников на Ubuntu/Debian могут
 понадобиться `build-essential` и `python3-dev`, для GPU-сборок PyTorch — CUDA toolkit.
@@ -71,14 +73,17 @@ uv run --locked bash examples/demo.sh
 |---|---|---|
 | `GET /v1/health` | — | `engine`, `state` (`empty` или `ready`). Для `ready` также `index_id`, `engine_version`, `params` индексации и `corpus_fingerprint` |
 | `POST /v1/index` | `documents` (массив объектов с `id`, `title`, `text`, `metadata`) и объект `params` | Строка `index_id` и число документов `count` |
-| `POST /v1/answer` | `index_id`, текст `question` без эталонов и объект `params` | Строка `answer`, опционально список фрагментов `context` |
+| `POST /v1/answer` | `index_id`, текст `question` без эталонов и объект `params` | Строка `answer`, опционально список фрагментов `context` и объект `debug` |
 
 При сборке сохраните уникальный ID и SHA-256 массива документов в исходном
 порядке (см. [fingerprint](natural_rag_evals/__main__.py)). После рестарта
 верните те же значения. Клиент сверяет корпус перед инференсом. Сервер отклоняет
 чужой ID и повторную сборку с HTTP 409, неизвестные параметры с HTTP 400.
-В теле ошибки верните `{"error":"описание"}`. Примеры запросов и проверок
-есть в [тестах API](tests/smoke/test_demo_api.py).
+В теле ошибки верните `{"error":"описание"}`. Если сервер поддерживает
+`params.debug=true`, он может вернуть доступные ID документов, фрагменты, скоры
+и тайминги в объекте `debug`; клиент атомарно сохраняет его отдельно в
+`answers/<i>.debug.json`. Примеры запросов и проверок есть в
+[тестах API](tests/smoke/test_demo_api.py).
 
 ## Дополнительные инструменты
 

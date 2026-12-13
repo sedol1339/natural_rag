@@ -192,7 +192,9 @@ def validate_decision_options(params):
 
 
 def answer_params(params, decision_model_name):
-    options = merge_params(params, ANSWER_DEFAULTS, "answer")
+    options = merge_params(params, ANSWER_DEFAULTS | {"debug": False}, "answer")
+    if type(options["debug"]) is not bool:
+        raise ValueError("debug must be a boolean")
     engine = options["query_engine"]
     if engine not in QUERY_ENGINES:
         raise ValueError(f"query_engine must be one of {', '.join(QUERY_ENGINES)}")
@@ -441,7 +443,7 @@ class RAGUServer(HTTPServer):
             "index_seconds": manifest["index_seconds"],
         }
 
-    async def generate(self, question, options):
+    async def generate(self, question, options, *, debug):
         # Retrieval engines and prompts can change while the opened graph and
         # model clients stay in memory. Keep only the most recent variant.
         if self.variant != options:
@@ -451,12 +453,21 @@ class RAGUServer(HTTPServer):
             self.variant = options
         answer, retrieval = await self.pipeline.a_generate_answer(question, allow_placeholder=False)
         response = {"answer": answer}
-        if options["save_context"]:
-            response["context"] = context_payload(self.pipeline, retrieval, self.pipeline.last_answer_seconds)
+        if options["save_context"] or debug:
+            context = context_payload(self.pipeline, retrieval, self.pipeline.last_answer_seconds)
+            if options["save_context"]:
+                response["context"] = context
+            if debug:
+                response["debug"] = {
+                    "fragments": context["context"],
+                    "answer_seconds": context["answer_seconds"],
+                    "metrics": context["metrics"],
+                }
         return response
 
     def answer(self, request):
         options = answer_params(request.get("params"), self.settings.decision_model_name)
+        debug = options.pop("debug")
         if self.manifest is None:
             raise APIError(409, "no ready RAGU index")
         if request.get("index_id") != self.manifest["index_id"]:
@@ -465,7 +476,7 @@ class RAGUServer(HTTPServer):
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
         try:
-            response = self.runner.run(self.generate(question, options))
+            response = self.runner.run(self.generate(question, options, debug=debug))
             json_bytes(response)
             return response
         except Exception as exc:

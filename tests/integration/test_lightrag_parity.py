@@ -18,6 +18,7 @@ from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
 
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/lightrag"
+ENGINE_PYTHON = os.environ.get("NATURAL_RAG_LIGHTRAG_PYTHON", str(ENGINE / ".venv/bin/python"))
 DATASET = ROOT / "tests/fixtures/demo"
 EXPECTED = {
     "When does the observatory open?": "The observatory opens at dusk.",
@@ -111,7 +112,7 @@ def api_server(index, env, cwd):
         ]
     else:
         command = [
-            sys.executable, str(ENGINE / "serve.py"), "--index-dir", str(index),
+            ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index),
             "--port", str(port),
         ]
     with TemporaryDirectory() as logs:
@@ -179,7 +180,7 @@ class LightRAGParityTest(unittest.TestCase):
             http = cwd / "http"
             client_cmd = [sys.executable, "-m", "natural_rag_evals"]
             data = ["--dataset-path", str(DATASET)]
-            run([sys.executable, str(ENGINE / "lightrag_run.py"),
+            run([ENGINE_PYTHON, str(ENGINE / "lightrag_run.py"),
                  *data, "--output-dir", str(cli)], env, cwd)
             cli_model_calls = model_calls(stub.calls)
             cli_index_calls = index_calls(stub.calls)
@@ -206,9 +207,12 @@ class LightRAGParityTest(unittest.TestCase):
                     client.answer("foreign-index", next(iter(EXPECTED)), {})
                 with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
                     client.build([], {})
-                run([*client_cmd, "infer", *data_http, "--params", '{"query_mode":"naive"}',
+                run([*client_cmd, "infer", *data_http, "--params", '{"query_mode":"naive","debug":true}',
                      "--url", f"http://127.0.0.1:{client.port}"], env, cwd)
 
+            debug = json.loads((http / DATASET.name / "answers/0.debug.json").read_bytes())
+            self.assertTrue(debug["fragments"])
+            self.assertGreaterEqual(debug["answer_seconds"], 0)
             self.assertEqual(model_calls(stub.calls), cli_model_calls)
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             cli_index = cli / DATASET.name / "index"

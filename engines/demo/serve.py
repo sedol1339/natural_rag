@@ -5,6 +5,7 @@ from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
+from time import perf_counter
 from uuid import UUID, uuid4
 
 
@@ -60,8 +61,11 @@ def validate_documents(documents):
 def validate_params(params, operation):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
-    if params:
-        raise ValueError(f"unknown {operation} parameter: {next(iter(params))}")
+    unknown = params.keys() - ({"debug"} if operation == "answer" else set())
+    if unknown:
+        raise ValueError(f"unknown {operation} parameter: {min(unknown)}")
+    if type(params.get("debug", False)) is not bool:
+        raise ValueError("debug must be a boolean")
 
 
 def read_index(path):
@@ -134,12 +138,22 @@ class DemoServer(HTTPServer):
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
         # Fixture questions mention the corresponding document title.
+        started = perf_counter()
         question = question.casefold()
+        result = {"answer": ""}
+        if request["params"].get("debug"):
+            result["debug"] = {"fragments": [], "document_ids": []}
         for document in self.index["documents"]:
             title = document["title"] or document["id"]
             if title.casefold() in question:
-                return {"answer": document["text"].strip()}
-        return {"answer": ""}
+                result["answer"] = document["text"].strip()
+                if "debug" in result:
+                    result["debug"]["fragments"].append(document["text"])
+                    result["debug"]["document_ids"].append(document["id"])
+                break
+        if "debug" in result:
+            result["debug"]["answer_seconds"] = perf_counter() - started
+        return result
 
 
 class RequestHandler(BaseHTTPRequestHandler):

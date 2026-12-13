@@ -114,13 +114,22 @@ def save_answer(answers_dir: Path, index: int, result: dict[str, Any]) -> None:
     if isinstance(context, list):
         context = {"context": context}
     context_path = answers_dir / f"{index}.context.json"
+    debug = result.get("debug")
+    if "debug" in result and not isinstance(debug, dict):
+        raise EngineAPIError("invalid answer debug: expected an object")
+    debug_json = canonical_json(debug) + "\n" if debug is not None else None
     if context is not None:
         if not isinstance(context, dict) or not isinstance(context.get("context"), list):
             raise EngineAPIError("invalid answer context: expected a list of context fragments")
         atomic_write(context_path, json.dumps(context, ensure_ascii=False, allow_nan=False) + "\n")
     else:
         context_path.unlink(missing_ok=True)
-    # Publish the answer last so it also marks a completed context write.
+    debug_path = answers_dir / f"{index}.debug.json"
+    if debug_json is None:
+        debug_path.unlink(missing_ok=True)
+    else:
+        atomic_write(debug_path, debug_json)
+    # Publish the answer last so it also marks completed sidecar writes.
     atomic_write(answers_dir / f"{index}.txt", result["answer"])
 
 
@@ -175,6 +184,16 @@ def run_http_command(args: argparse.Namespace) -> None:
     if not questions:
         raise ValueError("No questions match the selected documents")
 
+    question_params = {}
+    if args.question_params is not None:
+        question_params = json.loads(args.question_params.read_text(encoding="utf-8"))
+        if (not isinstance(question_params, dict)
+                or any(not isinstance(value, dict) for value in question_params.values())
+                or question_params.keys() - {str(i) for i in range(len(dataset.questions))}):
+            raise ValueError("--question-params must map original question indices to parameter objects")
+        validate_public_params(question_params)
+    manifest["question_params_fingerprint"] = fingerprint(question_params)
+
     _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
     generated = 0
     with lock_run(base_dir):
@@ -183,7 +202,8 @@ def run_http_command(args: argparse.Namespace) -> None:
             if (answers_dir / f"{i}.txt").is_file():
                 continue
             try:
-                save_answer(answers_dir, i, client.answer(index_id, question.text, args.params))
+                params = args.params | question_params.get(str(i), {})
+                save_answer(answers_dir, i, client.answer(index_id, question.text, params))
             except (EngineAPIError, OSError, ValueError) as exc:
                 raise ValueError(f"Question {i}: {exc}") from exc
             generated += 1
@@ -204,11 +224,15 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--index-model", help="Builder model label in the local output path")
         subcommand.add_argument("--url", required=True)
         subcommand.add_argument("--limit-docs", type=parse_limit, help="Use the first N documents")
-        subcommand.add_argument("--params", type=parse_params, default="{}",
-                                help="Operation parameters as a JSON object")
+        params = subcommand.add_mutually_exclusive_group()
+        params.add_argument("--params", type=parse_params, default="{}",
+                            help="Operation parameters as a JSON object")
+        params.add_argument("--params-file", type=Path, help="Read operation parameters from a JSON file")
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
             subcommand.add_argument("--limit-questions", type=parse_limit)
+            subcommand.add_argument("--question-params", type=Path,
+                                    help="JSON object of parameter overrides by original question index")
             subcommand.set_defaults(index_timeout=600)
         else:
             subcommand.add_argument("--index-timeout", type=float, default=600)
@@ -220,8 +244,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "evaluate":
             return evaluate(args)
+        if args.params_file is not None:
+            args.params = parse_params(args.params_file.read_text(encoding="utf-8"))
         run_http_command(args)
-    except (EngineAPIError, ImportError, OSError, ValueError) as exc:
+    except (argparse.ArgumentTypeError, EngineAPIError, ImportError, OSError, ValueError) as exc:
         print(f"{args.command}: {exc}", file=sys.stderr)
         return 1
     return 0
