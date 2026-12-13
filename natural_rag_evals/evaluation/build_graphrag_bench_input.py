@@ -18,7 +18,7 @@ For bioasq/musique/2wikimultihopqa the gold answers are short, so
 
 Example
 -------
-    python runs/build_graphrag_bench_input.py \
+    python natural_rag_evals/evaluation/build_graphrag_bench_input.py \
         --dataset-path datasets/bioasq \
         --output-dir generated/ragu_bioasq --source bioasq
 """

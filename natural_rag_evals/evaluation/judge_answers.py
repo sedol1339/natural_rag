@@ -11,7 +11,7 @@ Reports three things per run:
 
 EM/F1 need no LLM. Pass ``--no-judge`` to skip the model entirely.
 
-    python runs/judge_answers.py \
+    python natural_rag_evals/evaluation/judge_answers.py \
         --dataset-path datasets/musique \
         --output-dir generated/wikontic_musique --index-model gigachat \
         --judge-model Qwen2.5-14B-Instruct

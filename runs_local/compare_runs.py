@@ -109,7 +109,7 @@ def load_questions(args: argparse.Namespace) -> list[dict]:
 
     Uses ``datasets/<dataset>/questions.jsonl`` when present; otherwise loads the
     YAML dataset with RAGDataset, with ids taken from the question metadata as in
-    ``runs/build_graphrag_bench_input.py`` and the question type in place of the
+    ``natural_rag_evals/evaluation/build_graphrag_bench_input.py`` and the question type in place of the
     hop count.
     """
     path = REPO_ROOT / "datasets" / args.dataset / "questions.jsonl"

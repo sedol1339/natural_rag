@@ -280,7 +280,7 @@ status=$?
 echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
 # ---------- ЭТАП 4: Сводка по скорости индексации ----------
-python runs/index_stats.py "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
+python natural_rag_evals/index_stats.py "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}

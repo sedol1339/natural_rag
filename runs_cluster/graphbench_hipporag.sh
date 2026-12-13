@@ -188,7 +188,7 @@ python "${project_root}/runs_cluster/time_phase.py" \
 status=$?
 echo "=== HippoRAG 2 finished (exit ${status}) ===" | tee -a "${log_file}"
 
-python "${project_root}/runs/index_stats.py" "${TIMING_DIR}" >> "${log_file}" 2>&1 || true
+python "${project_root}/natural_rag_evals/index_stats.py" "${TIMING_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}

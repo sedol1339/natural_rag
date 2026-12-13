@@ -3,11 +3,11 @@
 Engines write answers as ``answers/<q_idx>.txt`` (one file per question,
 resume-friendly). This script joins them with the dataset questions and writes
 ``<answers-dir>/<dataset_name>_answers.json`` — the format consumed by
-``runs/jsonl_llm_judge_evaluate.py``.
+``natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py``.
 
 Usage::
 
-    python runs/convert_answers.py --dataset-name musique \\
+    python natural_rag_evals/evaluation/convert_answers.py --dataset-name musique \\
         --answers-dir generated/lightrag_musique/musique/answers
 
 Environment fallbacks: DATASET_NAME, ANSWERS_DIR, ANSWERS_JSON_FILE

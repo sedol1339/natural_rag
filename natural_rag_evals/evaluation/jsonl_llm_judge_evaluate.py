@@ -1,13 +1,13 @@
 """LLM-as-judge evaluation of RAG answers (factual correctness).
 
 Works with any engine's output: reads a consolidated answers JSON (as produced
-by ``runs/convert_answers.py``), matches answers to the dataset questions and
+by ``natural_rag_evals/evaluation/convert_answers.py``), matches answers to the dataset questions and
 asks a judge LLM for a boolean decision with confidence and reasoning. Results
 are written to ``<answers-dir>/../<dataset_name>_evals.csv``.
 
 Usage (CLI)::
 
-    python runs/jsonl_llm_judge_evaluate.py \\
+    python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \\
         --dataset-name musique \\
         --answers-dir generated/lightrag_musique/musique/answers \\
         --judge-model Qwen2.5-14B-Instruct

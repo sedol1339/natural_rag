@@ -18,8 +18,8 @@
 # в runs_cluster/README.md.
 #
 # Вызывает канонические раннеры (engines/lightrag/lightrag_run.py,
-# engines/fast_graphrag/fast_graphrag_run.py, runs/convert_answers.py,
-# runs/jsonl_llm_judge_evaluate.py).
+# engines/fast_graphrag/fast_graphrag_run.py, natural_rag_evals/evaluation/convert_answers.py,
+# natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py).
 # ============================================================
 
 #SBATCH --job-name=rag_universal
@@ -223,7 +223,7 @@ ANSWERS_DIR="${OUTPUT_DIR}/${DATASET_NAME}/answers"
 
 # ---------- ЭТАП 3: Конвертация ответов в JSON ----------
 echo "=== Converting answers to JSON ===" | tee -a "${log_file}"
-python runs/convert_answers.py \
+python natural_rag_evals/evaluation/convert_answers.py \
     --dataset-name "${DATASET_NAME}" \
     --answers-dir "${ANSWERS_DIR}" >> "${log_file}" 2>&1
 echo "Convert exit: $?" | tee -a "${log_file}"
@@ -257,7 +257,7 @@ wait_for_vllm "${JUDGE_LOG}" "Judge" "${JUDGE_PID}" || exit 1
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
 OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1" \
 OPENAI_API_KEY="${VLLM_SERVE_TOKEN}" \
-python runs/jsonl_llm_judge_evaluate.py \
+python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
     --dataset-name "${DATASET_NAME}" \
     --answers-dir "${ANSWERS_DIR}" \
     --judge-model "${JUDGE_MODEL_NAME}" >> "${log_file}" 2>&1

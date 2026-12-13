@@ -3,7 +3,7 @@
 The GraphRAG-Bench runners in ``bond005/GraphRAG-Benchmark/Examples`` do their
 own thing and know nothing about ``IndexTimer``. This wraps one of them so its
 indexing phase lands in ``index_summary.json`` like every other engine, and
-``runs/index_stats.py`` can put RAGU, HippoRAG and LightRAG in the same table as
+``natural_rag_evals/index_stats.py`` can put RAGU, HippoRAG and LightRAG in the same table as
 Wikontic.
 
 Deliberately **no LLM call counter**: what is wanted here is how long indexing

@@ -97,7 +97,7 @@ cd "${project_root}" || exit 1
 # ---------- ЭТАП 1: Вход для GraphRAG-Benchmark ----------
 if [ "${BUILD_GRAPHRAG_BENCH_INPUT}" = "1" ]; then
     echo "=== Building GraphRAG-Benchmark input JSON ===" | tee -a "${log_file}"
-    python runs/build_graphrag_bench_input.py \
+    python natural_rag_evals/evaluation/build_graphrag_bench_input.py \
         --dataset-path "${DATASET_PATH}" \
         --output-dir "${OUTPUT_DIR}" \
         --index-model "${INDEX_MODEL}" \
@@ -123,7 +123,7 @@ export JUDGE_MODEL_NAME="${JUDGE_MODEL_NAME}"
 
 # ---------- ЭТАП 3: Оценка ----------
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
-python runs/judge_answers.py \
+python natural_rag_evals/evaluation/judge_answers.py \
     --dataset-path "${DATASET_PATH}" \
     --output-dir "${OUTPUT_DIR}" \
     --index-model "${INDEX_MODEL}" \

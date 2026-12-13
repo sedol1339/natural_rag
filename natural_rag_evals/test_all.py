@@ -103,7 +103,7 @@ def run_script(
     """Run a single test script and return (success, message)."""
     name = script_info["name"]
     script = script_info["script"]
-    script_path = script if "/" in script else f"runs/{script}"
+    script_path = script
     dataset = script_info["dataset"]
     extra_args = script_info["extra_args"]
     env_vars = script_info.get("env", {})
@@ -130,7 +130,7 @@ def run_script(
     # Check required env vars
     required_env = ["OPENAI_BASE_URL", "OPENAI_API_KEY"]
     missing = [v for v in required_env if not env.get(v)]
-    if missing:
+    if missing and not dry_run:
         return False, f"Missing required env vars: {', '.join(missing)}"
 
     print(f"\n{'='*60}")

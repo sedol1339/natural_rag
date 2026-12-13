@@ -11,8 +11,8 @@ ships two domains ("medical", "novel") as::
 Run on a machine with network access (the cluster login node), then copy
 ``datasets/graphrag_bench_<domain>/`` over::
 
-    python runs/prepare_graphrag_bench.py --domain medical
-    python runs/prepare_graphrag_bench.py --domain medical \\
+    python natural_rag_evals/evaluation/prepare_graphrag_bench.py --domain medical
+    python natural_rag_evals/evaluation/prepare_graphrag_bench.py --domain medical \\
         --corpus-file ./medical.json --questions-file ./medical_questions.json
 
 Each corpus entry is one very large document (a whole textbook / novel).

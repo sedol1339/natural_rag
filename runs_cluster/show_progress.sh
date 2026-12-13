@@ -16,7 +16,7 @@ snapshot() {
     squeue -u "$(whoami)" -o "%.10i %.14j %.9P %.8T %.11M %.6D %R" 2>/dev/null || echo "squeue недоступен"
     echo
     echo "--- индексация ---"
-    python runs/index_stats.py generated 2>/dev/null || echo "прогонов пока нет"
+    python natural_rag_evals/index_stats.py generated 2>/dev/null || echo "прогонов пока нет"
     echo
     echo "--- оценка ---"
     found=0

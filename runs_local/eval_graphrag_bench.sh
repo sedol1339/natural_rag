@@ -47,7 +47,7 @@ export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 win_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1"; fi; }
 
 cd "$ROOT"
-PYTHONPATH="$ROOT" "$PY" runs/build_graphrag_bench_input.py --dataset-path "${DATASET_PATH:-datasets/${DATASET}}" \
+PYTHONPATH="$ROOT" "$PY" natural_rag_evals/evaluation/build_graphrag_bench_input.py --dataset-path "${DATASET_PATH:-datasets/${DATASET}}" \
   --output-dir "$OUT" --index-model "$INDEX_MODEL" --skip-missing
 
 for round in 1 2 3; do

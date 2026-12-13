@@ -9,9 +9,9 @@ is written up front with ``status="running"``, and the live numbers are
 recomputed here from ``index_timing.jsonl``. That means a slow ``structured``
 run can be compared against a ``dynamic`` one long before either finishes.
 
-    python runs/index_stats.py generated                      # walk a directory
-    python runs/index_stats.py generated/*/*/index_summary.json
-    python runs/index_stats.py generated --format csv --out index_stats.csv
+    python natural_rag_evals/index_stats.py generated                      # walk a directory
+    python natural_rag_evals/index_stats.py generated/*/*/index_summary.json
+    python natural_rag_evals/index_stats.py generated --format csv --out index_stats.csv
 """
 from __future__ import annotations
 
