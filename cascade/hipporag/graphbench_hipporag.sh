@@ -55,7 +55,8 @@ set -o pipefail
 
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
 graphbench_root="${GRAPHBENCH_ROOT:-/userspace/sse/GraphRAG-Benchmark}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 
 # Индекс и результаты движка живут рядом с бенчмарком, а наш замер — в
 # generated/, чтобы index_stats.py видел его вместе с остальными прогонами.
@@ -64,7 +65,7 @@ RESULTS_DIR="${RESULTS_DIR:-/userspace/sse/graphbench_results/${ENGINE}}"
 TIMING_DIR="${project_root}/generated/${RUN_ID}"
 
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 mkdir -p "${logs_dir}" "${cache_root}" "${BASE_DIR}" "${RESULTS_DIR}" "${TIMING_DIR}"
 
 log_file="${logs_dir}/main.log"
@@ -81,8 +82,7 @@ fi
 echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}  engine=${ENGINE} phase=${PHASE} subset=${SUBSET}" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${conda_env}"
+cascade_activate "${conda_env}" || exit 1
 
 wait_for_vllm() {
     echo "=== Waiting for vLLM ===" | tee -a "${log_file}"
@@ -115,17 +115,7 @@ pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
 sleep 10
 nvidia-smi >> "${log_file}"
 
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-export VLLM_USE_FLASHINFER_SAMPLER=0
-export VLLM_CACHE_ROOT="${cache_root}/vllm_cache"
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
-export TRITON_CACHE_DIR="${cache_root}/triton_cache"
+cascade_cache "$cache_root"
 mkdir -p "${VLLM_CACHE_ROOT}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 if [ ! -d "${EMBED_MODEL}" ]; then
@@ -176,7 +166,7 @@ RUN_ARGS=(
 [ "${SAMPLE}" != "0" ] && RUN_ARGS+=(--sample "${SAMPLE}")
 
 echo "=== Starting HippoRAG 2 (${PHASE}) ===" | tee -a "${log_file}"
-python "${project_root}/cascade/time_phase.py" \
+"$phase_python" "${project_root}/cascade/time_phase.py" \
     --out-dir "${TIMING_DIR}" \
     --engine "${ENGINE}" \
     --dataset "graphrag_bench_${SUBSET}" \
@@ -184,11 +174,11 @@ python "${project_root}/cascade/time_phase.py" \
     --corpus "${graphbench_root}/Datasets/Corpus/${SUBSET}.parquet" \
     --note "subset=${SUBSET}" \
     --note "harness=Examples/run_hipporag2.py" \
-    -- python Examples/run_hipporag2.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+    -- "$phase_python" Examples/run_hipporag2.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== HippoRAG 2 finished (exit ${status}) ===" | tee -a "${log_file}"
 
-python "${project_root}/natural_rag_evals/index_stats.py" "${TIMING_DIR}" >> "${log_file}" 2>&1 || true
+"$phase_python" "${project_root}/natural_rag_evals/index_stats.py" "${TIMING_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}

@@ -25,7 +25,9 @@
 export DATASET_NAME=graphrag_bench_medical
 export BIG_LLM_MODEL="/userspace/kms/models/gpt-oss-20b"
 export BIG_LLM_NAME="gpt-oss-20b"
-export WIKONTIC_MODE=dynamic
+unset DATASET_PATH RUN_ID QDRANT_STORAGE_ID LIMIT_DOCS
+export WIKONTIC_MODE=dynamic WIKONTIC_SCOPE=corpus
+export DO_INDEX=1
 export DO_ANSWER=0
 
 # Slurm запускает копию скрипта. Задание подаётся из корня репозитория.

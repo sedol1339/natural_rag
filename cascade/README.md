@@ -33,6 +33,35 @@ Slurm читает директивы только из поданного `job.
 `submit.sh` возвращает статус подачи. С опцией `--wait` Slurm дожидается
 окончания задания и возвращает его статус.
 
+## Окружение задания
+
+`job.sh` задаёт `HOME=/userspace/<пользователь>`, включает офлайн-режим
+Hugging Face, Transformers, pip и uv. Общие кэши находятся в
+`$HOME/cache/cascade`. Старые conda-сценарии подключают функции из `job.sh`
+и сохраняют отдельные кэши по `RUN_ID`. Для каждой фазы используется Python
+из выбранной conda-среды, включая обёртку `time_phase.py` для GraphRAG-Bench.
+
+Для HTTP-пресета LightRAG подготовьте оба окружения и словарь токенизатора
+на login-узле из корня отдельной рабочей копии.
+
+```bash
+uv sync --locked
+uv sync --locked --project engines/lightrag
+export TIKTOKEN_CACHE_DIR="/userspace/$USER/cache/tiktoken"
+engines/lightrag/.venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o-mini")'
+```
+
+[Пресет LightRAG](lightrag/run.sh) запускается через `job.sh`. Он ожидает,
+что в этом же задании уже работают Qwen2.5-14B-Instruct на 127.0.0.1:8000
+и gte-multilingual-base на 127.0.0.1:8002 с ключом `local-vllm-placeholder`.
+Сам пресет пока не поднимает vLLM.
+
+Клиент использует `.venv/bin/python` из корня проекта, HTTP-сервер —
+`engines/lightrag/.venv/bin/python`. Пресет фиксирует `bl_tiny`, модели и
+режим `hybrid`, создаёт новый каталог `generated/light-<job_id>-*/`,
+строит индекс, получает ответы и после остановки сервера считает EM/F1.
+Меняйте параметры в пресете. Он переопределяет значения из login-сессии.
+
 ## Universal runner
 
 `run_universal.sh` поднимает vLLM для LLM и эмбеддера, вызывает канонический

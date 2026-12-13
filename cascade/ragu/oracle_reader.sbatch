@@ -31,9 +31,10 @@ RUN_ENV=/userspace/sse/.conda/envs/ragu_dev
 MODEL=/userspace/kms/models/meno-lite-0.1
 PORT=8711
 
-export HOME=/userspace/sse
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 export HF_HOME="$W/cache/hf" XDG_CACHE_HOME="$W/cache/xdg" VLLM_CACHE_ROOT="$W/cache/vllm"
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 VLLM_USE_FLASHINFER_SAMPLER=0 PYTHONUTF8=1
+export PYTHONUTF8=1
 export CUDA_VISIBLE_DEVICES=0
 mkdir -p "$HF_HOME" "$XDG_CACHE_HOME" "$VLLM_CACHE_ROOT" "$W/logs"
 

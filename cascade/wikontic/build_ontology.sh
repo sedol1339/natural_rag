@@ -30,11 +30,12 @@ GPUS=0
 set -o pipefail
 
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 conda_env="wikontic"
 
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 mkdir -p "${logs_dir}" "${cache_root}"
 
 log_file="${logs_dir}/main.log"
@@ -42,11 +43,10 @@ QDRANT_LOG="${logs_dir}/qdrant.log"
 
 echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${conda_env}"
+cascade_activate "${conda_env}" || exit 1
 
 find_free_port() {
-    python - "$1" <<'PY'
+    "$phase_python" - "$1" <<'PY'
 import socket, sys
 start = int(sys.argv[1])
 for port in range(start, start + 500):
@@ -75,14 +75,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
+cascade_cache "$cache_root"
 mkdir -p "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${PIP_CACHE_DIR}"
 
 export HF_MODEL_PATH="${CONTRIEVER_PATH}"
@@ -124,7 +117,7 @@ echo "=== Qdrant ready ===" | tee -a "${log_file}"
 # LLM не нужен: contriever эмбеддит алиасы из Wikidata-маппингов, лежащих в пакете.
 cd "${project_root}" || exit 1
 echo "=== Building Wikidata ontology DB ===" | tee -a "${log_file}"
-python engines/wikontic/setup_ontology.py \
+"$phase_python" engines/wikontic/setup_ontology.py \
     --backend qdrant \
     --qdrant-url "http://127.0.0.1:${QDRANT_PORT}" \
     --qdrant-timeout 300 >> "${log_file}" 2>&1

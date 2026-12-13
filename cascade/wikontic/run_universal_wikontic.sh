@@ -93,10 +93,26 @@ CONTRIEVER_DEVICE="${CONTRIEVER_DEVICE:-cuda}"
 RUN_ID="${RUN_ID:-wikontic_${DATASET_NAME}_${BIG_LLM_NAME}_${WIKONTIC_MODE}_${WIKONTIC_SCOPE}}"
 # --------------------------------------------------------------
 
+# smoke_index.sh передаёт лимит аргументом после выбора пресета.
+if [[ ${1:-} == --smoke ]]; then
+    [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || { echo "Нужен положительный лимит документов" >&2; exit 2; }
+    LIMIT_DOCS=$2
+    DO_INDEX=1
+    DO_ANSWER=0
+    RUN_ID="${RUN_ID}__smoke"
+    QDRANT_STORAGE_ID="$RUN_ID"
+    echo "Smoke: $DATASET_NAME $WIKONTIC_MODE/$WIKONTIC_SCOPE $BIG_LLM_NAME $RUN_ID"
+    if [[ ! -d $BIG_LLM_MODEL ]]; then
+        echo "Нет каталога модели $BIG_LLM_MODEL" >&2
+        exit 1
+    fi
+fi
+
 set -o pipefail
 
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 conda_env="wikontic"
 
 if [ -z "${DATASET_PATH}" ]; then
@@ -111,7 +127,7 @@ fi
 mkdir -p "${QDRANT_STORAGE_ROOT}"
 
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 mkdir -p "${logs_dir}" "${cache_root}"
 
 log_file="${logs_dir}/main.log"
@@ -122,8 +138,7 @@ echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 echo "mode=${WIKONTIC_MODE} scope=${WIKONTIC_SCOPE} storage=${STORAGE} workers=${WIKONTIC_WORKERS}" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${conda_env}"
+cascade_activate "${conda_env}" || exit 1
 
 wait_for_vllm() {
     local log_path="$1"
@@ -138,7 +153,7 @@ wait_for_vllm() {
 # Первый свободный TCP-порт начиная с $1. Арифметика от SLURM_JOB_ID сталкивалась
 # бы для job'ов на одной ноде с ID, различающимися на период.
 find_free_port() {
-    python - "$1" <<'PY'
+    "$phase_python" - "$1" <<'PY'
 import socket, sys
 start = int(sys.argv[1])
 for port in range(start, start + 500):
@@ -177,21 +192,7 @@ sleep 10
 nvidia-smi >> "${log_file}"
 
 # Переменные окружения для кэша
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-# FlashInfer собирает CUDA-ядра JIT'ом системным nvcc, а на нодах CUDA 11 —
-# у vLLM есть родной torch-сэмплер, он и нужен.
-export VLLM_USE_FLASHINFER_SAMPLER=0
-
-export VLLM_CACHE_ROOT="${cache_root}/vllm_cache"
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
-export TRITON_CACHE_DIR="${cache_root}/triton_cache"
-export FLASHINFER_WORKSPACE_DIR="${cache_root}/flashinfer_workspace"
+cascade_cache "$cache_root"
 mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_ROOT}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 # Локальный contriever — обязателен, т.к. на compute-нодах TRANSFORMERS_OFFLINE=1
@@ -306,11 +307,11 @@ cd "${project_root}" || exit 1
 if [ "${WIKONTIC_MODE}" = "structured" ] && [ "${BUILD_ONTOLOGY}" = "1" ]; then
     echo "=== Building Wikidata ontology DB (one-time) ===" | tee -a "${log_file}"
     if [ "${STORAGE}" = "mongo" ]; then
-        python engines/wikontic/setup_ontology.py --backend mongo \
+        "$phase_python" engines/wikontic/setup_ontology.py --backend mongo \
             --mongo-uri "${MONGO_URI}" --ontology-db-name "${MONGO_ONTOLOGY_DB}" \
             >> "${log_file}" 2>&1
     else
-        python engines/wikontic/setup_ontology.py --backend qdrant \
+        "$phase_python" engines/wikontic/setup_ontology.py --backend qdrant \
             --qdrant-url "${QDRANT_URL:-:memory:}" >> "${log_file}" 2>&1
     fi
     echo "=== Ontology DB ready ===" | tee -a "${log_file}"
@@ -342,7 +343,7 @@ RUN_ARGS=(
 [ "${LIMIT_DOCS}" != "0" ] && RUN_ARGS+=(--limit-docs "${LIMIT_DOCS}")
 
 echo "=== Starting Wikontic pipeline ===" | tee -a "${log_file}"
-python engines/wikontic/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+"$phase_python" engines/wikontic/wikontic_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
@@ -353,7 +354,7 @@ echo "=== Wikontic pipeline finished (exit ${status}) ===" | tee -a "${log_file}
 if [ "${DO_INDEX}" = "1" ] && [ -n "${QDRANT_URL:-}" ]; then
     echo "=== Validating index ===" | tee -a "${log_file}"
     # ${PIPESTATUS[0]}, а не $?: через конвейер с tee возвращается код tee.
-    python engines/wikontic/local/validate_index.py \
+    "$phase_python" engines/wikontic/local/validate_index.py \
         --qdrant-url "${QDRANT_URL}" \
         --mode "${WIKONTIC_MODE}" \
         --collection-prefix "${RUN_ID}" 2>&1 | tee -a "${log_file}"
@@ -368,7 +369,7 @@ if [ "${DO_INDEX}" = "1" ] && [ -n "${QDRANT_URL:-}" ]; then
 fi
 
 # ---------- ЭТАП 6: Сводка по скорости индексации ----------
-python natural_rag_evals/index_stats.py "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
+"$phase_python" natural_rag_evals/index_stats.py "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}

@@ -83,7 +83,8 @@ RUN_ID="${RUN_ID:-ragu_${DATASET_NAME}_${BIG_LLM_NAME}}"
 set -o pipefail
 
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 conda_env="${CONDA_ENV:-ragu}"   # ragu | ragu_dev — как называется conda-env с нужной версией RAGU
 
 if [ -z "${DATASET_PATH}" ]; then
@@ -91,7 +92,7 @@ if [ -z "${DATASET_PATH}" ]; then
 fi
 
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 mkdir -p "${logs_dir}" "${cache_root}"
 
 log_file="${logs_dir}/main.log"
@@ -101,8 +102,7 @@ EMBED_LOG="${logs_dir}/vllm_embed.log"
 echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${conda_env}"
+cascade_activate "${conda_env}" || exit 1
 
 wait_for_vllm() {
     local log_path="$1"
@@ -141,21 +141,7 @@ pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
 sleep 10
 nvidia-smi >> "${log_file}"
 
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-# FlashInfer собирает CUDA-ядра JIT'ом системным nvcc, а на нодах CUDA 11 —
-# у vLLM есть родной torch-сэмплер, он и нужен.
-export VLLM_USE_FLASHINFER_SAMPLER=0
-
-export VLLM_CACHE_ROOT="${cache_root}/vllm_cache"
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
-export TRITON_CACHE_DIR="${cache_root}/triton_cache"
-export FLASHINFER_WORKSPACE_DIR="${cache_root}/flashinfer_workspace"
+cascade_cache "$cache_root"
 mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_ROOT}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 # Переопределяемо: например, чтобы разведти выводы разных версий RAGU
@@ -222,12 +208,12 @@ RUN_ARGS=(
 [ "${LIMIT_QUESTIONS}" -gt 0 ] 2>/dev/null && RUN_ARGS+=(--limit-questions "${LIMIT_QUESTIONS}")
 
 echo "=== Starting RAGU pipeline ===" | tee -a "${log_file}"
-python "${project_root}/engines/ragu/ragu_run.py" "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+"$phase_python" "${project_root}/engines/ragu/ragu_run.py" "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== RAGU pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
 # ---------- ЭТАП 3: Сводка по скорости индексации ----------
-python "${project_root}/natural_rag_evals/index_stats.py" "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
+"$phase_python" "${project_root}/natural_rag_evals/index_stats.py" "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}

@@ -86,7 +86,8 @@ RUN_ID="${RUN_ID:-${RAG_ENGINE}_${DATASET_NAME}_${BIG_LLM_NAME}}"
 
 PROJECT_ROOT="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
 project_root="${PROJECT_ROOT}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 
 # Окружение для индексации и генерации (conda-env на движок)
 conda_env="${RAG_ENGINE}"
@@ -95,7 +96,7 @@ eval_conda_env="lightrag"
 
 # Уникальные папки для логов и кэша
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 eval_cache_dir="${cache_root}/eval"
 
 mkdir -p "${project_root}/logs" "${logs_dir}" "${cache_root}" "${eval_cache_dir}"
@@ -109,8 +110,7 @@ echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 echo "GPU config: NUM_GPUS=${NUM_GPUS}" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${conda_env}"
+cascade_activate "${conda_env}" || exit 1
 
 # Функция ожидания vLLM. Таймаут обязателен: без него умерший при старте
 # сервер (например, OOM) оставляет джобу навсегда в "Waiting for ...".
@@ -152,18 +152,7 @@ sleep 10
 nvidia-smi >> "${log_file}"
 
 # Переменные окружения для кэша
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-
-export VLLM_CACHE_DIR="${cache_root}/vllm_cache"
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
-export TRITON_CACHE_DIR="${cache_root}/triton_cache"
-export FLASHINFER_WORKSPACE_DIR="${cache_root}/flashinfer_workspace"
+cascade_cache "$cache_root"
 mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_DIR}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 # Канонические раннеры раскладывают вывод как
@@ -213,9 +202,9 @@ echo "=== Starting RAG pipeline (${RAG_ENGINE}) ===" | tee -a "${log_file}"
 cd "${project_root}" || exit 1
 
 if [ "${RAG_ENGINE}" = "fast_graphrag" ]; then
-    python engines/fast_graphrag/fast_graphrag_run.py >> "${log_file}" 2>&1
+    "$phase_python" engines/fast_graphrag/fast_graphrag_run.py >> "${log_file}" 2>&1
 else
-    python engines/lightrag/lightrag_run.py >> "${log_file}" 2>&1
+    "$phase_python" engines/lightrag/lightrag_run.py >> "${log_file}" 2>&1
 fi
 echo "=== RAG pipeline finished ===" | tee -a "${log_file}"
 
@@ -223,7 +212,7 @@ ANSWERS_DIR="${OUTPUT_DIR}/${DATASET_NAME}/answers"
 
 # ---------- ЭТАП 3: Конвертация ответов в JSON ----------
 echo "=== Converting answers to JSON ===" | tee -a "${log_file}"
-python natural_rag_evals/evaluation/convert_answers.py \
+"$phase_python" natural_rag_evals/evaluation/convert_answers.py \
     --dataset-name "${DATASET_NAME}" \
     --answers-dir "${ANSWERS_DIR}" >> "${log_file}" 2>&1
 echo "Convert exit: $?" | tee -a "${log_file}"
@@ -237,7 +226,7 @@ sleep 5
 # ========== ПЕРЕКЛЮЧЕНИЕ НА lightrag ДЛЯ ОЦЕНКИ ==========
 echo "=== Switching to '${eval_conda_env}' environment for evaluation ===" | tee -a "${log_file}"
 conda deactivate 2>/dev/null
-conda activate "/userspace/sse/.conda/envs/${eval_conda_env}"
+cascade_activate "${eval_conda_env}" || exit 1
 
 # ---------- ЭТАП 5: Запуск судьи и оценка ----------
 echo "=== Starting vLLM judge server (${JUDGE_MODEL_NAME}) ===" | tee -a "${log_file}"
@@ -257,7 +246,7 @@ wait_for_vllm "${JUDGE_LOG}" "Judge" "${JUDGE_PID}" || exit 1
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
 OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1" \
 OPENAI_API_KEY="${VLLM_SERVE_TOKEN}" \
-python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
+"$phase_python" natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
     --dataset-name "${DATASET_NAME}" \
     --answers-dir "${ANSWERS_DIR}" \
     --judge-model "${JUDGE_MODEL_NAME}" >> "${log_file}" 2>&1

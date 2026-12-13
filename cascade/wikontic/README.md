@@ -33,7 +33,10 @@ musique/bioasq/GraphRAG-Bench. Все команды запускаются из
 | `cascade/ragu/run_universal_ragu.sh` | RAGU |
 
 `launch_wikontic_*.sh` запускаются голым `sbatch`: конфиг зашит внутри, чтобы
-случайный `export` в сессии не подменил датасет. Универсальные сценарии имеют
+случайный `export` в сессии не подменил датасет. Пресеты фиксируют модель,
+`dynamic/corpus` и только индексацию. Они сбрасывают унаследованные
+`DATASET_PATH`, `RUN_ID`, `QDRANT_STORAGE_ID` и `LIMIT_DOCS`. Для короткой
+проверки используйте `smoke_index.sh` с `SMOKE_DOCS`. Универсальные сценарии имеют
 блок настроек и допускают env override:
 
 ```bash

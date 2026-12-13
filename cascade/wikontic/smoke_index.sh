@@ -28,80 +28,20 @@ set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 SCRIPT="${SCRIPT:-run_universal_wikontic.sh}"
-target="${here}/${SCRIPT}"
-if [ ! -f "${target}" ]; then
-    echo "ERROR: нет ${target}"
-    echo "Доступные:"
-    ls -1 "${here}"/run_universal_wikontic*.sh | xargs -n1 basename | sed 's/^/  /'
-    exit 1
-fi
-
-# Дефолты берём из целевого скрипта, а не из своих: смысл смоука в том, чтобы
-# проверить ровно ту конфигурацию, которая пойдёт в очередь. Своё значение здесь
-# молча разошлось бы с боевым — именно так и появляется зелёная проба на dynamic
-# при боевом structured.
-# read_default VAR — значение по умолчанию из строки вида VAR="${VAR:-значение}".
-# Через awk и -v, а не sed: имя переменной попадает в паттерн как обычный текст,
-# и не нужно экранировать $ и { через кавычки шелла — там ошибиться легче, чем
-# заметить (пустое значение вместо разбора выглядит как «переменная не задана»).
-read_default() {
-    awk -v name="$1" '
-        index($0, name "=\"${" name ":-") == 1 {
-            line = $0
-            sub(/^[^{]*\{[^:]*:-/, "", line)   # отрезать VAR="${VAR:-
-            sub(/\}.*/, "", line)              # отрезать }" и комментарий
-            print line
-            exit
-        }' "${target}"
-}
-
+# Только эти сценарии передают --smoke в общий код до запуска сервисов.
+case "$SCRIPT" in
+    run_universal_wikontic.sh|launch_wikontic_gpt.sh|launch_wikontic_meno.sh|launch_wikontic_qwen.sh) ;;
+    *) echo "Неизвестный пресет $SCRIPT" >&2; exit 2 ;;
+esac
 SMOKE_DOCS="${SMOKE_DOCS:-10}"
-DATASET_NAME="${DATASET_NAME:-$(read_default DATASET_NAME)}"
-BIG_LLM_NAME="${BIG_LLM_NAME:-$(read_default BIG_LLM_NAME)}"
-BIG_LLM_MODEL="${BIG_LLM_MODEL:-$(read_default BIG_LLM_MODEL)}"
-WIKONTIC_MODE="${WIKONTIC_MODE:-$(read_default WIKONTIC_MODE)}"
-WIKONTIC_SCOPE="${WIKONTIC_SCOPE:-$(read_default WIKONTIC_SCOPE)}"
-
-for var in DATASET_NAME BIG_LLM_NAME BIG_LLM_MODEL WIKONTIC_MODE WIKONTIC_SCOPE; do
-    if [ -z "${!var}" ]; then
-        echo "ERROR: не удалось определить ${var} из ${SCRIPT} — задайте явно"
-        exit 1
-    fi
-done
-
-base_run_id="${RUN_ID:-wikontic_${DATASET_NAME}_${BIG_LLM_NAME}_${WIKONTIC_MODE}_${WIKONTIC_SCOPE}}"
-
-echo "=== Смоук индексации: ${SMOKE_DOCS} документов ==="
-echo "=== Скрипт:   ${SCRIPT}"
-echo "=== Датасет:  ${DATASET_NAME}, режим ${WIKONTIC_MODE}/${WIKONTIC_SCOPE}"
-echo "=== Модель:   ${BIG_LLM_NAME}  (${BIG_LLM_MODEL})"
-echo "=== Префикс:  ${base_run_id}__smoke (временный)"
-
-if [ ! -d "${BIG_LLM_MODEL}" ]; then
-    echo "ERROR: нет каталога модели ${BIG_LLM_MODEL}"
-    echo "Пути на Linux регистрозависимы — сверьте написание."
-    exit 1
-fi
-
-# Отдельное хранилище Qdrant: проба не должна касаться боевых коллекций даже
-# при совпадении имён.
-RUN_ID="${base_run_id}__smoke" \
-QDRANT_STORAGE_ID="${base_run_id}__smoke" \
-LIMIT_DOCS="${SMOKE_DOCS}" \
-DO_INDEX=1 \
-DO_ANSWER=0 \
-DATASET_NAME="${DATASET_NAME}" \
-BIG_LLM_NAME="${BIG_LLM_NAME}" \
-BIG_LLM_MODEL="${BIG_LLM_MODEL}" \
-WIKONTIC_MODE="${WIKONTIC_MODE}" \
-WIKONTIC_SCOPE="${WIKONTIC_SCOPE}" \
-    bash "${target}"
+echo "=== Смоук индексации: $SCRIPT, $SMOKE_DOCS документов ==="
+bash "$here/$SCRIPT" --smoke "$SMOKE_DOCS"
 status=$?
 
 echo
 if [ ${status} -eq 0 ]; then
-    echo "=== СМОУК ПРОЙДЕН. Модель ${BIG_LLM_NAME} пригодна, можно ставить полный прогон. ==="
-    echo "Временные коллекции ${base_run_id}__smoke можно удалить."
+    echo "=== СМОУК ПРОЙДЕН. Проверьте результаты перед полным прогоном. ==="
+    echo "Временные коллекции с суффиксом __smoke можно удалить."
 else
     echo "=== СМОУК ПРОВАЛЕН (код ${status}). В очередь не ставить. ==="
     echo "Смотрите строки 'Graph health' и 'ИНДЕКС НЕПРИГОДЕН' в логе прогона."

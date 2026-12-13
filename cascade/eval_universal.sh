@@ -36,12 +36,13 @@ BUILD_GRAPHRAG_BENCH_INPUT=1          # 1 = собрать graphrag_bench_input.
 set -o pipefail
 
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-miniconda_dir="/userspace/sse/miniconda3"
+source "$project_root/cascade/job.sh" || exit 1
+cascade_environment
 eval_conda_env="lightrag"             # судья не зависит от движка
 
 RUN_ID="eval_${RAG_ENGINE}_${DATASET_NAME}_${INDEX_MODEL}"
 logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="/userspace/sse/cache/${RUN_ID}"
+cache_root="$HOME/cache/${RUN_ID}"
 eval_cache_dir="${cache_root}/judge"
 mkdir -p "${logs_dir}" "${eval_cache_dir}"
 
@@ -54,8 +55,7 @@ OUTPUT_DIR="${project_root}/generated/${OUTPUT_DIR_NAME:-${RAG_ENGINE}_${DATASET
 echo "=== Evaluation job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 
-source "${miniconda_dir}/etc/profile.d/conda.sh"
-conda activate "/userspace/sse/.conda/envs/${eval_conda_env}"
+cascade_activate "${eval_conda_env}" || exit 1
 
 wait_for_vllm() {
     local log_path="$1"
@@ -79,17 +79,7 @@ pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
 sleep 5
 nvidia-smi >> "${log_file}"
 
-export HOME="/userspace/sse"
-export PIP_CACHE_DIR="${cache_root}/pip"
-export HF_HOME="${cache_root}/huggingface"
-export HF_DATASETS_OFFLINE=1
-export TRANSFORMERS_OFFLINE=1
-export DO_NOT_TRACK=1
-export VLLM_CACHE_DIR="${cache_root}/vllm_cache"
-export TORCH_HOME="${cache_root}/torch_cache"
-export XDG_CACHE_HOME="${cache_root}/xdg_cache"
-export TRITON_CACHE_DIR="${cache_root}/triton_cache"
-export FLASHINFER_WORKSPACE_DIR="${cache_root}/flashinfer_workspace"
+cascade_cache "$cache_root"
 mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_DIR}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
 
 cd "${project_root}" || exit 1
@@ -97,7 +87,7 @@ cd "${project_root}" || exit 1
 # ---------- ЭТАП 1: Вход для GraphRAG-Benchmark ----------
 if [ "${BUILD_GRAPHRAG_BENCH_INPUT}" = "1" ]; then
     echo "=== Building GraphRAG-Benchmark input JSON ===" | tee -a "${log_file}"
-    python natural_rag_evals/evaluation/build_graphrag_bench_input.py \
+    "$phase_python" natural_rag_evals/evaluation/build_graphrag_bench_input.py \
         --dataset-path "${DATASET_PATH}" \
         --output-dir "${OUTPUT_DIR}" \
         --index-model "${INDEX_MODEL}" \
@@ -123,7 +113,7 @@ export JUDGE_MODEL_NAME="${JUDGE_MODEL_NAME}"
 
 # ---------- ЭТАП 3: Оценка ----------
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
-python natural_rag_evals/evaluation/judge_answers.py \
+"$phase_python" natural_rag_evals/evaluation/judge_answers.py \
     --dataset-path "${DATASET_PATH}" \
     --output-dir "${OUTPUT_DIR}" \
     --index-model "${INDEX_MODEL}" \
