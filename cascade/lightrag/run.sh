@@ -13,11 +13,13 @@ for interpreter in "$CLIENT_PYTHON" "$SERVER_PYTHON"; do
     fi
 done
 
-# Параметры фиксированы независимо от окружения login-узла.
-export DATASET_NAME=bl_tiny DATASET_PATH=datasets/bl_tiny
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
+export DATASET_NAME DATASET_PATH="datasets/${DATASET_NAME}"
+
+# Параметры моделей фиксированы независимо от окружения login-узла.
 export LLM_MODEL=Qwen2.5-14B-Instruct EMBED_MODEL=gte-multilingual-base EMBEDDING_DIM=768
 export OPENAI_API_KEY=local-vllm-placeholder
-export QUERY_MODE=hybrid SHORT_ANSWERS=0 LLM_CACHE=true MAX_PARALLEL_INSERT=16
+export QUERY_MODE=hybrid LLM_CACHE=true MAX_PARALLEL_INSERT=16
 
 mkdir -p generated
 OUTPUT_DIR=$(mktemp -d "generated/light-${SLURM_JOB_ID:-local}-XXXXXXXX")

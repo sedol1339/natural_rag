@@ -19,58 +19,6 @@ class IndexDocument(Protocol):
     def text(self) -> str | None: ...
 
 
-# Brief-answer settings used when reference answers are short (bioasq, musique,
-# 2wikimultihopqa). `response_type` is interpolated into LightRAG's answer
-# prompt; `user_prompt` (newer LightRAG only) adds an explicit instruction.
-SHORT_ANSWER_RESPONSE_TYPE = (
-    "a single short phrase: a name, number, date, or a short "
-    "semicolon-separated list, with no explanation"
-)
-SHORT_ANSWER_USER_PROMPT = (
-    "Answer as briefly as possible. Output ONLY the direct answer (a single "
-    "entity, name, number, date, or a short semicolon-separated list). No "
-    "explanations, no full sentences, no markdown, no restating the question."
-)
-
-# LightRAG's built-in rag_response prompt hard-codes a "### References" section
-# and encourages long, structured answers. QueryParam.response_type/user_prompt
-# do NOT remove that, so for short-answer benchmarks we replace the prompt
-# template outright. Only {context_data} is referenced (str.format ignores the
-# other kwargs LightRAG passes, e.g. response_type/user_prompt).
-SHORT_RAG_RESPONSE_PROMPT = """---Role---
-
-You answer the user query using ONLY the information in the provided Context.
-
----Instructions---
-
-- Output ONLY the direct answer: a single entity, name, number, date, or a short
-  semicolon-separated list of such items.
-- No explanations, no full sentences, no Markdown, no headings.
-- Do NOT output any references, citations, sources, or bibliography section, and
-  do not output any heading. Output nothing after the answer itself.
-- If the answer is not in the Context, output exactly:
-  I don't know.
-
----Context---
-
-{context_data}
-"""
-
-
-def apply_short_answer_prompts() -> None:
-    """Monkeypatch LightRAG's answer templates to terse, reference-free ones.
-
-    Safe no-op if the installed LightRAG exposes prompts differently.
-    """
-    try:
-        from lightrag.prompt import PROMPTS  # type: ignore
-    except Exception:
-        return
-    for key in ("rag_response", "naive_rag_response"):
-        if key in PROMPTS:
-            PROMPTS[key] = SHORT_RAG_RESPONSE_PROMPT
-
-
 def _supported_query_param(**kwargs: Any) -> QueryParam:
     """Build a QueryParam passing only fields the installed version supports."""
     from lightrag import QueryParam
@@ -90,7 +38,6 @@ class LightRAGPipeline:
         query_mode: str = "hybrid",
         addon_params: dict[str, Any] | None = None,
         max_parallel_insert: int | None = None,
-        short_answers: bool = False,
         response_type: str | None = None,
         user_prompt: str | None = None,
         enable_llm_cache: bool = True,
@@ -101,16 +48,8 @@ class LightRAGPipeline:
 
         self.query_mode = query_mode
         self.enable_rerank = enable_rerank
-        # Brief-answer controls. Explicit args win; otherwise `short_answers`
-        # enables the built-in terse settings.
-        self.response_type = response_type or (
-            SHORT_ANSWER_RESPONSE_TYPE if short_answers else None
-        )
-        self.user_prompt = user_prompt or (
-            SHORT_ANSWER_USER_PROMPT if short_answers else None
-        )
-        if short_answers:
-            apply_short_answer_prompts()
+        self.response_type = response_type
+        self.user_prompt = user_prompt
 
         rag_kwargs: dict[str, Any] = {
             'working_dir': str(working_dir),

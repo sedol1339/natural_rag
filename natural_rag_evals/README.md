@@ -42,8 +42,8 @@ python -m natural_rag_evals evaluate \
 
 ```bash
 python natural_rag_evals/report_results.py \
-  --output-dir generated/ragu_bioasq \
-  --dataset-path datasets/bioasq \
+  --output-dir generated/ragu_bl_tiny \
+  --dataset-path datasets/bl_tiny \
   --index-model gpt-oss-20b \
   --hop-depth 2
 ```

@@ -104,7 +104,6 @@ class LightRAGServer(HTTPServer):
             "embed_model": settings.embed_model,
             "embedding_dim": settings.embedding_dim,
             "query_mode": settings.query_mode,
-            "short_answers": settings.short_answers,
             "llm_cache": settings.llm_cache,
         }
         self.settings = settings
@@ -160,7 +159,10 @@ class LightRAGServer(HTTPServer):
             raise ValueError("invalid LightRAG index manifest")
         if manifest.get("engine_version") != self.engine_version:
             raise ValueError("incompatible LightRAG version")
-        if manifest.get("build_settings") != self.build_settings:
+        build_settings = manifest.get("build_settings")
+        if not isinstance(build_settings, dict) or any(
+            build_settings.get(key) != value for key, value in self.build_settings.items()
+        ):
             raise ValueError("LightRAG index was created with different model or answer settings")
         validate_params(manifest.get("params"), "index")
         for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):

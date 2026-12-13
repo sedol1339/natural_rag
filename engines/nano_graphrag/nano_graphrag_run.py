@@ -10,10 +10,12 @@ from nano_graphrag_runtime import DEFAULT_QUERY_MODE, ModelSettings, add_model_a
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run NanoGraphRAG on a dataset.")
+    dataset_path = os.environ.get("DATASET_PATH") or None
     parser.add_argument(
         "--dataset-path",
         type=Path,
-        default=Path(os.environ.get("DATASET_PATH", "datasets/bl_medium")),
+        default=dataset_path,
+        required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
     parser.add_argument(

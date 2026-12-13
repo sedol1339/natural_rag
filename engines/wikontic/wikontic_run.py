@@ -1,19 +1,4 @@
-"""Run Wikontic on a dataset.
-
-Two graph scopes are supported:
-
-``corpus`` (default)
-    One knowledge graph over the whole corpus; questions are answered against
-    all of it (``sample_id=None``). This is the realistic RAG regime and the one
-    RAGU is compared in.
-
-``per_sample``
-    The setup used in Wikontic's own published evaluation
-    (``inference_and_eval/qa_eval_musique.py``): each question gets its own
-    little graph built from its supporting paragraphs plus distractors, and
-    retrieval is filtered by ``sample_id``. Use it to reproduce paper-like
-    conditions on a multi-hop dataset.
-"""
+"""Build a corpus-wide Wikontic index and answer questions."""
 from __future__ import annotations
 
 import argparse
@@ -27,12 +12,11 @@ except ImportError:  # .env files are optional
         return False
 
 from answers import run_answers
-from sample_documents import select_sample_documents
 from graph_health import collect_from_backend
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
 from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
-from wikontic_pipeline import IndexUnit, WikonticPipeline
+from wikontic_pipeline import WikonticPipeline
 
 
 def report_graph_health(pipeline, collection_prefix: str | None):
@@ -86,10 +70,12 @@ def parse_args() -> argparse.Namespace:
     load_dotenv()
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    dataset_path = os.environ.get("DATASET_PATH") or None
     parser.add_argument(
         "--dataset-path",
         type=Path,
-        default=Path(os.environ.get("DATASET_PATH", "datasets/bl_tiny")),
+        default=dataset_path,
+        required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
     parser.add_argument(
@@ -124,20 +110,6 @@ def parse_args() -> argparse.Namespace:
         choices=["dynamic", "structured"],
         default=os.environ.get("WIKONTIC_MODE", "dynamic"),
         help="Pipeline mode: dynamic (no ontology) or structured (Wikidata).",
-    )
-    parser.add_argument(
-        "--scope",
-        choices=["corpus", "per_sample"],
-        default=os.environ.get("WIKONTIC_SCOPE", "corpus"),
-        help="Graph scope: corpus-wide, or one graph per question sample.",
-    )
-    parser.add_argument(
-        "--per-sample-docs",
-        type=int,
-        default=_env_int("WIKONTIC_PER_SAMPLE_DOCS", 20),
-        help="Documents per sample in per_sample scope: the gold documents plus "
-             "deterministically sampled distractors, matching the ~20 paragraphs "
-             "MuSiQue ships per question.",
     )
     parser.add_argument(
         "--limit-docs",
@@ -259,12 +231,6 @@ def parse_args() -> argparse.Namespace:
              "path used in Wikontic's published evaluation.",
     )
     parser.add_argument(
-        "--short-answers",
-        action=argparse.BooleanOptionalAction,
-        default=_env_flag("SHORT_ANSWERS", False),
-        help="Append a terse-answer instruction to each question.",
-    )
-    parser.add_argument(
         "--normalize-llm-replies",
         action=argparse.BooleanOptionalAction,
         default=_env_flag("WIKONTIC_NORMALIZE_LLM_REPLIES", True),
@@ -298,38 +264,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_per_sample_units(dataset: RAGDataset, per_sample_docs: int) -> list[IndexUnit]:
-    """One mini-corpus per question: gold documents plus seeded distractors.
-
-    Our musique corpus is a deduplicated pool, so the original 20 paragraphs
-    that MuSiQue ships with each question are not recoverable; the gold
-    documents are. Filling up to ``per_sample_docs`` with deterministically
-    sampled distractors keeps the per-sample graph the same size as the paper's
-    instead of handing Wikontic a gold-only corpus with perfect retrieval.
-    """
-    units: list[IndexUnit] = []
-
-    for sample_id, selected in select_sample_documents(dataset, per_sample_docs):
-        for idx, doc_id in enumerate(selected):
-            doc = dataset.documents.get(doc_id)
-            if doc is None or not doc.text:
-                continue
-            units.append(
-                IndexUnit(
-                    sample_id=sample_id,
-                    source_text_id=str(idx),
-                    text=doc.text,
-                    doc_id=f"{sample_id}/{doc_id}",
-                )
-            )
-    return units
-
-
 def default_collection_prefix(args: argparse.Namespace, dataset_name: str) -> str:
     parts = [dataset_name]
     if args.index_model:
         parts.append(sanitize_model_name(args.index_model))
-    parts.extend([args.mode, args.scope])
+    parts.extend([args.mode, "corpus"])
     return "__".join(parts)
 
 
@@ -379,10 +318,7 @@ def main() -> None:
         print("WARNING: Could not attach the LLM call counter to LLMTripletExtractor")
 
     if args.build_index:
-        if args.scope == "per_sample":
-            units = build_per_sample_units(dataset, args.per_sample_docs)
-        else:
-            units = pipeline.make_units(list(dataset.documents.values()))
+        units = pipeline.make_units(list(dataset.documents.values()))
         if args.limit_docs:
             units = units[: args.limit_docs]
 
@@ -397,7 +333,7 @@ def main() -> None:
                 total_units=len(units),
                 extra={
                     "mode": args.mode,
-                    "scope": args.scope,
+                    "scope": "corpus",
                     # The pipeline's, not ours: it is sanitized to match the
                     # collections that actually exist, and this value is what
                     # export_index.sh puts in the bundle manifest and what the
@@ -449,9 +385,7 @@ def main() -> None:
             pipeline,
             questions,
             answers_dir,
-            scope=args.scope,
             qa_collapsing=args.qa_collapsing,
-            short_answers=args.short_answers,
             save_context=args.save_context,
             force=args.force,
         )

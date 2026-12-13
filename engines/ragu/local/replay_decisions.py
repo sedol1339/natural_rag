@@ -11,7 +11,8 @@ The check goes through ``RAGUPipeline`` and ``write_context`` of
 ``engines/ragu/context.py``, only the decision model and the answering LLM are stubs.
 Query vectors still need the embedder of the index (``engines/ragu/local/serve_embedder.py``).
 
-    python engines/ragu/local/replay_decisions.py --ids 0-19 --embed-base-url http://127.0.0.1:8002/v1
+    python engines/ragu/local/replay_decisions.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" \
+        --reference-dir "$REFERENCE_DIR" --calib decisions.jsonl --ids 0-19
 
 The saved data has a gap at the seed hop: ``harvest_decisions.py`` keeps one row per
 unique prompt, and seed-hop prompts of different runs coincide, so their masses come
@@ -42,7 +43,6 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, TypeVar
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 RAGU_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAGU_DIR))
 
@@ -101,7 +101,9 @@ def load_masses(path: Path, member: str | None) -> dict[str, tuple[float, float]
 
     if path.name.endswith((".tar.gz", ".tgz")):
         with tarfile.open(path, "r:gz") as archive:
-            file = archive.extractfile(member or "")
+            if member is None:
+                raise ValueError("--calib-member is required when reading an archive")
+            file = archive.extractfile(member)
             if file is None:
                 raise ValueError(f"{member!r} is not a file in {path}")
             return rows(file)
@@ -236,14 +238,12 @@ def parse_ids(text: str) -> range:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--calib", type=Path, default=REPO_ROOT.parent / "itmo_results" / "calib.tar.gz",
+    parser.add_argument("--calib", type=Path, required=True,
                         help="Harvested decisions: .jsonl or .tar.gz")
-    parser.add_argument("--calib-member", default="calib/meno_musique.jsonl", help="File inside --calib, when an archive")
-    parser.add_argument("--dataset-path", type=Path, default=REPO_ROOT / "datasets" / "musique")
-    parser.add_argument("--index-dir", type=Path,
-                        default=REPO_ROOT / "generated" / "ragu_musique" / "musique" / "gpt-oss-20b" / "index")
-    parser.add_argument("--reference-dir", type=Path,
-                        default=REPO_ROOT / "generated" / "ragu_musique__meno_t01" / "musique" / "gpt-oss-20b" / "answers",
+    parser.add_argument("--calib-member", help="File inside --calib, when an archive")
+    parser.add_argument("--dataset-path", type=Path, required=True)
+    parser.add_argument("--index-dir", type=Path, required=True)
+    parser.add_argument("--reference-dir", type=Path, required=True,
                         help="answers/ of the run to compare with")
     parser.add_argument("--ids", default="0-19", help="Question range, e.g. 0-19")
     parser.add_argument("--select-hops", type=int, default=2)
@@ -297,7 +297,6 @@ async def run(args: argparse.Namespace) -> int:
         embedder=EmbedderOpenAI(embed_client, args.embedding_model_name, dim=args.embedding_dim, batch_size=32),
         chunker_name="simple",
         query_engine="decision",
-        short_answers=True,
         no_abstain=True,
         decision_model=model,
         decision_options={

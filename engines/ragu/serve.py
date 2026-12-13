@@ -136,7 +136,6 @@ ANSWER_DEFAULTS = {
     "qa_top_k": 20,
     "use_chunks": True,
     "use_summary": False,
-    "short_answers": False,
     "always_answer": False,
     "reason_first": False,
     "context_budget": None,
@@ -207,8 +206,6 @@ def answer_params(params, decision_model_name):
             continue
         if type(value) is not int or value < 1:
             raise ValueError(f"{name} must be a positive integer")
-    if (options["always_answer"] or options["reason_first"]) and not options["short_answers"]:
-        raise ValueError("always_answer and reason_first require short_answers")
     if engine == "naive" and any(name in params for name in ("use_chunks", "use_summary")):
         raise ValueError("naive does not accept use_chunks or use_summary")
     if engine in DECISION_ENGINES:
@@ -367,7 +364,6 @@ class RAGUServer(HTTPServer):
             query_engine=options["query_engine"],
             query_use_chunks=options["use_chunks"],
             query_use_summary=options["use_summary"],
-            short_answers=options["short_answers"],
             no_abstain=options["always_answer"],
             reason_first=options["reason_first"],
             max_context_length=options["context_budget"],

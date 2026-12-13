@@ -9,7 +9,7 @@ tells whether more hops can help at all before paying for a decision model.
 
 Needs only the embedder (``engines/ragu/local/serve_embedder.py``) and dev RAGU:
 
-    python engines/ragu/local/graph_reachability.py --ids 0-99
+    python engines/ragu/local/graph_reachability.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" --ids 0-99
 """
 from __future__ import annotations
 
@@ -42,8 +42,8 @@ POOL_KS = (10, 30, 100)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--dataset-path", default="datasets/musique")
-    parser.add_argument("--index-dir", default="generated/ragu_musique/musique/gpt-oss-20b/index")
+    parser.add_argument("--dataset-path", required=True)
+    parser.add_argument("--index-dir", required=True)
     parser.add_argument("--embed-base-url", default="http://127.0.0.1:8002/v1")
     parser.add_argument("--embedding-model-name", default="gte-multilingual-base")
     parser.add_argument("--embedding-dim", type=int, default=768)

@@ -222,7 +222,7 @@ class RAGUAPITest(unittest.TestCase):
                     client.build([], {})
             index_id = built["index_id"]
             decision = {
-                "query_engine": "decision", "short_answers": True, "always_answer": True, "reason_first": True,
+                "query_engine": "decision", "always_answer": True, "reason_first": True,
                 "decision_options": {"select_hops": 1, "select_pool_chunks": 30, "select_threshold": 0.1},
             }
             calls_before_restart = len(stub.calls)
@@ -238,7 +238,7 @@ class RAGUAPITest(unittest.TestCase):
                 with self.assertRaisesRegex(EngineHTTPError, "RAGU answer failed"):
                     client.answer(index_id, question, {})
                 for mode in ("local", "naive", "query_plan", "query_plan_decision"):
-                    options = {"query_engine": mode, "short_answers": True, "reason_first": True}
+                    options = {"query_engine": mode, "reason_first": True}
                     response = client.answer(index_id, question, options)
                     self.assertEqual(response["answer"], ANSWERS[question], mode)
                     self.assertTrue(response["context"]["context"], mode)
@@ -246,7 +246,7 @@ class RAGUAPITest(unittest.TestCase):
                         self.assertGreater(response["context"]["metrics"]["decision_usage"]["calls"], 0)
                 debug_options = {
                     "query_engine": "decision", "decision_stub": "cosine",
-                    "short_answers": True, "reason_first": True, "save_context": False, "debug": True,
+                    "reason_first": True, "save_context": False, "debug": True,
                 }
                 response = client.answer(index_id, question, debug_options)
                 self.assertEqual(set(response), {"answer", "debug"})
@@ -309,7 +309,7 @@ class RAGUAPITest(unittest.TestCase):
             # indexing measurements when it builds and answers in one process.
             legacy = cwd / "legacy"
             legacy_options = [
-                "--query-engine", "decision", "--short-answers", "--always-answer", "--reason-first",
+                "--query-engine", "decision", "--always-answer", "--reason-first",
                 "--save-context", "--select-hops", "1", "--select-pool-chunks", "30", "--select-threshold", "0.1",
             ]
             run([

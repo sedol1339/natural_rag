@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-dataset=${DATASET_PATH:-datasets/bl_tiny}
+dataset=${DATASET_PATH:?Укажите каталог датасета}
 run=${OUTPUT_DIR:-generated/light-01}
 port=${LIGHTRAG_PORT:-8080}
 env_file=${LIGHTRAG_ENV_FILE:-.env.lightrag}

@@ -8,12 +8,12 @@ disabled and answers the first question using the live embedder and LLM.
 Examples
 --------
     python engines/ragu/check_index_ready.py \
-        --dataset-path datasets/bioasq --output-dir generated/ragu_bioasq
+        --dataset-path datasets/bl_tiny --output-dir generated/ragu_bl_tiny
 
     python engines/ragu/check_index_ready.py \
-        --dataset-path datasets/2wikimultihopqa/2wikimultihopqa.json \
-        --output-dir generated/ragu_2wikimultihopqa \
-        --probe --short-answers
+        --dataset-path datasets/bl_tiny \
+        --output-dir generated/ragu_bl_tiny \
+        --probe
 """
 from __future__ import annotations
 
@@ -47,7 +47,6 @@ def parse_args() -> argparse.Namespace:
                    help="Create the index/answers dirs (so you can drop index files in), then check.")
     p.add_argument("--probe", action=argparse.BooleanOptionalAction, default=False,
                    help="Generate an answer for question 0 (needs live embedder + LLM).")
-    p.add_argument("--short-answers", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.vsellm.ru/v1"))
     p.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     p.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL", "http://127.0.0.1:8080/v1"))
@@ -127,7 +126,6 @@ def probe(args: argparse.Namespace, index_dir: Path) -> bool:
         assistant_llm=LLMOpenAI(llm_client, args.llm_model),
         embedder=EmbedderOpenAI(embed_client, args.embed_model, dim=args.embedding_dim, batch_size=32),
         query_engine=args.query_engine,
-        short_answers=args.short_answers,
     )
     answer, _ = pipeline.generate_answer(question.text)
 

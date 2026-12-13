@@ -12,8 +12,8 @@ jsonl written by ``engines/ragu/local/harvest_decisions.py``. The harvest dedupl
 prompts across variants, so its pools are a union over the harvested runs and the
 second-hop numbers are an upper bound for any single run.
 
-    python engines/ragu/local/retrieval_funnel.py meno_t01 --ids 100-497 \
-        --decisions ../itmo_results/calib.tar.gz --decisions-member calib/meno_musique.jsonl
+    python engines/ragu/local/retrieval_funnel.py --dataset "$DATASET_NAME" meno_t01 --ids 100-497 \
+        --decisions ../itmo_results/calib.tar.gz --decisions-member calib/decisions.jsonl
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ CANDIDATE_RE = re.compile(r"Candidate:\n(.*?)\n\nIs this candidate", re.DOTALL)
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("variants", nargs="+")
-    parser.add_argument("--dataset", default="musique")
+    parser.add_argument("--dataset", required=True)
     parser.add_argument("--index-model", default="gpt-oss-20b")
     parser.add_argument("--index-dir", default=None, help="Default: generated/ragu_<dataset>/<dataset>/<index-model>/index")
     parser.add_argument("--ids", default="100-497", help="Question index range, inclusive")

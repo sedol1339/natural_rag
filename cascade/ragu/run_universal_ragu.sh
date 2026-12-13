@@ -18,11 +18,15 @@
 VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
-# Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch cascade/ragu/run_universal_ragu.sh
+# Любую переменную можно переопределить из окружения при запуске:
+#   DATASET_NAME=bl_tiny sbatch cascade/ragu/run_universal_ragu.sh
 
-DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
-DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}
+DATASET_PATH="${DATASET_PATH:-}"
+if [ -n "$DATASET_PATH" ]; then
+    dataset_dir="${DATASET_PATH%/}"
+    DATASET_NAME="${DATASET_NAME:-${dataset_dir##*/}}"
+fi
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
 
 # Модели
 BIG_LLM_MODEL="${BIG_LLM_MODEL:-/userspace/kms/models/gigachat-3.1-lightning}"
@@ -44,7 +48,6 @@ EMBED_PORT="${EMBED_PORT:-8002}"
 # RAGU
 QUERY_ENGINE="${QUERY_ENGINE:-query_plan}"     # local | query_plan | naive
 CHUNKER="${CHUNKER:-simple}"
-SHORT_ANSWERS="${SHORT_ANSWERS:-0}"            # 1 для коротких ответов (musique/bioasq)
 EMBED_BATCH_SIZE="${EMBED_BATCH_SIZE:-32}"
 
 # Этапы
@@ -167,7 +170,6 @@ RUN_ARGS=(
 )
 [ "${DO_INDEX}"  = "1" ] && RUN_ARGS+=(--build-index) || RUN_ARGS+=(--no-build-index)
 [ "${DO_ANSWER}" = "1" ] && RUN_ARGS+=(--answer)      || RUN_ARGS+=(--no-answer)
-[ "${SHORT_ANSWERS}" = "1" ] && RUN_ARGS+=(--short-answers)
 [ "${LIMIT_DOCS}" -gt 0 ] 2>/dev/null && RUN_ARGS+=(--limit-docs "${LIMIT_DOCS}")
 [ "${LIMIT_QUESTIONS}" -gt 0 ] 2>/dev/null && RUN_ARGS+=(--limit-questions "${LIMIT_QUESTIONS}")
 

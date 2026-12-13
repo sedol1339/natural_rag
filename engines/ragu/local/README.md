@@ -4,8 +4,8 @@
 
 ## OpenAI-совместимый эмбеддер на своей машине
 
-Для готового индекса нужен совместимый эмбеддер. Для индекса MuSiQue из
-примеров ниже поднимите gte-multilingual-base в отдельном окружении. Команды
+Для готового индекса нужен совместимый эмбеддер. Если при сборке
+использовался gte-multilingual-base, поднимите его в отдельном окружении. Команды
 используют пути Windows.
 
 ```bash
@@ -20,11 +20,10 @@ python -m venv .venv_embed
 
 ```bash
 .venv_embed/Scripts/python engines/ragu/local/check_embedder.py \
-  --index-dir generated/ragu_musique/musique/gpt-oss-20b/index
+  --index-dir "$INDEX_DIR"
 ```
 
-Для `ragu_musique/gpt-oss-20b` (2026-10-16) косинус был 1.00000 по чанкам,
-сущностям и отношениям. Раннеру передайте:
+После проверки передайте раннеру параметры эмбеддера.
 
 ```text
 --embed-base-url http://127.0.0.1:8002/v1
@@ -34,21 +33,21 @@ python -m venv .venv_embed
 
 ## Эксперименты с decision model
 
-Замеры проводились на MuSiQue по индексу
-`generated/ragu_musique/musique/gpt-oss-20b/index`. Нужны RAGU из ветки
+Для экспериментов нужны готовый индекс, RAGU из ветки
 `feature/decision-model` (установка в [../README.md](../README.md#installing-ragu))
 и сервер эмбеддера.
 
 Все варианты используют общий `--index-dir`, но пишут ответы в
-`generated/ragu_musique__<variant>/` и имеют отдельный кэш.
+`generated/ragu_$DATASET__<variant>/` и имеют отдельный кэш.
 
 ```bash
 : "${OPENAI_API_KEY:?Задайте ключ vsellm}"
 export PYTHON="/path/to/ragu-env/bin/python"
+: "${DATASET:?Укажите имя датасета}"
 
-engines/ragu/local/run_musique_variant.sh base 498
+engines/ragu/local/run_variant.sh base 109
 
-engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 \
+engines/ragu/local/run_variant.sh dm_h2p30_na 109 \
   --always-answer --query-engine decision \
   --decision-model-name gpt-4o-mini \
   --select-hops 2 --select-pool-chunks 30
@@ -74,26 +73,27 @@ engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 \
 
 ### Проверка переноса решений
 
-`replay_decisions.py` повторяет решения Meno-Lite из
-`itmo_results/calib.tar.gz` без запуска decision model и дословно сравнивает
-контексты с прогоном `meno_t01`:
+`replay_decisions.py` повторяет решения Meno-Lite из файла калибровки без запуска
+decision model и сравнивает контексты с выбранным прогоном.
 
 ```bash
 EMBED_BASE_URL=http://127.0.0.1:8002/v1 \
-  python engines/ragu/local/replay_decisions.py --ids 0-19
+  python engines/ragu/local/replay_decisions.py --dataset-path "datasets/$DATASET" \
+    --index-dir "$INDEX_DIR" --reference-dir "$REFERENCE_DIR" \
+    --calib decisions.jsonl --ids 0-19
 ```
 
 ### Оценка и диагностика
 
 ```bash
 python -m natural_rag_evals evaluate \
-  --dataset-path datasets/musique --output-dir generated/ragu_musique__dm_h2p30_na \
+  --dataset-path "datasets/$DATASET" --output-dir "generated/ragu_${DATASET}__dm_h2p30_na" \
   --index-model gpt-oss-20b
 
-python engines/ragu/local/gold_recall.py base dm_h2p30_na --ids 0-99
+python engines/ragu/local/gold_recall.py --dataset "$DATASET" base dm_h2p30_na --ids 0-99
 
-python engines/ragu/local/graph_reachability.py --ids 0-99
-python engines/ragu/local/ppr_reachability.py --ids 0-99
+python engines/ragu/local/graph_reachability.py --dataset-path "datasets/$DATASET" --index-dir "$INDEX_DIR" --ids 0-99
+python engines/ragu/local/ppr_reachability.py --dataset-path "datasets/$DATASET" --index-dir "$INDEX_DIR" --ids 0-99
 ```
 
 `gold_recall.py` считает долю gold-документов в контексте.
@@ -114,17 +114,17 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
 
    ```bash
    python engines/ragu/local/harvest_decisions.py \
-     --dataset-path datasets/2wikimultihopqa/2wikimultihopqa.json \
-     --index-dir generated/ragu_2wikimultihopqa/2wikimultihopqa/gpt-oss-20b/index \
+     --dataset-path "datasets/$TRAIN_DATASET" \
+     --index-dir "$TRAIN_INDEX_DIR" \
      --cache tmp/llm_cache_meno_dm \
      --cache tmp/llm_cache_meno_t01 \
-     --out decisions_2wiki.jsonl
+     --out decisions_train.jsonl
    ```
 
 2. Посмотрите Brier, ECE, AUROC, AURC и Platt scaling на dev:
 
    ```bash
-   python engines/ragu/local/calibration_report.py decisions_musique.jsonl \
+   python engines/ragu/local/calibration_report.py decisions_test.jsonl \
      --dev 0-99 --test 100-497
    ```
 
@@ -135,7 +135,7 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
    ```bash
    python engines/ragu/local/train_brier_readout.py \
      --model "/path/to/meno-lite-0.1" \
-     --train decisions_2wiki.jsonl \
+     --train decisions_train.jsonl \
      --train-ids 0-449 --val-ids 450-499 \
      --out adapters/meno-brier
    ```
@@ -146,9 +146,9 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
    ```bash
    python engines/ragu/local/rescore_decisions.py \
      --base-url http://127.0.0.1:8711/v1 --model meno-brier \
-     --ids 100-497 decisions_musique.jsonl --out rescored_musique.jsonl
+     --ids 100-497 decisions_test.jsonl --out rescored_test.jsonl
 
-   python engines/ragu/local/calibration_report.py rescored_musique.jsonl \
+   python engines/ragu/local/calibration_report.py rescored_test.jsonl \
      --score p_score --dev 0-99 --test 100-497
    ```
 
@@ -157,9 +157,7 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
 
 Обучение и проверка должны использовать разные вопросы, лучше разные датасеты.
 Не пересэмплируйте позитивы: это ломает калибровку. Метки слабые — «из нужного
-абзаца» не равно «нужно для ответа». На Meno-Lite адаптер, обученный на 2Wiki
-0–449, поднял AUROC на MuSiQue с 0.71 до 0.90 и на BioASQ с 0.84 до 0.87, но
-качество ответов выросло только на 2Wiki (+4.5 пункта).
+абзаца» не равно «нужно для ответа».
 
 ## Прочие утилиты
 
@@ -168,4 +166,4 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
 | [retrieval_funnel.py](retrieval_funnel.py) | Диагностика этапов retrieval |
 | [refill_contexts.py](refill_contexts.py) | Дозаполнение сохранённых контекстов |
 | [oracle_reader.py](oracle_reader.py) | Oracle-чтение по графу |
-| [run_musique_variant.sh](run_musique_variant.sh) | Ответы одного варианта по общему индексу |
+| [run_variant.sh](run_variant.sh) | Ответы одного варианта по общему индексу |

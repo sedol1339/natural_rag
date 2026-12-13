@@ -18,12 +18,10 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 RAG_ENGINE="wikontic"                 # wikontic | ragu  (только для путей)
-DATASET_NAME="musique"
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
 INDEX_MODEL="gigachat-3.1-lightning"  # тот же --index-model, что при генерации
 # Имя каталога в generated/. Пусто -> ${RAG_ENGINE}_${DATASET_NAME}.
-# У выделенных скриптов musique_wikontic_* оно равно их RUN_ID, например
-# "wikontic_musique_structured" или "wikontic_musique_dynamic".
-OUTPUT_DIR_NAME=""
+OUTPUT_DIR_NAME="${OUTPUT_DIR_NAME:-}"
 
 JUDGE_MODEL="/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct"
 JUDGE_MODEL_NAME="Qwen2.5-14B-Instruct"

@@ -24,7 +24,6 @@ class Benchmark:
     language: str                # ISO code, for prompts/notes
     docs: int                    # documents in the corpus
     questions: int               # questions with reference answers
-    short_answers: bool          # --short-answers recommended (short gold answers)
     in_repo: bool                # data committed vs manual install
     source: str                  # provenance / paper / URL
     notes: str = ""
@@ -45,10 +44,9 @@ BENCHMARKS: dict[str, Benchmark] = {
             language="en",
             docs=9,
             questions=12,
-            short_answers=False,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), tiny slice",
-            notes="Smoke-тест по умолчанию: полный цикл индексация+ответы "
+            notes="Набор для smoke-теста: полный цикл индексация+ответы "
                   "занимает ~20 минут на одном GPU. Используется "
                   "чек-лист-оценка, не LLM-судья.",
         ),
@@ -59,7 +57,6 @@ BENCHMARKS: dict[str, Benchmark] = {
             language="en",
             docs=114,
             questions=38,
-            short_answers=False,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), medium slice",
         ),
@@ -70,111 +67,11 @@ BENCHMARKS: dict[str, Benchmark] = {
             language="en",
             docs=752,
             questions=109,
-            short_answers=False,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), full",
             notes="Загрузчик читает только questions.yaml (109 вопросов); "
                   "questions2.yaml — доп. набор для ручных прогонов. "
                   "Готовится ноутбуками из notebooks/.",
-        ),
-        Benchmark(
-            name="bioasq",
-            path="datasets/bioasq",
-            fmt="jsonl",
-            language="en",
-            docs=5524,
-            questions=500,
-            short_answers=True,
-            in_repo=True,
-            source="BioASQ challenge (bioasq.org), biomedical QA",
-        ),
-        Benchmark(
-            name="musique",
-            path="datasets/musique",
-            fmt="jsonl",
-            language="en",
-            docs=5966,
-            questions=498,
-            short_answers=True,
-            in_repo=True,
-            source="MuSiQue (Trivedi et al., 2022), multi-hop QA",
-            notes="Для смоука используйте LIMIT_DOCS.",
-        ),
-        Benchmark(
-            name="2wikimultihopqa",
-            path="datasets/2wikimultihopqa/2wikimultihopqa.json",
-            fmt="single-json",
-            language="en",
-            docs=6120,
-            questions=1000,
-            short_answers=True,
-            in_repo=True,
-            source="2WikiMultihopQA (Ho et al., 2020)",
-            notes="Один JSON: документы собираются из context/evidences "
-                  "вопросов. Для смоука --limit-questions/--limit-docs.",
-        ),
-        Benchmark(
-            name="hotpotqa",
-            path="datasets/hotpotqa",
-            fmt="jsonl",
-            language="en",
-            docs=5717,
-            questions=500,
-            short_answers=True,
-            in_repo=True,
-            source="HotpotQA (Yang et al., 2018)",
-        ),
-        Benchmark(
-            name="hotpotqa_500",
-            path="datasets/hotpotqa_500",
-            fmt="jsonl",
-            language="en",
-            docs=4941,
-            questions=500,
-            short_answers=True,
-            in_repo=True,
-            source="HotpotQA (Yang et al., 2018), 500-question subset",
-        ),
-        Benchmark(
-            name="financebench",
-            path="datasets/financebench",
-            fmt="jsonl",
-            language="en",
-            docs=915,
-            questions=150,
-            short_answers=True,
-            in_repo=True,
-            source="FinanceBench (Patronus AI), financial QA",
-        ),
-        # --- Датасеты для ручной установки ---
-        Benchmark(
-            name="multiq",
-            path="datasets/multiq",
-            fmt="jsonl",
-            language="ru",
-            docs=0,
-            questions=0,
-            short_answers=True,
-            in_repo=False,
-            source="MERA, русскоязычный MultiQ",
-            notes="Ставится вручную; ранее поставлялся через отдельный "
-                  "каталог datasets. Исторически файл ответов назывался "
-                  "multi_q_answers.json — "
-                  "паттерн multi*_answers.json ловит оба варианта.",
-            answers_pattern="multi*_answers.json",
-        ),
-        Benchmark(
-            name="chegeka",
-            path="datasets/chegeka",
-            fmt="jsonl",
-            language="ru",
-            docs=0,
-            questions=0,
-            short_answers=True,
-            in_repo=False,
-            source="ЧГК («Что? Где? Когда?»)",
-            notes="Ставится вручную; ранее поставлялся через отдельный "
-                  "каталог datasets.",
         ),
     ]
 }
@@ -192,16 +89,15 @@ def _main() -> None:
     """Print the registry as a Markdown table."""
     header = (
         "| Бенчмарк | Формат | Язык | Документов | Вопросов | "
-        "short-answers | В репо | Источник |"
+        "В репо | Источник |"
     )
     print(header)
-    print("|---|---|---|---|---|---|---|---|")
+    print("|---|---|---|---|---|---|---|")
     for b in BENCHMARKS.values():
         docs = str(b.docs) if b.in_repo else "—"
         questions = str(b.questions) if b.in_repo else "—"
         print(
             f"| `{b.name}` | {b.fmt} | {b.language} | {docs} | {questions} | "
-            f"{'да' if b.short_answers else 'нет'} | "
             f"{'да' if b.in_repo else 'вручную'} | {b.source} |"
         )
 

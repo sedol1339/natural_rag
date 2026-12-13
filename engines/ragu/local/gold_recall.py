@@ -1,12 +1,12 @@
 """Share of gold supporting documents present in each variant's answer context.
 
-MuSiQue-style datasets list ``gold_doc_ids`` per question; this script checks
+The JSONL question records list ``gold_doc_ids`` per question; this script checks
 which of those documents appear in the context the answer was generated from
 (``answers/<i>.context.json``, written with ``--save-context``). It is a
 retrieval-side complement to answer correctness: it shows whether the reader
 even saw what it needed.
 
-    python engines/ragu/local/gold_recall.py base dm_h2p30_na --ids 100-497
+    python engines/ragu/local/gold_recall.py --dataset "$DATASET_NAME" base dm_h2p30_na --ids 100-497
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("variants", nargs="+")
-    parser.add_argument("--dataset", default="musique")
+    parser.add_argument("--dataset", required=True)
     parser.add_argument("--index-model", default="gpt-oss-20b")
     parser.add_argument("--ids", default=None, help="Question index range, e.g. 0-99 (inclusive)")
     args = parser.parse_args()

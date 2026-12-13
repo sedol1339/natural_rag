@@ -54,12 +54,8 @@ except ImportError:
 class IndexUnit:
     """One unit of indexing work.
 
-    Wikontic stores provenance as ``(sample_id, source_text_id)``. In corpus
-    scope one document is one sample (``source_text_id="full_text"``, matching
-    the previous behaviour of this pipeline). In per-sample scope — the setup
-    used in Wikontic's own ``inference_and_eval/dataset_inference.py`` — one
-    sample groups several paragraphs and ``source_text_id`` is the paragraph
-    index within it.
+    Wikontic stores provenance as ``(sample_id, source_text_id)``.
+    Each document uses its ID and ``source_text_id="full_text"``.
     """
 
     sample_id: str
@@ -731,22 +727,17 @@ class WikonticPipeline:
             return "; ".join(p for p in parts if p)
         return str(qualifiers)
 
-    def generate_answer(self, question: str, sample_id: str | None = None) -> tuple[str, Any]:
-        """Answer a question using the built KG.
-
-        ``sample_id`` scopes retrieval to a single sample's triplets — the setup
-        used in Wikontic's own ``qa_eval_musique.py``. ``None`` searches the
-        whole graph.
-        """
+    def generate_answer(self, question: str) -> tuple[str, Any]:
+        """Answer a question using the built KG."""
         logger.info("Answering question: %s", question)
         try:
             linked = self.inference.identify_relevant_entities_from_question_with_llm(
-                question=question, sample_id=sample_id
+                question=question, sample_id=None
             )
             result = self.inference.answer_question_with_llm(
                 question=question,
                 linked_entities=linked or [],
-                sample_id=sample_id,
+                sample_id=None,
                 hop_depth=self.hop_depth,
                 use_filtered_triplets=self.use_filtered_triplets,
                 use_qualifiers=self.use_qualifiers,
@@ -784,7 +775,6 @@ class WikonticPipeline:
         self,
         question: str,
         max_attempts: int = 5,
-        sample_id: str | None = None,
     ) -> tuple[str, Any]:
         """Answer with decomposition of complex questions (QA collapsing).
 
@@ -794,7 +784,7 @@ class WikonticPipeline:
         try:
             answer = self.inference.answer_with_qa_collapsing(
                 question=question,
-                sample_id=sample_id,
+                sample_id=None,
                 max_attempts=max_attempts,
                 use_qualifiers=self.use_qualifiers,
                 use_filtered_triplets=self.use_filtered_triplets,

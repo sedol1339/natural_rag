@@ -7,8 +7,8 @@ resume-friendly). This script joins them with the dataset questions and writes
 
 Usage::
 
-    python natural_rag_evals/evaluation/convert_answers.py --dataset-name musique \\
-        --answers-dir generated/lightrag_musique/musique/answers
+    python natural_rag_evals/evaluation/convert_answers.py --dataset-name bl_tiny \\
+        --answers-dir generated/lightrag_bl_tiny/bl_tiny/answers
 
 Environment fallbacks: DATASET_NAME, ANSWERS_DIR, ANSWERS_JSON_FILE
 (and RAG_ENGINE for the default answers dir), so sbatch scripts that only

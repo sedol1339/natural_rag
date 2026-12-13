@@ -54,13 +54,13 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 
 | Движок/задача | Скрипт | Примечание |
 |---|---|---|
-| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--short-answers`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
-| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-model`, `--short-answers` |
+| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
+| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-model` |
 | FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | Отдельное окружение |
 | NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
 | HippoRAG | `engines/hipporag/run_hippo.py` | Отдельное окружение |
 | Baseline (без графа) | `engines/baseline/baseline_run.py` | Использует внешний `ragu.models.llm.LLM` |
-| Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured, scope corpus/per_sample |
+| Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured |
 | .txt → JSON ответов | `natural_rag_evals/evaluation/convert_answers.py` | |
 | Оценка ответов | `python -m natural_rag_evals evaluate` | LLM-судья проверяет рубрики или сравнивает ответ с эталоном |
 
@@ -78,6 +78,7 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 
 Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
 OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
+Указывайте датасет явно через `--dataset-path` или `DATASET_PATH`.
 Кластерные обёртки только поднимают vLLM/Qdrant и вызывают канонические
 раннеры с env. Не создавайте копий раннеров под конкретный датасет/модель —
 параметризуйте существующие.
@@ -122,8 +123,7 @@ RAGU разные пины openai/tiktoken.
   отвергает DOS line breaks.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
   судья — другой (gemini-3-flash-preview): так изолируется качество
-  построения графа. Короткие ответы (`--short-answers`) для бенчмарков с
-  короткими эталонами.
+  построения графа.
 - **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
   проверяет синтаксис Python и shell, локальные ссылки в README и
   буквальные пути к исходникам в Bash-блоках README и shell-примерах;

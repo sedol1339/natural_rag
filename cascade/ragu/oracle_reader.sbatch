@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reader ceiling on an ideal context (engines/ragu/local/oracle_reader.py), Meno-Lite on vLLM.
 #
-#   sbatch cascade/ragu/oracle_reader.sbatch [ids] [kinds...]
+#   DATASET_NAME="$JSONL_DATASET" sbatch cascade/ragu/oracle_reader.sbatch [ids] [kinds...]
 #
 # Defaults: questions 100-497, kinds docs facts noisy. A smoke on the first ten
 # questions runs first and stops the job if they are not answered. Answered
@@ -17,6 +17,8 @@
 #SBATCH --output=/userspace/sse/dm_engine/logs/oracle_%j.log
 #SBATCH --error=/userspace/sse/dm_engine/logs/oracle_%j.err
 set -uo pipefail
+
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
 
 IDS="${1:-100-497}"
 shift || true
@@ -66,14 +68,14 @@ export PYTHONPATH="${project_root}:$W/RAGU"
 PY="$RUN_ENV/bin/python"
 START="${IDS%-*}"
 SMOKE="${START}-$((START + 9))"
-"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
-ANSWERED=$(ls "${project_root}"/generated/ragu_musique__meno_oracle_docs/musique/gpt-oss-20b/answers/*.txt 2>/dev/null | wc -l)
+"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" --dataset "$DATASET_NAME" docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
+ANSWERED=$(ls "${project_root}"/generated/"ragu_${DATASET_NAME}__meno_oracle_docs/${DATASET_NAME}/gpt-oss-20b/answers"/*.txt 2>/dev/null | wc -l)
 if [ "$ANSWERED" -lt 10 ]; then
   echo "smoke failed: $ANSWERED answers"; exit 1
 fi
 echo "smoke ok: $(date '+%F %T')"
 
-"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
+"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" --dataset "$DATASET_NAME" "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
 RC=$?
 echo "done rc=$RC: $(date '+%F %T')"
 [ "$RC" = 0 ] && touch "$W/logs/oracle_${IDS}.done"

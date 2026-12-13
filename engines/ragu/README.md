@@ -45,14 +45,14 @@ data=(--dataset-path tests/fixtures/demo --output-dir generated/ragu-http-run)
 api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" \
-  --params '{"query_engine":"decision","short_answers":true,"decision_options":{"select_hops":1}}'
+  --params '{"query_engine":"decision","decision_options":{"select_hops":1}}'
 "${client[@]}" evaluate "${data[@]}"
 ```
 
 | Операция | Параметры `--params` |
 |---|---|
 | `POST /v1/index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), `use_llm_summarization` (`true`). Используется простой чанкер. |
-| `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `short_answers`, `always_answer`, `reason_first`, `save_context`, `debug`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
+| `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `always_answer`, `reason_first`, `save_context`, `debug`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
 | `POST /v1/answer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
 
 Сборка возвращает `index_seconds` и сохраняет его в манифесте. Клиент по
@@ -118,7 +118,7 @@ python engines/ragu/ragu_run.py \
 ```
 
 Общие аргументы CLI: `--dataset-path`, `--output-dir`, `--build-index`,
-`--answer`, `--force`, `--index-model`, `--short-answers`, limits и
+`--answer`, `--force`, `--index-model`, limits и
 endpoint-настройки. Полный список выводит `ragu_run.py --help`.
 
 ## Параметры CLI
@@ -135,18 +135,15 @@ endpoint-настройки. Полный список выводит `ragu_run.
 
 Флаги `--decision-*` и `--select-*` требуют decision engine. Бюджеты
 `--decision-max-context-tokens`, `--decision-max-decisions` и
-`--decision-min-probability` пока не реализованы. Для MuSiQue проверен
-вариант `decision` из таблицы с `--short-answers --always-answer`.
-[Команды воспроизведения и результаты](local/README.md).
+`--decision-min-probability` пока не реализованы.
+[Команды для локальных экспериментов](local/README.md).
 
 ```bash
 python engines/ragu/ragu_run.py --help
 ```
 
-## Короткие ответы
+## Формат ответа
 
-Для bioasq, musique и 2wikimultihopqa длинные ответы занижают lexical metrics.
-`--short-answers` запрашивает сущность/число/дату или короткий `;`-список.
 `--always-answer` убирает разрешение на отказ; `--reason-first` добавляет Thought,
 но в `<i>.txt` сохраняется только финальный Answer, а полный текст попадает в
 `raw_answer` в `<i>.context.json`.
@@ -156,15 +153,15 @@ python engines/ragu/ragu_run.py --help
 ```bash
 # Создать model-scoped каталоги и проверить обязательные файлы
 python engines/ragu/check_index_ready.py \
-  --dataset-path datasets/bioasq \
-  --output-dir generated/ragu_bioasq \
+  --dataset-path datasets/bl_tiny \
+  --output-dir generated/ragu_bl_tiny \
   --index-model gpt-oss-20b \
   --make-dirs
 
 # Полный probe: загрузить индекс и ответить на вопрос 0
 python engines/ragu/check_index_ready.py \
-  --dataset-path datasets/bioasq \
-  --output-dir generated/ragu_bioasq \
+  --dataset-path datasets/bl_tiny \
+  --output-dir generated/ragu_bl_tiny \
   --index-model gpt-oss-20b \
   --probe
 ```

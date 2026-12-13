@@ -11,7 +11,7 @@ from natural_rag.dataset import RAGDataset
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Review checklist verdicts for a run.")
-    parser.add_argument("--dataset-path", type=Path, default=Path("datasets/bl_medium"))
+    parser.add_argument("--dataset-path", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, help="Directory containing eval_results.json.")
     args = parser.parse_args()
     dataset = RAGDataset.load_from_dir(args.dataset_path)

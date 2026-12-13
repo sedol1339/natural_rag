@@ -8,7 +8,7 @@ target. Platt scaling (logistic regression on the logit of P(Y)) is fitted on
 the dev questions and applied to the test questions; it is monotone, so it
 changes calibration but never the ranking.
 
-    python engines/ragu/local/calibration_report.py decisions_musique.jsonl --dev 0-99 --test 100-497
+    python engines/ragu/local/calibration_report.py decisions.jsonl --dev 0-99 --test 100-497
 """
 from __future__ import annotations
 

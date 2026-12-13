@@ -155,7 +155,7 @@ class IndexTimer:
 
     Usage::
 
-        with IndexTimer(base_dir, engine="wikontic", dataset="musique") as timer:
+        with IndexTimer(base_dir, engine="wikontic", dataset="bl_tiny") as timer:
             for doc in docs:
                 with timer.measure(doc.id, len(doc.text or "")):
                     index(doc)

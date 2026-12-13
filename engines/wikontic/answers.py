@@ -4,19 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sample_documents import sample_id_for
 from wikontic_pipeline import FAILED_ANSWER, WikonticPipeline
-
-# Wikontic's answer prompts live inside the installed package and are not
-# parameterised, so short-answer mode is applied by appending an instruction to
-# the question text. Keep this in mind when comparing against RAGU, whose
-# --short-answers replaces the prompt template itself.
-SHORT_ANSWER_SUFFIX = (
-    "\n\nAnswer as briefly as possible: output only the direct answer — a single "
-    "entity, name, number, date, or a short semicolon-separated list. No "
-    "explanations, no full sentences. If the answer is unsupported, output "
-    "exactly: I don't know."
-)
 
 
 def run_answers(
@@ -24,9 +12,7 @@ def run_answers(
     questions: list,
     answers_dir: Path,
     *,
-    scope: str = "corpus",
     qa_collapsing: bool = False,
-    short_answers: bool = False,
     save_context: bool = True,
     force: bool = False,
 ) -> dict[str, int]:
@@ -47,12 +33,10 @@ def run_answers(
         if answer_path.exists() and not force:
             n_skipped += 1
             continue
-        text = question.text + (SHORT_ANSWER_SUFFIX if short_answers else "")
-        sample_id = sample_id_for(question, q_idx) if scope == "per_sample" else None
         if qa_collapsing:
-            answer, supporting = pipeline.answer_with_collapsing(text, sample_id=sample_id)
+            answer, supporting = pipeline.answer_with_collapsing(question.text)
         else:
-            answer, supporting = pipeline.generate_answer(text, sample_id=sample_id)
+            answer, supporting = pipeline.generate_answer(question.text)
         if not answer or answer == FAILED_ANSWER:
             # Do not persist the failure placeholder: it would satisfy the
             # "answer already exists" check above and the question would

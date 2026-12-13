@@ -18,7 +18,7 @@ the query object).
 Typical use::
 
     backend = create_backend("qdrant", qdrant_url=url)
-    backend = PrefixedBackend(backend, "musique__gigachat__structured__corpus")
+    backend = PrefixedBackend(backend, "bl_tiny__gigachat__structured__corpus")
     create_triplets_database(storage_backend=backend)
 """
 from __future__ import annotations

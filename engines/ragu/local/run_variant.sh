@@ -1,7 +1,7 @@
 #!/bin/bash
-# Answer one variant of a short-answer benchmark over an existing RAGU index.
+# Answer a dataset with one variant over an existing RAGU index.
 #
-#   engines/ragu/local/run_musique_variant.sh <variant> <limit_questions> [extra ragu_run.py flags...]
+#   engines/ragu/local/run_variant.sh <variant> <limit_questions> [extra ragu_run.py flags...]
 #
 # Answers go to generated/ragu_<dataset>__<variant>/<dataset>/<index-model>/answers
 # (with <i>.context.json), all variants sharing the index at
@@ -9,8 +9,8 @@
 # answered are skipped, so re-running with a larger limit resumes.
 #
 # Examples (decision-model experiments, see engines/ragu/local/README.md):
-#   engines/ragu/local/run_musique_variant.sh base 498
-#   engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 --always-answer \
+#   DATASET=bl engines/ragu/local/run_variant.sh base 109
+#   DATASET=bl engines/ragu/local/run_variant.sh dm_h2p30_na 109 --always-answer \
 #       --query-engine decision --decision-model-name gpt-4o-mini \
 #       --select-hops 2 --select-pool-chunks 30
 #
@@ -18,7 +18,7 @@
 #   OPENAI_API_KEY      key for the answering/decision endpoint (required)
 #   OPENAI_BASE_URL     [https://api.vsellm.ru/v1]
 #   EMBED_BASE_URL      [http://127.0.0.1:8002/v1]  (engines/ragu/local/serve_embedder.py)
-#   DATASET             [musique]        INDEX_MODEL [gpt-oss-20b]
+#   DATASET             [required]        INDEX_MODEL [gpt-oss-20b]
 #   ANSWER_MODEL        [gpt-4o-mini]
 #   EMBED_MODEL_NAME    [gte-multilingual-base]     EMBEDDING_DIM [768]
 #   LLM_CACHE_ROOT      [tmp/llm_cache]  one cache per variant: <root>_<variant>,
@@ -32,7 +32,7 @@ LIMIT="${2:?number of questions}"
 shift 2
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-DATASET="${DATASET:-musique}"
+DATASET="${DATASET:?Set the dataset name under datasets/}"
 INDEX_MODEL="${INDEX_MODEL:-gpt-oss-20b}"
 : "${OPENAI_API_KEY:?set OPENAI_API_KEY}"
 CACHE_ROOT="${LLM_CACHE_ROOT:-tmp/llm_cache}"
@@ -43,7 +43,7 @@ PYTHONPATH="$ROOT" "${PYTHON:-python}" -u engines/ragu/ragu_run.py \
   --output-dir "generated/ragu_${DATASET}__${VARIANT}" \
   --index-model "${INDEX_MODEL}" \
   --index-dir "generated/ragu_${DATASET}/${DATASET}/${INDEX_MODEL}/index" \
-  --no-build-index --answer --save-context --short-answers \
+  --no-build-index --answer --save-context \
   --limit-questions "${LIMIT}" \
   --query-engine local \
   --openai-base-url "${OPENAI_BASE_URL:-https://api.vsellm.ru/v1}" \

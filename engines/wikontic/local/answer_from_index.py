@@ -12,8 +12,8 @@ a full dataset of API calls to discover. Hence the preflight in
 :func:`check_collections`, which refuses to start when the graph is not there.
 
     python engines/wikontic/local/answer_from_index.py \\
-        --bundle ~/wikontic_bundles/wikontic_musique_dynamic \\
-        --model gpt-4o-mini --short-answers
+        --bundle ~/wikontic_bundles/wikontic_bl_tiny_dynamic \\
+        --model gpt-4o-mini
 
 Bundle layout (produced by ``cascade/wikontic/export_index.sh``)::
 
@@ -64,8 +64,6 @@ def parse_args() -> argparse.Namespace:
                         "bundle, else datasets/<name> in this repo.")
     p.add_argument("--output-dir", type=Path, default=None,
                    help="Default: generated/<run_id>__<answer-model>.")
-    p.add_argument("--short-answers", action=argparse.BooleanOptionalAction, default=False,
-                   help="Terse-answer instruction for datasets with short reference answers.")
     p.add_argument("--qa-collapsing", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--use-qualifiers", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--use-filtered-triplets", action=argparse.BooleanOptionalAction, default=False)
@@ -101,6 +99,8 @@ def load_manifest(bundle: Path) -> dict:
             f"(it contains manifest.json and qdrant_storage/)."
         )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("scope") not in (None, "corpus"):
+        raise SystemExit("The bundle must contain a corpus-wide Wikontic index.")
     for key in ("run_id", "collection_prefix", "mode"):
         if not manifest.get(key):
             raise SystemExit(f"manifest.json is missing {key!r}")
@@ -339,10 +339,9 @@ def main() -> int:
             pipeline,
             questions,
             answers_dir,
-            scope=manifest.get("scope") or "corpus",
+("scope") or "corpus",
             qa_collapsing=args.qa_collapsing,
-            short_answers=args.short_answers,
-            save_context=args.save_context,
+                        save_context=args.save_context,
             force=args.force,
         )
         print(f"\n{json.dumps(stats, indent=2)}")

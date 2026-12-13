@@ -3,7 +3,7 @@
 conda_env=${1:?Нужно имя окружения}
 runner=${2:?Нужен путь к раннеру}
 
-DATASET_NAME="${DATASET_NAME:-multiq}"      # папка в datasets/
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
 
 # Модели (пути на кластере + имена, под которыми их отдаёт vLLM)
 BIG_LLM_MODEL="${BIG_LLM_MODEL:-/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct}"

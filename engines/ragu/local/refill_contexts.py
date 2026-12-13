@@ -6,8 +6,8 @@ A run made with ``--decision-log`` keeps every judged candidate with its ``P(Y)`
 those of the logged run and only the budget or the layout changes. The output holds
 ``<i>.context.json`` only; answer it with ``engines/ragu/local/oracle_reader.py saved``.
 
-    python engines/ragu/local/refill_contexts.py a_log ctx_1500 --budget 1500 --ids 100-497
-    python engines/ragu/local/refill_contexts.py a_log ctx_sections --layout sections --ids 100-497
+    python engines/ragu/local/refill_contexts.py --dataset "$DATASET_NAME" a_log ctx_1500 --budget 1500 --ids 100-497
+    python engines/ragu/local/refill_contexts.py --dataset "$DATASET_NAME" a_log ctx_sections --layout sections --ids 100-497
 
 ``--check`` compares the rebuilt context with the one the run really used instead of
 writing anything: with the run's own budget and layout they must be identical.
@@ -35,7 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("source", help="Variant saved with --decision-log")
     parser.add_argument("target", nargs="?", help="Variant to write the contexts to")
-    parser.add_argument("--dataset", default="musique")
+    parser.add_argument("--dataset", required=True)
     parser.add_argument("--index-model", default="gpt-oss-20b")
     parser.add_argument("--ids", default="100-497")
     parser.add_argument("--budget", type=int, default=3000)

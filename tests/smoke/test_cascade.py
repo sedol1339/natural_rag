@@ -187,8 +187,9 @@ exec /bin/sleep 10
             path.chmod(0o755)
         env = {**env, "TEST_PYTHON": sys.executable, "JUDGE_BASE_URL": "http://judge.example/v1", **dict.fromkeys(
             ["CLIENT_PYTHON", "SERVER_PYTHON", "PROJECT_ROOT", "DATASET_PATH",
-             "DATASET_NAME", "OUTPUT_DIR", "LLM_MODEL", "EMBED_MODEL", "EMBEDDING_DIM",
+             "OUTPUT_DIR", "LLM_MODEL", "EMBED_MODEL", "EMBEDDING_DIM",
              "OPENAI_BASE_URL", "EMBED_BASE_URL", "QUERY_MODE"], "wrong")}
+        env["DATASET_NAME"] = "bl_tiny"
         subprocess.run(["bash", self.scripts / "job.sh", "bash", preset],
                        cwd=self.root, env=env, check=True, capture_output=True, timeout=10)
         calls = (self.root / "client").read_text().splitlines()
@@ -217,7 +218,7 @@ exec /bin/sleep 10
         shutil.copy(source / "smoke_index.sh", folder)
         # Stop at environment setup, before Slurm services or storage are touched.
         (self.scripts / "job.sh").write_text("""
-echo "$DATASET_NAME $BIG_LLM_NAME $WIKONTIC_MODE $WIKONTIC_SCOPE $DO_INDEX $DO_ANSWER"
+echo "$DATASET_NAME $BIG_LLM_NAME $WIKONTIC_MODE $DO_INDEX $DO_ANSWER"
 echo "$RUN_ID $QDRANT_STORAGE_ID $LIMIT_DOCS"
 exit 0
 """)
@@ -227,12 +228,12 @@ exit 0
         env = {**os.environ, "SMOKE_DOCS": "3", "SLURM_SUBMIT_DIR": str(self.root),
                "PROJECT_ROOT": str(self.root), "RUN_ID": "wiki", "QDRANT_STORAGE_ID": "production",
                "LIMIT_DOCS": "100", "DATASET_NAME": "bl_tiny", "WIKONTIC_MODE": "dynamic",
-               "WIKONTIC_SCOPE": "corpus", "DO_INDEX": "0", "BIG_LLM_NAME": "test-model",
+               "DO_INDEX": "0", "BIG_LLM_NAME": "test-model",
                "BIG_LLM_MODEL": str(model), "DO_ANSWER": "1"}
         result = subprocess.run(["bash", folder / "smoke_index.sh"], cwd=self.root,
                                 env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("bl_tiny test-model dynamic corpus 1 0", result.stdout)
+        self.assertIn("bl_tiny test-model dynamic 1 0", result.stdout)
         self.assertIn("wiki__smoke wiki__smoke 3", result.stdout.splitlines())
 
     def test_legacy_phase_interpreters(self):
@@ -269,8 +270,7 @@ class PresetTest(unittest.TestCase):
         self.root = Path(directory.name) / "project with spaces"
         scripts = self.root / "cascade"
         scripts.mkdir(parents=True)
-        for script in ("cli_with_judge.sh",
-                       "wikontic/musique.sh", "wikontic/cleanup.sh"):
+        for script in ("cli_with_judge.sh",):
             dest = scripts / script
             dest.parent.mkdir(exist_ok=True)
             dest.write_text((CASCADE / script).read_text().replace("/userspace/sse", str(self.root)))
@@ -329,26 +329,3 @@ stop_services() {
         calls = self.preset("lightrag/run_cli.sh", 19, FAIL_AT="lightrag_run.py")
         self.assertEqual(calls[-1], "stop")
         self.assertNotIn("vllm_judge", str(calls))
-
-    def test_musique(self):
-        (self.root / "models/contriever").mkdir(parents=True)
-        qdrant = self.root / "qdrant/qdrant"
-        qdrant.parent.mkdir()
-        qdrant.write_text("#!/bin/sh\nexec /bin/sleep 10\n")
-        qdrant.chmod(0o755)
-        storage = self.root / "qdrant_storage"
-        structured = "wikontic/musique_wikontic_structured.sh"
-        self.assertEqual(self.preset(structured, 1), ["env wikontic", "stop"])
-        (storage / "_ontology_base/collections").mkdir(parents=True)
-        for mode, port in [("dynamic", 8010), ("structured", 8000)]:
-            calls = self.preset(f"wikontic/musique_wikontic_{mode}.sh")
-            self.assertIn(f"--port {port} ", calls[1])
-            args = calls[2].split("\t")
-            run = f"wikontic_musique_{mode}"
-            self.assertEqual(args[args.index("--collection-prefix") + 1], run)
-            self.assertEqual(args[args.index("--mode") + 1], mode)
-            self.assertTrue({"--resume", "--short-answers", "--answer", "--build-index"} <= set(args))
-            self.assertEqual((storage / run / "collections").exists(), mode == "structured")
-            self.assertFalse((storage / run / ".owner").exists())
-        (storage / "_ontology_base").rename(storage / "offline")
-        self.preset(structured)  # Resume from the existing storage.

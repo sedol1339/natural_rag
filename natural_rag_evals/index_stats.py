@@ -93,8 +93,7 @@ def cumulative(run_dir: Path) -> dict:
     """Totals across *every* session, from the append-only timing log.
 
     ``index_summary.json`` is rewritten by each run, so a resumed index reports
-    only its final session — for musique that was three restarts, and the
-    headline cost of the index looked like a third of what it was. The timing
+    only its final session. The timing
     log is appended to instead, so it survives restarts.
 
     ``attempts`` counts document-processing attempts, not distinct documents: a

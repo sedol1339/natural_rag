@@ -58,8 +58,8 @@ HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
 в окружение процесса. Для авторизации Qdrant сервер поддерживает
 `WIKONTIC_QDRANT_API_KEY`. `POST /v1/index` принимает `mode` (`dynamic` по
 умолчанию), `language` (`en` или `ru`), `normalize_llm_replies` (по умолчанию
-включено) и `scope`. `POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
-`short_answers`, `use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
+включено). `POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
+`use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
 `debug`. К ответу добавляются доступные триплеты в текстовом виде. При
 `debug=true` клиент сохраняет их, доступные ID документов и длительность в
 `answers/<i>.debug.json`.
@@ -70,7 +70,7 @@ data=(--dataset-path datasets/bl_tiny --output-dir generated/wikontic-http-run)
 api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}" --params '{"mode":"dynamic","language":"ru"}'
 "${client[@]}" infer "${data[@]}" "${api[@]}" --startup-timeout 120 \
-  --params '{"hop_depth":1,"short_answers":true}'
+  --params '{"hop_depth":1}'
 "${client[@]}" evaluate "${data[@]}"
 ```
 
@@ -79,28 +79,6 @@ api=(--url http://127.0.0.1:8080)
 
 Для экспортированных кластерных бандлов используйте [проверку и локальный
 раннер](local/README.md).
-
-### HTTP для `scope=per_sample`
-
-Запустите сервер с постоянными томами, как показано выше, затем выполните
-[отдельный пример](../../examples/wikontic_per_sample.sh):
-
-```bash
-WIKONTIC_PER_SAMPLE_DOCS=20 bash examples/wikontic_per_sample.sh
-```
-
-`prepare_per_sample.py` оставляет эталонные документы каждого вопроса и добавляет
-детерминированные отвлекающие документы до заданного размера набора. Он пишет
-`index_params.json` с `scope=per_sample` и массивом `samples`, а также
-`question_params.json` с `sample_id` по исходным номерам вопросов. Общий клиент
-передаёт первый файл через `index --params-file`, второй — через
-`infer --question-params`. В запрос ответа попадают только `index_id`, текст
-вопроса и параметры с нужным `sample_id`; эталоны не отправляются.
-
-Переменные `DATASET_PATH`, `OUTPUT_DIR`, `WIKONTIC_URL`, `WIKONTIC_MODE`,
-`WIKONTIC_LANGUAGE` и `WIKONTIC_ANSWER_PARAMS` переопределяют настройки примера.
-Повторный запуск используйте с новым пустым каталогом индекса сервера и новым
-`OUTPUT_DIR`.
 
 ## CLI и постоянное хранилище
 
@@ -149,10 +127,7 @@ python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url "$WIKONT
 
 | Задача | Параметры CLI |
 |---|---|
-| Общий граф | `--scope corpus` по умолчанию |
-| Граф на вопрос | `--scope per_sample --per-sample-docs 20`. Для MuSiQue берутся эталонные документы и детерминированные отвлекающие документы, поиск фильтруется по `sample_id` |
-| Сопоставление с опубликованной оценкой | `--qa-collapsing --use-qualifiers` и `per_sample`. В оценке на 200 примерах MuSiQue использовали около 20 абзацев на вопрос |
-| Параллелизм | `--workers 1` соответствует последовательному апстриму. Документы в разных samples повторяются, поэтому скорость двух scope напрямую несопоставима |
+| Параллелизм | `--workers 1` соответствует последовательному апстриму. Используйте `--workers` для настройки параллелизма |
 | Нормализация | `--no-normalize-llm-replies` отключает коррекцию формы. Сверяйте `triplet_shape_fixes` в сводке и `entity_shape_fixes` в логе ответов |
 | Другие хранилища | `--qdrant-local-path` для каталога без сервера. Для `--backend-type mongo` нужен Atlas Vector Search |
 

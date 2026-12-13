@@ -100,7 +100,7 @@ gte-multilingual-base из `/userspace/kms/models` через заранее у�
 каталоге прогона.
 
 ```bash
-bash cascade/submit.sh light --partition=a100 --gres=gpu:1 -- bash cascade/lightrag/run.sh
+bash cascade/submit.sh light --partition=a100 --gres=gpu:1 -- env DATASET_NAME=bl_tiny bash cascade/lightrag/run.sh
 ```
 
 [services.sh](services.sh) проверяет PID и готовность каждого vLLM.
@@ -111,7 +111,7 @@ SIGTERM только запущенным им сервисам и ждёт их
 пресетов на одном узле по-прежнему нужны разные порты и каталоги логов.
 
 Клиент использует `.venv/bin/python` из корня проекта, HTTP-сервер —
-`engines/lightrag/.venv/bin/python`. Пресет фиксирует `bl_tiny`, модели и
+`engines/lightrag/.venv/bin/python`. Датасет задаётся через `DATASET_NAME`. Пресет фиксирует модели и
 режим `hybrid`, создаёт новый каталог `generated/light-<job_id>-*/`,
 строит индекс и получает ответы. Для оценки после остановки сервера задайте
 `JUDGE_BASE_URL`, `JUDGE_API_KEY` и `JUDGE_MODEL_NAME` провайдера судьи.
@@ -125,10 +125,10 @@ SIGTERM только запущенным им сервисам и ждёт их
 отдельной оценки судьёй; `run_cli.sh` содержат только Slurm-настройки движков.
 
 ```bash
-sbatch --export=ALL,DATASET_NAME=chegeka \
+sbatch --export=ALL,DATASET_NAME=bl_tiny \
   cascade/lightrag/run_cli.sh
 
-sbatch --export=ALL,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
+sbatch --export=ALL,DATASET_NAME=bl_tiny,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
   cascade/lightrag/run_cli.sh
 
 sbatch --export=ALL,DATASET_NAME=bl,BIG_LLM_MODEL=/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct,BIG_LLM_NAME=Qwen2.5-14B-Instruct \
@@ -161,10 +161,10 @@ KV cache; подберите `LLM_MEM_UTIL` до smoke. Таймаут ожид�
 ## RAGU
 
 Универсальный раннер запускает два vLLM для LLM и эмбеддера, строит
-файловый индекс и отвечает. Для коротких эталонов включите `SHORT_ANSWERS=1`.
+файловый индекс и отвечает.
 
 ```bash
-DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch "${logs[@]}" cascade/ragu/run_universal_ragu.sh
+DATASET_NAME=bl_tiny sbatch "${logs[@]}" cascade/ragu/run_universal_ragu.sh
 ```
 
 `DO_INDEX=0` использует готовый индекс, `DO_ANSWER=0` останавливается после
@@ -212,34 +212,23 @@ DATASET_NAME=bl_tiny WIKONTIC_MODE=dynamic SMOKE_DOCS=5 \
 ### Индексация и восстановление
 
 Для своего датасета используйте [универсальный сценарий](wikontic/run_universal_wikontic.sh).
-Он принимает `BIG_LLM_MODEL`, `BIG_LLM_NAME`, `BIG_LLM_PORT`, `WIKONTIC_SCOPE`
+Он принимает `BIG_LLM_MODEL`, `BIG_LLM_NAME`, `BIG_LLM_PORT`
 и `WIKONTIC_MODE` (по умолчанию `structured`). Для совместимости с экспортом
 оставьте имя хранилища равным `RUN_ID`.
 
 ```bash
-DATASET_NAME=bioasq WIKONTIC_MODE=dynamic DO_ANSWER=0 \
+DATASET_NAME=bl_tiny WIKONTIC_MODE=dynamic DO_ANSWER=0 \
   sbatch "${logs[@]}" cascade/wikontic/run_universal_wikontic.sh
 ```
 
-**Онтология и оба пресета MuSiQue используют фиксированный
-`/userspace/sse/qdrant_storage` даже при заданном `QDRANT_STORAGE_ROOT`.**
-До запуска проверьте пути в [build_ontology.sh](wikontic/build_ontology.sh)
-и [musique.sh](wikontic/musique.sh). Для изолированной проверки в отдельной
-копии укажите в них свой корень. Для нового structured-графа один раз
+Путь хранилища онтологии задаётся в [build_ontology.sh](wikontic/build_ontology.sh).
+Для нового structured-графа один раз
 соберите онтологию, проверьте `logs/build_ontology/main.log` и наличие
 `_ontology_base/collections` в выбранном корне. При продолжении используется
 уже созданное хранилище. Dynamic работает без онтологии.
 
 ```bash
 sbatch "${logs[@]}" --wait cascade/wikontic/build_ontology.sh
-```
-
-Пресеты MuSiQue индексируют и дают короткие ответы. У каждого свои порты,
-префикс, хранилище и каталог результатов `wikontic_musique_<mode>`.
-
-```bash
-sbatch cascade/wikontic/musique_wikontic_structured.sh
-sbatch cascade/wikontic/musique_wikontic_dynamic.sh
 ```
 
 - Не запускайте два Qdrant над одним каталогом на NFS. Проверьте владельца
@@ -264,7 +253,8 @@ sbatch cascade/wikontic/musique_wikontic_dynamic.sh
 
 ```bash
 bash cascade/wikontic/export_index.sh --list
-run=wikontic_musique_dynamic
+: "${RUN_ID:?Укажите ID завершённого прогона}"
+run="$RUN_ID"
 WITH_DATASET=always bash cascade/wikontic/export_index.sh "$run"
 ```
 
@@ -276,11 +266,11 @@ WITH_DATASET=always bash cascade/wikontic/export_index.sh "$run"
 
 ## Оценка существующего прогона
 
-Настройте `RAG_ENGINE`, `DATASET_NAME`, `INDEX_MODEL` и `OUTPUT_DIR_NAME`
-в блоке настроек `eval_universal.sh`.
+Передайте `DATASET_NAME` через окружение. Настройте `RAG_ENGINE`,
+`INDEX_MODEL` и `OUTPUT_DIR_NAME` в блоке настроек `eval_universal.sh`.
 
 ```bash
-sbatch "${logs[@]}" cascade/eval_universal.sh
+DATASET_NAME=bl_tiny sbatch "${logs[@]}" cascade/eval_universal.sh
 ```
 
 `OUTPUT_DIR_NAME` — каталог внутри `generated/`, обычно равен RUN_ID. Сценарий

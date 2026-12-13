@@ -13,12 +13,6 @@ QUERY_MODES = ("naive", "local", "global", "hybrid", "mix")
 def add_model_arguments(parser):
     parser.add_argument("--query-mode", default=os.environ.get("QUERY_MODE", "naive"))
     parser.add_argument(
-        "--short-answers",
-        action=BooleanOptionalAction,
-        default=os.environ.get("SHORT_ANSWERS", "").lower() in ("1", "true", "yes"),
-        help="Use a brief answer style for short-answer benchmarks.",
-    )
-    parser.add_argument(
         "--llm-cache",
         action=BooleanOptionalAction,
         default=os.environ.get("LLM_CACHE", "true").lower() in ("1", "true", "yes"),
@@ -50,7 +44,6 @@ class ModelSettings:
     embed_model: str
     embedding_dim: int
     query_mode: str
-    short_answers: bool
     llm_cache: bool
     max_parallel_insert: int
 
@@ -96,7 +89,6 @@ def open_pipeline(index_dir, settings, *, workspace=None):
         ),
         query_mode=settings.query_mode,
         max_parallel_insert=settings.max_parallel_insert,
-        short_answers=settings.short_answers,
         enable_llm_cache=settings.llm_cache,
         workspace=workspace,
     )

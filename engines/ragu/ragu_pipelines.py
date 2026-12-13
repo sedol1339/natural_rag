@@ -24,36 +24,15 @@ from ragu.search_engine.local_search import LocalSearchEngine
 from ragu.search_engine.naive_search import NaiveSearchEngine
 
 
-# Brief-answer prompt used when reference answers are short (e.g. bioasq,
-# musique, 2wikimultihopqa). Mirrors DEFAULT_RESPONSE_ONLY_PROMPT's jinja
-# variables ({{ query }}, {{ context }}, {{ language }}) but forces a terse,
-# extractive answer so the answer length matches the short gold answers.
-SHORT_ANSWER_PROMPT = """
-**Goal**
-Answer the query as briefly as possible using the context.
+OPTIONAL_ANSWER_PROMPT = """
+Answer the query in {{ language }} using the provided context.
 
-**Instructions**
-1. Output ONLY the direct answer: a single entity, name, number, date, or a
-   short semicolon-separated list of such items.
-2. No explanations, no full sentences, no restating of the question, no
-   markdown, no citations.
-3. If the answer is not supported by the context, output exactly: I don't know.
+{{ answer_instruction }}
+{{ output_instruction }}
 
 Query: {{ query }}
 Context: {{ context }}
-
-Provide the answer in the following language: {{ language }}
 """
-
-# Same terse prompt without the right to abstain. On benchmarks where every
-# question has an answer (MuSiQue, 2Wiki), "I don't know" always scores zero,
-# while other systems (e.g. HippoRAG 2) always commit to their best guess.
-NO_ABSTAIN_SHORT_ANSWER_PROMPT = SHORT_ANSWER_PROMPT.replace(
-    "3. If the answer is not supported by the context, output exactly: I don't know.",
-    "3. Always give your single best answer, even if the context does not state it\n"
-    "   explicitly; never answer \"I don't know\".",
-)
-assert NO_ABSTAIN_SHORT_ANSWER_PROMPT != SHORT_ANSWER_PROMPT
 
 # Decision prompt that counts intermediate links of a multi-hop chain as useful.
 # Same variables as DEFAULT_DECISION_POINTWISE_PROMPT and the same single-token answer.
@@ -74,28 +53,19 @@ Answer N only if the candidate is unrelated to every step.
 Answer Y or N:
 """
 
-_DIRECT_ANSWER_RULES = (
-    "1. Output ONLY the direct answer: a single entity, name, number, date, or a\n"
-    "   short semicolon-separated list of such items.\n"
-    "2. No explanations, no full sentences, no restating of the question, no\n"
-    "   markdown, no citations."
-)
-# HippoRAG 2 style: a short "Thought:" before the final "Answer:" line. Only the
-# text after the last "Answer:" is kept as the answer (see extract_final_answer).
-_REASON_FIRST_RULES = (
-    "1. First write \"Thought:\" and reason briefly, in at most three sentences,\n"
-    "   about which facts in the context lead to the answer.\n"
-    "2. Then write \"Answer:\" on a new line followed ONLY by the direct answer: a\n"
-    "   single entity, name, number, date, or a short semicolon-separated list of\n"
-    "   such items, with no explanation."
-)
-
-
-def reason_first_prompt(prompt: str) -> str:
-    """The terse prompt with a short reasoning step before the final answer."""
-    reasoning = prompt.replace(_DIRECT_ANSWER_RULES, _REASON_FIRST_RULES)
-    assert reasoning != prompt
-    return reasoning
+def custom_answer_prompt(*, no_abstain: bool, reason_first: bool) -> str:
+    answer_instruction = (
+        "Give your best answer even if the context does not state it explicitly."
+        if no_abstain else
+        "If the answer is unsupported by the context, say you don't know."
+    )
+    output_instruction = (
+        'Write a brief "Thought:" followed by "Answer:" on a new line.'
+        if reason_first else ""
+    )
+    return OPTIONAL_ANSWER_PROMPT.replace(
+        "{{ answer_instruction }}", answer_instruction,
+    ).replace("{{ output_instruction }}", output_instruction)
 
 
 _ANSWER_MARK = re.compile(r"answer\s*:", re.IGNORECASE)
@@ -109,23 +79,7 @@ def extract_final_answer(text: str) -> str:
     else:
         lines = [line for line in text.splitlines() if line.strip()]
         tail = lines[-1] if lines else text
-    first_line = tail.strip().splitlines()[0] if tail.strip() else ""
-    return first_line.strip().strip("*").strip()
-
-
-def _set_short_prompt(engine: Any, name: str, instruction: Any) -> None:
-    """Swap in the terse answer prompt, where the installed RAGU allows it.
-
-    ``update_prompt`` is not part of every build's engine API. Losing the terse
-    prompt silently would turn a short-answer benchmark into a verbose run and
-    show up only as a collapsed ROUGE-L score, so refuse instead of guessing.
-    """
-    if not hasattr(engine, "update_prompt"):
-        raise RuntimeError(
-            f"--short-answers was requested but {type(engine).__name__} has no "
-            "update_prompt(); this RAGU build cannot take the terse answer prompt."
-        )
-    engine.update_prompt(name, instruction)
+    return tail.strip().strip("*").strip()
 
 
 def _is_environment_error(exc: BaseException) -> bool:
@@ -215,7 +169,6 @@ class RAGUPipeline:
         tokenizer_llm_name: str = "gpt-4o",
         tokenizer_embedder_name: str = "gpt-4o",
         query_engine: str = "local",
-        short_answers: bool = False,
         no_abstain: bool = False,
         reason_first: bool = False,
         max_context_length: int | None = None,
@@ -268,8 +221,6 @@ class RAGUPipeline:
         if not uses_decision and (self.decision_model is not None or self.decision_options):
             # Otherwise a run asked to select would silently answer from the full context.
             raise ValueError(f"Decision-model options need a decision query engine, got {query_engine!r}")
-        if reason_first and not short_answers:
-            raise ValueError("reason_first works with the terse prompt only (short_answers=True)")
         self.reason_first = reason_first
         self.last_raw_answer: str | None = None
 
@@ -281,16 +232,6 @@ class RAGUPipeline:
         self.knowledge_graph = knowledge_graph
 
         self.query_engine = query_engine
-
-        def _short_instruction() -> RAGUInstruction:
-            prompt = NO_ABSTAIN_SHORT_ANSWER_PROMPT if no_abstain else SHORT_ANSWER_PROMPT
-            if reason_first:
-                prompt = reason_first_prompt(prompt)
-            return RAGUInstruction(
-                messages=ChatMessages.from_messages([UserMessage(content=prompt)]),
-                pydantic_model=str,
-                description="Brief extractive answer prompt for short-answer benchmarks.",
-            )
 
         if query_engine == "naive":
             # Naive = plain vector RAG over chunks (uses the same RAGU index:
@@ -306,8 +247,6 @@ class RAGUPipeline:
                 language=self.language,
                 **naive_options,
             )
-            if short_answers:
-                _set_short_prompt(naive_search, "naive_search", _short_instruction())
             self.search_engine = naive_search
         else:
             engine_kwargs: dict[str, Any] = {
@@ -336,11 +275,21 @@ class RAGUPipeline:
                     **{k: v for k, v in engine_kwargs.items() if k in local_params and v is not None},
                 )
             self.graph_engine = graph_engine
-            if short_answers:
-                _set_short_prompt(graph_engine, "local_search", _short_instruction())
             self.search_engine = (
                 QueryPlanEngine(graph_engine) if query_engine in QUERY_PLAN_ENGINES else graph_engine
             )
+
+        if no_abstain or reason_first:
+            engine = naive_search if query_engine == "naive" else graph_engine
+            name = "naive_search" if query_engine == "naive" else "local_search"
+            if not hasattr(engine, "update_prompt"):
+                raise RuntimeError(f"{type(engine).__name__} cannot customize its answer prompt.")
+            prompt = custom_answer_prompt(no_abstain=no_abstain, reason_first=reason_first)
+            engine.update_prompt(name, RAGUInstruction(
+                messages=ChatMessages.from_messages([UserMessage(content=prompt)]),
+                pydantic_model=str,
+                description="Answer prompt for the requested reasoning or abstention options.",
+            ))
 
         # Resolve the calling convention once, not per question. QueryPlanEngine
         # wraps a graph engine and may not declare a params class of its own,
@@ -377,54 +326,10 @@ class RAGUPipeline:
         else:
             raise ValueError(f"Unsupported RAGU chunker: {chunker_name}")
 
-        BIOASQ_ENTITY_TYPES = [
-            "DiseaseOrDisorder",
-            "SymptomOrFinding",
-            "DrugOrChemical",
-            "GeneOrProtein",
-            "BiologicalProcess",
-            "Anatomy",
-            "CellOrOrganism",
-            "MedicalProcedureOrTest",
-            "TherapeuticIntervention",
-            "MeasurementOrOutcome",
-            "StudyOrEvidence",
-            "Other",
-        ]
-
-        BIOASQ_RELATION_TYPES = [
-            "treats",
-            "prevents",
-            "causes",
-            "associated_with",
-            "risk_factor_for",
-            "symptom_of",
-            "adverse_effect_of",
-            "inhibits",
-            "activates",
-            "regulates",
-            "expressed_in",
-            "located_in",
-            "part_of",
-            "interacts_with",
-            "biomarker_for",
-            "diagnoses",
-            "measures",
-            "administered_by",
-            "has_dose_or_route",
-            "studied_in",
-            "improves_outcome",
-            "worsens_outcome",
-            "compared_with",
-            "other",
-        ]
-
         self.artifact_extractor = TwoStageArtifactsExtractorLLM(
             llm=self.builder_llm,
             do_entity_validation=False,
             do_relation_validation=False,
-            # entity_types=BIOASQ_ENTITY_TYPES,
-            # relation_types=BIOASQ_RELATION_TYPES
         )
 
         self.builder_settings = BuilderArguments(

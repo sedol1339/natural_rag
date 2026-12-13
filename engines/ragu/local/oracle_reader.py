@@ -1,6 +1,6 @@
 """Answer questions from an ideal context, to measure what the reader can do at best.
 
-Uses the same no-abstain short-answer prompt as the ``*_na`` variants. The context
+The context
 replaces retrieval with one of:
 
   docs   only the gold documents of the question;
@@ -15,7 +15,7 @@ costs, and ``docs`` minus the real run is what retrieval loses.
 Output uses the regular answer layout (``answers/<i>.txt``, ``<i>.context.json``).
 Answered questions are skipped.
 
-    python engines/ragu/local/oracle_reader.py docs facts noisy --ids 100-497 --prefix meno_oracle \
+    python engines/ragu/local/oracle_reader.py --dataset "$DATASET_NAME" docs facts noisy --ids 100-497 --prefix meno_oracle \
         --noise-variant meno_base_na --base-url http://127.0.0.1:8711/v1 --model meno-lite-0.1
 """
 from __future__ import annotations
@@ -39,17 +39,15 @@ RAGU_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAGU_DIR))
 
 from ragu_pipelines import (
-    NO_ABSTAIN_SHORT_ANSWER_PROMPT,
-    SHORT_ANSWER_PROMPT,
+    custom_answer_prompt,
     extract_final_answer,
-    reason_first_prompt,
 )
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("kinds", nargs="+", choices=["docs", "facts", "noisy", "saved"])
-    parser.add_argument("--dataset", default="musique")
+    parser.add_argument("--dataset", required=True)
     parser.add_argument("--index-model", default="gpt-oss-20b")
     parser.add_argument("--ids", default="100-497", help="Question index range, inclusive")
     parser.add_argument("--prefix", default="meno_oracle", help="Variants are <prefix>_<kind>")
@@ -60,7 +58,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-completion-tokens", type=int, default=512)
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--out-variant", default=None, help="Write here instead of <prefix>_<kind> (one kind only)")
-    parser.add_argument("--allow-abstain", action="store_true", help="Use the terse prompt that may answer I don't know")
+    parser.add_argument("--allow-abstain", action="store_true", help="Allow the model to say I don't know")
     parser.add_argument("--reason-first", action="store_true", help="Short reasoning before the answer, as --reason-first of ragu_run.py")
     parser.add_argument("--dry-run", action="store_true", help="Write contexts only, without calling the model")
     return parser.parse_args()
@@ -146,8 +144,9 @@ async def main() -> None:
             return render_chunks(missing) + text
         return text.rstrip() + "\n" + "\n".join(missing) + "\n"
 
-    base_prompt = SHORT_ANSWER_PROMPT if args.allow_abstain else NO_ABSTAIN_SHORT_ANSWER_PROMPT
-    prompt_text = reason_first_prompt(base_prompt) if args.reason_first else base_prompt
+    prompt_text = custom_answer_prompt(
+        no_abstain=not args.allow_abstain, reason_first=args.reason_first,
+    )
     template = Template(prompt_text)
     client = AsyncOpenAI(base_url=args.base_url, api_key=os.environ.get("OPENAI_API_KEY", "local"), timeout=600, max_retries=8)
     semaphore = asyncio.Semaphore(args.concurrency)

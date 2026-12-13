@@ -13,7 +13,7 @@ Positives are not oversampled (that would break calibration). Input rows come
 from ``engines/ragu/local/harvest_decisions.py``.
 
     python engines/ragu/local/train_brier_readout.py --model /path/meno-lite-0.1 \
-        --train decisions_2wiki.jsonl --train-ids 0-449 --val-ids 450-499 --out adapters/meno-brier
+        --train decisions_train.jsonl --train-ids 0-449 --val-ids 450-499 --out adapters/meno-brier
 """
 from __future__ import annotations
 

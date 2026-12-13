@@ -15,10 +15,12 @@ from ragu_runtime import add_model_arguments, open_models
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run RAGU on a dataset.")
+    dataset_path = os.environ.get("DATASET_PATH") or None
     parser.add_argument(
         "--dataset-path",
         type=Path,
-        default=Path(os.environ.get("DATASET_PATH", "datasets/bioasq")),
+        default=dataset_path,
+        required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
     parser.add_argument(
@@ -184,23 +186,17 @@ def parse_args() -> argparse.Namespace:
              "query_plan_decision (query_plan over decision).",
     )
     parser.add_argument(
-        "--short-answers",
-        action=argparse.BooleanOptionalAction,
-        default=os.environ.get("SHORT_ANSWERS", "").lower() in ("1", "true", "yes"),
-        help="Use a brief extractive answer prompt (for short-answer benchmarks).",
-    )
-    parser.add_argument(
         "--always-answer",
         action=argparse.BooleanOptionalAction,
         default=os.environ.get("ALWAYS_ANSWER", "").lower() in ("1", "true", "yes"),
-        help="With --short-answers: forbid 'I don't know' and always give the best answer. "
+        help="Forbid 'I don't know' and always give the best answer. "
              "(Not --no-abstain: BooleanOptionalAction treats a --no- prefix as negation.)",
     )
     parser.add_argument(
         "--reason-first",
         action=argparse.BooleanOptionalAction,
         default=os.environ.get("REASON_FIRST", "").lower() in ("1", "true", "yes"),
-        help="With --short-answers: a short 'Thought:' before the final 'Answer:' line "
+        help="Write a brief 'Thought:' before the final 'Answer:' line "
              "(as in HippoRAG 2). Only the final answer is written to <i>.txt; the full "
              "text goes to raw_answer in <i>.context.json.",
     )
@@ -311,7 +307,6 @@ def main() -> None:
         tokenizer_llm_name=args.tokenizer_llm_name,
         tokenizer_embedder_name=args.tokenizer_embedder_name,
         query_engine=args.query_engine,
-        short_answers=args.short_answers,
         no_abstain=args.always_answer,
         reason_first=args.reason_first,
         max_context_length=args.context_budget,

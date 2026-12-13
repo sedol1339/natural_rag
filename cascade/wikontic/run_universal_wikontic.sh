@@ -24,12 +24,15 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch cascade/wikontic/run_universal_wikontic.sh
+#   DATASET_NAME=bl_tiny sbatch cascade/wikontic/run_universal_wikontic.sh
 # SLURM по умолчанию пробрасывает окружение в job (--export=ALL).
-# Пресеты MuSiQue — в cascade/wikontic/musique_wikontic_*.sh.
 
-DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
-DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}
+DATASET_PATH="${DATASET_PATH:-}"
+if [ -n "$DATASET_PATH" ]; then
+    dataset_dir="${DATASET_PATH%/}"
+    DATASET_NAME="${DATASET_NAME:-${dataset_dir##*/}}"
+fi
+DATASET_NAME="${DATASET_NAME:?Укажите имя датасета в datasets/}"
 
 # Модели
 BIG_LLM_MODEL="${BIG_LLM_MODEL:-/userspace/kms/models/gigachat-3.1-lightning}"
@@ -41,13 +44,10 @@ CONTRIEVER_PATH="${CONTRIEVER_PATH:-/userspace/sse/models/contriever}"
 
 # Режим Wikontic
 WIKONTIC_MODE="${WIKONTIC_MODE:-structured}"   # structured | dynamic
-WIKONTIC_SCOPE="${WIKONTIC_SCOPE:-corpus}"     # corpus | per_sample
-WIKONTIC_PER_SAMPLE_DOCS="${WIKONTIC_PER_SAMPLE_DOCS:-20}"   # только для per_sample
 # 1 = как в апстриме (там индексация строго последовательная) — честная цифра
 # «скорость как есть». Значения >1 включают нашу внешнюю добавку.
 WIKONTIC_WORKERS="${WIKONTIC_WORKERS:-1}"
 WIKONTIC_QA_COLLAPSING="${WIKONTIC_QA_COLLAPSING:-0}"        # 1 = как в их qa_eval_*
-SHORT_ANSWERS="${SHORT_ANSWERS:-0}"            # 1 для коротких ответов (musique/bioasq)
 LIMIT_DOCS="${LIMIT_DOCS:-0}"                  # >0 — только первые N документов (смоук)
 
 # Хранилище
@@ -90,7 +90,7 @@ fi
 CONTRIEVER_DEVICE="${CONTRIEVER_DEVICE:-cuda}"
 
 # Идентификатор запуска
-RUN_ID="${RUN_ID:-wikontic_${DATASET_NAME}_${BIG_LLM_NAME}_${WIKONTIC_MODE}_${WIKONTIC_SCOPE}}"
+RUN_ID="${RUN_ID:-wikontic_${DATASET_NAME}_${BIG_LLM_NAME}_${WIKONTIC_MODE}_corpus}"
 # --------------------------------------------------------------
 
 # smoke_index.sh передаёт лимит аргументом.
@@ -101,7 +101,7 @@ if [[ ${1:-} == --smoke ]]; then
     DO_ANSWER=0
     RUN_ID="${RUN_ID}__smoke"
     QDRANT_STORAGE_ID="$RUN_ID"
-    echo "Smoke: $DATASET_NAME $WIKONTIC_MODE/$WIKONTIC_SCOPE $BIG_LLM_NAME $RUN_ID"
+    echo "Smoke: $DATASET_NAME $WIKONTIC_MODE $BIG_LLM_NAME $RUN_ID"
     if [[ ! -d $BIG_LLM_MODEL ]]; then
         echo "Нет каталога модели $BIG_LLM_MODEL" >&2
         exit 1
@@ -136,7 +136,7 @@ QDRANT_LOG="${logs_dir}/qdrant.log"
 
 echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
-echo "mode=${WIKONTIC_MODE} scope=${WIKONTIC_SCOPE} storage=${STORAGE} workers=${WIKONTIC_WORKERS}" | tee -a "${log_file}"
+echo "mode=${WIKONTIC_MODE} storage=${STORAGE} workers=${WIKONTIC_WORKERS}" | tee -a "${log_file}"
 
 cascade_activate "${conda_env}" || exit 1
 
@@ -277,8 +277,6 @@ RUN_ARGS=(
     --index-model "${BIG_LLM_NAME}"
     --model "${BIG_LLM_NAME}"
     --mode "${WIKONTIC_MODE}"
-    --scope "${WIKONTIC_SCOPE}"
-    --per-sample-docs "${WIKONTIC_PER_SAMPLE_DOCS}"
     --workers "${WIKONTIC_WORKERS}"
     --hf-model-path "${HF_MODEL_PATH}"
     --collection-prefix "${RUN_ID}"
@@ -292,7 +290,6 @@ RUN_ARGS=(
 [ "${DO_ANSWER}" = "1" ] && RUN_ARGS+=(--answer)      || RUN_ARGS+=(--no-answer)
 [ "${FORCE}" = "1" ] && RUN_ARGS+=(--force)
 [ "${WIKONTIC_QA_COLLAPSING}" = "1" ] && RUN_ARGS+=(--qa-collapsing)
-[ "${SHORT_ANSWERS}" = "1" ] && RUN_ARGS+=(--short-answers)
 [ "${LIMIT_DOCS}" != "0" ] && RUN_ARGS+=(--limit-docs "${LIMIT_DOCS}")
 
 echo "=== Starting Wikontic pipeline ===" | tee -a "${log_file}"

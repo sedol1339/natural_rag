@@ -7,7 +7,7 @@ that model would see. The result keeps all input columns and adds ``p_score``
 for ``engines/ragu/local/calibration_report.py --score p_score``.
 
     python engines/ragu/local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
-        --ids 100-497 decisions_musique.jsonl --out rescored_musique.jsonl
+        --ids 100-497 decisions_test.jsonl --out rescored_test.jsonl
 """
 from __future__ import annotations
 

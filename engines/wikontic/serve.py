@@ -18,7 +18,6 @@ from uuid import uuid4
 import httpx
 
 from graph_health import assert_http_url, collect
-from sample_documents import validate_samples
 from wikontic_prefix import (
     CONTRIEVER_DIM, ONTOLOGY_VECTOR_COLLECTIONS, SEPARATOR, index_vector_collections,
 )
@@ -31,7 +30,6 @@ PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
 BUILD_DEFAULTS = {"mode": "dynamic", "language": "en", "normalize_llm_replies": True}
 ANSWER_DEFAULTS = {
     "hop_depth": 1,
-    "short_answers": False,
     "use_qualifiers": True,
     "use_filtered_triplets": False,
     "qa_collapsing": False,
@@ -105,27 +103,13 @@ def validate_params(params, defaults):
     return result
 
 
-def build_params(params, document_ids):
+def build_params(params):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
-    scope = params.get("scope", "corpus")
-    if scope not in ("corpus", "per_sample"):
-        raise ValueError("scope must be corpus or per_sample")
+    if params.get("scope", "corpus") != "corpus":
+        raise ValueError("scope must be corpus")
     defaults = BUILD_DEFAULTS | ({"scope": "corpus"} if "scope" in params else {})
-    if scope == "per_sample":
-        defaults["samples"] = []
-    result = validate_params(params, defaults)
-    if scope == "per_sample":
-        validate_samples(result["samples"], document_ids)
-    return result
-
-
-def sample_documents(manifest):
-    return {
-        (sample["sample_id"], str(i)): doc_id
-        for sample in manifest["params"].get("samples", ())
-        for i, doc_id in enumerate(sample["document_ids"])
-    }
+    return validate_params(params, defaults)
 
 
 def model_fingerprint(path):
@@ -230,7 +214,7 @@ class WikonticServer(HTTPServer):
                 or any(not isinstance(doc_id, str) or not doc_id.strip() for doc_id in document_ids)
                 or len(set(document_ids)) != len(document_ids)):
             raise ValueError("invalid document IDs in the Wikontic index manifest")
-        if build_params(params, document_ids) != params or manifest.get("scope") != params.get("scope", "corpus"):
+        if build_params(params) != params or manifest.get("scope") != "corpus":
             raise ValueError("incomplete Wikontic build parameters")
         return manifest
 
@@ -265,12 +249,10 @@ class WikonticServer(HTTPServer):
             for name in index_vector_collections(mode):
                 collection = f"{manifest['collection_prefix']}{SEPARATOR}{name}"
                 self.check_collection(client, collection, vector_name=name)
-        per_sample = manifest["scope"] == "per_sample"
         health = collect(
             self.settings.qdrant_url, manifest["collection_prefix"], mode=mode,
             api_key=self.settings.qdrant_api_key,
-            expected_document_ids=() if per_sample else manifest["document_ids"],
-            expected_sample_documents=sample_documents(manifest) if per_sample else None,
+            expected_document_ids=manifest["document_ids"],
         )
         for warning in health.warnings():
             LOG.warning("%s", warning)
@@ -294,12 +276,12 @@ class WikonticServer(HTTPServer):
             raise APIError(409, "index directory already contains data")
         documents = validate_documents(request["documents"])
         document_ids = [doc.id for doc in documents]
-        params = build_params(request["params"], document_ids)
+        params = build_params(request["params"])
         index_id = uuid4().hex
         manifest = {
             "index_id": index_id,
             "engine_version": ENGINE_VERSION,
-            "scope": params.get("scope", "corpus"),
+            "scope": "corpus",
             "params": params,
             "collection_prefix": f"wikontic_{index_id}",
             "corpus_fingerprint": sha256(json_bytes(request["documents"])).hexdigest(),
@@ -323,16 +305,7 @@ class WikonticServer(HTTPServer):
                 os.fsync(file.fileno())
             os.fsync(self.index_fd)
             with closing(self.pipeline_factory(self.settings, manifest, building=True)) as pipeline:
-                if manifest["scope"] == "per_sample":
-                    from wikontic_pipeline import IndexUnit
-
-                    texts = {doc.id: doc.text for doc in documents}
-                    pipeline.build_index(units=[
-                        IndexUnit(sample_id, source_id, texts[doc_id], f"{sample_id}/{doc_id}")
-                        for (sample_id, source_id), doc_id in sample_documents(manifest).items()
-                    ])
-                else:
-                    pipeline.build_index(documents=documents)
+                pipeline.build_index(documents=documents)
             self.preflight(manifest)
             self.staging_path.replace(self.manifest_path)
             os.fsync(self.index_fd)
@@ -350,17 +323,11 @@ class WikonticServer(HTTPServer):
             raise APIError(409, "no ready Wikontic index")
         if request["index_id"] != self.manifest["index_id"]:
             raise APIError(409, "index_id does not match the open index")
-        per_sample = self.manifest["scope"] == "per_sample"
-        defaults = ANSWER_DEFAULTS | {"sample_id": ""} if per_sample else ANSWER_DEFAULTS
-        params = validate_params(request["params"], defaults)
-        sample_id = params.get("sample_id")
-        if per_sample and not any(sample_id == sample["sample_id"] for sample in self.manifest["params"]["samples"]):
-            raise ValueError("sample_id must identify an indexed Wikontic sample")
+        params = validate_params(request["params"], ANSWER_DEFAULTS)
         question = request["question"]
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
         try:
-            from answers import SHORT_ANSWER_SUFFIX
             from wikontic_pipeline import FAILED_ANSWER
 
             if self.pipeline is None:
@@ -368,11 +335,9 @@ class WikonticServer(HTTPServer):
             self.pipeline.hop_depth = params["hop_depth"]
             self.pipeline.use_qualifiers = params["use_qualifiers"]
             self.pipeline.use_filtered_triplets = params["use_filtered_triplets"]
-            if params["short_answers"]:
-                question += SHORT_ANSWER_SUFFIX
             generate = self.pipeline.answer_with_collapsing if params["qa_collapsing"] else self.pipeline.generate_answer
             started = perf_counter()
-            answer, supporting = generate(question, sample_id=sample_id)
+            answer, supporting = generate(question)
             seconds = perf_counter() - started
             if not isinstance(answer, str) or not answer.strip() or answer == FAILED_ANSWER:
                 raise ValueError("Wikontic returned no answer")
@@ -380,10 +345,7 @@ class WikonticServer(HTTPServer):
             result = {"answer": answer, "context": context}
             if params["debug"]:
                 debug = {"answer_seconds": seconds, "fragments": context}
-                provenance = (
-                    sample_documents(self.manifest) if per_sample
-                    else {(doc_id, "full_text"): doc_id for doc_id in self.manifest["document_ids"]}
-                )
+                provenance = {(doc_id, "full_text"): doc_id for doc_id in self.manifest["document_ids"]}
                 rows = [supporting] if isinstance(supporting, dict) else supporting or []
                 ids = dict.fromkeys(
                     provenance[pair] for row in rows if isinstance(row, dict)

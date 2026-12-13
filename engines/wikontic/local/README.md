@@ -25,7 +25,8 @@ chmod +x "$QDRANT_BIN"
 двумя процессами. Для повторной распаковки используйте новый каталог.
 
 ```bash
-run=wikontic_musique_dynamic
+: "${RUN_ID:?Укажите ID выгруженного прогона}"
+run="$RUN_ID"
 dest=$(mktemp -d "$HOME/wikontic.XXXXXXXX")
 scp "sse@${CLUSTER_HOST:?Укажите адрес Каскада}:${EXPORT_DIR:?Укажите путь экспорта на Каскаде}/$run.tar.gz" "$dest/"
 tar xzf "$dest/$run.tar.gz" -C "$dest"
@@ -87,7 +88,6 @@ preflight вернитесь к проверке бандла.
 ## Генерация и оценка
 
 Только после успешных проверок задайте `OPENAI_BASE_URL` и `OPENAI_API_KEY`.
-Для MuSiQue и BioASQ добавьте `--short-answers` в массив `args` до preflight.
 
 ```bash
 python "$local_dir/answer_from_index.py" "${args[@]}"
@@ -103,8 +103,8 @@ python "$local_dir/answer_from_index.py" "${args[@]}"
 Для примера выше используйте тот же датасет, что напечатал preflight.
 
 ```bash
-dataset="$bundle/datasets/musique"
-[[ -d "$dataset" ]] || dataset=datasets/musique
+: "${DATASET_PATH:?Укажите путь к датасету из вывода preflight}"
+dataset="$DATASET_PATH"
 data=(--dataset-path "$dataset" --output-dir "generated/${run}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
 python -m natural_rag_evals evaluate "${data[@]}"
 python natural_rag_evals/report_results.py "${data[@]}" --hop-depth "$HOP_DEPTH"

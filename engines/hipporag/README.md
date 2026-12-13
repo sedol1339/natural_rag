@@ -84,7 +84,7 @@ python engines/hipporag/run_hippo.py \
   --qa-top-k 5
 ```
 
-`--reason-first` в коротких ответах других движков повторяет формат HippoRAG 2:
+`--reason-first` в RAGU повторяет формат HippoRAG 2:
 короткий Thought перед финальным Answer.
 
 Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом

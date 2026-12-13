@@ -102,7 +102,7 @@ def api_server(index, env, cwd):
         model_variables = (
             "OPENAI_BASE_URL", "EMBED_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "EMBED_MODEL",
             "EMBEDDING_DIM", "LLM_CACHE", "MAX_PARALLEL_INSERT", "MAX_GLEANING",
-            "QUERY_MODE", "SHORT_ANSWERS",
+            "QUERY_MODE",
         )
         flags = [flag for variable in model_variables for flag in ("-e", variable)]
         command = [
@@ -172,7 +172,6 @@ class LightRAGParityTest(unittest.TestCase):
                 "MAX_PARALLEL_INSERT": "1",
                 "MAX_GLEANING": "0",
                 "QUERY_MODE": "naive",
-                "SHORT_ANSWERS": "false",
                 "LLM_CACHE": "false",
                 "WORKSPACE": "",
             }

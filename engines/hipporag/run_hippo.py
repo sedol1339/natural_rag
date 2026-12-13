@@ -11,20 +11,22 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Build a HippoRAG 2 index and generate answers.",
     )
+    dataset_path = os.environ.get("DATASET_PATH") or None
     parser.add_argument(
         "--dataset-path",
         type=Path,
-        default=Path("datasets/2wikimultihopqa/2wikimultihopqa.json"),
+        default=dataset_path,
+        required=dataset_path is None,
     )
     parser.add_argument(
         "--dataset-format",
-        choices=["auto", "2wikimultihopqa-json", "jsonl-dir"],
+        choices=["auto", "jsonl-dir"],
         default="auto",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("generated/hipporag_2wikimultihopqa"),
+        default=Path("generated/hipporag"),
     )
     parser.add_argument("--index-dir", type=Path, default=None)
     parser.add_argument("--answers-dir", type=Path, default=None)

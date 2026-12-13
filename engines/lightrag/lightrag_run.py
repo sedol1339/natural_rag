@@ -11,10 +11,12 @@ from lightrag_runtime import ModelSettings, add_model_arguments, open_pipeline
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run LightRAG on a dataset.")
+    dataset_path = os.environ.get("DATASET_PATH") or None
     parser.add_argument(
         "--dataset-path",
         type=Path,
-        default=Path(os.environ.get("DATASET_PATH", "datasets/multiq")),
+        default=dataset_path,
+        required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
     parser.add_argument(

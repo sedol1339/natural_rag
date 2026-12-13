@@ -5,7 +5,7 @@ to the question and puts **every** triplet it reaches into a single prompt --
 no cap, no ranking (``wikontic/utils/base_inference_with_db.py``). On a
 ``scope: corpus`` graph that overruns the model's context window, and the
 gateway reports it as a bare ``400 / Request failed`` that says nothing about
-size. The default of 5 is only safe on the small per-sample subgraphs.
+size.
 
 The trap this script exists to avoid: **sampling random entities understates the
 risk.** Most entities are peripheral, so a random-seed distribution looks
