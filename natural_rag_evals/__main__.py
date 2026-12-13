@@ -13,7 +13,7 @@ import sys
 from typing import Any
 
 from natural_rag_evals.engine_api import EngineAPIError, EngineClient
-from natural_rag_evals.evaluation.judge_answers import add_evaluation_arguments, evaluate
+from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag_evals.utils import atomic_write
 
 

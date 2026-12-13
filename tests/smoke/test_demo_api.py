@@ -360,7 +360,7 @@ class DemoAPITest(unittest.TestCase):
                     row.update(status="judged", judge_correct=True, judge_reason="Matches the reference")
 
             report_path = root / "metrics" / "scores.json"
-            with patch("natural_rag_evals.evaluation.judge_answers.judge_all", side_effect=judge_correct) as judge:
+            with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
                 self.cli("evaluate", None, dataset, output, "--out", str(report_path))
                 judge.assert_awaited_once()
             report = json.loads(report_path.read_text(encoding="utf-8"))

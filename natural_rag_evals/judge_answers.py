@@ -138,7 +138,7 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--out", type=Path, required=True, help="Path to the JSON evaluation report.")
 
 
-def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | None = None) -> int:
+def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
     dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
@@ -146,15 +146,10 @@ def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | 
 
     rows: list[dict[str, Any]] = []
     for q_idx, question in enumerate(dataset.questions):
-        if answers_by_question is not None:
-            if question.text not in answers_by_question:
-                continue
-            answer = answers_by_question[question.text]
-        else:
-            answer_path = answers_dir / f"{q_idx}.txt"
-            if not answer_path.exists():
-                continue
-            answer = answer_path.read_text(encoding="utf-8").strip()
+        answer_path = answers_dir / f"{q_idx}.txt"
+        if not answer_path.exists():
+            continue
+        answer = answer_path.read_text(encoding="utf-8").strip()
 
         references = [str(ref) for ref in [
             *question.reference_answers, *(question.metadata.get("answer_aliases") or [])

@@ -11,7 +11,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), проверка URL и атомарная запись артефактов (`utils.py`), оценка (`evaluation/`), отчёты |
+| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), проверка URL и атомарная запись артефактов (`utils.py`), оценка (`judge_answers.py`), отчёты |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |

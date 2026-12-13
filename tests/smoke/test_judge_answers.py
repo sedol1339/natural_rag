@@ -45,7 +45,7 @@ class JudgeAnswersTest(unittest.TestCase):
         client.return_value.__aenter__.return_value.chat.completions.create = create
         fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
         with redirect_stdout(StringIO()), patch.dict("sys.modules", {"openai": fake_openai}), patch(
-            "natural_rag_evals.evaluation.judge_answers.asyncio.sleep", new_callable=AsyncMock,
+            "natural_rag_evals.judge_answers.asyncio.sleep", new_callable=AsyncMock,
         ):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
