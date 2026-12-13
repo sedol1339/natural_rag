@@ -1,0 +1,16 @@
+[project]
+name = "natural-rag-fast-graphrag"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "aiohttp>=3.9",
+    "fast-graphrag==0.0.5",
+    "instructor==1.12.0",
+    "openai==1.109.1",
+    # Newer sentencepiece protobuf bindings cannot load with Vertex AI's protobuf pin.
+    "sentencepiece==0.2.1",
+    "tiktoken==0.8.0",
+]
+
+[tool.uv]
+package = false

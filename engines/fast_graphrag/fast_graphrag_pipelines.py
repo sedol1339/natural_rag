@@ -1,14 +1,15 @@
 import asyncio
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
-
-from fast_graphrag import GraphRAG
-
-from natural_rag_evals.rag_pipeline import RAGPipeline
-from natural_rag.data import Document
+from typing import Any, Protocol
 
 
-class FastGraphRAGPipeline(RAGPipeline):
+class TextDocument(Protocol):
+    @property
+    def text(self) -> str | None: ...
+
+
+class FastGraphRAGPipeline:
     def __init__(
         self,
         working_dir: str | Path,
@@ -16,7 +17,10 @@ class FastGraphRAGPipeline(RAGPipeline):
         example_queries: list[str],
         entity_types: list[str],
         config: Any = None,
+        close_client=None,
     ):
+        from fast_graphrag import GraphRAG
+
         kwargs: dict[str, Any] = {
             "working_dir": str(working_dir),
             "domain": domain,
@@ -33,18 +37,54 @@ class FastGraphRAGPipeline(RAGPipeline):
             self._previous_loop = None
 
         self._grag = GraphRAG(**kwargs)
+        self._query_open = False
+        self._close_client = close_client
 
     def _run(self, coro):
         asyncio.set_event_loop(self._loop)
         return self._loop.run_until_complete(coro)
 
-    def build_index(self, documents: list[Document]):
+    def build_index(self, documents: Iterable[TextDocument]):
+        if self._query_open:
+            self._run(self._grag.state_manager.query_done())
+            self._query_open = False
         for doc in documents:
             if doc.text:
                 self._run(self._grag.async_insert(doc.text))
 
+    async def _open_index(self):
+        if not self._query_open:
+            # In FastGraphRAG 0.0.5 only the synchronous query wrapper opens storage.
+            await self._grag.state_manager.query_start()
+            self._query_open = True
+
+    def check_index(self, documents: Iterable[TextDocument] = ()) -> None:
+        self._run(self._check_index(documents))
+
+    async def _check_index(self, documents: Iterable[TextDocument]) -> None:
+        from fast_graphrag._types import TDocument
+
+        await self._open_index()
+        state = self._grag.state_manager
+        if not await state.get_num_chunks() or not await state.get_num_entities():
+            raise ValueError("persisted FastGraphRAG index has no chunks or entities")
+        # Extraction can log a failure and skip a document. Verify the chunks
+        # expected by the pinned engine, including chunks shared by documents.
+        for document in documents:
+            chunks_by_document = await self._grag.chunking_service.extract(
+                [TDocument(data=document.text, metadata={})]
+            )
+            for chunks in chunks_by_document:
+                stored = await state.chunk_storage.get(chunk.id for chunk in chunks)
+                if any(chunk is None for chunk in stored):
+                    raise ValueError("FastGraphRAG index is missing chunks from an input document")
+
+    async def _query(self, question: str):
+        await self._open_index()
+        return await self._grag.async_query(question)
+
     def generate_answer(self, question: str) -> tuple[str, Any]:
-        result = self._run(self._grag.async_query(question))
+        result = self._run(self._query(question))
 
         if isinstance(result, str):
             return result, None
@@ -54,26 +94,21 @@ class FastGraphRAGPipeline(RAGPipeline):
         return answer, context
 
     def close(self):
+        if self._loop.is_closed():
+            return
         try:
-            if hasattr(self, "_loop") and not self._loop.is_closed():
-                self._loop.close()
-        finally:
             try:
-                asyncio.set_event_loop(self._previous_loop)
-            except Exception:
-                try:
-                    asyncio.set_event_loop(None)
-                except Exception:
-                    pass
+                if self._query_open:
+                    self._run(self._grag.state_manager.query_done())
+            finally:
+                if self._close_client is not None:
+                    self._run(self._close_client())
+        finally:
+            self._loop.close()
+            asyncio.set_event_loop(self._previous_loop)
 
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
         self.close()
-
-    def __del__(self):
-        try:
-            self.close()
-        except Exception:
-            pass

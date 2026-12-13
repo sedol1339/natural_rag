@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!serve.py
+!fast_graphrag_runtime.py
+!fast_graphrag_pipelines.py

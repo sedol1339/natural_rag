@@ -1,0 +1,21 @@
+FROM ghcr.io/astral-sh/uv:0.12.9 AS uv
+FROM python:3.12.14-slim AS build
+COPY --from=uv /uv /usr/local/bin/uv
+RUN apt-get update && apt-get install -y --no-install-recommends g++ \
+    && rm -rf /var/lib/apt/lists/*
+ENV UV_PYTHON_DOWNLOADS=never \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-cache \
+    && .venv/bin/python -c 'import tiktoken; [tiktoken.get_encoding(name) for name in ("cl100k_base", "o200k_base", "p50k_base", "p50k_edit", "r50k_base", "gpt2")]'
+
+FROM python:3.12.14-slim
+ENV PYTHONUNBUFFERED=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
+WORKDIR /app
+COPY --from=build /app/.venv .venv
+COPY --from=build /opt/tiktoken-cache /opt/tiktoken-cache
+COPY serve.py fast_graphrag_runtime.py fast_graphrag_pipelines.py ./
+EXPOSE 8080
+ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]
