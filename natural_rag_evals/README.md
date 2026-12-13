@@ -1,9 +1,9 @@
 # Общая инфраструктура запуска и оценки
 
 `natural_rag_evals` — устанавливаемый Python-пакет с HTTP-клиентом,
-раскладкой результатов, таймингом, оценкой и кластерными
-оркестраторами. Он зависит только от `natural_rag` и внешних библиотек; код
-конкретных движков находится в `engines/`.
+раскладкой результатов, таймингом и оценкой. Он зависит только от `natural_rag`
+и внешних библиотек. Код движков находится в `engines/`, сценарии Slurm —
+в [cascade/](../cascade/README.md).
 
 Все команды ниже запускаются из корня репозитория.
 
@@ -18,7 +18,6 @@
 | `natural_rag_evals/index_stats.py` | Сводная таблица стоимости индексации |
 | `natural_rag_evals/report_results.py` | Сборка итогового отчёта по прогону |
 | `natural_rag_evals/evaluation/` | Преобразование ответов, EM/F1 и LLM-судьи |
-| `natural_rag_evals/cluster/` | Общие SLURM-сценарии для LightRAG/FastGraphRAG и оценки |
 
 Примеры импортов:
 
@@ -247,10 +246,10 @@ python natural_rag_evals/index_stats.py generated --format csv --out index_stats
 
 | Сценарий | Назначение |
 |---|---|
-| `natural_rag_evals/cluster/run_universal.sh` | LightRAG/FastGraphRAG: vLLM, индекс, ответы, судья |
-| `natural_rag_evals/cluster/eval_universal.sh` | EM/F1, LLM judge, вход GraphRAG-Benchmark |
-| `natural_rag_evals/cluster/show_progress.sh` | Очередь, скорость индексации и результаты |
-| `natural_rag_evals/cluster/time_phase.py` | Длительность фаз по логам |
+| `cascade/run_universal.sh` | LightRAG/FastGraphRAG: vLLM, индекс, ответы, судья |
+| `cascade/eval_universal.sh` | EM/F1, LLM judge, вход GraphRAG-Benchmark |
+| `cascade/show_progress.sh` | Очередь, скорость индексации и результаты |
+| `cascade/time_phase.py` | Длительность фаз по логам |
 
-См. [cluster/README.md](cluster/README.md). Пресеты RAGU и Wikontic лежат в
-соответствующих `engines/<engine>/cluster/`.
+См. [cascade/README.md](../cascade/README.md). Пресеты RAGU и Wikontic лежат в
+соответствующих `cascade/<engine>/`.

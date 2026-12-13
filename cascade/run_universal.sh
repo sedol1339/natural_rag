@@ -11,11 +11,11 @@
 # окружения, не трогая файл:
 #
 #   sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka \
-#       natural_rag_evals/cluster/run_universal.sh
+#       cascade/run_universal.sh
 #
 # (SLURM по умолчанию пробрасывает окружение: --export=ALL.)
 # Готовые комбинации «датасет × движок × модель» — таблицей примеров
-# в natural_rag_evals/cluster/README.md.
+# в cascade/README.md.
 #
 # Вызывает канонические раннеры (engines/lightrag/lightrag_run.py,
 # engines/fast_graphrag/fast_graphrag_run.py, natural_rag_evals/evaluation/convert_answers.py,

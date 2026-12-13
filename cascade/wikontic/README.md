@@ -16,21 +16,21 @@ musique/bioasq/GraphRAG-Bench. Все команды запускаются из
 
 | Сценарий | Что делает |
 |---|---|
-| `engines/wikontic/cluster/run_universal_wikontic.sh` | Wikontic на любом датасете: Qdrant, vLLM, индекс, ответы |
-| `engines/wikontic/cluster/launch_wikontic_gpt.sh` | graphrag_bench_medical × gpt-oss-20b × dynamic × ngpu07 |
-| `engines/wikontic/cluster/launch_wikontic_meno.sh` | graphrag_bench_medical × meno-lite-0.1 × dynamic × ngpu05 |
-| `engines/wikontic/cluster/launch_wikontic_qwen.sh` | graphrag_bench_medical × Qwen2.5-7B × dynamic × ngpu06 |
-| `engines/wikontic/cluster/musique_wikontic_structured.sh` | MuSiQue structured |
-| `engines/wikontic/cluster/musique_wikontic_dynamic.sh` | MuSiQue dynamic |
-| `engines/wikontic/cluster/smoke_index.sh` | Smoke на том же preset, временный prefix и storage |
-| `engines/wikontic/cluster/build_ontology.sh` | Разовая сборка Wikidata ontology |
-| `engines/wikontic/cluster/export_index.sh` | Bundle: graph, manifest, timing, dataset, log |
-| `engines/wikontic/cluster/retry_documents.py` | Дозапуск отдельных документов |
-| `natural_rag_evals/cluster/run_universal.sh` | LightRAG/FastGraphRAG |
-| `natural_rag_evals/cluster/eval_universal.sh` | EM/F1, LLM judge, GraphRAG-Bench input |
-| `natural_rag_evals/cluster/show_progress.sh` | Очередь, скорость и результаты |
-| `natural_rag_evals/cluster/time_phase.py` | Длительность фаз по логам |
-| `engines/ragu/cluster/run_universal_ragu.sh` | RAGU |
+| `cascade/wikontic/run_universal_wikontic.sh` | Wikontic на любом датасете: Qdrant, vLLM, индекс, ответы |
+| `cascade/wikontic/launch_wikontic_gpt.sh` | graphrag_bench_medical × gpt-oss-20b × dynamic × ngpu07 |
+| `cascade/wikontic/launch_wikontic_meno.sh` | graphrag_bench_medical × meno-lite-0.1 × dynamic × ngpu05 |
+| `cascade/wikontic/launch_wikontic_qwen.sh` | graphrag_bench_medical × Qwen2.5-7B × dynamic × ngpu06 |
+| `cascade/wikontic/musique_wikontic_structured.sh` | MuSiQue structured |
+| `cascade/wikontic/musique_wikontic_dynamic.sh` | MuSiQue dynamic |
+| `cascade/wikontic/smoke_index.sh` | Smoke на том же preset, временный prefix и storage |
+| `cascade/wikontic/build_ontology.sh` | Разовая сборка Wikidata ontology |
+| `cascade/wikontic/export_index.sh` | Bundle: graph, manifest, timing, dataset, log |
+| `cascade/wikontic/retry_documents.py` | Дозапуск отдельных документов |
+| `cascade/run_universal.sh` | LightRAG/FastGraphRAG |
+| `cascade/eval_universal.sh` | EM/F1, LLM judge, GraphRAG-Bench input |
+| `cascade/show_progress.sh` | Очередь, скорость и результаты |
+| `cascade/time_phase.py` | Длительность фаз по логам |
+| `cascade/ragu/run_universal_ragu.sh` | RAGU |
 
 `launch_wikontic_*.sh` запускаются голым `sbatch`: конфиг зашит внутри, чтобы
 случайный `export` в сессии не подменил датасет. Универсальные сценарии имеют
@@ -38,10 +38,10 @@ musique/bioasq/GraphRAG-Bench. Все команды запускаются из
 
 ```bash
 DATASET_NAME=bioasq WIKONTIC_MODE=dynamic \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 ```
 
 Разносите по разным узлам одновременные задания одного пользователя, если
@@ -59,7 +59,7 @@ cd /userspace/sse/natural_rag
 git fetch origin
 git checkout <branch>
 git pull
-chmod +x engines/wikontic/cluster/*.sh natural_rag_evals/cluster/*.sh
+chmod +x cascade/wikontic/*.sh cascade/*.sh
 mkdir -p logs
 ```
 
@@ -230,7 +230,7 @@ contriever, prefixes, parsing и целостность графа.
 ```bash
 cd /userspace/sse/natural_rag
 srun -p a100 -w ngpu06 bash -c \
-  'SCRIPT=launch_wikontic_qwen.sh ./engines/wikontic/cluster/smoke_index.sh'
+  'SCRIPT=launch_wikontic_qwen.sh ./cascade/wikontic/smoke_index.sh'
 ```
 
 По умолчанию индексируются 10 документов (`SMOKE_DOCS`). Ненулевой код означает,
@@ -241,7 +241,7 @@ srun -p a100 -w ngpu06 bash -c \
 
 ```bash
 DATASET_NAME=bl_tiny WIKONTIC_MODE=dynamic LIMIT_DOCS=5 WIKONTIC_WORKERS=1 \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 squeue -u $(whoami)
 ```
 
@@ -251,7 +251,7 @@ squeue -u $(whoami)
 ## Онтология для structured
 
 ```bash
-sbatch engines/wikontic/cluster/build_ontology.sh
+sbatch cascade/wikontic/build_ontology.sh
 tail -f logs/build_ontology/main.log
 ls /userspace/sse/qdrant_storage/_ontology_base/collections
 ```
@@ -265,16 +265,16 @@ ontology копируется в structured-прогоны, поэтому сб�
 
 ```bash
 DATASET_NAME=musique WIKONTIC_MODE=structured DO_ANSWER=0 \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 
 DATASET_NAME=musique WIKONTIC_MODE=dynamic DO_ANSWER=0 \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 
 DATASET_NAME=bioasq WIKONTIC_MODE=dynamic DO_ANSWER=0 \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 
 DATASET_NAME=graphrag_bench_medical WIKONTIC_MODE=dynamic DO_ANSWER=0 \
-  sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+  sbatch cascade/wikontic/run_universal_wikontic.sh
 ```
 
 Structured требует готовой ontology. Для GraphRAG-Bench сначала на login node:
@@ -302,8 +302,8 @@ sbatch с resume их переберёт.
 ### Самодостаточные MuSiQue presets
 
 ```bash
-sbatch engines/wikontic/cluster/musique_wikontic_structured.sh
-sbatch engines/wikontic/cluster/musique_wikontic_dynamic.sh
+sbatch cascade/wikontic/musique_wikontic_structured.sh
+sbatch cascade/wikontic/musique_wikontic_dynamic.sh
 ```
 
 У них разные vLLM ports, Qdrant storage, collection prefixes и output dirs.
@@ -313,10 +313,10 @@ sbatch engines/wikontic/cluster/musique_wikontic_dynamic.sh
 
 ```bash
 DATASET_NAME=bioasq SHORT_ANSWERS=1 \
-  sbatch engines/ragu/cluster/run_universal_ragu.sh
+  sbatch cascade/ragu/run_universal_ragu.sh
 
 DATASET_NAME=musique SHORT_ANSWERS=1 \
-  sbatch engines/ragu/cluster/run_universal_ragu.sh
+  sbatch cascade/ragu/run_universal_ragu.sh
 ```
 
 RAGU использует файловый индекс и не разделяет Qdrant storage с Wikontic.
@@ -324,7 +324,7 @@ RAGU использует файловый индекс и не разделяе
 ## Наблюдение и resume
 
 ```bash
-./natural_rag_evals/cluster/show_progress.sh
+./cascade/show_progress.sh
 wc -l generated/<RUN_ID>/<dataset>/<index-model>/index_timing.jsonl
 ```
 
@@ -343,8 +343,8 @@ parallel benchmark используйте другой `RUN_ID` и storage, за
 ## Экспорт и локальные ответы
 
 ```bash
-./engines/wikontic/cluster/export_index.sh --list
-./engines/wikontic/cluster/export_index.sh <RUN_ID>
+./cascade/wikontic/export_index.sh --list
+./cascade/wikontic/export_index.sh <RUN_ID>
 ```
 
 Bundle содержит Qdrant storage, `manifest.json`, timing, dataset при необходимости
@@ -358,12 +358,12 @@ scp 'sse@<кластер>:/userspace/sse/index_export/<RUN_ID>.tar.gz' \
 ```
 
 Далее строго в порядке validate → hop depth → preflight → paid answers:
-[локальная инструкция](../local/README.md). Неверный prefix не падает, а даёт
+[локальная инструкция](../../engines/wikontic/local/README.md). Неверный prefix не падает, а даёт
 пустые ответы; preflight ловит это до первого платного запроса.
 
 ## Оценка и таблицы
 
-Настройки `natural_rag_evals/cluster/eval_universal.sh`:
+Настройки `cascade/eval_universal.sh`:
 
 ```bash
 RAG_ENGINE="wikontic"
@@ -375,7 +375,7 @@ JUDGE_MODEL_NAME="Qwen2.5-14B-Instruct"
 ```
 
 ```bash
-sbatch natural_rag_evals/cluster/eval_universal.sh
+sbatch cascade/eval_universal.sh
 ```
 
 `OUTPUT_DIR_NAME` — имя каталога в `generated/`, оно же RUN_ID. Для универсального

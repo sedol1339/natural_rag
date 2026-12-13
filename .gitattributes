@@ -2,3 +2,4 @@
 # ("Batch script contains DOS line breaks"). Without this, core.autocrlf=true on
 # a Windows checkout hands the cluster \r\n and sbatch rejects the job.
 *.sh text eol=lf
+*.sbatch text eol=lf

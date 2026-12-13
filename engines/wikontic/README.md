@@ -36,7 +36,7 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Образ фиксирует Python 3.12, CPU-сборку PyTorch и ревизию `facebook/contriever`.
 Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
-Порядок подготовки описан ниже и в [кластерном README](cluster/README.md).
+Порядок подготовки описан ниже и в [кластерном README](../../cascade/wikontic/README.md).
 
 ### Запуск без Docker
 
@@ -112,7 +112,7 @@ python engines/wikontic/wikontic_run.py \
   --output-dir generated/wikontic_bl_tiny
 ```
 
-На кластере используйте `cluster/build_ontology.sh`: persistent ontology
+На кластере используйте `cascade/wikontic/build_ontology.sh`: persistent ontology
 копируется в последующие structured-прогоны.
 
 ## Аргументы
@@ -239,7 +239,7 @@ docker run --rm -v qdrant_storage:/target alpine \
   tar xzf - -C /target < qdrant_backup.tar.gz
 ```
 
-Для кластерных прогонов предпочтителен `cluster/export_index.sh`: его bundle
+Для кластерных прогонов предпочтителен `cascade/wikontic/export_index.sh`: его bundle
 содержит не только Qdrant storage, но и manifest, timing, dataset и лог.
 
 ## Environment variables
@@ -261,5 +261,5 @@ Fallback ключа: `WIKONTIC_API_KEY` → `OPENAI_API_KEY` → `KEY` →
 
 ## Дальнейшие процедуры
 
-- [Кластер: окружения, smoke, пресеты, экспорт и troubleshooting](cluster/README.md)
+- [Кластер: окружения, smoke, пресеты, экспорт и troubleshooting](../../cascade/wikontic/README.md)
 - [Локально: проверка bundle, hop depth, preflight, ответы и оценка](local/README.md)

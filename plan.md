@@ -458,7 +458,7 @@ Baseline пока поддерживает только build. В `baseline_run.
   CPU-lock Wikontic обслуживает HTTP, а кластерный CLI использует
   [свои зависимости](engines/wikontic/requirements-cli.txt).
 - `RAGPipeline` удалён после проверки потребителей. `engine_timing.py`
-  обслуживает старые CLI RAGU и Wikontic, а также `cluster/time_phase.py`.
+  обслуживает старые CLI RAGU и Wikontic, а также `cascade/time_phase.py`.
   `endpoint_guard.py` используют HTTP-клиент и утилиты Wikontic. Сохранить
   форматы `index_timing.jsonl` и `index_summary.json` при переносе Каскада.
 - [Матрица старых CLI](examples/legacy_smoke.py) теперь находится в примерах.

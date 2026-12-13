@@ -2,7 +2,7 @@
 # Wait for an oracle_reader.sbatch job, then judge its variants with YandexGPT.
 # Runs on the head node (compute nodes have no internet), so start it detached:
 #
-#   nohup bash engines/ragu/cluster/judge_oracle.sh <job id> > ../logs/judge_oracle.log 2>&1 < /dev/null &
+#   nohup bash cascade/ragu/judge_oracle.sh <job id> > ../logs/judge_oracle.log 2>&1 < /dev/null &
 #
 # Environment (defaults in brackets):
 #   IDS       [100-497]

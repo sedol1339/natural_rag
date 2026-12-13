@@ -224,15 +224,15 @@ python engines/ragu/evaluate_bl.py \
 
 ## Cluster runs
 
-`engines/ragu/cluster/run_universal_ragu.sh` поднимает отдельные vLLM для LLM и
+`cascade/ragu/run_universal_ragu.sh` поднимает отдельные vLLM для LLM и
 эмбеддера, строит индекс и отвечает:
 
 ```bash
 DATASET_NAME=bioasq SHORT_ANSWERS=1 \
-  sbatch engines/ragu/cluster/run_universal_ragu.sh
+  sbatch cascade/ragu/run_universal_ragu.sh
 
 DATASET_NAME=musique SHORT_ANSWERS=1 \
-  sbatch engines/ragu/cluster/run_universal_ragu.sh
+  sbatch cascade/ragu/run_universal_ragu.sh
 ```
 
 `DO_INDEX=0` пропускает индексацию, `DO_ANSWER=0` строит только граф,
@@ -245,12 +245,12 @@ DATASET_NAME=musique SHORT_ANSWERS=1 \
 
 | Путь | Назначение |
 |---|---|
-| `cluster/graphbench_ragu.sh` | GraphRAG-Bench |
-| `cluster/oracle_reader.sbatch` | Oracle reader |
-| `cluster/judge_oracle.sh` | Оценка oracle |
-| `cluster/judge_variants.sh` | Оценка вариантов |
+| `cascade/ragu/graphbench_ragu.sh` | GraphRAG-Bench |
+| `cascade/ragu/oracle_reader.sbatch` | Oracle reader |
+| `cascade/ragu/judge_oracle.sh` | Оценка oracle |
+| `cascade/ragu/judge_variants.sh` | Оценка вариантов |
 
 Перед запуском создайте `logs/`: SLURM открывает `#SBATCH --output/--error` до
 старта сценария и без каталога job падает мгновенно. На вычислительных узлах нет
 интернета; модели и кэши должны быть локальными. Общая настройка кластера —
-в [Wikontic cluster guide](../wikontic/cluster/README.md#настройка-кластера).
+в [Wikontic cluster guide](../../cascade/wikontic/README.md#настройка-кластера).

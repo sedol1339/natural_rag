@@ -4,16 +4,16 @@
 # Wikontic на musique, режим STRUCTURED (с онтологией Wikidata) —
 # индексация корпусного графа + генерация ответов.
 #
-#   sbatch engines/wikontic/cluster/musique_wikontic_structured.sh
+#   sbatch cascade/wikontic/musique_wikontic_structured.sh
 #
 # Парный скрипт: musique_wikontic_dynamic.sh. Можно запускать оба
 # одновременно — у них разные порты vLLM, разные storage-директории
 # Qdrant и разные префиксы коллекций.
 #
 # ПЕРЕД запуском должна быть собрана онтология:
-#   sbatch engines/wikontic/cluster/build_ontology.sh
+#   sbatch cascade/wikontic/build_ontology.sh
 #
-# Прогресс: natural_rag_evals/cluster/show_progress.sh (работает на незавершённых
+# Прогресс: cascade/show_progress.sh (работает на незавершённых
 # прогонах — index_summary.json пишется сразу со статусом running).
 # Упал по таймауту — просто поставьте этот же скрипт снова, --resume
 # пропустит уже проиндексированные документы.
@@ -176,7 +176,7 @@ export HF_MODEL_PATH="${CONTRIEVER_PATH}"
 export WIKONTIC_DEVICE="cuda"
 if [ ! -d "${HF_MODEL_PATH}" ]; then
     echo "ERROR: contriever not found at ${HF_MODEL_PATH}" | tee -a "${log_file}"
-    echo "Скачайте его на login-ноде, см. engines/wikontic/cluster/README.md" | tee -a "${log_file}"
+    echo "Скачайте его на login-ноде, см. cascade/wikontic/README.md" | tee -a "${log_file}"
     exit 1
 fi
 
@@ -197,7 +197,7 @@ fi
 if [ ! -d "${QDRANT_STORAGE}" ]; then
     if [ ! -d "${QDRANT_ONTOLOGY_BASE}/collections" ]; then
         echo "ERROR: нет собранной онтологии в ${QDRANT_ONTOLOGY_BASE}" | tee -a "${log_file}"
-        echo "Сначала: sbatch engines/wikontic/cluster/build_ontology.sh" | tee -a "${log_file}"
+        echo "Сначала: sbatch cascade/wikontic/build_ontology.sh" | tee -a "${log_file}"
         exit 1
     fi
     echo "=== Копируем онтологию: ${QDRANT_ONTOLOGY_BASE} -> ${QDRANT_STORAGE} ===" | tee -a "${log_file}"

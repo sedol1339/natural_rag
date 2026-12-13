@@ -19,10 +19,10 @@
 # Прогоны заканчиваются в разное время, поэтому обычный режим — забрать один
 # конкретный бенчмарк, не дожидаясь остальных:
 #
-#   ./engines/wikontic/cluster/export_index.sh --list           # что готово к вывозу
-#   ./engines/wikontic/cluster/export_index.sh <RUN_ID>         # один бенчмарк
-#   ./engines/wikontic/cluster/export_index.sh <RUN_ID> <RUN_ID>
-#   ./engines/wikontic/cluster/export_index.sh --all            # все разом
+#   ./cascade/wikontic/export_index.sh --list           # что готово к вывозу
+#   ./cascade/wikontic/export_index.sh <RUN_ID>         # один бенчмарк
+#   ./cascade/wikontic/export_index.sh <RUN_ID> <RUN_ID>
+#   ./cascade/wikontic/export_index.sh --all            # все разом
 #
 # Запускать на login-ноде, когда job уже завершился: Qdrant не должен писать
 # в директорию во время упаковки.

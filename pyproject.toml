@@ -24,6 +24,3 @@ build-backend = "setuptools.build_meta"
 where = ["."]
 include = ["natural_rag*", "natural_rag_evals*"]
 exclude = ["engines*", "logs*", "runs*", "runs_cluster*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
-
-[tool.setuptools.package-data]
-natural_rag_evals = ["cluster/*.sh"]

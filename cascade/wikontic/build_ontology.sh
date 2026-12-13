@@ -7,7 +7,7 @@
 # structured-прогон копирует её себе сам, так что запускать надо
 # ОДИН РАЗ. Индексация и генерация ответов здесь отключены.
 #
-#   sbatch engines/wikontic/cluster/build_ontology.sh
+#   sbatch cascade/wikontic/build_ontology.sh
 #
 # Готовность: ls /userspace/sse/qdrant_storage/_ontology_base/collections
 # ============================================================

@@ -88,9 +88,9 @@ python engines/hipporag/run_hippo.py \
 Кластерный пресет GraphRAG-Bench:
 
 ```bash
-sbatch engines/hipporag/cluster/graphbench_hipporag.sh
+sbatch cascade/hipporag/graphbench_hipporag.sh
 ```
 
 Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом
 срезе. Общие требования кластера — в
-[Wikontic cluster guide](../wikontic/cluster/README.md#настройка-кластера).
+[Wikontic cluster guide](../../cascade/wikontic/README.md#настройка-кластера).

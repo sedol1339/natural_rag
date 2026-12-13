@@ -1,8 +1,9 @@
 # Общие кластерные сценарии
 
-Сценарии этого каталога предназначены для LightRAG/FastGraphRAG и общей оценки.
-RAGU, Wikontic и HippoRAG имеют собственные `engines/<engine>/cluster/`.
-Команды запускаются из корня репозитория.
+Общие сценарии запускают LightRAG и FastGraphRAG, оценивают ответы и показывают
+прогресс. Пресеты лежат в `cascade/<engine>/` для HippoRAG, LightRAG, RAGU и
+[Wikontic](wikontic/README.md). Запускайте команды из корня репозитория.
+Сценарии Каскада не входят в wheel клиента.
 
 Перед длинным прогоном оцените GPU-часы и риск и выполните маленький smoke.
 На NSU cluster используйте только sbatch/srun, без Docker. На compute nodes нет
@@ -19,16 +20,16 @@ RAGU, Wikontic и HippoRAG имеют собственные `engines/<engine>/c
 mkdir -p logs
 
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=bl,BIG_LLM_MODEL=/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct,BIG_LLM_NAME=Qwen2.5-14B-Instruct \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 
 sbatch --export=ALL,RAG_ENGINE=fast_graphrag,DATASET_NAME=bl_tiny \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 ```
 
 `RAG_ENGINE`: `lightrag` или `fast_graphrag`. Основные overrides:
@@ -58,7 +59,7 @@ KV cache; подберите `LLM_MEM_UTIL` до smoke. Таймаут ожид�
 
 ```bash
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,OUTPUT_DIR_NAME=lightrag_chegeka_Qwen2.5-14B-Instruct \
-  natural_rag_evals/cluster/eval_universal.sh
+  cascade/eval_universal.sh
 ```
 
 `OUTPUT_DIR_NAME` — каталог внутри `generated/`, обычно равен RUN_ID. Сценарий
@@ -76,8 +77,8 @@ python natural_rag_evals/evaluation/judge_answers.py \
 ## Прогресс и длительность фаз
 
 ```bash
-./natural_rag_evals/cluster/show_progress.sh
-python natural_rag_evals/cluster/time_phase.py --help
+./cascade/show_progress.sh
+python cascade/time_phase.py --help
 python natural_rag_evals/index_stats.py generated
 ```
 

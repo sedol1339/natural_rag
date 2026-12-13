@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reader ceiling on an ideal context (engines/ragu/local/oracle_reader.py), Meno-Lite on vLLM.
 #
-#   sbatch engines/ragu/cluster/oracle_reader.sbatch [ids] [kinds...]
+#   sbatch cascade/ragu/oracle_reader.sbatch [ids] [kinds...]
 #
 # Defaults: questions 100-497, kinds docs facts noisy. A smoke on the first ten
 # questions runs first and stops the job if they are not answered. Answered

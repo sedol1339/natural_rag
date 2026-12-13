@@ -97,13 +97,13 @@ Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.
 
 ## Кластер
 
-- `cluster/graphbench_lightrag.sh` — пресет GraphRAG-Bench.
-- Общий `natural_rag_evals/cluster/run_universal.sh` поддерживает LightRAG:
+- `cascade/lightrag/graphbench_lightrag.sh` — пресет GraphRAG-Bench.
+- Общий `cascade/run_universal.sh` поддерживает LightRAG:
 
 ```bash
 sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=bl_tiny \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 ```
 
 Перед длинным GPU-прогоном оцените стоимость и выполните smoke. Общие
-кластерные правила — в [natural_rag_evals/cluster/README.md](../../natural_rag_evals/cluster/README.md).
+кластерные правила — в [cascade/README.md](../../cascade/README.md).

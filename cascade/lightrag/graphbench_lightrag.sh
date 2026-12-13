@@ -10,7 +10,7 @@
 #
 # Запускать голым sbatch, ничего не экспортируя:
 #
-#   sbatch engines/lightrag/cluster/graphbench_lightrag.sh
+#   sbatch cascade/lightrag/graphbench_lightrag.sh
 #
 # Установка окружения и клонирование форков — GRAPHBENCH_ENGINES.md.
 # ============================================================
@@ -186,7 +186,7 @@ RUN_ARGS=(
 [ "${SAMPLE}" != "0" ] && RUN_ARGS+=(--sample "${SAMPLE}")
 
 echo "=== Starting LightRAG (${PHASE}) ===" | tee -a "${log_file}"
-python "${project_root}/natural_rag_evals/cluster/time_phase.py" \
+python "${project_root}/cascade/time_phase.py" \
     --out-dir "${TIMING_DIR}" \
     --engine "${ENGINE}" \
     --dataset "graphrag_bench_${SUBSET}" \

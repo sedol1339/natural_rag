@@ -3,11 +3,11 @@
 # Что сейчас происходит: очередь SLURM + живая таблица по скорости индексации.
 # Работает на незавершённых прогонах — числа берутся из index_timing.jsonl.
 #
-#   ./natural_rag_evals/cluster/show_progress.sh          # один снимок
-#   ./natural_rag_evals/cluster/show_progress.sh --watch  # обновлять каждые 60 секунд
+#   ./cascade/show_progress.sh          # один снимок
+#   ./cascade/show_progress.sh --watch  # обновлять каждые 60 секунд
 
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/.." || exit 1
 
 snapshot() {
     echo "=============== $(date '+%Y-%m-%d %H:%M:%S') ==============="

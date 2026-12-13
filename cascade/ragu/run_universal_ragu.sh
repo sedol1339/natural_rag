@@ -19,7 +19,7 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch engines/ragu/cluster/run_universal_ragu.sh
+#   DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch cascade/ragu/run_universal_ragu.sh
 
 DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
 DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}

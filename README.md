@@ -15,13 +15,13 @@ natural_rag/
 │   ├── dataset.py            # YAML dataset loading
 │   ├── benchmarks.py         # Benchmark registry
 │   └── dashboard.py          # Dash result viewer
-├── natural_rag_evals/        # Shared pipeline, evaluation and cluster tools
+├── natural_rag_evals/        # Shared pipeline and evaluation
 │   ├── engine_api.py         # HTTP client for the engine API
 │   ├── run_layout.py         # Output path resolution
 │   ├── engine_timing.py      # Index timing and LLM-call accounting
 │   ├── endpoint_guard.py     # HTTP endpoint validation
-│   ├── evaluation/           # Answer conversion and judging
-│   └── cluster/              # Shared SLURM orchestration
+│   └── evaluation/           # Answer conversion and judging
+├── cascade/                  # Shared SLURM scripts and engine presets
 ├── engines/                  # Engine adapters, runners and utilities
 │   ├── ragu/
 │   ├── baseline/
@@ -221,10 +221,10 @@ Do not use Docker there, and allow for slow networked filesystems
 (`--qdrant-timeout 120` where applicable).
 
 - Shared LightRAG/FastGraphRAG orchestration and judging:
-  [natural_rag_evals/cluster/README.md](natural_rag_evals/cluster/README.md)
+  [cascade/README.md](cascade/README.md)
 - RAGU cluster jobs: [engines/ragu/README.md](engines/ragu/README.md#cluster-runs)
 - Wikontic cluster setup, presets, export and troubleshooting:
-  [engines/wikontic/cluster/README.md](engines/wikontic/cluster/README.md)
+  [cascade/wikontic/README.md](cascade/wikontic/README.md)
 - Local answering from exported Wikontic bundles:
   [engines/wikontic/local/README.md](engines/wikontic/local/README.md)
 - RAGU decision-model experiments:

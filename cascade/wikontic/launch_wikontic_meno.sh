@@ -3,7 +3,7 @@
 # ответов — ответы считаются локально, см. engines/wikontic/local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
-#   sbatch engines/wikontic/cluster/launch_wikontic_meno.sh
+#   sbatch cascade/wikontic/launch_wikontic_meno.sh
 #
 # Всё, что определяет прогон — датасет, режим, модель, нода — зашито ниже
 # (почему это важно — см. комментарий в launch_wikontic_gpt.sh).
@@ -11,7 +11,7 @@
 # Модель: meno-lite-0.1, нода: ngpu05. Ноды разведены из-за фиксированного
 # BIG_LLM_PORT и fan-out pkill в базовом скрипте.
 #
-# Полный набор настроек — в engines/wikontic/cluster/run_universal_wikontic.sh.
+# Полный набор настроек — в cascade/wikontic/run_universal_wikontic.sh.
 
 #SBATCH --job-name=wikontic_meno
 #SBATCH --partition=a100
@@ -25,4 +25,9 @@ export BIG_LLM_NAME="meno-lite-0.1"
 export WIKONTIC_MODE=dynamic
 export DO_ANSWER=0
 
-source "$(dirname "$0")/run_universal_wikontic.sh"
+# Slurm запускает копию скрипта. Задание подаётся из корня репозитория.
+here="$(dirname "${BASH_SOURCE[0]}")"
+if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
+    here="$SLURM_SUBMIT_DIR/cascade/wikontic"
+fi
+source "$here/run_universal_wikontic.sh"

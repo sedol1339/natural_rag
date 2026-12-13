@@ -6,9 +6,9 @@ Verifies three things:
    ``RAGDataset.load_from_dir`` (documents/questions counted and cross-checked
    against the registry). Benchmarks marked ``in_repo=False``
    are checked only when their directory exists.
-2. Python sources under ``natural_rag``, ``natural_rag_evals``, ``engines``,
+2. Python sources under ``natural_rag``, ``natural_rag_evals``, ``engines``, ``cascade``,
    ``scripts`` and ``examples`` parse recursively.
-3. Every ``.sh`` file under ``engines`` and ``natural_rag_evals/cluster``
+3. Every ``.sh`` and ``.sbatch`` file under ``engines``, ``cascade`` and ``examples``
    passes a recursive ``bash -n`` syntax check.
 
 Usage::
@@ -31,8 +31,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from natural_rag.benchmarks import BENCHMARKS  # noqa: E402
 
-PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "scripts", "examples"]
-SH_DIRS = ["engines", "natural_rag_evals/cluster"]
+PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "cascade", "scripts", "examples"]
+SH_DIRS = ["engines", "cascade", "examples"]
 
 
 def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
@@ -68,7 +68,7 @@ def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
     return results
 
 
-def source_paths(roots: list[str], suffix: str) -> Iterator[Path]:
+def source_paths(roots: list[str], suffix: str | tuple[str, ...]) -> Iterator[Path]:
     for root in roots:
         for directory, subdirectories, files in (PROJECT_ROOT / root).walk():
             subdirectories[:] = sorted(
@@ -98,7 +98,7 @@ def check_shell_syntax() -> list[tuple[str, bool, str]]:
     bash = shutil.which("bash")
     if bash is None:
         return [("bash", False, "bash not found — shell scripts not checked")]
-    for sh_file in source_paths(SH_DIRS, ".sh"):
+    for sh_file in source_paths(SH_DIRS, (".sh", ".sbatch")):
         proc = subprocess.run(
             [bash, "-n", str(sh_file)],
             capture_output=True,

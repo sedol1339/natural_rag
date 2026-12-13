@@ -14,7 +14,7 @@ check mark, so match on the tail of the line instead)::
 
 Then, with Qdrant running over the run's storage directory::
 
-    python engines/wikontic/cluster/retry_documents.py \\
+    python cascade/wikontic/retry_documents.py \\
         --qdrant-url http://127.0.0.1:16400 \\
         --collection-prefix <RUN_ID> \\
         Medical__p0017 Medical__p0023
@@ -30,8 +30,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-WIKONTIC_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
+WIKONTIC_DIR = REPO_ROOT / "engines" / "wikontic"
 for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))

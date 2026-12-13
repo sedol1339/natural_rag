@@ -24,9 +24,9 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch engines/wikontic/cluster/run_universal_wikontic.sh
+#   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch cascade/wikontic/run_universal_wikontic.sh
 # SLURM по умолчанию пробрасывает окружение в job (--export=ALL).
-# Готовые наборы запусков — в engines/wikontic/cluster/launch_*.sh.
+# Готовые наборы запусков — в cascade/wikontic/launch_*.sh.
 
 DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
 DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}
@@ -199,7 +199,7 @@ export HF_MODEL_PATH="${CONTRIEVER_PATH}"
 export WIKONTIC_DEVICE="${CONTRIEVER_DEVICE}"
 if [ ! -d "${HF_MODEL_PATH}" ]; then
     echo "ERROR: contriever not found at ${HF_MODEL_PATH}" | tee -a "${log_file}"
-    echo "Download it on the login node, see engines/wikontic/cluster/README.md" | tee -a "${log_file}"
+    echo "Download it on the login node, see cascade/wikontic/README.md" | tee -a "${log_file}"
     exit 1
 fi
 

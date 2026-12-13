@@ -60,7 +60,7 @@ chmod +x ./qdrant
 Забирайте прогоны по одному по мере готовности:
 
 ```bash
-./engines/wikontic/cluster/export_index.sh --list
+./cascade/wikontic/export_index.sh --list
 ```
 
 Колонки: статус, число документов, пустых документов, размер и RUN_ID.
@@ -75,10 +75,10 @@ chmod +x ./qdrant
 Экспорт одного или нескольких прогонов:
 
 ```bash
-./engines/wikontic/cluster/export_index.sh \
+./cascade/wikontic/export_index.sh \
   wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus
 
-./engines/wikontic/cluster/export_index.sh \
+./cascade/wikontic/export_index.sh \
   wikontic_graphrag_bench_medical_Qwen2.5-7B-Instruct_dynamic_corpus \
   wikontic_graphrag_bench_medical_meno-lite-0.1_dynamic_corpus
 ```

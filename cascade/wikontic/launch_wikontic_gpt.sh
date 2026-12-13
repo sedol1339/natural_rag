@@ -3,7 +3,7 @@
 # ответов — ответы считаются локально, см. engines/wikontic/local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
-#   sbatch engines/wikontic/cluster/launch_wikontic_gpt.sh
+#   sbatch cascade/wikontic/launch_wikontic_gpt.sh
 #
 # Всё, что определяет прогон — датасет, режим, модель, нода — зашито ниже.
 # Забытый export в сессии раньше означал musique/structured вместо нужного —
@@ -14,7 +14,7 @@
 # скрипте бьёт по всем своим процессам на ноде: два таких job'а на одной ноде
 # убили бы vLLM друг друга.
 #
-# Полный набор настроек — в engines/wikontic/cluster/run_universal_wikontic.sh.
+# Полный набор настроек — в cascade/wikontic/run_universal_wikontic.sh.
 
 #SBATCH --job-name=wikontic_gpt
 #SBATCH --partition=a100
@@ -28,4 +28,9 @@ export BIG_LLM_NAME="gpt-oss-20b"
 export WIKONTIC_MODE=dynamic
 export DO_ANSWER=0
 
-source "$(dirname "$0")/run_universal_wikontic.sh"
+# Slurm запускает копию скрипта. Задание подаётся из корня репозитория.
+here="$(dirname "${BASH_SOURCE[0]}")"
+if [[ -n "${SLURM_SUBMIT_DIR:-}" ]]; then
+    here="$SLURM_SUBMIT_DIR/cascade/wikontic"
+fi
+source "$here/run_universal_wikontic.sh"

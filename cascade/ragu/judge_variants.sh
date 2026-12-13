@@ -2,7 +2,7 @@
 # Judge already answered variants with YandexGPT on the head node (compute nodes
 # have no internet). Start it detached, so the laptop can go offline:
 #
-#   IDS=100-497 nohup bash engines/ragu/cluster/judge_variants.sh oracle_docs oracle_facts \
+#   IDS=100-497 nohup bash cascade/ragu/judge_variants.sh oracle_docs oracle_facts \
 #       > ../logs/judge_variants.log 2>&1 < /dev/null &
 #
 # Environment (defaults in brackets): IDS [100-497], DONE_TAG [judge_variants]

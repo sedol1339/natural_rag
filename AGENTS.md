@@ -11,8 +11,9 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты и общие SLURM-сценарии (`cluster/`) |
-| `engines/` | Адаптеры, канонические раннеры, локальные утилиты и кластерные сценарии конкретных движков; организационный каталог, не Python-пакет |
+| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты |
+| `cascade/` | Общие Slurm-сценарии и пресеты в `cascade/<engine>/` |
+| `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
@@ -21,7 +22,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 
 Подробные инструкции лежат рядом с кодом: общие — в
 `natural_rag_evals/README.md`, движковые — в `engines/<engine>/README.md`,
-локальные и кластерные процедуры — в соответствующих `local/` и `cluster/`.
+локальные и кластерные процедуры — в `engines/<engine>/local/` и `cascade/`.
 
 ## Импорты и запуск
 
@@ -57,7 +58,7 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 | .txt → JSON ответов | `natural_rag_evals/evaluation/convert_answers.py` | |
 | LLM-судья | `natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py` | Чистый OpenAI-клиент, не зависит от движка |
 | Чек-лист-оценка BL | `engines/ragu/evaluate_bl.py` | |
-| Судья + EM/F1 по индексу | `natural_rag_evals/evaluation/judge_answers.py` | Вызывается из `natural_rag_evals/cluster/eval_universal.sh` |
+| Судья + EM/F1 по индексу | `natural_rag_evals/evaluation/judge_answers.py` | Вызывается из `cascade/eval_universal.sh` |
 
 Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
 OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
@@ -98,7 +99,7 @@ RAGU разные пины openai/tiktoken.
   отдельной новой папке.
 - **Перед длинным прогоном**: назвать цену в GPU-часах и риск; смоук на
   bl_tiny (~20 мин, 1 GPU) обязателен. Для Wikontic —
-  `engines/wikontic/cluster/smoke_index.sh`.
+  `cascade/wikontic/smoke_index.sh`.
 - **Preflight до платных ответов**: сначала проверить бандл/индекс и префиксы
   без API, затем подобрать безопасный hop depth, затем запускать генерацию.
   Порядок и команды — в `engines/wikontic/local/README.md`.
@@ -134,5 +135,5 @@ RAGU разные пины openai/tiktoken.
   `validate_index.py`, `measure_hop_depth.py` и `answer_from_index.py
   --preflight-only`; неверный префикс коллекции сам не падает.
 - **Случайный export до sbatch** может подменить датасет. Пресеты
-  `engines/wikontic/cluster/launch_wikontic_*.sh` зашивают конфиг и
+  `cascade/wikontic/launch_wikontic_*.sh` зашивают конфиг и
   запускаются голым `sbatch`.

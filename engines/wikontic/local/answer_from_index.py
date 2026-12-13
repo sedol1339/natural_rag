@@ -15,7 +15,7 @@ a full dataset of API calls to discover. Hence the preflight in
         --bundle ~/wikontic_bundles/wikontic_musique_dynamic \\
         --model gpt-4o-mini --short-answers
 
-Bundle layout (produced by ``engines/wikontic/cluster/export_index.sh``)::
+Bundle layout (produced by ``cascade/wikontic/export_index.sh``)::
 
     <bundle>/manifest.json
     <bundle>/qdrant_storage/<RUN_ID>/

@@ -84,8 +84,8 @@ engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/fast_graphrag_run.p
 
 ```bash
 sbatch --export=ALL,RAG_ENGINE=fast_graphrag,DATASET_NAME=bl_tiny \
-  natural_rag_evals/cluster/run_universal.sh
+  cascade/run_universal.sh
 ```
 
 Перед длинным GPU-прогоном оцените стоимость и выполните smoke. См.
-[общую кластерную инструкцию](../../natural_rag_evals/cluster/README.md).
+[общую кластерную инструкцию](../../cascade/README.md).

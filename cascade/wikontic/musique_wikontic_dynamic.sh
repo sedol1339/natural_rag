@@ -4,7 +4,7 @@
 # Wikontic на musique, режим DYNAMIC (без онтологии Wikidata) —
 # индексация корпусного графа + генерация ответов.
 #
-#   sbatch engines/wikontic/cluster/musique_wikontic_dynamic.sh
+#   sbatch cascade/wikontic/musique_wikontic_dynamic.sh
 #
 # Парный скрипт: musique_wikontic_structured.sh. Можно запускать оба
 # одновременно — у них разные порты vLLM, разные storage-директории
@@ -13,7 +13,7 @@
 #
 # Онтология здесь не нужна, build_ontology.sh запускать не требуется.
 #
-# Прогресс: natural_rag_evals/cluster/show_progress.sh (работает на незавершённых
+# Прогресс: cascade/show_progress.sh (работает на незавершённых
 # прогонах — index_summary.json пишется сразу со статусом running).
 # Упал по таймауту — просто поставьте этот же скрипт снова, --resume
 # пропустит уже проиндексированные документы.
@@ -175,7 +175,7 @@ export HF_MODEL_PATH="${CONTRIEVER_PATH}"
 export WIKONTIC_DEVICE="cuda"
 if [ ! -d "${HF_MODEL_PATH}" ]; then
     echo "ERROR: contriever not found at ${HF_MODEL_PATH}" | tee -a "${log_file}"
-    echo "Скачайте его на login-ноде, см. engines/wikontic/cluster/README.md" | tee -a "${log_file}"
+    echo "Скачайте его на login-ноде, см. cascade/wikontic/README.md" | tee -a "${log_file}"
     exit 1
 fi
 
