@@ -1,6 +1,10 @@
 # Baseline
 
-Безграфовый tree-structured RAG. Канонический раннер:
+Безграфовый tree-structured RAG. Для новых прогонов используйте HTTP-сервер
+и общий клиент. CLI сохранён для существующих доверенных `entries.pkl` и
+исследовательских запусков:
+
+## CLI для существующих индексов
 
 ```bash
 python engines/baseline/baseline_run.py \

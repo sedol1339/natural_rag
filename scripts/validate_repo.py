@@ -10,7 +10,7 @@ Checks:
    ``scripts`` and ``examples`` parse recursively.
 3. Every ``.sh`` and ``.sbatch`` file under ``engines``, ``cascade`` and ``examples``
    passes a recursive ``bash -n`` syntax check.
-4. Local README links and literal repository paths in documented shell
+4. Local AGENTS/README links and literal repository paths in documented shell
    commands and shell examples exist.
 
 Usage::
@@ -125,7 +125,11 @@ def check_shell_syntax() -> list[tuple[str, bool, str]]:
 
 def check_documentation_paths() -> list[tuple[str, bool, str]]:
     """Check literal inputs, leaving generated and external data to runtime."""
-    readmes = [PROJECT_ROOT / "README.md", *source_paths(README_DIRS, "README.md")]
+    readmes = [
+        PROJECT_ROOT / "README.md",
+        PROJECT_ROOT / "AGENTS.md",
+        *source_paths(README_DIRS, "README.md"),
+    ]
     examples = source_paths(["examples"], ".sh")
     results: list[tuple[str, bool, str]] = []
     for path in [*readmes, *examples]:

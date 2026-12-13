@@ -99,7 +99,7 @@ pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
 `openai>=3` несовместим с релизным и dev RAGU из-за обращения к удалённому
 `openai._utils._logs.httpx_logger`; сохраняйте пин `openai>=2.21.0,<3`.
 
-## Быстрый запуск
+## CLI для существующего индекса
 
 ```bash
 export OPENAI_BASE_URL="https://api.vsellm.ru/v1"
@@ -117,9 +117,9 @@ python engines/ragu/ragu_run.py \
   --embed-batch-size 32
 ```
 
-Общие аргументы (`--dataset-path`, `--output-dir`, `--build-index`, `--answer`,
-`--force`, `--index-model`, `--short-answers`, limits и endpoint-настройки)
-описаны в [общей инструкции](../../natural_rag_evals/README.md).
+Общие аргументы CLI: `--dataset-path`, `--output-dir`, `--build-index`,
+`--answer`, `--force`, `--index-model`, `--short-answers`, limits и
+endpoint-настройки. Полный список выводит `ragu_run.py --help`.
 
 ## Параметры CLI
 

@@ -48,7 +48,7 @@ python -m pip install vllm==0.11.0 transformers==4.57.0 tokenizers==0.22.2 torch
 python -m pip install -e ".[judge]" -r "engines/$engine/requirements-cli.txt"
 python -c "import $engine, torch; from natural_rag_evals.engine_timing import IndexTimer"
 python scripts/validate_repo.py --skip-loaders
-python examples/legacy_smoke.py --dry-run
+python -m unittest discover -s tests/smoke
 ```
 
 ## Общая подача задания
@@ -120,7 +120,8 @@ SIGTERM только запущенным им сервисам и ждёт их
 
 Оба пресета подключают `cli_with_judge.sh`. Он поднимает vLLM для LLM и эмбеддера, вызывает канонический
 раннер, конвертирует ответы и запускает судью. Все логи, кэши и ответы
-изолируются через `RUN_ID`.
+изолируются через `RUN_ID`. Эти CLI-пресеты сохранены для старых индексов и
+отдельной оценки судьёй; `run_cli.sh` содержат только Slurm-настройки движков.
 
 ```bash
 sbatch --export=ALL,DATASET_NAME=chegeka \

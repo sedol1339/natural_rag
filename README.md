@@ -94,5 +94,3 @@ uv run --locked bash examples/demo.sh
 - [Каскад](cascade/README.md) описывает запуск через Slurm без Docker.
 - Для проверки без моделей запустите `uv run --locked python scripts/validate_repo.py --skip-loaders`
   и `uv run --locked python -m unittest discover -s tests/smoke`.
-  Команды старых CLI покажет `uv run --locked python examples/legacy_smoke.py --dry-run`.
-  Без `--dry-run` скрипт запускает движки. Для выбора используйте `--scripts` и `--python`.

@@ -461,8 +461,8 @@ Baseline пока поддерживает только build. В `baseline_run.
   обслуживает старые CLI RAGU и Wikontic, а также `cascade/time_phase.py`.
   `endpoint_guard.py` используют HTTP-клиент и утилиты Wikontic. Сохранить
   форматы `index_timing.jsonl` и `index_summary.json` при переносе Каскада.
-- [Матрица старых CLI](examples/legacy_smoke.py) теперь находится в примерах.
-  `--dry-run` выводит команды без создания каталогов. Штатный валидатор
+- Матрица старых CLI использовалась для dry run до перехода на HTTP;
+  актуальные smoke-проверки находятся в `tests/smoke/`. Штатный валидатор
   пропускает окружения движков. [Общий отчёт](natural_rag_evals/report_results.py)
   собирается по доступным артефактам, в том числе по одному `eval_results.json`.
 
@@ -679,3 +679,16 @@ RAGU отдельно повторить `save_context=false` с `debug=true`: d
 request. Статический `test_engine_artifacts` оставить быстрой проверкой состава
 артефактов; завершение движка фиксировать только после его реального
 build/restart/answer/evaluate и parity со старым запуском.
+
+### Что учитывать после организации репозитория (шаг 10)
+
+- `examples/legacy_smoke.py` удалён: актуальные примеры используют общий
+  HTTP-клиент, а `tests/smoke/` покрывает его и тестовый сервер без движков.
+- Старые CLI движков и их назначение перечислены в корневом `AGENTS.md`.
+  Тонкие Slurm-пресеты `run_cli.sh` и MuSiQue вызывают общие сценарии и не
+  содержат второй реализации алгоритма.
+- `scripts/validate_repo.py --skip-loaders` проверяет Python через `ast`,
+  shell через `bash -n`, ссылки и пути в корневых AGENTS/README, README
+  каталогов и shell-примерах. Smoke-набор проходит без внешних сервисов.
+- Реальные build/restart/answer/evaluate движков и parity остаются отдельным
+  этапом; организационная очистка от них не зависит.

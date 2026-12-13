@@ -14,7 +14,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты |
 | `cascade/` | Общие Slurm-сценарии и пресеты в `cascade/<engine>/` |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
-| `examples/` | Запускаемые примеры клиента и dry run старых CLI |
+| `examples/` | Запускаемые примеры общего HTTP-клиента |
 | `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
@@ -65,6 +65,18 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 | LLM-судья | `natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py` | Чистый OpenAI-клиент, не зависит от движка |
 | Чек-лист-оценка BL | `engines/ragu/evaluate_bl.py` | |
 | Судья + EM/F1 по индексу | `natural_rag_evals/evaluation/judge_answers.py` | Вызывается из `cascade/eval_universal.sh` |
+
+Для новых экспериментов вместо CLI движков используйте
+`engines/<engine>/serve.py` и `python -m natural_rag_evals`. Старые CLI
+сохранены с явным назначением:
+
+- LightRAG, FastGraphRAG, HippoRAG и NanoGraphRAG открывают индексы без
+  HTTP-манифеста; CLI LightRAG и FastGraphRAG также вызывают их пресеты
+  `cascade/<engine>/run_cli.sh` с отдельной оценкой судьёй.
+- RAGU и Wikontic используют CLI в действующих пресетах Каскада, для старых
+  индексов и связанных replay/export-процедур.
+- Baseline открывает через CLI доверенные `entries.pkl`, которые HTTP-сервер
+  не загружает.
 
 Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
 OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
@@ -118,9 +130,9 @@ RAGU разные пины openai/tiktoken.
 - **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
   проверяет синтаксис Python и shell, локальные ссылки в README и
   буквальные пути к исходникам в Bash-блоках README и shell-примерах;
-  `python examples/legacy_smoke.py --dry-run` печатает команды старых CLI
-  движков. Полный `python scripts/validate_repo.py` дополнительно загружает
-  доступные бенчмарки.
+  `python -m unittest discover -s tests/smoke` проверяет общий HTTP-клиент,
+  тестовый сервер и статические правила Каскада. Полный
+  `python scripts/validate_repo.py` дополнительно загружает доступные бенчмарки.
 
 ## Типичные ошибки
 
