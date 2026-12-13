@@ -98,11 +98,11 @@ Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.
 ## Кластер
 
 - `cascade/lightrag/graphbench_lightrag.sh` — пресет GraphRAG-Bench.
-- Общий `cascade/run_universal.sh` поддерживает LightRAG:
+- CLI с оценкой ответов судьёй запускается отдельным пресетом.
 
 ```bash
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=bl_tiny \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=bl_tiny \
+  cascade/lightrag/run_cli.sh
 ```
 
 Перед длинным GPU-прогоном оцените стоимость и выполните smoke. Общие

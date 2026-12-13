@@ -80,11 +80,11 @@ engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/fast_graphrag_run.p
 Для сборки `hnswlib` на Ubuntu/Debian могут понадобиться
 `python3-dev build-essential`.
 
-Кластерный запуск через общий оркестратор:
+Кластерный запуск CLI с оценкой ответов судьёй выполняется из корня проекта.
 
 ```bash
-sbatch --export=ALL,RAG_ENGINE=fast_graphrag,DATASET_NAME=bl_tiny \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=bl_tiny \
+  cascade/fast_graphrag/run_cli.sh
 ```
 
 Перед длинным GPU-прогоном оцените стоимость и выполните smoke. См.

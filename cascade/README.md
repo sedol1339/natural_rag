@@ -75,42 +75,43 @@ SIGTERM только запущенным им сервисам и ждёт их
 строит индекс, получает ответы и после остановки сервера считает EM/F1.
 Меняйте параметры в пресете. Он переопределяет значения из login-сессии.
 
-## Universal runner
+## CLI LightRAG и FastGraphRAG с оценкой
 
-`run_universal.sh` поднимает vLLM для LLM и эмбеддера, вызывает канонический
+Оба пресета подключают `cli_with_judge.sh`. Он поднимает vLLM для LLM и эмбеддера, вызывает канонический
 раннер, конвертирует ответы и запускает судью. Все логи, кэши и ответы
 изолируются через `RUN_ID`.
 
 ```bash
 mkdir -p logs
 
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=chegeka \
+  cascade/lightrag/run_cli.sh
 
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
+  cascade/lightrag/run_cli.sh
 
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=bl,BIG_LLM_MODEL=/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct,BIG_LLM_NAME=Qwen2.5-14B-Instruct \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=bl,BIG_LLM_MODEL=/userspace/kms/models/LLMs/Qwen2.5-14B-Instruct,BIG_LLM_NAME=Qwen2.5-14B-Instruct \
+  cascade/lightrag/run_cli.sh
 
-sbatch --export=ALL,RAG_ENGINE=fast_graphrag,DATASET_NAME=bl_tiny \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=bl_tiny \
+  cascade/fast_graphrag/run_cli.sh
 ```
 
-`RAG_ENGINE`: `lightrag` или `fast_graphrag`. Основные overrides:
+Движок задаёт путь к пресету. Остальные настройки можно менять через окружение.
 
 | Variable | Назначение |
 |---|---|
-| `DATASET_NAME`, `DATASET_PATH` | Датасет |
+| `DATASET_NAME` | Каталог в `datasets/` |
 | `BIG_LLM_MODEL`, `BIG_LLM_NAME` | Путь и served name основной модели |
 | `EMBED_MODEL`, `EMBED_MODEL_NAME`, `EMBEDDING_DIM` | Эмбеддер |
 | `JUDGE_MODEL`, `JUDGE_MODEL_NAME` | Судья |
 | `NUM_GPUS`, `LLM_MEM_UTIL`, `EMBED_MEM_UTIL` | GPU layout и memory utilization |
 | `RUN_ID` | Уникальный идентификатор прогона |
-| `LIMIT_DOCS`, `LIMIT_QUESTIONS` | Smoke-срез |
+| `LIMIT_DOCS`, `LIMIT_QUESTIONS` | Smoke-срез только для LightRAG |
 
 Окружение индексации выбирается по имени движка
-(`/userspace/sse/.conda/envs/${RAG_ENGINE}`), оценка использует `lightrag` env.
+(`lightrag` или `fast_graphrag`). Судья всегда работает в `lightrag`.
+При ошибке раннера или конвертации скрипт возвращает код ошибки до запуска судьи.
 Перед запуском создайте `logs/`: SLURM открывает output/error файлы до начала
 сценария.
 
@@ -118,13 +119,29 @@ sbatch --export=ALL,RAG_ENGINE=fast_graphrag,DATASET_NAME=bl_tiny \
 KV cache; подберите `LLM_MEM_UTIL` до smoke. Таймаут ожидания vLLM нужен, чтобы
 умерший при старте сервер не оставлял job вечно в `Waiting for vLLM`.
 
-## Оценка существующего прогона
+## GraphRAG-Bench
 
-Настройте блок переменных `eval_universal.sh` или передайте environment:
+Из корня рабочей копии с созданным каталогом `logs/` подайте нужный пресет.
 
 ```bash
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,OUTPUT_DIR_NAME=lightrag_chegeka_Qwen2.5-14B-Instruct \
-  cascade/eval_universal.sh
+sbatch cascade/hipporag/graphbench_hipporag.sh
+sbatch cascade/lightrag/graphbench_lightrag.sh
+sbatch cascade/ragu/graphbench_ragu.sh
+```
+
+Внешний репозиторий bond005/GraphRAG-Benchmark задаётся через `GRAPHBENCH_ROOT`.
+По умолчанию запускается индексация medical. Для других фаз задайте
+`PHASE=query` или `PHASE=all`. HippoRAG и LightRAG загружают BGE локально,
+RAGU запускает второй vLLM для эмбеддингов. Для повторного запуска сохраняйте
+`BASE_DIR`. **`FRESH=1` удаляет весь каталог `BASE_DIR` перед стартом.**
+
+## Оценка существующего прогона
+
+Настройте `RAG_ENGINE`, `DATASET_NAME`, `INDEX_MODEL` и `OUTPUT_DIR_NAME`
+в блоке настроек `eval_universal.sh`.
+
+```bash
+sbatch cascade/eval_universal.sh
 ```
 
 `OUTPUT_DIR_NAME` — каталог внутри `generated/`, обычно равен RUN_ID. Сценарий
@@ -159,4 +176,4 @@ python natural_rag_evals/index_stats.py generated
 - Конфликт openai/tiktoken после установки: FastGraphRAG попал в общее окружение;
   пересоздайте отдельный env.
 - Медленные Qdrant/FS операции в других движках: используйте их специализированные
-  cluster guides и увеличенные timeout; этот universal runner Qdrant не поднимает.
+  инструкции и увеличенные таймауты.

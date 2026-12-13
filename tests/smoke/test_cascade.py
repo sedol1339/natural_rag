@@ -268,3 +268,128 @@ cascade_activate missing
             str(self.root / ".conda/envs/lightrag/bin/python"),
         ])
         self.assertEqual(result.returncode, 1)
+
+
+class PresetTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name) / "project with spaces"
+        scripts = self.root / "cascade"
+        scripts.mkdir(parents=True)
+        for script in ("cli_with_judge.sh", "graphbench.sh",
+                       "wikontic/musique.sh", "wikontic/cleanup.sh"):
+            dest = scripts / script
+            dest.parent.mkdir(exist_ok=True)
+            dest.write_text((CASCADE / script).read_text().replace("/userspace/sse", str(self.root)))
+        (scripts / "job.sh").write_text(r"""
+cascade_cache() {
+    FLASHINFER_WORKSPACE_DIR=$1 VLLM_CACHE_ROOT=$1 VLLM_CACHE_DIR=$1
+    TORCH_HOME=$1 XDG_CACHE_HOME=$1 TRITON_CACHE_DIR=$1 PIP_CACHE_DIR=$1
+}
+cascade_environment() { HOME=$project_root; }
+cascade_activate() { phase_python=record_phase; echo "env $1" >> "$TRACE"; }
+record_phase() {
+    printf '%s\t' "$@" >> "$TRACE"
+    echo >> "$TRACE"
+    if [[ ${1##*/} == "$FAIL_AT" ]]; then return 19; fi
+}
+conda() { :; }
+sleep() { :; }
+nvidia-smi() { :; }
+curl() { :; }
+""")
+        (scripts / "services.sh").write_text("""
+cascade_pids=()
+start_vllm() { echo "start ${1##*/} $*" >> "$TRACE"; }
+find_free_port() { echo "$2"; }
+stop_services() {
+    echo stop >> "$TRACE"
+    for pid in "${cascade_pids[@]}"; do kill "$pid"; wait "$pid" || true; done
+}
+""")
+        self.trace = self.root / "trace"
+        self.env = {
+            "PATH": os.defpath, "SLURM_SUBMIT_DIR": str(self.root), "TRACE": str(self.trace),
+            "BASE_DIR": str(self.root / "index"), "RESULTS_DIR": str(self.root / "results"),
+            "GRAPHBENCH_ROOT": str(self.root / "bench"), "EMBED_MODEL": str(self.root / "bge"),
+            "RAG_ENGINE": "wrong", "WIKONTIC_MODE": "wrong", "DATASET_NAME": "demo",
+        }
+
+    def preset(self, path, status=0, **env):
+        self.trace.write_text("")
+        spool = self.root.parent / "slurm_script"
+        shutil.copy(CASCADE / path, spool)
+        result = subprocess.run(["bash", spool], env={**self.env, **env}, cwd=self.root,
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return self.trace.read_text().splitlines()
+
+    def test_cli_with_judge(self):
+        for engine in ("lightrag", "fast_graphrag"):
+            with self.subTest(engine=engine):
+                calls = self.preset(f"{engine}/run_cli.sh")
+                self.assertEqual(calls[0], f"env {engine}")
+                self.assertEqual(calls[3].strip(), f"engines/{engine}/{engine}_run.py")
+                self.assertIn(f"{engine}_demo_Qwen2.5-14B-Instruct/demo/answers", calls[4])
+                self.assertEqual(calls[5:7], ["stop", "env lightrag"])
+                self.assertTrue(calls[7].startswith("start vllm_judge.log"))
+                self.assertIn("jsonl_llm_judge_evaluate.py", calls[8])
+                self.assertEqual(calls[9], "stop")
+        for failure in ("lightrag_run.py", "convert_answers.py"):
+            calls = self.preset("lightrag/run_cli.sh", 19, FAIL_AT=failure)
+            self.assertEqual(calls[-1], "stop")
+            self.assertNotIn("vllm_judge", str(calls))
+
+    def test_graphbench(self):
+        examples = self.root / "bench/Examples"
+        examples.mkdir(parents=True)
+        (self.root / "bge").mkdir()
+        for engine, runner, flag in [
+            ("hipporag", "run_hipporag2.py", "--embed_model_path"),
+            ("lightrag", "run_lightrag.py", "--embed_model"),
+            ("ragu", "run_ragu.py", "--embed_model"),
+        ]:
+            with self.subTest(engine=engine):
+                (examples / runner).touch()
+                calls = self.preset(f"{engine}/graphbench_{engine}.sh", 19, SAMPLE="3",
+                                    PHASE="query", FAIL_AT="time_phase.py")
+                self.assertEqual(sum(c.startswith("start ") for c in calls), 2 if engine == "ragu" else 1)
+                args = calls[-3].split("\t")
+                self.assertIn(f"harness=Examples/{runner}", args)
+                self.assertIn(f"Examples/{runner}", args)
+                self.assertEqual(args[args.index("--phase") + 1], "query")
+                self.assertEqual(args[args.index("--sample") + 1], "3")
+                if engine == "ragu":
+                    self.assertEqual(args[args.index(flag) + 1], "bge-large-en-v1.5")
+                    self.assertIn("http://localhost:8002/v1", args)
+                    self.assertEqual(args[args.index("--embedder_token_limit") + 1], "500")
+                    self.assertIn("--icl_enabled", args)
+                else:
+                    self.assertEqual(args[args.index(flag) + 1], self.env["EMBED_MODEL"])
+                    self.assertNotIn("--embed_base_url", args)
+                self.assertIn("index_stats.py", calls[-2])
+                self.assertEqual(calls[-1], "stop")
+
+    def test_musique(self):
+        (self.root / "models/contriever").mkdir(parents=True)
+        qdrant = self.root / "qdrant/qdrant"
+        qdrant.parent.mkdir()
+        qdrant.write_text("#!/bin/sh\nexec /bin/sleep 10\n")
+        qdrant.chmod(0o755)
+        storage = self.root / "qdrant_storage"
+        structured = "wikontic/musique_wikontic_structured.sh"
+        self.assertEqual(self.preset(structured, 1), ["env wikontic", "stop"])
+        (storage / "_ontology_base/collections").mkdir(parents=True)
+        for mode, port in [("dynamic", 8010), ("structured", 8000)]:
+            calls = self.preset(f"wikontic/musique_wikontic_{mode}.sh")
+            self.assertIn(f"--port {port} ", calls[1])
+            args = calls[2].split("\t")
+            run = f"wikontic_musique_{mode}"
+            self.assertEqual(args[args.index("--collection-prefix") + 1], run)
+            self.assertEqual(args[args.index("--mode") + 1], mode)
+            self.assertTrue({"--resume", "--short-answers", "--answer", "--build-index"} <= set(args))
+            self.assertEqual((storage / run / "collections").exists(), mode == "structured")
+            self.assertFalse((storage / run / ".owner").exists())
+        (storage / "_ontology_base").rename(storage / "offline")
+        self.preset(structured)  # Resume from the existing storage.

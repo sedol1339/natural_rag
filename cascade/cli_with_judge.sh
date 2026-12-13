@@ -1,35 +1,8 @@
 #!/bin/bash
+# Общие фазы двух CLI. Пресет передаёт conda-окружение и путь к раннеру.
+conda_env=${1:?Нужно имя окружения}
+runner=${2:?Нужен путь к раннеру}
 
-# ============================================================
-# Универсальный sbatch-скрипт для RAG-экспериментов с LightRAG /
-# FastGraphRAG на кластере: vLLM-серверы (LLM + эмбеддер), индексация,
-# генерация ответов, конвертация в JSON и оценка LLM-судьёй.
-# Все пути (логи, кэш, ответы) изолированы через RUN_ID.
-#
-# Заменяет бывшие ~30 копий runs_universal/run_*.sh, отличавшихся
-# только блоком переменных. Любую настройку можно переопределить из
-# окружения, не трогая файл:
-#
-#   sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka \
-#       cascade/run_universal.sh
-#
-# (SLURM по умолчанию пробрасывает окружение: --export=ALL.)
-# Готовые комбинации «датасет × движок × модель» — таблицей примеров
-# в cascade/README.md.
-#
-# Вызывает канонические раннеры (engines/lightrag/lightrag_run.py,
-# engines/fast_graphrag/fast_graphrag_run.py, natural_rag_evals/evaluation/convert_answers.py,
-# natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py).
-# ============================================================
-
-#SBATCH --job-name=rag_universal
-#SBATCH --partition=a100
-#SBATCH --error="logs/%x-%j.err"
-#SBATCH --output="logs/%x-%j.log"
-#SBATCH --open-mode=append
-
-# ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ ИЛИ ЧЕРЕЗ ОКРУЖЕНИЕ) -------
-RAG_ENGINE="${RAG_ENGINE:-fast_graphrag}"   # lightrag | fast_graphrag
 DATASET_NAME="${DATASET_NAME:-multiq}"      # папка в datasets/
 
 # Модели (пути на кластере + имена, под которыми их отдаёт vLLM)
@@ -81,16 +54,12 @@ EMBED_MEM_UTIL="${EMBED_MEM_UTIL:-$EMBED_MEM_UTIL_D}"
 JUDGE_GPUS=0
 
 # Идентификатор запуска
-RUN_ID="${RUN_ID:-${RAG_ENGINE}_${DATASET_NAME}_${BIG_LLM_NAME}}"
+RUN_ID="${RUN_ID:-${conda_env}_${DATASET_NAME}_${BIG_LLM_NAME}}"
 # --------------------------------------------------------------
 
-PROJECT_ROOT="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-project_root="${PROJECT_ROOT}"
 source "$project_root/cascade/job.sh" || exit 1
 cascade_environment
 
-# Окружение для индексации и генерации (conda-env на движок)
-conda_env="${RAG_ENGINE}"
 # Окружение для оценки (судья не зависит от движка)
 eval_conda_env="lightrag"
 
@@ -160,14 +129,10 @@ export CONCURRENT_TASK_LIMIT=128
 export DATASET_PATH="${project_root}/datasets/${DATASET_NAME}"
 
 # ---------- ЭТАП 2: Индексация и генерация ответов ----------
-echo "=== Starting RAG pipeline (${RAG_ENGINE}) ===" | tee -a "${log_file}"
+echo "=== Starting RAG pipeline (${conda_env}) ===" | tee -a "${log_file}"
 cd "${project_root}" || exit 1
 
-if [ "${RAG_ENGINE}" = "fast_graphrag" ]; then
-    "$phase_python" engines/fast_graphrag/fast_graphrag_run.py >> "${log_file}" 2>&1
-else
-    "$phase_python" engines/lightrag/lightrag_run.py >> "${log_file}" 2>&1
-fi
+"$phase_python" "$runner" >> "${log_file}" 2>&1 || exit $?
 echo "=== RAG pipeline finished ===" | tee -a "${log_file}"
 
 ANSWERS_DIR="${OUTPUT_DIR}/${DATASET_NAME}/answers"
@@ -176,8 +141,7 @@ ANSWERS_DIR="${OUTPUT_DIR}/${DATASET_NAME}/answers"
 echo "=== Converting answers to JSON ===" | tee -a "${log_file}"
 "$phase_python" natural_rag_evals/evaluation/convert_answers.py \
     --dataset-name "${DATASET_NAME}" \
-    --answers-dir "${ANSWERS_DIR}" >> "${log_file}" 2>&1
-echo "Convert exit: $?" | tee -a "${log_file}"
+    --answers-dir "${ANSWERS_DIR}" >> "${log_file}" 2>&1 || exit $?
 
 # ---------- ЭТАП 4: Остановка LLM и эмбеддера ----------
 echo "=== Stopping LLM and Embedder ===" | tee -a "${log_file}"

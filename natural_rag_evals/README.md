@@ -246,7 +246,7 @@ python natural_rag_evals/index_stats.py generated --format csv --out index_stats
 
 | Сценарий | Назначение |
 |---|---|
-| `cascade/run_universal.sh` | LightRAG/FastGraphRAG: vLLM, индекс, ответы, судья |
+| `cascade/lightrag/run_cli.sh`, `cascade/fast_graphrag/run_cli.sh` | LightRAG/FastGraphRAG: vLLM, индекс, ответы, судья |
 | `cascade/eval_universal.sh` | EM/F1, LLM judge, вход GraphRAG-Benchmark |
 | `cascade/show_progress.sh` | Очередь, скорость индексации и результаты |
 | `cascade/time_phase.py` | Длительность фаз по логам |

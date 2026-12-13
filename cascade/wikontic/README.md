@@ -26,7 +26,7 @@ musique/bioasq/GraphRAG-Bench. Все команды запускаются из
 | `cascade/wikontic/build_ontology.sh` | Разовая сборка Wikidata ontology |
 | `cascade/wikontic/export_index.sh` | Bundle: graph, manifest, timing, dataset, log |
 | `cascade/wikontic/retry_documents.py` | Дозапуск отдельных документов |
-| `cascade/run_universal.sh` | LightRAG/FastGraphRAG |
+| `cascade/lightrag/run_cli.sh`, `cascade/fast_graphrag/run_cli.sh` | LightRAG/FastGraphRAG |
 | `cascade/eval_universal.sh` | EM/F1, LLM judge, GraphRAG-Bench input |
 | `cascade/show_progress.sh` | Очередь, скорость и результаты |
 | `cascade/time_phase.py` | Длительность фаз по логам |
@@ -43,14 +43,12 @@ musique/bioasq/GraphRAG-Bench. Все команды запускаются из
 DATASET_NAME=bioasq WIKONTIC_MODE=dynamic \
   sbatch cascade/wikontic/run_universal_wikontic.sh
 
-sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
-  cascade/run_universal.sh
+sbatch --export=ALL,DATASET_NAME=chegeka,BIG_LLM_MODEL=/userspace/kms/models/gpt-oss-20b,BIG_LLM_NAME=gpt-oss-20b \
+  cascade/lightrag/run_cli.sh
 ```
 
-Разносите по разным узлам одновременные задания одного пользователя, если
-хотя бы одно запускает `run_universal_wikontic.sh`. При старте этот сценарий
-завершает процессы пользователя по шаблонам `vllm` и `EngineCore`, включая
-процессы других заданий на узле.
+На одном узле разнесите порты vLLM между заданиями. Каждый сценарий
+останавливает только свои процессы.
 
 ## Настройка кластера
 
@@ -305,7 +303,12 @@ python -c "import json,glob; [print(f, json.load(open(f))['empty_docs']) for f i
 `empty_docs > 0` — документы отработали без ошибки, но не записали граф. Повторный
 sbatch с resume их переберёт.
 
-### Самодостаточные MuSiQue presets
+### MuSiQue
+
+Оба пресета запускают `musique.sh` с индексацией и короткими ответами.
+Для первого запуска structured подготовьте `_ontology_base/collections`
+через `build_ontology.sh`. При resume используется уже созданное хранилище.
+Режим dynamic работает без онтологии.
 
 ```bash
 sbatch cascade/wikontic/musique_wikontic_structured.sh

@@ -1,55 +1,19 @@
 #!/bin/bash
-
-# ============================================================
-# RAGU на GraphRAG-Bench (medical), фаза индексации.
-#
-# Движок запускается раннером Ивана из bond005/GraphRAG-Benchmark, а не нашим
-# engines/ragu/ragu_run.py: раннер уже отлажен против этого бенчмарка и сам пишет
-# predictions_*.json в схеме, которую принимает Evaluation/generation_eval.py.
-# Наше здесь только SLURM-обвязка и замер времени.
-#
-# Запускать голым sbatch, ничего не экспортируя:
-#
-#   sbatch cascade/ragu/graphbench_ragu.sh
-#
-# Установка окружения и клонирование форков — GRAPHBENCH_ENGINES.md.
-# ============================================================
-
 #SBATCH --job-name=gb_ragu
 #SBATCH --partition=a100
-#SBATCH --error="/userspace/sse/natural_rag/logs/%x-%j.err"
-#SBATCH --output="/userspace/sse/natural_rag/logs/%x-%j.log"
+#SBATCH --error="logs/%x-%j.err"
+#SBATCH --output="logs/%x-%j.log"
 #SBATCH --open-mode=append
 #SBATCH --nodelist=ngpu05
 
-# Токен ЛОКАЛЬНЫХ vLLM-серверов, которые этот же скрипт поднимает ниже.
-# Это не секрет: он только авторизует запросы к localhost-эндпоинтам джобы.
-VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
+project_root="${PROJECT_ROOT:-${SLURM_SUBMIT_DIR:-$PWD}}"
+source "$project_root/cascade/graphbench.sh" || exit 1
+graphbench_prepare ragu gb_ragu run_ragu.py
 
-# ---------------- НАСТРОЙКИ ------------------
-SUBSET="${SUBSET:-medical}"
-PHASE="${PHASE:-index}"                        # index | query | all
-SAMPLE="${SAMPLE:-0}"                          # >0 — смоук на N вопросах
-
-# Индексная модель одна на все три движка — иначе сравнивать нечего.
-BIG_LLM_MODEL="${BIG_LLM_MODEL:-/userspace/kms/models/gpt-oss-20b}"
-BIG_LLM_NAME="${BIG_LLM_NAME:-gpt-oss-20b}"
-BIG_LLM_PORT="${BIG_LLM_PORT:-8000}"
-
-# Эмбеддер у ВСЕХ систем один — так в статье: «All systems use
-# bge-large-en-v1.5 for embeddings ... only the graph-construction LLM varies»
-# (подпись к таблице 1). Дефолты раннеров тут не годятся: там остатки от авторов
-# апстрима, вплоть до чужого домашнего пути к contriever.
-#
-# ВАЖНО, чем RAGU отличается от двух других: у него эмбеддер не локальная
-# модель, а КЛИЕНТ OpenAI-совместимого API (EmbedderOpenAI поверх
-# CachedAsyncOpenAI). --embed_model для него — имя модели в запросе, а не путь
-# на диске, и при пустом --embed_base_url он ходит на llm_base_url, то есть в
-# генеративный сервер, где эмбеддингов нет: «No embedding data received».
-# Поэтому эмбеддер поднимается вторым vLLM, ровно как в run_universal_ragu.sh.
-EMBED_MODEL="${EMBED_MODEL:-/userspace/sse/models/bge-large-en-v1.5}"
+# У RAGU отдельный OpenAI-совместимый сервер эмбеддингов. Без --embed_base_url
+# запросы ушли бы на генеративную модель.
+EMBED_LOG="$logs_dir/vllm_embed.log"
 EMBED_MODEL_NAME="${EMBED_MODEL_NAME:-bge-large-en-v1.5}"
-EMBED_SIZE="${EMBED_SIZE:-1024}"
 EMBED_PORT="${EMBED_PORT:-8002}"
 
 # У bge окно 512 токенов, и сервер отвечает 400 на всё, что длиннее. Без явного
@@ -79,81 +43,7 @@ ICL_NUM_EXAMPLES="${ICL_NUM_EXAMPLES:-1}"
 # local | global | mix (query_plan из нашего engines/ragu/ragu_run.py тут недоступен).
 SEARCH_ENGINE="${SEARCH_ENGINE:-local}"
 
-# А про top-k статья молчит; остаётся дефолт раннера, одинаковый у всех трёх.
-# См. «Что сверено со статьёй» в GRAPHBENCH_ENGINES.md.
-RETRIEVE_TOPK="${RETRIEVE_TOPK:-5}"
-
-ENGINE="ragu"
-conda_env="${CONDA_ENV:-gb_ragu}"
-RUN_ID="${RUN_ID:-graphbench_${SUBSET}_${ENGINE}_${BIG_LLM_NAME}}"
-# ---------------------------------------------
-
-set -o pipefail
-
-project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
-graphbench_root="${GRAPHBENCH_ROOT:-/userspace/sse/GraphRAG-Benchmark}"
-source "$project_root/cascade/job.sh" || exit 1
-cascade_environment
-
-# Индекс и результаты движка живут рядом с бенчмарком, а наш замер — в
-# generated/, чтобы index_stats.py видел его вместе с остальными прогонами.
-BASE_DIR="${BASE_DIR:-/userspace/sse/graphbench_work/${ENGINE}}"
-RESULTS_DIR="${RESULTS_DIR:-/userspace/sse/graphbench_results/${ENGINE}}"
-TIMING_DIR="${project_root}/generated/${RUN_ID}"
-
-logs_dir="${project_root}/logs/${RUN_ID}"
-cache_root="$HOME/cache/${RUN_ID}"
-mkdir -p "${logs_dir}" "${cache_root}" "${BASE_DIR}" "${RESULTS_DIR}" "${TIMING_DIR}"
-
-log_file="${logs_dir}/main.log"
-BIG_LLM_LOG="${logs_dir}/vllm_llm.log"
-EMBED_LOG="${logs_dir}/vllm_embed.log"
-
-# Неудачная индексация оставляет отравленный каталог: чанки в vdb_chunk.json уже
-# лежат, граф пустой, и следующий запуск видит «3053/3053 duplicated chunks by
-# id ... Using 0 unique chunks» и «Nothing to build». Само это не рассосётся —
-# resume считает работу сделанной. FRESH=1 сносит индекс движка перед стартом.
-if [ "${FRESH:-0}" = "1" ]; then
-    echo "=== FRESH=1: удаляю индекс ${BASE_DIR} ===" | tee -a "${log_file}"
-    rm -rf "${BASE_DIR:?}"
-    mkdir -p "${BASE_DIR}"
-fi
-
-echo "=== Job started at $(date) ===" | tee -a "${log_file}"
-echo "RUN_ID: ${RUN_ID}  engine=${ENGINE} phase=${PHASE} subset=${SUBSET}" | tee -a "${log_file}"
-
-cascade_activate "${conda_env}" || exit 1
-
-source "$project_root/cascade/services.sh" || exit 1
-trap stop_services EXIT
-
-nvidia-smi >> "${log_file}"
-
-cascade_cache "$cache_root"
-mkdir -p "${VLLM_CACHE_ROOT}" "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${TRITON_CACHE_DIR}" "${PIP_CACHE_DIR}"
-
-if [ ! -d "${EMBED_MODEL}" ]; then
-    echo "ERROR: нет эмбеддера ${EMBED_MODEL} — скачайте его на login-ноде" | tee -a "${log_file}"
-    exit 1
-fi
-if [ ! -f "${graphbench_root}/Examples/run_ragu.py" ]; then
-    echo "ERROR: нет ${graphbench_root}/Examples/run_ragu.py" | tee -a "${log_file}"
-    echo "Клонируйте bond005/GraphRAG-Benchmark, см. GRAPHBENCH_ENGINES.md" | tee -a "${log_file}"
-    exit 1
-fi
-
-# ---------- vLLM: генеративная модель ----------
-echo "=== Starting vLLM (${BIG_LLM_NAME}) on port ${BIG_LLM_PORT} ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${LLM_GPUS} start_vllm "${BIG_LLM_LOG}" 3600 log \
-    vllm "${BIG_LLM_MODEL}" \
-    --download-dir "${cache_root}" \
-    --api-key "${VLLM_SERVE_TOKEN}" \
-    --gpu-memory-utilization ${LLM_MEM_UTIL} \
-    --max-model-len 32768 \
-    --served-model-name "${BIG_LLM_NAME}" \
-    --port "${BIG_LLM_PORT}" \
-    --tensor-parallel-size 1 \
-    --trust_remote_code || exit 1
+graphbench_llm "$LLM_GPUS" "$LLM_MEM_UTIL"
 
 # ---------- vLLM: эмбеддер ----------
 # bge-large-en-v1.5 — это BertModel, у него нет генеративной головы, и vLLM сам
@@ -169,48 +59,12 @@ CUDA_VISIBLE_DEVICES=${EMBED_GPUS} start_vllm "${EMBED_LOG}" 3600 log \
     --port "${EMBED_PORT}" \
     --trust_remote_code || exit 1
 
-export LLM_API_KEY="${VLLM_SERVE_TOKEN}"
-export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"
-
-# ---------- Индексация ----------
-# Раннеры читают ./Datasets/... относительными путями, поэтому только из корня
-# репозитория бенчмарка.
-cd "${graphbench_root}" || exit 1
-
-RUN_ARGS=(
-    --subset "${SUBSET}"
-    --phase "${PHASE}"
-    --base_dir "${BASE_DIR}"
-    --results_dir "${RESULTS_DIR}"
-    --model_name "${BIG_LLM_NAME}"
-    --llm_base_url "http://localhost:${BIG_LLM_PORT}/v1"
-    --embed_model "${EMBED_MODEL_NAME}"
-    --embed_base_url "http://localhost:${EMBED_PORT}/v1"
-    --embed_size "${EMBED_SIZE}"
-    --embedder_token_limit "${EMBED_TOKEN_LIMIT}"
-    --tokenizer_embedder_backend local
-    --tokenizer_embedder_name "${EMBED_MODEL}"
-    --retrieve_topk "${RETRIEVE_TOPK}"
-    --search_engine "${SEARCH_ENGINE}"
-    --icl_enabled
+graphbench_run \
+    --embed_model "${EMBED_MODEL_NAME}" \
+    --embed_base_url "http://localhost:${EMBED_PORT}/v1" \
+    --embedder_token_limit "${EMBED_TOKEN_LIMIT}" \
+    --tokenizer_embedder_backend local \
+    --tokenizer_embedder_name "${EMBED_MODEL}" \
+    --search_engine "${SEARCH_ENGINE}" \
+    --icl_enabled \
     --icl_num_examples "${ICL_NUM_EXAMPLES}"
-)
-[ "${SAMPLE}" != "0" ] && RUN_ARGS+=(--sample "${SAMPLE}")
-
-echo "=== Starting RAGU (${PHASE}) ===" | tee -a "${log_file}"
-"$phase_python" "${project_root}/cascade/time_phase.py" \
-    --out-dir "${TIMING_DIR}" \
-    --engine "${ENGINE}" \
-    --dataset "graphrag_bench_${SUBSET}" \
-    --model "${BIG_LLM_NAME}" \
-    --corpus "${graphbench_root}/Datasets/Corpus/${SUBSET}.parquet" \
-    --note "subset=${SUBSET}" \
-    --note "harness=Examples/run_ragu.py" \
-    -- "$phase_python" Examples/run_ragu.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
-status=$?
-echo "=== RAGU finished (exit ${status}) ===" | tee -a "${log_file}"
-
-"$phase_python" "${project_root}/natural_rag_evals/index_stats.py" "${TIMING_DIR}" >> "${log_file}" 2>&1 || true
-
-echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
-exit ${status}
