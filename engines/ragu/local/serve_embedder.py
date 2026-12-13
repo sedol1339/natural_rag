@@ -5,12 +5,12 @@ vLLM. vLLM does not run natively on Windows, but answering over an exported
 index only needs the *query* side, so a small local server is enough. RAGU
 talks to it through ``EmbedderOpenAI`` exactly as it talks to vLLM:
 
-    python runs_local/serve_embedder.py --port 8002
+    python engines/ragu/local/serve_embedder.py --port 8002
     python engines/ragu/ragu_run.py ... --embed-base-url http://127.0.0.1:8002/v1 \\
         --embedding-model-name gte-multilingual-base --embedding-dim 768
 
 Queries must be embedded by the same model that embedded the index, otherwise
-vector search returns noise without any error. ``runs_local/check_embedder.py``
+vector search returns noise without any error. ``engines/ragu/local/check_embedder.py``
 re-embeds texts stored in an index and compares them to the stored vectors.
 
 Supported requests: ``POST /v1/embeddings`` with ``input`` as a string or a list

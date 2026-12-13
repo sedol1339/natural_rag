@@ -10,9 +10,9 @@ penalty on -log(mass of the label tokens) keeps the mass on them, otherwise a
 request could come back degraded (no label in the top 20).
 
 Positives are not oversampled (that would break calibration). Input rows come
-from ``runs_local/harvest_decisions.py``.
+from ``engines/ragu/local/harvest_decisions.py``.
 
-    python runs_local/train_brier_readout.py --model /path/meno-lite-0.1 \
+    python engines/ragu/local/train_brier_readout.py --model /path/meno-lite-0.1 \
         --train decisions_2wiki.jsonl --train-ids 0-449 --val-ids 450-499 --out adapters/meno-brier
 """
 from __future__ import annotations

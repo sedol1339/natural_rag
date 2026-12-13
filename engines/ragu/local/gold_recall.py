@@ -6,7 +6,7 @@ which of those documents appear in the context the answer was generated from
 retrieval-side complement to answer correctness: it shows whether the reader
 even saw what it needed.
 
-    python runs_local/gold_recall.py base dm_h2p30_na --ids 100-497
+    python engines/ragu/local/gold_recall.py base dm_h2p30_na --ids 100-497
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import json
 import statistics
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def main() -> None:

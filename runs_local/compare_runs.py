@@ -1,7 +1,7 @@
 """Paired comparison of RAGU answer variants on the same questions.
 
 Each variant lives in ``generated/ragu_<dataset>__<variant>/<dataset>/<index-model>/``
-(as written by ``runs_local/run_musique_variant.sh``) with ``eval_results*.json``
+(as written by ``engines/ragu/local/run_musique_variant.sh``) with ``eval_results*.json``
 from ``runs_local/eval_graphrag_bench.sh``. Answer correctness is averaged over
 all judge passes of a variant. Every variant is compared with the first one:
 mean paired difference, 95% paired bootstrap interval, two-sided bootstrap

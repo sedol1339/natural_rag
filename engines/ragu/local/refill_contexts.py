@@ -6,8 +6,8 @@ A run made with ``--decision-log`` keeps every judged candidate with its ``P(Y)`
 those of the logged run and only the budget or the layout changes. The output holds
 ``<i>.context.json`` only; answer it with ``engines/ragu/local/oracle_reader.py saved``.
 
-    python runs_local/refill_contexts.py a_log ctx_1500 --budget 1500 --ids 100-497
-    python runs_local/refill_contexts.py a_log ctx_sections --layout sections --ids 100-497
+    python engines/ragu/local/refill_contexts.py a_log ctx_1500 --budget 1500 --ids 100-497
+    python engines/ragu/local/refill_contexts.py a_log ctx_sections --layout sections --ids 100-497
 
 ``--check`` compares the rebuilt context with the one the run really used instead of
 writing anything: with the run's own budget and layout they must be identical.
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import tiktoken
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SECTIONS = ("entities", "relations", "chunks")
 ENTITY = re.compile(r"^(?P<name>.*) \((?P<type>[^()]*)\): (?P<description>.*)$", re.DOTALL)
 RELATION = re.compile(r"^(?P<subject>.*?) --\[(?P<type>.*?)\]--> (?P<object>.*?): (?P<description>.*)$", re.DOTALL)

@@ -9,7 +9,7 @@ documents: a chunk is positive when it comes from a gold document, a relation
 or entity when any of its source chunks does. The output is one JSON line per
 unique prompt, used to measure and to train the calibration of a decision model.
 
-    python runs_local/harvest_decisions.py --dataset-path datasets/musique \
+    python engines/ragu/local/harvest_decisions.py --dataset-path datasets/musique \
         --index-dir generated/ragu_musique/musique/gpt-oss-20b/index \
         --cache tmp/llm_cache_dm --cache tmp/llm_cache_dm_h2p30 --out decisions_musique.jsonl
 """
@@ -26,7 +26,7 @@ from pathlib import Path
 
 import diskcache
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from ragu.chunker.types import Chunk

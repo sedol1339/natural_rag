@@ -11,7 +11,7 @@ Reports gold-chunk recall in the top-k chunks by PageRank score, by plain query
 cosine, and for "seed-entity chunks + top-k new chunks" (what an augmenting
 variant would hand to the reader). No LLM calls; needs the embedder only:
 
-    python runs_local/ppr_reachability.py --ids 0-99
+    python engines/ragu/local/ppr_reachability.py --ids 0-99
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from ragu.common.global_parameters import Settings

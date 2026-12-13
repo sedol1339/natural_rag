@@ -1,7 +1,7 @@
 #!/bin/bash
 # Answer one variant of a short-answer benchmark over an existing RAGU index.
 #
-#   runs_local/run_musique_variant.sh <variant> <limit_questions> [extra ragu_run.py flags...]
+#   engines/ragu/local/run_musique_variant.sh <variant> <limit_questions> [extra ragu_run.py flags...]
 #
 # Answers go to generated/ragu_<dataset>__<variant>/<dataset>/<index-model>/answers
 # (with <i>.context.json), all variants sharing the index at
@@ -9,15 +9,15 @@
 # answered are skipped, so re-running with a larger limit resumes.
 #
 # Examples (decision-model experiments, see runs_local/README.md):
-#   runs_local/run_musique_variant.sh base 498
-#   runs_local/run_musique_variant.sh dm_h2p30_na 498 --always-answer \
+#   engines/ragu/local/run_musique_variant.sh base 498
+#   engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 --always-answer \
 #       --query-engine decision --decision-model-name gpt-4o-mini \
 #       --select-hops 2 --select-pool-chunks 30
 #
 # Environment (defaults in brackets):
 #   OPENAI_API_KEY      key for the answering/decision endpoint (required)
 #   OPENAI_BASE_URL     [https://api.vsellm.ru/v1]
-#   EMBED_BASE_URL      [http://127.0.0.1:8002/v1]  (runs_local/serve_embedder.py)
+#   EMBED_BASE_URL      [http://127.0.0.1:8002/v1]  (engines/ragu/local/serve_embedder.py)
 #   DATASET             [musique]        INDEX_MODEL [gpt-oss-20b]
 #   ANSWER_MODEL        [gpt-4o-mini]
 #   EMBED_MODEL_NAME    [gte-multilingual-base]     EMBEDDING_DIM [768]
@@ -31,7 +31,7 @@ VARIANT="${1:?variant name}"
 LIMIT="${2:?number of questions}"
 shift 2
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATASET="${DATASET:-musique}"
 INDEX_MODEL="${INDEX_MODEL:-gpt-oss-20b}"
 : "${OPENAI_API_KEY:?set OPENAI_API_KEY}"

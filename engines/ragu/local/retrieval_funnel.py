@@ -8,11 +8,11 @@ the gold documents, in the graph facts extracted from them, in the context, and 
 the generated answer.
 
 Seeds come from the variant's saved ``metrics["entities"]``, decisions from the
-jsonl written by ``runs_local/harvest_decisions.py``. The harvest deduplicates
+jsonl written by ``engines/ragu/local/harvest_decisions.py``. The harvest deduplicates
 prompts across variants, so its pools are a union over the harvested runs and the
 second-hop numbers are an upper bound for any single run.
 
-    python runs_local/retrieval_funnel.py meno_t01 --ids 100-497 \
+    python engines/ragu/local/retrieval_funnel.py meno_t01 --ids 100-497 \
         --decisions ../itmo_results/calib.tar.gz --decisions-member calib/meno_musique.jsonl
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ from typing import Any, Iterator
 
 import networkx as nx
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 CANDIDATE_RE = re.compile(r"Candidate:\n(.*?)\n\nIs this candidate", re.DOTALL)
 
 

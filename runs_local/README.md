@@ -41,14 +41,14 @@ python -c "from huggingface_hub import snapshot_download; snapshot_download('fac
 RAGU ходит к эмбеддеру по HTTP (`EmbedderOpenAI`), на кластере это vLLM с
 gte-multilingual-base. vLLM под Windows не работает, а для ответов по готовому
 индексу нужны только эмбеддинги запросов, поэтому хватает маленького
-OpenAI-совместимого сервера `runs_local/serve_embedder.py` на
+OpenAI-совместимого сервера `engines/ragu/local/serve_embedder.py` на
 sentence-transformers. Отдельное окружение:
 
 ```bash
 python -m venv .venv_embed
 .venv_embed/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 .venv_embed/Scripts/python -m pip install "sentence-transformers>=3,<6" "transformers>=4.40,<5"
-.venv_embed/Scripts/python runs_local/serve_embedder.py --port 8002
+.venv_embed/Scripts/python engines/ragu/local/serve_embedder.py --port 8002
 ```
 
 Для GPU RTX 50xx вместо `whl/cpu` нужен `whl/cu128`; для ~500 запросов хватает и
@@ -58,7 +58,7 @@ CPU. Первый запуск скачивает модель (~600 МБ) и е
 тихо деградирует):
 
 ```bash
-.venv_embed/Scripts/python runs_local/check_embedder.py --index-dir generated/ragu_musique/musique/gpt-oss-20b/index
+.venv_embed/Scripts/python engines/ragu/local/check_embedder.py --index-dir generated/ragu_musique/musique/gpt-oss-20b/index
 ```
 
 Для `ragu_musique/gpt-oss-20b` (2026-10-16): косинус 1.00000 по чанкам,
@@ -367,11 +367,11 @@ export OPENAI_API_KEY=<ключ vsellm> PYTHON=<python с RAGU из ветки �
 ```
 
 ```bash
-runs_local/run_musique_variant.sh base 498
+engines/ragu/local/run_musique_variant.sh base 498
 ```
 
 ```bash
-runs_local/run_musique_variant.sh dm_h2p30_na 498 --always-answer --query-engine decision --decision-model-name gpt-4o-mini --select-hops 2 --select-pool-chunks 30
+engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 --always-answer --query-engine decision --decision-model-name gpt-4o-mini --select-hops 2 --select-pool-chunks 30
 ```
 
 Остальные варианты из замеров отличаются только флагами:
@@ -425,7 +425,7 @@ python runs_local/compare_runs.py base base_na dm cosine base800 dm_h2p30 dm_h2p
 ```
 
 ```bash
-python runs_local/gold_recall.py base dm_h2p30_na --ids 0-99
+python engines/ragu/local/gold_recall.py base dm_h2p30_na --ids 0-99
 ```
 
 `compare_runs.py` сравнивает каждый вариант с первым на общих вопросах: средняя
@@ -440,11 +440,11 @@ python runs_local/gold_recall.py base dm_h2p30_na --ids 0-99
 проверяет, поднимает ли Personalized PageRank по графу gold-чанки выше косинуса.
 
 ```bash
-python runs_local/graph_reachability.py --ids 0-99
+python engines/ragu/local/graph_reachability.py --ids 0-99
 ```
 
 ```bash
-python runs_local/ppr_reachability.py --ids 0-99
+python engines/ragu/local/ppr_reachability.py --ids 0-99
 ```
 
 Результат на отложенных вопросах (395 из 100–497, AC, разница с `base` и 95%
@@ -514,7 +514,7 @@ decision model по первому токену дообучается стро�
    вопроса; ребро или сущность, извлечённые из такого чанка.
 
 ```bash
-python runs_local/harvest_decisions.py --dataset-path datasets/2wikimultihopqa/2wikimultihopqa.json \
+python engines/ragu/local/harvest_decisions.py --dataset-path datasets/2wikimultihopqa/2wikimultihopqa.json \
   --index-dir generated/ragu_2wikimultihopqa/2wikimultihopqa/gpt-oss-20b/index \
   --cache tmp/llm_cache_meno_dm --cache tmp/llm_cache_meno_t01 --out decisions_2wiki.jsonl
 ```
@@ -523,7 +523,7 @@ python runs_local/harvest_decisions.py --dataset-path datasets/2wikimultihopqa/2
    AURC; Platt на dev):
 
 ```bash
-python runs_local/calibration_report.py decisions_musique.jsonl --dev 0-99 --test 100-497
+python engines/ragu/local/calibration_report.py decisions_musique.jsonl --dev 0-99 --test 100-497
 ```
 
 3. Обучить адаптер (нужны GPU, torch, `transformers<5`, `peft`). Скрипт в
@@ -531,7 +531,7 @@ python runs_local/calibration_report.py decisions_musique.jsonl --dev 0-99 --tes
    значит, что промпт или шаблон не совпадают с инференсом.
 
 ```bash
-python runs_local/train_brier_readout.py --model <путь к meno-lite-0.1> \
+python engines/ragu/local/train_brier_readout.py --model <путь к meno-lite-0.1> \
   --train decisions_2wiki.jsonl --train-ids 0-449 --val-ids 450-499 --out adapters/meno-brier
 ```
 
@@ -539,12 +539,12 @@ python runs_local/train_brier_readout.py --model <путь к meno-lite-0.1> \
    --lora-modules meno-brier=<путь>`), переоценить промпты и сравнить:
 
 ```bash
-python runs_local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
+python engines/ragu/local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
   --ids 100-497 decisions_musique.jsonl --out rescored_musique.jsonl
 ```
 
 ```bash
-python runs_local/calibration_report.py rescored_musique.jsonl --score p_score --dev 0-99 --test 100-497
+python engines/ragu/local/calibration_report.py rescored_musique.jsonl --score p_score --dev 0-99 --test 100-497
 ```
 
 5. Ответить с адаптером в роли decision model: `--decision-model-name meno-brier`,

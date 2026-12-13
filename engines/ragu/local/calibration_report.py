@@ -1,6 +1,6 @@
 """Calibration and ranking quality of decision-model probabilities on labeled prompts.
 
-Reads the JSON lines of ``runs_local/harvest_decisions.py`` (or the same rows with
+Reads the JSON lines of ``engines/ragu/local/harvest_decisions.py`` (or the same rows with
 a ``p_score`` column from a re-scoring run) and reports, per candidate kind and
 hop: base rate, Brier score, log loss, expected calibration error (10 equal-width
 bins), AUROC, area under the risk-coverage curve and coverage at a precision
@@ -8,7 +8,7 @@ target. Platt scaling (logistic regression on the logit of P(Y)) is fitted on
 the dev questions and applied to the test questions; it is monotone, so it
 changes calibration but never the ranking.
 
-    python runs_local/calibration_report.py decisions_musique.jsonl --dev 0-99 --test 100-497
+    python engines/ragu/local/calibration_report.py decisions_musique.jsonl --dev 0-99 --test 100-497
 """
 from __future__ import annotations
 

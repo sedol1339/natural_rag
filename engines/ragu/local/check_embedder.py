@@ -6,7 +6,7 @@ is not the model (and pooling/normalization) that built the index, search
 silently returns noise. This script re-embeds a sample of texts stored in the
 NanoVDB files of the index and compares them with the stored vectors:
 
-    python runs_local/check_embedder.py \\
+    python engines/ragu/local/check_embedder.py \\
         --index-dir generated/ragu_musique/musique/gpt-oss-20b/index \\
         --base-url http://127.0.0.1:8002/v1 --model gte-multilingual-base
 

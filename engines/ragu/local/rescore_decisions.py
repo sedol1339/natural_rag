@@ -1,12 +1,12 @@
 """Re-score harvested decision prompts with another model, the same way RAGU reads them.
 
-Sends every prompt of ``runs_local/harvest_decisions.py`` output through
+Sends every prompt of ``engines/ragu/local/harvest_decisions.py`` output through
 ``CachedAsyncOpenAI.option_probabilities`` (one greedy token, top-20 logprobs,
 "Y" and " Y" summed), so the probabilities equal what a DecisionSearch run with
 that model would see. The result keeps all input columns and adds ``p_score``
-for ``runs_local/calibration_report.py --score p_score``.
+for ``engines/ragu/local/calibration_report.py --score p_score``.
 
-    python runs_local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
+    python engines/ragu/local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
         --ids 100-497 decisions_musique.jsonl --out rescored_musique.jsonl
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from ragu.common.logger import logger

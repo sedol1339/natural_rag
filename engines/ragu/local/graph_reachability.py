@@ -7,9 +7,9 @@ entities' source chunks, how many candidates each hop adds, and how well plain
 query cosine ranks the newly reachable gold chunks among a hop's chunks. This
 tells whether more hops can help at all before paying for a decision model.
 
-Needs only the embedder (``runs_local/serve_embedder.py``) and dev RAGU:
+Needs only the embedder (``engines/ragu/local/serve_embedder.py``) and dev RAGU:
 
-    python runs_local/graph_reachability.py --ids 0-99
+    python engines/ragu/local/graph_reachability.py --ids 0-99
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from ragu.common.global_parameters import Settings
