@@ -74,11 +74,12 @@ curl -fsS http://127.0.0.1:8080/v1/health
 Затем запустите клиент.
 
 ```bash
-data=(--dataset-path datasets/bl_tiny --output-dir generated/baseline-http)
+data=(--dataset-path datasets/bl_tiny)
+answers=generated/baseline-http/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
 python -m natural_rag_evals index "${data[@]}" "${api[@]}"
-python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --params '{"top_k":5}'
-python -m natural_rag_evals evaluate "${data[@]}"
+python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"top_k":5}'
+python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out generated/baseline-http/bl_tiny/eval_results.json
 ```
 
 Для `POST /v1/index` передаётся пустой объект параметров. `POST /v1/answer`

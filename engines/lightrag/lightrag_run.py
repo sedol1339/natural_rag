@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.run_layout import resolve_run_dirs
 from lightrag_runtime import ModelSettings, add_model_arguments, open_pipeline
 
 
@@ -19,18 +18,10 @@ def parse_args() -> argparse.Namespace:
         required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path(os.environ.get("OUTPUT_DIR", "generated/lightrag")),
-        help="Output directory for index and answers.",
-    )
-    parser.add_argument(
-        "--index-model",
-        default=os.environ.get("INDEX_MODEL"),
-        help="Label of the model that BUILT the graph (e.g. gpt-oss-20b). "
-             "When set, inserted into the index/answers path as a subdirectory.",
-    )
+    index_dir = os.environ.get("INDEX_DIR") or None
+    answers_dir = os.environ.get("ANSWERS_DIR") or None
+    parser.add_argument("--index-dir", type=Path, default=index_dir, required=index_dir is None)
+    parser.add_argument("--answers-dir", type=Path, default=answers_dir)
     parser.add_argument(
         "--build-index",
         action=argparse.BooleanOptionalAction,
@@ -59,7 +50,10 @@ def parse_args() -> argparse.Namespace:
         help="Answer only the first N questions (smoke tests).",
     )
     add_model_arguments(parser)
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.answer and args.answers_dir is None:
+        parser.error("--answers-dir is required when generating answers")
+    return args
 
 
 def main() -> None:
@@ -114,11 +108,10 @@ def main() -> None:
             questions = questions[: args.limit_questions]
         dataset = RAGDataset(documents=documents, questions=questions)
 
-    index_dir, answers_dir, _ = resolve_run_dirs(
-        args.output_dir, args.dataset_path, args.index_model
-    )
+    index_dir, answers_dir = args.index_dir, args.answers_dir
     index_dir.mkdir(parents=True, exist_ok=True)
-    answers_dir.mkdir(parents=True, exist_ok=True)
+    if args.answer:
+        answers_dir.mkdir(parents=True, exist_ok=True)
 
     with open_pipeline(index_dir, settings) as pipeline:
         if args.build_index:

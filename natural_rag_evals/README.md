@@ -11,13 +11,13 @@
 
 ```bash
 python -m natural_rag_evals evaluate \
-  --dataset-path datasets/bl --output-dir generated/ragu_bl \
+  --dataset-path datasets/bl --answers-dir generated/ragu_bl/answers \
+  --out generated/ragu_bl/metrics/eval_results.json \
   --judge-model gemini-3-flash-preview
 ```
 
-Команда читает `answers/<i>.txt` по исходному номеру вопроса. Передайте
-`--index-model`, если он использовался при инференсе. Для готового каталога
-ответов можно указать `--answers-dir` вместо `--output-dir`.
+Команда читает вопросы, эталоны и рубрики из `questions.yaml` в заданном
+датасете и сопоставляет их с файлами `<i>.txt` по исходному номеру вопроса.
 
 - Если у вопроса есть рубрики, судья оценивает каждый пункт. Балл равен
   сумме весов сработавших пунктов, включая штрафы. Доля баллов рассчитывается
@@ -27,9 +27,8 @@ python -m natural_rag_evals evaluate \
 - Если нет ни рубрик, ни эталона, вопрос получает статус `unscorable` без
   вызова судьи. Отсутствующие файлы ответов учитываются отдельно.
 
-`eval_results.json` сохраняется рядом с `answers/`. В нём есть решения по
-каждому вопросу, средняя доля баллов по рубрикам и доля верных ответов
-среди проверенных по эталону. Для отдельного файла укажите `--out`.
+В отчёте по пути `--out` есть решения по каждому вопросу, средняя доля
+баллов по рубрикам и доля верных ответов среди проверенных по эталону.
 Ошибки судьи записываются по вопросам и дают ненулевой код выхода.
 По умолчанию результаты группируются по `metadata.question_type`
 при наличии поля. Аргумент `--group-by ''` отключает группировку.
@@ -40,7 +39,7 @@ python -m natural_rag_evals evaluate \
 
 ## Стоимость индексации
 
-CLI Wikontic с `IndexTimer` пишет:
+CLI Wikontic пишет в явно заданный `--metrics-dir`:
 
 - `index_timing.jsonl`: `doc_id`, `chars`, `seconds`, `cumulative_seconds`;
 - `index_summary.json`: `wall_seconds`, `docs_per_min`, `chars_per_sec`,

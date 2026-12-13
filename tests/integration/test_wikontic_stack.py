@@ -217,7 +217,8 @@ class WikonticStackTest(unittest.TestCase):
             if MODEL:
                 env["HF_MODEL_PATH"] = MODEL
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET), "--output-dir", str(out / "results")]
+            data = ["--dataset-path", str(DATASET)]
+            answers_dir = out / "results" / DATASET.name / "answers"
             with qdrant(storage) as qdrant_url:
                 env["WIKONTIC_QDRANT_URL"] = qdrant_url
                 with engine(index, env) as (client, url):
@@ -242,7 +243,7 @@ class WikonticStackTest(unittest.TestCase):
                 with engine(index, env) as (client, url):
                     self.assertEqual(client.health(), health)
                     self.assertEqual(len(stub.calls), before)
-                    run([*cli, "infer", *data, "--url", url, "--startup-timeout", "120"], env)
+                    run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url, "--startup-timeout", "120"], env)
                 self.assertEqual(set(stub.calls[before:]), {"fixture-answer"})
             self.assertFalse(stub.errors, stub.errors)
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)

@@ -23,11 +23,12 @@ docker run --rm --name natural-rag-fast-graphrag \
 
 ```bash
 client=(python -m natural_rag_evals)
-data=(--dataset-path datasets/bl_tiny --output-dir generated/fast-http-01)
+data=(--dataset-path datasets/bl_tiny)
+answers=generated/fast-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8081)
 "${client[@]}" index "${data[@]}" "${api[@]}"
-"${client[@]}" infer "${data[@]}" "${api[@]}"
-"${client[@]}" evaluate "${data[@]}"
+"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers"
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/fast-http-01/bl_tiny/eval_results.json
 ```
 
 - `GET /v1/health` возвращает `empty` или `ready`. В `ready` сервер

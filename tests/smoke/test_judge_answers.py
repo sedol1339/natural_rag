@@ -28,6 +28,7 @@ class JudgeAnswersTest(unittest.TestCase):
         (self.dataset / "corpus_info.yaml").write_text("[]", encoding="utf-8")
         self.answers_dir = root / "answers"
         self.answers_dir.mkdir()
+        self.report_path = root / "metrics" / "judge.json"
 
     def evaluate(self, questions, answers, replies, status=0):
         (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
@@ -48,10 +49,10 @@ class JudgeAnswersTest(unittest.TestCase):
         ):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
-                "--judge-model", "test-judge", "--group-by", "reasoning_type",
+                "--out", str(self.report_path), "--judge-model", "test-judge", "--group-by", "reasoning_type",
             ]), status)
         self.assertEqual(create.await_count, len(replies))
-        return json.loads((self.answers_dir.parent / "eval_results.json").read_text()), create
+        return json.loads(self.report_path.read_text()), create
 
     def test_selects_judging_method_per_question(self):
         questions = [
@@ -88,6 +89,7 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertTrue(reference["judge_correct"])
         self.assertEqual(unscorable["status"], "unscorable")
         summary = report["summary"]
+        self.assertNotIn("dataset", summary)
         self.assertEqual((summary["n_judged"], summary["n_missing"], summary["n_unscorable"]), (2, 1, 1))
         self.assertEqual((summary["rubric_score_ratio"], summary["judge_accuracy"]), (-0.5, 1.0))
         self.assertEqual(summary["by_group"]["fact"]["n_reference"], 1)

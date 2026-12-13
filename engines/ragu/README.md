@@ -41,12 +41,13 @@ CLI-индекс можно проверить через `check_index_ready.py 
 
 ```bash
 client=(python -m natural_rag_evals)
-data=(--dataset-path tests/fixtures/demo --output-dir generated/ragu-http-run)
+data=(--dataset-path tests/fixtures/demo)
+answers=generated/ragu-http-run/demo/answers
 api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}"
-"${client[@]}" infer "${data[@]}" "${api[@]}" \
+"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" \
   --params '{"query_engine":"decision","decision_options":{"select_hops":1}}'
-"${client[@]}" evaluate "${data[@]}"
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/ragu-http-run/demo/eval_results.json
 ```
 
 | Операция | Параметры `--params` |
@@ -111,14 +112,16 @@ export EMBEDDING_DIM="768"
 
 python engines/ragu/ragu_run.py \
   --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
+  --index-dir generated/ragu_bl_tiny/bl_tiny/index \
+  --answers-dir generated/ragu_bl_tiny/bl_tiny/answers \
   --no-build-index --answer --force \
   --query-engine query_plan \
   --embed-batch-size 32
 ```
 
-Общие аргументы CLI: `--dataset-path`, `--output-dir`, `--build-index`,
-`--answer`, `--force`, `--index-model`, limits и
+Общие аргументы CLI: `--dataset-path`, `--index-dir`, `--answers-dir`,
+`--build-index`,
+`--answer`, `--force`, limits и
 endpoint-настройки. Полный список выводит `ragu_run.py --help`.
 
 ## Параметры CLI
@@ -154,15 +157,13 @@ python engines/ragu/ragu_run.py --help
 # Создать model-scoped каталоги и проверить обязательные файлы
 python engines/ragu/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
-  --index-model gpt-oss-20b \
+  --index-dir generated/ragu_bl_tiny/bl_tiny/gpt-oss-20b/index \
   --make-dirs
 
 # Полный probe: загрузить индекс и ответить на вопрос 0
 python engines/ragu/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
-  --index-model gpt-oss-20b \
+  --index-dir generated/ragu_bl_tiny/bl_tiny/gpt-oss-20b/index \
   --probe
 ```
 
@@ -175,4 +176,4 @@ Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv
 Для BL и других датасетов используйте общую команду
 [`python -m natural_rag_evals evaluate`](../../natural_rag_evals/README.md).
 Для разбора рубрик в дашборде запустите
-`python engines/ragu/ragu_dash.py --dataset-path datasets/bl_medium --run-dir generated/ragu_bl_medium/bl_medium`.
+`python engines/ragu/ragu_dash.py --dataset-path datasets/bl_medium --report generated/ragu_bl_medium/bl_medium/eval_results.json`.

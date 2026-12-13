@@ -87,8 +87,9 @@ EMBED_BASE_URL=http://127.0.0.1:8002/v1 \
 
 ```bash
 python -m natural_rag_evals evaluate \
-  --dataset-path "datasets/$DATASET" --output-dir "generated/ragu_${DATASET}__dm_h2p30_na" \
-  --index-model gpt-oss-20b
+  --dataset-path "datasets/$DATASET" \
+  --answers-dir "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/gpt-oss-20b/answers" \
+  --out "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/gpt-oss-20b/eval_results.json"
 
 python engines/ragu/local/gold_recall.py --dataset "$DATASET" base dm_h2p30_na --ids 0-99
 

@@ -27,11 +27,12 @@ docker run --rm --name natural-rag-hipporag \
 
 ```bash
 client=(python -m natural_rag_evals)
-data=(--dataset-path datasets/bl_tiny --output-dir generated/hippo-http-01)
+data=(--dataset-path datasets/bl_tiny)
+answers=generated/hippo-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8082)
 "${client[@]}" index "${data[@]}" "${api[@]}"
-"${client[@]}" infer "${data[@]}" "${api[@]}"
-"${client[@]}" evaluate "${data[@]}"
+"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers"
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/hippo-http-01/bl_tiny/eval_results.json
 ```
 
 Для `POST /v1/index` передавайте `params: {}`. `POST /v1/answer` принимает

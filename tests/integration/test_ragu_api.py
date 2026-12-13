@@ -214,7 +214,7 @@ class RAGUAPITest(unittest.TestCase):
                 with self.assertRaisesRegex(EngineHTTPError, "simple_chunk_size"):
                     client.build([], {"simple_chunk_size": False})
                 built = json.loads(run(
-                    [*cli, "index", *data, "--url", url, "--output-dir", str(cwd / "run")], env, cwd,
+                    [*cli, "index", *data, "--url", url], env, cwd,
                 ).stdout)
                 self.assertEqual(built["count"], 2)
                 self.assertGreater(built["index_seconds"], 0)
@@ -256,7 +256,7 @@ class RAGUAPITest(unittest.TestCase):
                 self.assertIn("timing", response["debug"]["metrics"])
                 debug_output = cwd / "debug"
                 run([
-                    *cli, "infer", *data, "--url", url, "--output-dir", str(debug_output),
+                    *cli, "infer", *data, "--url", url, "--answers-dir", str(debug_output / DATASET.name / "answers"),
                     "--params", json.dumps(debug_options), "--limit-questions", "1",
                 ], env, cwd)
                 debug_answers = debug_output / DATASET.name / "answers"
@@ -265,7 +265,7 @@ class RAGUAPITest(unittest.TestCase):
                 before_decision = len(stub.calls)
                 output = cwd / "decision"
                 run([
-                    *cli, "infer", *data, "--url", url, "--output-dir", str(output),
+                    *cli, "infer", *data, "--url", url, "--answers-dir", str(output / DATASET.name / "answers"),
                     "--params", json.dumps(decision),
                 ], env, cwd)
             answers = output / DATASET.name / "answers"
@@ -313,19 +313,19 @@ class RAGUAPITest(unittest.TestCase):
             ]
             legacy_result = run([
                 ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,
-                "--output-dir", str(legacy), *legacy_options,
+                "--index-dir", str(legacy / "index"), "--answers-dir", str(legacy / "answers"), *legacy_options,
             ], env, cwd)
             self.assertRegex(legacy_result.stdout, r"Indexed 2 documents in \d+\.\d+ seconds")
             reopened = cwd / "legacy-reopened"
             run([
                 ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,
-                "--output-dir", str(reopened), "--index-dir", str(index / "storage"), "--no-build-index",
+                "--answers-dir", str(reopened / "answers"), "--index-dir", str(index / "storage"), "--no-build-index",
                 *legacy_options,
             ], env, cwd)
             for i, expected in enumerate(ANSWERS.values()):
                 http_payload = json.loads((answers / f"{i}.context.json").read_text())
                 for directory in (legacy, reopened):
-                    saved = directory / DATASET.name / "answers"
+                    saved = directory / "answers"
                     self.assertEqual((saved / f"{i}.txt").read_text().strip(), expected)
                     legacy_payload = json.loads((saved / f"{i}.context.json").read_text())
                     self.assertEqual(legacy_payload["context"], http_payload["context"])

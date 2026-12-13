@@ -17,15 +17,15 @@ uv run --locked python engines/demo/serve.py --index-dir generated/demo-01/demo/
 ```
 
 Во втором терминале запустите [пример](examples/demo.sh). Он вызывает
-`python -m natural_rag_evals` с подкомандами `index`, `infer` и `evaluate`.
+`python -m natural_rag_evals` с подкомандами `index` и `infer`.
 
 ```bash
-uv run --locked bash examples/demo.sh
+ANSWERS_DIR=generated/demo-01/demo/answers uv run --locked bash examples/demo.sh
 ```
 
 Демо-сервер находит название документа в вопросе и возвращает его текст.
 Остановите сервер через Ctrl+C. В `generated/demo-01/demo/` останутся индекс,
-настройки прогона `run.json` и два ответа `answers/0.txt` и `answers/1.txt`.
+настройки прогона `answers/run.json` и два ответа `answers/0.txt` и `answers/1.txt`.
 Для оценки сохранённых ответов настройте [LLM-судью](natural_rag_evals/README.md).
 
 ## Запуск на своём датасете
@@ -58,11 +58,11 @@ uv run --locked bash examples/demo.sh
   `--limit-docs` у `index` и `infer`, а у `infer` ещё и `--limit-questions`.
 - **Готовый индекс.** Откройте прежний каталог и пропустите `index`.
   Повторный `infer` с теми же настройками допишет пропущенные ответы.
-  Для других параметров выберите новый `--output-dir`.
-- **Результаты.** Клиент пишет в `<output-dir>/<dataset>/[<index-model>/]`.
-  Метка `--index-model` влияет только на локальный путь. Передайте её и при
-  [оценке](natural_rag_evals/README.md). Сохраняйте порядок вопросов, номера
-  файлов соответствуют их позициям с нуля.
+  Для других параметров выберите новый `--answers-dir`.
+- **Результаты.** `infer` пишет ответы и `run.json` в каталог
+  `--answers-dir`. Передайте этот же каталог при [оценке](natural_rag_evals/README.md)
+  и задайте путь для отчёта через `--out`. Номера файлов соответствуют
+  позициям вопросов с нуля.
 
 ## Как подключить свой сервер
 
@@ -100,5 +100,5 @@ Wikontic принимает `--params '{"document_timings": true}'` в кома�
 - [Оценка, отчёты и подготовка данных](natural_rag_evals/README.md).
   Для судьи и ноутбуков используйте `uv sync --locked --extra NAME` с `judge`
   или `notebooks`.
-- Дашборд рубрик запускается через `uv run --locked --extra dashboard python engines/ragu/ragu_dash.py`.
+- Дашборд рубрик запускается через `uv run --locked --extra dashboard python engines/ragu/ragu_dash.py --dataset-path datasets/bl --report generated/ragu_bl/metrics/eval_results.json`.
 - Для проверки без моделей запустите `uv run --locked python -m unittest discover -s tests/smoke`.

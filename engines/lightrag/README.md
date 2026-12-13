@@ -7,7 +7,8 @@
 
 ```bash
 docker build -t natural-rag-lightrag engines/lightrag
-DATASET_PATH=datasets/bl_tiny bash examples/lightrag.sh
+DATASET_PATH=datasets/bl_tiny INDEX_DIR=generated/light-01/bl_tiny/index \
+  ANSWERS_DIR=generated/light-01/bl_tiny/answers bash examples/lightrag.sh
 ```
 
 Перед запуском заполните `.env.lightrag`. Серверу нужны `OPENAI_API_KEY`,
@@ -19,9 +20,9 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 
 Пример публикует порт 8080 на localhost, монтирует
 `generated/light-01/bl_tiny/index` в `/index`, строит индекс, записывает
-ответы. Для оценки используйте общий LLM-судью. Укажите датасет через
-`DATASET_PATH`. Переменные
-`OUTPUT_DIR`, `LIGHTRAG_PORT`, `LIGHTRAG_ENV_FILE` и `LIGHTRAG_QUERY_PARAMS`
+ответы. Для оценки используйте общий LLM-судью. Укажите пути через
+`DATASET_PATH`, `INDEX_DIR` и `ANSWERS_DIR`. Переменные
+`LIGHTRAG_PORT`, `LIGHTRAG_ENV_FILE` и `LIGHTRAG_QUERY_PARAMS`
 позволяют переопределить значения примера.
 
 - `GET /v1/health` сообщает `empty` или `ready`. После успешной сборки
@@ -38,7 +39,7 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 же настройками моделей, `QUERY_MODE` и `LLM_CACHE`.
 Вызовите `python -m natural_rag_evals infer` с URL сервера, тем же датасетом
 и нужным `--params`. Для нового набора параметров укажите новый
-`--output-dir`. Незавершённая сборка оставляет `manifest.json.tmp`.
+`--answers-dir`. Незавершённая сборка оставляет `manifest.json.tmp`.
 Для новой сборки выделите другой пустой каталог. Уже существующий индекс
 без HTTP-манифеста можно проверять и открывать через старый CLI ниже.
 
@@ -66,6 +67,8 @@ uv pip install --python engines/lightrag/.venv/bin/python -e . "httpx[socks]"
 
 engines/lightrag/.venv/bin/python engines/lightrag/lightrag_run.py \
   --dataset-path datasets/bl_tiny \
+  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
+  --answers-dir generated/lightrag_bl_tiny/bl_tiny/answers \
   --openai-base-url "$OPENAI_BASE_URL" \
   --openai-api-key "$OPENAI_API_KEY" \
   --llm-model openai/gpt-4o-mini \
@@ -75,7 +78,7 @@ engines/lightrag/.venv/bin/python engines/lightrag/lightrag_run.py \
 ```
 
 `--query-mode`: `naive`, `local`, `global`, `hybrid`, `mix`.
-`--index-model` отделяет графы разных builder models. `--no-llm-cache` заставляет заново генерировать ответы, если
+Для разных графов укажите разные `--index-dir`. `--no-llm-cache` заставляет заново генерировать ответы, если
 в перенесённом индексе оказался старый response cache.
 
 ## Проверка перенесённого индекса
@@ -83,13 +86,13 @@ engines/lightrag/.venv/bin/python engines/lightrag/lightrag_run.py \
 ```bash
 engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --output-dir generated/lightrag_bl_tiny \
+  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
   --make-dirs
 
 # Полный probe требует живой embedder и LLM
 engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --output-dir generated/lightrag_bl_tiny \
+  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
   --probe
 ```
 

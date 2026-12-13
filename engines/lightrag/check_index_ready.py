@@ -1,17 +1,17 @@
 """Verify that a downloaded LightRAG index works without re-indexing.
 
 The offline check confirms the expected index files exist under
-``<output-dir>/<dataset_name>/index``. The optional online ``--probe`` loads the
+``--index-dir``. The optional online ``--probe`` loads the
 pipeline with indexing disabled and answers the first question using the live
 embedder and LLM.
 
 Examples
 --------
     python engines/lightrag/check_index_ready.py \
-        --dataset-path datasets/bl_tiny --output-dir generated/lightrag_bl_tiny
+        --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index
 
     python engines/lightrag/check_index_ready.py \
-        --dataset-path datasets/bl_tiny --output-dir generated/lightrag_bl_tiny \
+        --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
         --probe
 """
 from __future__ import annotations
@@ -22,7 +22,6 @@ import sys
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.run_layout import resolve_run_dirs
 
 LIGHTRAG_EXPECTED = [
     "graph_chunk_entity_relation.graphml",
@@ -35,12 +34,11 @@ LIGHTRAG_EXPECTED = [
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--engine", default="lightrag", choices=["lightrag"], help=argparse.SUPPRESS)
-    p.add_argument("--dataset-path", type=Path, required=True)
-    p.add_argument("--output-dir", type=Path, required=True)
-    p.add_argument("--index-model", default=os.environ.get("INDEX_MODEL"),
-                   help="Builder-model label subdirectory (e.g. gpt-oss-20b), if used when answering.")
+    p.add_argument("--dataset-path", type=Path, help="Dataset used by --probe.")
+    p.add_argument("--index-dir", type=Path, required=True)
+    p.add_argument("--answers-dir", type=Path, help="Optional answer directory to create with --make-dirs.")
     p.add_argument("--make-dirs", action=argparse.BooleanOptionalAction, default=False,
-                   help="Create the index/answers dirs (so you can drop index files in), then check.")
+                   help="Create the specified directories before checking the index.")
     p.add_argument("--probe", action=argparse.BooleanOptionalAction, default=False,
                    help="Generate an answer for question 0 (needs live embedder + LLM).")
     p.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.vsellm.ru/v1"))
@@ -51,7 +49,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--embedding-dim", type=int, default=int(os.environ.get("EMBEDDING_DIM", "768")))
     p.add_argument("--query-mode", default=os.environ.get("QUERY_MODE", "local"))
     p.add_argument("--query-engine", default=os.environ.get("QUERY_ENGINE", "local"), help=argparse.SUPPRESS)
-    return p.parse_args()
+    args = p.parse_args()
+    if args.probe and args.dataset_path is None:
+        p.error("--dataset-path is required with --probe")
+    return args
 
 
 def check_files(index_dir: Path) -> bool:
@@ -125,11 +126,13 @@ def probe(args: argparse.Namespace, index_dir: Path) -> bool:
 
 def main() -> int:
     args = parse_args()
-    index_dir, answers_dir, _ = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
+    index_dir = args.index_dir
     if args.make_dirs:
         index_dir.mkdir(parents=True, exist_ok=True)
-        answers_dir.mkdir(parents=True, exist_ok=True)
-        print(f"Created:\n  {index_dir}\n  {answers_dir}\n")
+        print(f"Created: {index_dir}")
+        if args.answers_dir is not None:
+            args.answers_dir.mkdir(parents=True, exist_ok=True)
+            print(f"Created: {args.answers_dir}")
     files_ok = check_files(index_dir)
     if not files_ok:
         print("\nStructure check FAILED — place the index files as listed above.")

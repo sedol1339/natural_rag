@@ -12,7 +12,7 @@ from typing import Any
 
 from natural_rag.data import ChecklistEvaluated
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.run_layout import atomic_write, dataset_name_from_path, resolve_run_dirs
+from natural_rag_evals.utils import atomic_write
 
 REFERENCE_PROMPT = """You are grading a question-answering system.
 
@@ -124,12 +124,9 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def add_evaluation_arguments(p: argparse.ArgumentParser, *, index_model_default: str | None = None) -> None:
+def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--dataset-path", type=Path, required=True)
-    source = p.add_mutually_exclusive_group(required=True)
-    source.add_argument("--output-dir", type=Path, help="Run directory used by inference.")
-    source.add_argument("--answers-dir", type=Path, help="Directory with numbered answer files.")
-    p.add_argument("--index-model", default=index_model_default)
+    p.add_argument("--answers-dir", type=Path, required=True, help="Directory with numbered answer files.")
     p.add_argument("--judge", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
@@ -138,19 +135,14 @@ def add_evaluation_arguments(p: argparse.ArgumentParser, *, index_model_default:
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--group-by", default="question_type",
                    help="Question metadata field used to group scores. Pass '' to disable.")
-    p.add_argument("--out", type=Path, default=None,
-                   help="Where to write eval_results.json (default: next to answers/).")
+    p.add_argument("--out", type=Path, required=True, help="Path to the JSON evaluation report.")
 
 
 def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | None = None) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
-    dataset = RAGDataset.load_from_dir(args.dataset_path)
-    dataset_name = dataset_name_from_path(args.dataset_path)
-    if args.answers_dir is None:
-        _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
-    else:
-        answers_dir, base_dir = args.answers_dir, args.answers_dir.parent
+    dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
+    answers_dir = args.answers_dir
 
     rows: list[dict[str, Any]] = []
     for q_idx, question in enumerate(dataset.questions):
@@ -187,7 +179,7 @@ def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | 
         print(f"No answers found in {answers_dir}")
         return 1
     missing = len(dataset.questions) - len(rows)
-    print(f"{len(rows)} answers, {missing} missing, dataset={dataset_name}")
+    print(f"{len(rows)} answers, {missing} missing")
 
     pending = [row for row in rows if row["status"] == "pending"]
     if pending:
@@ -195,9 +187,6 @@ def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | 
         asyncio.run(judge_all(pending, args.judge_model, args.base_url, args.api_key, args.concurrency))
 
     summary = {
-        "dataset": dataset_name,
-        "output_dir": str(base_dir),
-        "index_model": args.index_model,
         "n_questions": len(dataset.questions),
         "n_answers": len(rows),
         "n_missing": missing,
@@ -211,7 +200,8 @@ def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | 
             group: aggregate([row for row in rows if row["group"] == group]) for group in groups
         }
 
-    out_path = args.out or (base_dir / "eval_results.json")
+    out_path = args.out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write(out_path, json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Wrote {out_path}")
@@ -220,7 +210,7 @@ def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    add_evaluation_arguments(parser, index_model_default=os.environ.get("INDEX_MODEL"))
+    add_evaluation_arguments(parser)
     return evaluate(parser.parse_args())
 
 

@@ -179,7 +179,8 @@ class FastGraphRAGAPITest(unittest.TestCase):
             index = run_dir / "index"
             index.mkdir(parents=True)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET), "--output-dir", str(run_dir.parent)]
+            data = ["--dataset-path", str(DATASET)]
+            answers_dir = run_dir / "answers"
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health(), {"engine": "fast_graphrag", "state": "empty"})
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
@@ -206,7 +207,7 @@ class FastGraphRAGAPITest(unittest.TestCase):
                 self.assertEqual(response["answer"], expected)
                 self.assertIn(expected, [fragment["text"] for fragment in response["debug"]["fragments"]])
                 self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
-                run([*cli, "infer", *data, "--url", url], env, cwd)
+                run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]

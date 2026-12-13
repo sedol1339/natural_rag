@@ -12,12 +12,13 @@ from natural_rag.dataset import RAGDataset
 def main() -> None:
     parser = argparse.ArgumentParser(description="Review checklist verdicts for a run.")
     parser.add_argument("--dataset-path", type=Path, required=True)
-    parser.add_argument("--run-dir", type=Path, help="Directory containing eval_results.json.")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--report", type=Path, help="JSON report written by evaluate.")
+    source.add_argument("--run-dir", type=Path, help="Directory containing eval_results.json or legacy evals/.")
     args = parser.parse_args()
     dataset = RAGDataset.load_from_dir(args.dataset_path)
-    run_dir = args.run_dir or Path(f"generated/ragu_{args.dataset_path.name}")
-    report = run_dir / "eval_results.json"
-    if report.is_file():
+    report = args.report if args.report is not None else args.run_dir / "eval_results.json"
+    if args.report is not None or report.is_file():
         rows = json.loads(report.read_text(encoding="utf-8"))["rows"]
         evals = {
             row["q_idx"]: RAGAnswerAndEvals(answer=row["answer"], evals={"checks": row["checks"]})
@@ -26,9 +27,9 @@ def main() -> None:
     else:
         evals = {
             int(path.stem): RAGAnswerAndEvals.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-            for path in (run_dir / "evals").glob("*.yaml")
+            for path in (args.run_dir / "evals").glob("*.yaml")
         }
-    run_dashboard(dataset, {run_dir.name: evals})
+    run_dashboard(dataset, {report.parent.name: evals})
 
 
 if __name__ == "__main__":

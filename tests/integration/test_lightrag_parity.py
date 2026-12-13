@@ -180,7 +180,8 @@ class LightRAGParityTest(unittest.TestCase):
             client_cmd = [sys.executable, "-m", "natural_rag_evals"]
             data = ["--dataset-path", str(DATASET)]
             run([ENGINE_PYTHON, str(ENGINE / "lightrag_run.py"),
-                 *data, "--output-dir", str(cli)], env, cwd)
+                 *data, "--index-dir", str(cli / DATASET.name / "index"),
+                 "--answers-dir", str(cli / DATASET.name / "answers")], env, cwd)
             cli_model_calls = model_calls(stub.calls)
             cli_index_calls = index_calls(stub.calls)
             self.assertEqual(len(cli_model_calls), len(EXPECTED))
@@ -188,10 +189,9 @@ class LightRAGParityTest(unittest.TestCase):
 
             index = http / DATASET.name / "index"
             index.mkdir(parents=True)
-            data_http = [*data, "--output-dir", str(http)]
             with api_server(index, env, cwd) as client:
                 self.assertEqual(client.health()["state"], "empty")
-                run([*client_cmd, "index", *data_http,
+                run([*client_cmd, "index", *data,
                      "--url", f"http://127.0.0.1:{client.port}"], env, cwd)
                 ready = client.health()
             self.assertTrue(cli_index_calls)
@@ -206,7 +206,7 @@ class LightRAGParityTest(unittest.TestCase):
                     client.answer("foreign-index", next(iter(EXPECTED)), {})
                 with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
                     client.build([], {})
-                run([*client_cmd, "infer", *data_http, "--params", '{"query_mode":"naive","debug":true}',
+                run([*client_cmd, "infer", *data, "--answers-dir", str(http / DATASET.name / "answers"), "--params", '{"query_mode":"naive","debug":true}',
                      "--url", f"http://127.0.0.1:{client.port}"], env, cwd)
 
             debug = json.loads((http / DATASET.name / "answers/0.debug.json").read_bytes())

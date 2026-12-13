@@ -85,12 +85,12 @@ preflight вернитесь к проверке бандла.
 Только после успешных проверок задайте `OPENAI_BASE_URL` и `OPENAI_API_KEY`.
 
 ```bash
-python "$local_dir/answer_from_index.py" "${args[@]}"
+python "$local_dir/answer_from_index.py" "${args[@]}" --answers-dir "${ANSWERS_DIR:?Укажите каталог ответов}"
 ```
 
-Ответы лежат в `generated/<RUN_ID>__<ответчик>/<dataset>/<builder>/answers/`.
+Ответы сохраняются в каталог `--answers-dir`.
 Повторный запуск пропускает готовые файлы. `--force` перегенерирует ответы.
-При смене глубины или формата задайте новый `--output-dir`.
+При смене глубины или формата задайте новый `--answers-dir`.
 При `Empty answer` проверьте `supporting_triplets`. Если их нет, проверьте
 покрытие и поиск, иначе изучите триплеты и `reply`. По умолчанию успешные
 ответы сопровождаются `<i>.context.json` с триплетами и `n_triplets`.
@@ -100,8 +100,9 @@ python "$local_dir/answer_from_index.py" "${args[@]}"
 ```bash
 : "${DATASET_PATH:?Укажите путь к датасету из вывода preflight}"
 dataset="$DATASET_PATH"
-data=(--dataset-path "$dataset" --output-dir "generated/${RUN_ID:?Укажите ID прогона из манифеста}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
-python -m natural_rag_evals evaluate "${data[@]}"
+python -m natural_rag_evals evaluate --dataset-path "$dataset" \
+  --answers-dir "${ANSWERS_DIR:?Укажите каталог ответов}" \
+  --out "${METRICS_FILE:?Укажите путь к JSON-отчёту}"
 ```
 
 Укажите долю отказов `None` и покрытие корпуса.

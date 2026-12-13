@@ -192,7 +192,8 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             index = run_dir / "index"
             index.mkdir(parents=True)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET), "--output-dir", str(run_dir.parent)]
+            data = ["--dataset-path", str(DATASET)]
+            answers_dir = run_dir / "answers"
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health(), {"engine": "nano_graphrag", "state": "empty"})
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
@@ -221,7 +222,7 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                 self.assertEqual(response["answer"], expected)
                 self.assertTrue(any(expected in fragment for fragment in response["debug"]["fragments"]))
                 self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
-                run([*cli, "infer", *data, "--url", url], env, cwd)
+                run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
                 for mode in ("local", "global"):
                     question, expected = next(iter(ANSWERS.items()))
                     self.assertEqual(

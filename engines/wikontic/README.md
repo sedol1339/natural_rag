@@ -66,12 +66,13 @@ HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
 
 ```bash
 client=(python -m natural_rag_evals)
-data=(--dataset-path datasets/bl_tiny --output-dir generated/wikontic-http-run)
+data=(--dataset-path datasets/bl_tiny)
+answers=generated/wikontic-http-run/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}" --params '{"mode":"dynamic","language":"ru"}'
-"${client[@]}" infer "${data[@]}" "${api[@]}" --startup-timeout 120 \
+"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --startup-timeout 120 \
   --params '{"hop_depth":1}'
-"${client[@]}" evaluate "${data[@]}"
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/wikontic-http-run/bl_tiny/eval_results.json
 ```
 
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
@@ -106,13 +107,14 @@ LLM задают переменные в порядке приоритета н�
 
 ```bash
 runner=(python engines/wikontic/wikontic_run.py --dataset-path datasets/bl_tiny)
-data=(--mode dynamic --output-dir generated/wikontic_bl_tiny --index-model gpt-4o)
-"${runner[@]}" "${data[@]}" --build-index --no-answer
-"${runner[@]}" "${data[@]}" --no-build-index --answer --hop-depth 1
+data=(--mode dynamic --collection-prefix bl_tiny__gpt-4o__dynamic__corpus)
+"${runner[@]}" "${data[@]}" --build-index --no-answer --metrics-dir generated/wikontic_bl_tiny/metrics
+"${runner[@]}" "${data[@]}" --no-build-index --answer --hop-depth 1 \
+  --answers-dir generated/wikontic_bl_tiny/answers
 ```
 
-Задайте `--index-model` по фактической модели сборки. Оставьте его при
-смене ответчика. Для другого набора ответов смените `--output-dir`.
+Для существующего графа укажите его `--collection-prefix`.
+Для другого набора ответов задайте новый `--answers-dir`.
 `--resume` включён по умолчанию. При `NO TRIPLETS STORED` или `empty_docs > 0`
 повторите индексацию. Документы целиком попадают в LLM, длинные тексты
 разбейте заранее.
@@ -122,7 +124,8 @@ Qdrant. В режиме `:memory:` данные исчезнут при выхо
 
 ```bash
 python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url "$WIKONTIC_QDRANT_URL"
-"${runner[@]}" --mode structured --output-dir generated/wikontic_structured --hop-depth 1
+"${runner[@]}" --mode structured --collection-prefix bl_tiny__structured__corpus --hop-depth 1 \
+  --answers-dir generated/wikontic_structured/answers --metrics-dir generated/wikontic_structured/metrics
 ```
 
 | Задача | Параметры CLI |

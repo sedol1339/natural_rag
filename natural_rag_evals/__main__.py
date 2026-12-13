@@ -14,7 +14,7 @@ from typing import Any
 
 from natural_rag_evals.engine_api import EngineAPIError, EngineClient
 from natural_rag_evals.evaluation.judge_answers import add_evaluation_arguments, evaluate
-from natural_rag_evals.run_layout import atomic_write, resolve_run_dirs, sanitize_model_name
+from natural_rag_evals.utils import atomic_write
 
 
 def canonical_json(value: Any) -> str:
@@ -61,9 +61,9 @@ def parse_limit(raw: str) -> int | None:
 
 
 @contextmanager
-def lock_run(base_dir: Path):
-    base_dir.mkdir(parents=True, exist_ok=True)
-    with (base_dir / ".infer.lock").open("a+b") as lock:
+def lock_run(answers_dir: Path):
+    answers_dir.mkdir(parents=True, exist_ok=True)
+    with (answers_dir / ".infer.lock").open("a+b") as lock:
         try:
             if os.name == "nt":
                 import msvcrt
@@ -75,26 +75,33 @@ def lock_run(base_dir: Path):
 
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise ValueError(f"Cannot lock run directory {base_dir}: {exc}") from exc
+            raise ValueError(f"Cannot lock run directory {answers_dir}: {exc}") from exc
         yield
 
 
-def prepare_run(answers_dir: Path, manifest_path: Path, manifest: dict[str, Any]) -> None:
-    if manifest_path.exists():
-        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+def prepare_run(answers_dir: Path, manifest: dict[str, Any]) -> None:
+    manifest_path = answers_dir / "run.json"
+    existing_path = manifest_path
+    has_artifacts = any(path.name != ".infer.lock" for path in answers_dir.iterdir())
+    if not manifest_path.exists() and has_artifacts and answers_dir.name == "answers":
+        # Old runs stored their manifest one level above the answers.
+        existing_path = answers_dir.parent / "run.json"
+
+    if existing_path.exists():
+        existing = json.loads(existing_path.read_text(encoding="utf-8"))
         if not isinstance(existing, dict):
-            raise ValueError(f"Invalid run manifest at {manifest_path}")
+            raise ValueError(f"Invalid run manifest at {existing_path}")
         changed = [
             key for key in manifest
             if key not in existing or canonical_json(existing[key]) != canonical_json(manifest[key])
         ]
         if changed:
-            raise ValueError(f"Run settings changed ({', '.join(changed)}). Use a new --output-dir.")
-    else:
-        if answers_dir.exists() and any(answers_dir.iterdir()):
-            raise ValueError(f"Answers exist without a run manifest at {manifest_path}. Use a new --output-dir.")
+            raise ValueError(f"Run settings changed ({', '.join(changed)}). Use a new --answers-dir.")
+    elif has_artifacts:
+        raise ValueError(f"Answers exist without a run manifest at {manifest_path}. Use a new --answers-dir.")
+
+    if not manifest_path.exists():
         atomic_write(manifest_path, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
-    answers_dir.mkdir(exist_ok=True)
 
 
 def save_answer(answers_dir: Path, index: int, result: dict[str, Any]) -> None:
@@ -182,10 +189,10 @@ def run_http_command(args: argparse.Namespace) -> None:
         validate_public_params(question_params)
     manifest["question_params_fingerprint"] = fingerprint(question_params)
 
-    _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
+    answers_dir = args.answers_dir
     generated = 0
-    with lock_run(base_dir):
-        prepare_run(answers_dir, base_dir / "run.json", manifest)
+    with lock_run(answers_dir):
+        prepare_run(answers_dir, manifest)
         for i, question in questions:
             if (answers_dir / f"{i}.txt").is_file():
                 continue
@@ -207,9 +214,6 @@ def main(argv: list[str] | None = None) -> int:
     ):
         subcommand = commands.add_parser(command, help=help_text)
         subcommand.add_argument("--dataset-path", type=Path, required=True)
-        subcommand.add_argument("--output-dir", type=Path, required=command == "infer",
-                                help="Local output directory for answers")
-        subcommand.add_argument("--index-model", help="Builder model label in the local output path")
         subcommand.add_argument("--url", required=True)
         subcommand.add_argument("--limit-docs", type=parse_limit, help="Use the first N documents")
         params = subcommand.add_mutually_exclusive_group()
@@ -218,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         params.add_argument("--params-file", type=Path, help="Read operation parameters from a JSON file")
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
+            subcommand.add_argument("--answers-dir", type=Path, required=True)
             subcommand.add_argument("--limit-questions", type=parse_limit)
             subcommand.add_argument("--question-params", type=Path,
                                     help="JSON object of parameter overrides by original question index")
@@ -227,8 +232,6 @@ def main(argv: list[str] | None = None) -> int:
     evaluation = commands.add_parser("evaluate", help="Score local answers against a dataset")
     add_evaluation_arguments(evaluation)
     args = parser.parse_args(argv)
-    if args.index_model and sanitize_model_name(args.index_model) in {"", ".", ".."}:
-        parser.error("--index-model must form a valid directory label")
     try:
         if args.command == "evaluate":
             return evaluate(args)

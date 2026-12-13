@@ -9,7 +9,7 @@ import time
 from typing import Any
 from urllib.parse import urlsplit
 
-from natural_rag_evals.endpoint_guard import assert_http_url
+from natural_rag_evals.utils import assert_http_url
 
 
 class EngineAPIError(RuntimeError):

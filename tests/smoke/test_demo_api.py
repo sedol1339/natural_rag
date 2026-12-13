@@ -77,8 +77,10 @@ class DemoAPITest(unittest.TestCase):
     def cli(self, command, port, dataset, output, *options, status=0):
         argv = [
             command, "--dataset-path", str(dataset),
-            "--output-dir", str(output), "--index-model", "demo/model", *options,
+            *options,
         ]
+        if command in {"infer", "evaluate"}:
+            argv.extend(["--answers-dir", str(output)])
         if port is not None:
             argv.extend(["--url", f"http://127.0.0.1:{port}"])
         stdout, stderr = StringIO(), StringIO()
@@ -92,14 +94,14 @@ class DemoAPITest(unittest.TestCase):
             root = Path(directory)
             output = root / "demo run"
             with self.server(root / "index") as port:
-                env = dict(os.environ, DEMO_URL=f"http://127.0.0.1:{port}", OUTPUT_DIR=str(output))
+                env = dict(os.environ, DEMO_URL=f"http://127.0.0.1:{port}", ANSWERS_DIR=str(output))
                 env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
                 result = subprocess.run(
                     ["bash", "examples/demo.sh"], cwd=ROOT, env=env,
                     capture_output=True, text=True, timeout=30,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            answers = output / "demo/answers"
+            answers = output
             self.assertEqual(sorted(path.name for path in answers.glob("*.txt")), ["0.txt", "1.txt"])
             for i, question in enumerate(self.questions):
                 self.assertEqual((answers / f"{i}.txt").read_text(encoding="utf-8"),
@@ -263,7 +265,7 @@ class DemoAPITest(unittest.TestCase):
                         "--params", '{"debug": false}',
                         "--question-params", str(question_params),
                     )
-                answers = output / FIXTURE.name / "demo_model" / "answers"
+                answers = output
                 debug = json.loads((answers / "0.debug.json").read_text(encoding="utf-8"))
                 self.assertEqual(debug["fragments"], [self.documents[0]["text"]])
                 self.assertEqual(debug["document_ids"], [self.questions[0]["relevant"][0]["doc_id"]])
@@ -298,9 +300,8 @@ class DemoAPITest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             dataset = copytree(FIXTURE, root / "dataset")
-            output = root / "results"
-            base = output / "dataset" / "demo_model"
-            answers = base / "answers"
+            base = root / "results"
+            output = answers = base / "answers"
             with self.server(root / "index") as port:
                 built = json.loads(self.cli("index", port, dataset, output))
                 error = self.cli("infer", port, dataset, output, "--limit-docs", "1", status=1)
@@ -333,6 +334,7 @@ class DemoAPITest(unittest.TestCase):
                     self.assertEqual(len(answer_requests), 2)
                     questions_path.write_text(original, encoding="utf-8")
 
+                    (answers / "run.json").replace(base / "run.json")
                     summary = self.cli("infer", port, dataset, output)
                     self.assertIn("1 new answers, 1 existing", summary)
                     self.assertEqual(
@@ -348,7 +350,7 @@ class DemoAPITest(unittest.TestCase):
                 with patch.object(self.server_class, "answer", side_effect=AssertionError):
                     error = self.cli("infer", port, dataset, output, status=1)
                 self.assertIn("Run settings changed (index_id)", error)
-                manifest = json.loads((base / "run.json").read_text(encoding="utf-8"))
+                manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], built["index_id"])
 
             async def judge_correct(rows, *_):
@@ -357,10 +359,11 @@ class DemoAPITest(unittest.TestCase):
                     self.assertEqual(row["references"], [row["answer"]])
                     row.update(status="judged", judge_correct=True, judge_reason="Matches the reference")
 
+            report_path = root / "metrics" / "scores.json"
             with patch("natural_rag_evals.evaluation.judge_answers.judge_all", side_effect=judge_correct) as judge:
-                self.cli("evaluate", None, dataset, output)
+                self.cli("evaluate", None, dataset, output, "--out", str(report_path))
                 judge.assert_awaited_once()
-            report = json.loads((base / "eval_results.json").read_text(encoding="utf-8"))
+            report = json.loads(report_path.read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["n_answers"], 2)
             self.assertEqual(report["summary"]["n_missing"], 0)
             self.assertEqual(report["summary"]["n_judged"], 2)

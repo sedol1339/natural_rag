@@ -14,7 +14,6 @@ except ImportError:  # .env files are optional
 from answers import run_answers
 from graph_health import collect_from_backend
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
 from engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
 from wikontic_pipeline import WikonticPipeline
 
@@ -78,18 +77,8 @@ def parse_args() -> argparse.Namespace:
         required=dataset_path is None,
         help="Path to dataset directory or file.",
     )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path(os.environ.get("OUTPUT_DIR", "generated/wikontic")),
-        help="Output directory for index and answers.",
-    )
-    parser.add_argument(
-        "--index-model",
-        default=os.environ.get("INDEX_MODEL"),
-        help="Label of the model that BUILT the graph (e.g. gigachat). "
-             "When set, inserted into the index/answers path as a subdirectory.",
-    )
+    parser.add_argument("--answers-dir", type=Path, default=os.environ.get("ANSWERS_DIR") or None)
+    parser.add_argument("--metrics-dir", type=Path, default=os.environ.get("METRICS_DIR") or None)
     parser.add_argument(
         "--build-index",
         action=argparse.BooleanOptionalAction,
@@ -200,12 +189,12 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("WIKONTIC_ONTOLOGY_DB_NAME"),
         help="MongoDB database holding the Wikidata ontology (structured mode).",
     )
+    collection_prefix = os.environ.get("WIKONTIC_COLLECTION_PREFIX") or None
     parser.add_argument(
         "--collection-prefix",
-        default=os.environ.get("WIKONTIC_COLLECTION_PREFIX"),
-        help="Namespace for the triplet collections so several indexes can share "
-             "one database / Qdrant instance. Defaults to "
-             "<dataset>__<index-model>__<mode>__<scope>.",
+        default=collection_prefix,
+        required=collection_prefix is None,
+        help="Namespace for the triplet collections in the database or Qdrant instance.",
     )
     parser.add_argument(
         "--hop-depth",
@@ -261,15 +250,14 @@ def parse_args() -> argparse.Namespace:
         default=True,
         help="Write index_timing.jsonl / index_summary.json.",
     )
-    return parser.parse_args()
-
-
-def default_collection_prefix(args: argparse.Namespace, dataset_name: str) -> str:
-    parts = [dataset_name]
-    if args.index_model:
-        parts.append(sanitize_model_name(args.index_model))
-    parts.extend([args.mode, "corpus"])
-    return "__".join(parts)
+    args = parser.parse_args()
+    if not args.collection_prefix.strip():
+        parser.error("--collection-prefix must be nonempty")
+    if args.answer and args.answers_dir is None:
+        parser.error("--answers-dir is required when generating answers")
+    if args.build_index and args.timing and args.metrics_dir is None:
+        parser.error("--metrics-dir is required when indexing with timing enabled")
+    return args
 
 
 def main() -> None:
@@ -282,16 +270,6 @@ def main() -> None:
         )
 
     dataset = RAGDataset.load_from_dir(args.dataset_path)
-    dataset_name = dataset_name_from_path(args.dataset_path)
-
-    index_dir, answers_dir, base_dir = resolve_run_dirs(
-        args.output_dir, args.dataset_path, args.index_model
-    )
-    index_dir.mkdir(parents=True, exist_ok=True)
-    answers_dir.mkdir(parents=True, exist_ok=True)
-
-    collection_prefix = args.collection_prefix or default_collection_prefix(args, dataset_name)
-
     pipeline = WikonticPipeline(
         language=args.language,
         api_key=args.api_key,
@@ -305,7 +283,7 @@ def main() -> None:
         mongo_uri=args.mongo_uri,
         triplets_db_name=args.triplets_db_name,
         ontology_db_name=args.ontology_db_name,
-        collection_prefix=collection_prefix,
+        collection_prefix=args.collection_prefix,
         hop_depth=args.hop_depth,
         use_qualifiers=args.use_qualifiers,
         use_filtered_triplets=args.use_filtered_triplets,
@@ -324,10 +302,9 @@ def main() -> None:
 
         timer_cm = (
             IndexTimer(
-                base_dir,
+                args.metrics_dir,
                 engine="wikontic",
-                dataset=dataset_name,
-                model=args.index_model or args.model,
+                model=args.model,
                 workers=args.workers,
                 counter=counter,
                 total_units=len(units),
@@ -382,7 +359,7 @@ def main() -> None:
         run_answers(
             pipeline,
             questions,
-            answers_dir,
+            args.answers_dir,
             qa_collapsing=args.qa_collapsing,
             save_context=args.save_context,
             force=args.force,

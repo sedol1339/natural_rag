@@ -9,7 +9,7 @@ a full dataset of API calls to discover. Hence the preflight in
 
     python engines/wikontic/local/answer_from_index.py \\
         --bundle ~/wikontic_bundles/wikontic_bl_tiny_dynamic \\
-        --model gpt-4o-mini
+        --answers-dir generated/wikontic_bl_tiny/answers --model gpt-4o-mini
 
 Bundle layout::
 
@@ -39,7 +39,6 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
 
 from graph_health import collect  # noqa: E402
 from natural_rag.dataset import RAGDataset  # noqa: E402
-from natural_rag_evals.run_layout import sanitize_model_name  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -58,8 +57,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--dataset-path", type=Path, default=None,
                    help="Override the dataset. Default: the copy inside the "
                         "bundle, else datasets/<name> in this repo.")
-    p.add_argument("--output-dir", type=Path, default=None,
-                   help="Default: generated/<run_id>__<answer-model>.")
+    p.add_argument("--answers-dir", type=Path, help="Directory for generated answers.")
     p.add_argument("--qa-collapsing", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--use-qualifiers", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--use-filtered-triplets", action=argparse.BooleanOptionalAction, default=False)
@@ -81,7 +79,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--preflight-only", action="store_true",
                    help="Check the graph and print the plan, then exit without "
                         "touching the API.")
-    return p.parse_args()
+    args = p.parse_args()
+    if not args.preflight_only and args.answers_dir is None:
+        p.error("--answers-dir is required when generating answers")
+    return args
 
 
 # ── bundle ─────────────────────────────────────────────────────────
@@ -263,17 +264,14 @@ def main() -> int:
 
     run_id = manifest["run_id"]
     index_model = manifest.get("index_model")
-    output_dir = args.output_dir or (
-        REPO_ROOT / "generated" / f"{run_id}__{sanitize_model_name(args.model)}"
-    )
-
     print(f"run_id       : {run_id}")
     print(f"dataset      : {dataset_path}")
     print(f"graph        : mode={manifest['mode']} scope={manifest.get('scope')} "
           f"prefix={manifest['collection_prefix']}")
     print(f"index model  : {index_model}   (built the graph)")
     print(f"answer model : {args.model} @ {args.base_url}")
-    print(f"output       : {output_dir}")
+    if args.answers_dir is not None:
+        print(f"answers      : {args.answers_dir}")
     if manifest.get("empty_docs"):
         print(f"WARNING: {manifest['empty_docs']} document(s) never made it into "
               f"this graph during indexing — answers sourced from them cannot "
@@ -304,10 +302,8 @@ def main() -> int:
         # no reason to pay for that before the graph has been verified.
         from answers import run_answers
         from engine_timing import LLMCallCounter, count_openai_calls
-        from natural_rag_evals.run_layout import resolve_run_dirs
         from wikontic_pipeline import WikonticPipeline
 
-        _, answers_dir, _ = resolve_run_dirs(output_dir, dataset_path, index_model)
         dataset = RAGDataset.load_from_dir(dataset_path)
         questions = dataset.questions
         if args.limit_questions:
@@ -334,14 +330,14 @@ def main() -> int:
         stats = run_answers(
             pipeline,
             questions,
-            answers_dir,
+            args.answers_dir,
 ("scope") or "corpus",
             qa_collapsing=args.qa_collapsing,
                         save_context=args.save_context,
             force=args.force,
         )
         print(f"\n{json.dumps(stats, indent=2)}")
-        print(f"Answers in {answers_dir}")
+        print(f"Answers in {args.answers_dir}")
         return 0
     finally:
         if process is not None:

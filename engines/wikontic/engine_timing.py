@@ -167,7 +167,7 @@ class IndexTimer:
 
     Usage::
 
-        with IndexTimer(base_dir, engine="wikontic", dataset="bl_tiny") as timer:
+        with IndexTimer(metrics_dir, engine="wikontic") as timer:
             for doc in docs:
                 with timer.measure(doc.id, len(doc.text or "")):
                     index(doc)
@@ -177,7 +177,6 @@ class IndexTimer:
         self,
         out_dir: str | Path,
         engine: str,
-        dataset: str,
         model: str | None = None,
         workers: int = 1,
         counter: LLMCallCounter | None = None,
@@ -186,7 +185,6 @@ class IndexTimer:
     ):
         self.out_dir = Path(out_dir)
         self.engine = engine
-        self.dataset = dataset
         self.model = model
         self.workers = workers
         self.counter = counter
@@ -335,7 +333,6 @@ class IndexTimer:
         )
         summary: dict[str, Any] = {
             "engine": self.engine,
-            "dataset": self.dataset,
             "model": self.model,
             "workers": self.workers,
             "status": status,

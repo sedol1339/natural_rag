@@ -170,7 +170,8 @@ class BaselineAPITest(unittest.TestCase):
                 "OPENBLAS_NUM_THREADS": "1",
             }
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET), "--output-dir", str(out / "results")]
+            data = ["--dataset-path", str(DATASET)]
+            answers_dir = out / "results" / DATASET.name / "answers"
             with engine(index, env) as (client, url):
                 self.assertEqual(client.health()["state"], "empty")
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: top_k"):
@@ -190,7 +191,7 @@ class BaselineAPITest(unittest.TestCase):
                     client.answer("wrong", next(iter(ANSWERS)), {})
                 with self.assertRaisesRegex(EngineHTTPError, "top_k must be a positive integer"):
                     client.answer(health["index_id"], next(iter(ANSWERS)), {"top_k": True})
-                run([*cli, "infer", *data, "--url", url, "--params", '{"top_k":1,"debug":true}'], env)
+                run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url, "--params", '{"top_k":1,"debug":true}'], env)
             self.assertEqual(stub.calls[calls_before_restart:], ["fixture-answer", "fixture-answer"])
             self.assertFalse(stub.errors, stub.errors)
             self.assertEqual((index / "index.json").read_bytes(), before)

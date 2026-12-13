@@ -11,13 +11,13 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты |
+| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), проверка URL и атомарная запись артефактов (`utils.py`), оценка (`evaluation/`), отчёты |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
 | `legacy/` | Исходные вопросы BL до чистки |
-| `generated/` | Выводы прогонов (gitignored): `generated/<run>/<dataset>/[<index-model>/]{index,answers}` |
+| `generated/` | Выводы прогонов (gitignored) в явно заданных каталогах |
 
 Начало работы, HTTP-контракт и подключение своего сервера описаны в корневом
 README. Инструкции по датасетам, оценке и отчётам находятся в
@@ -39,8 +39,7 @@ ragu_pipelines import RAGUPipeline`), без относительных импо
 
 ```python
 from natural_rag_evals.engine_api import EngineClient
-from natural_rag_evals.run_layout import resolve_run_dirs
-from natural_rag_evals.endpoint_guard import assert_http_url
+from natural_rag_evals.utils import assert_http_url, atomic_write
 ```
 
 Направление зависимостей: `natural_rag` ← `natural_rag_evals` ← адаптеры и
@@ -50,8 +49,8 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 
 | Движок/задача | Скрипт | Примечание |
 |---|---|---|
-| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
-| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-model` |
+| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-dir`, `--answers-dir`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
+| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-dir`, `--answers-dir` |
 | FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | Отдельное окружение |
 | NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
 | HippoRAG | `engines/hipporag/run_hippo.py` | Отдельное окружение |
@@ -71,8 +70,8 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 - Baseline открывает через CLI доверенные `entries.pkl`, которые HTTP-сервер
   не загружает.
 
-Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
-OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
+Все раннеры конфигурируются argparse-флагами с env-fallback там, где он предусмотрен (DATASET_PATH,
+OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 Указывайте датасет явно через `--dataset-path` или `DATASET_PATH`.
 Не создавайте копий раннеров под конкретный датасет/модель —
 параметризуйте существующие.
