@@ -6,8 +6,10 @@ Verifies three things:
    ``RAGDataset.load_from_dir`` (documents/questions counted and cross-checked
    against the registry). Benchmarks marked ``in_repo=False``
    are checked only when their directory exists.
-2. Every ``.py`` file in the script directories compiles (``py_compile``).
-3. Every ``.sh`` file passes ``bash -n`` syntax check.
+2. Every ``.py`` file under ``natural_rag``, ``natural_rag_evals``, ``engines``
+   and ``scripts`` parses recursively.
+3. Every ``.sh`` file under ``engines`` and ``natural_rag_evals/cluster``
+   passes a recursive ``bash -n`` syntax check.
 
 Usage::
 
@@ -28,8 +30,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from natural_rag.benchmarks import BENCHMARKS  # noqa: E402
 
-PY_DIRS = ["natural_rag", "runs", "runs_cluster", "runs_local", "scripts"]
-SH_DIRS = ["runs_cluster"]
+PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "scripts"]
+SH_DIRS = ["engines", "natural_rag_evals/cluster"]
 
 
 def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
@@ -70,7 +72,7 @@ def check_python_compiles() -> list[tuple[str, bool, str]]:
 
     results: list[tuple[str, bool, str]] = []
     for dir_name in PY_DIRS:
-        for py_file in sorted((PROJECT_ROOT / dir_name).glob("*.py")):
+        for py_file in sorted((PROJECT_ROOT / dir_name).rglob("*.py")):
             try:
                 ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
             except SyntaxError as exc:
@@ -86,7 +88,7 @@ def check_shell_syntax() -> list[tuple[str, bool, str]]:
     if bash is None:
         return [("bash", False, "bash not found — shell scripts not checked")]
     for dir_name in SH_DIRS:
-        for sh_file in sorted((PROJECT_ROOT / dir_name).glob("*.sh")):
+        for sh_file in sorted((PROJECT_ROOT / dir_name).rglob("*.sh")):
             proc = subprocess.run(
                 [bash, "-n", str(sh_file)],
                 capture_output=True,

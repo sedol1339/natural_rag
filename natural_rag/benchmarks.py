@@ -10,8 +10,8 @@ and which flags they need". Used by:
   file patterns.
 
 Datasets flagged ``in_repo=False`` are NOT committed: see the install notes in
-``docs/benchmarks.md`` (they used to live in the ``datasets/ragu_benchmarks``
-submodule, which had no ``.gitmodules`` and did not survive a fresh clone).
+``docs/benchmarks.md``. Their previous external dataset directory was not
+recorded in ``.gitmodules`` and did not survive a fresh clone.
 """
 from __future__ import annotations
 
@@ -51,8 +51,8 @@ BENCHMARKS: dict[str, Benchmark] = {
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), tiny slice",
             notes="Smoke-тест по умолчанию: полный цикл индексация+ответы "
-                  "занимает ~20 минут на одном GPU. Оценка — чек-листами "
-                  "(runs/ragu_evaluate.py), не LLM-судьёй.",
+                  "занимает ~20 минут на одном GPU. Используется "
+                  "чек-лист-оценка, не LLM-судья.",
         ),
         Benchmark(
             name="bl_medium",
@@ -100,8 +100,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             short_answers=True,
             in_repo=True,
             source="MuSiQue (Trivedi et al., 2022), multi-hop QA",
-            notes="Полная индексация Wikontic ≈ 4.3 суток в один поток — "
-                  "для смоука используйте LIMIT_DOCS.",
+            notes="Для смоука используйте LIMIT_DOCS.",
         ),
         Benchmark(
             name="2wikimultihopqa",
@@ -160,8 +159,9 @@ BENCHMARKS: dict[str, Benchmark] = {
             short_answers=True,
             in_repo=False,
             source="Mera / GraphRAG-Bench русскоязычный MultiQ",
-            notes="Ставится вручную (бывший datasets/ragu_benchmarks). "
-                  "Исторически файл ответов назывался multi_q_answers.json — "
+            notes="Ставится вручную; ранее поставлялся через отдельный "
+                  "каталог datasets. Исторически файл ответов назывался "
+                  "multi_q_answers.json — "
                   "паттерн multi*_answers.json ловит оба варианта.",
             answers_pattern="multi*_answers.json",
         ),
@@ -175,7 +175,8 @@ BENCHMARKS: dict[str, Benchmark] = {
             short_answers=True,
             in_repo=False,
             source="ЧГК («Что? Где? Когда?»), GraphRAG-Bench",
-            notes="Ставится вручную (бывший datasets/ragu_benchmarks).",
+            notes="Ставится вручную; ранее поставлялся через отдельный "
+                  "каталог datasets.",
         ),
         Benchmark(
             name="graphrag_bench_medical",
