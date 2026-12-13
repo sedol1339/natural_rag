@@ -10,10 +10,10 @@ python engines/baseline/baseline_run.py \
   --llm-model mistralai/mistral-medium-3
 ```
 
-Установка:
+Установка CLI в отдельном активированном окружении:
 
 ```bash
-uv pip install -e ".[baseline]"
+uv pip install -e . -r engines/baseline/requirements-cli.txt
 ```
 
 Baseline зависит от внешнего пакета `ragu.models.llm.LLM` и `diskcache`, но не

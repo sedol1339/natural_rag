@@ -10,7 +10,7 @@ Creates:
     2. Triplets DB (entity_aliases, property_aliases, initial_triplets, triplets, filtered_triplets,
        ontology_filtered_triplets)
 
-Requires: natural_rag[wikontic]
+Installation instructions are in engines/wikontic/README.md.
 """
 
 import argparse
@@ -78,7 +78,7 @@ def main():
         )
     except ImportError:
         print("Error: wikontic package is not installed.", file=sys.stderr)
-        print("Install it with: pip install natural_rag[wikontic]", file=sys.stderr)
+        print("Install the Wikontic CLI dependencies in engines/wikontic/README.md.", file=sys.stderr)
         sys.exit(1)
 
     if args.backend == "qdrant":

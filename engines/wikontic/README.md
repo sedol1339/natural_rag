@@ -22,7 +22,7 @@ Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префикс
 `LLM_MODEL` для извлечения триплетов и `ANSWER_MODEL` для ответов.
 
 ```bash
-docker build -f engines/wikontic/Dockerfile -t natural-rag-wikontic .
+docker build -t natural-rag-wikontic engines/wikontic
 docker network create natural-rag-wikontic
 docker volume create wikontic_qdrant
 docker run -d --name wikontic-qdrant --network natural-rag-wikontic \
@@ -50,7 +50,7 @@ engines/wikontic/.venv/bin/hf download facebook/contriever \
   --revision 2bd46a25019aeea091fd42d1f0fd4801675cf699 --local-dir "$HF_MODEL_PATH" \
   --include '*.json' '*.txt' '*.bin'
 export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
-HF_HUB_OFFLINE=1 PYTHONPATH="$PWD" engines/wikontic/.venv/bin/python \
+HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
   engines/wikontic/serve.py --index-dir generated/wikontic-http-index
 ```
 
@@ -77,12 +77,12 @@ api=(--url http://127.0.0.1:8080)
 ## Установка
 
 ```bash
-uv pip install -e ".[wikontic]"
+uv pip install -e . -r engines/wikontic/requirements-cli.txt
 ```
 
-Extra включает torch, `transformers>=4.40,<5`, Qdrant и MongoDB clients.
+Зависимости CLI включают torch, `transformers>=4.40,<5`, Qdrant и MongoDB clients.
 Transformers 5 несовместим с используемым конфигом GigaChat. Для GPU нужна
-подходящая CUDA-сборка torch; на кластере сначала ставится vLLM, затем extra,
+подходящая CUDA-сборка torch; на кластере сначала ставится vLLM, затем зависимости CLI,
 чтобы не скачивать второй torch.
 
 ## Dynamic mode

@@ -1,13 +1,15 @@
 #!/usr/bin/env python
-"""Test runner for all RAG pipeline scripts.
+"""Smoke scenarios for the legacy local engine runners.
 
-Runs each pipeline on a small dataset to verify they execute without errors.
+Use --dry-run to inspect the matrix or select cases for one engine environment
+with --scripts and --python.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -109,7 +111,6 @@ def run_script(
     env_vars = script_info.get("env", {})
 
     output_dir = output_base / f"test_{name}"
-    output_dir.mkdir(parents=True, exist_ok=True)
 
     # Build command
     cmd = [
@@ -135,13 +136,14 @@ def run_script(
 
     print(f"\n{'='*60}")
     print(f"Testing: {name}")
-    print(f"Command: {' '.join(cmd)}")
+    print(f"Command: {shlex.join(cmd)}")
     print(f"Output: {output_dir}")
     print(f"{'='*60}")
 
     if dry_run:
         return True, "Dry run - skipped"
 
+    output_dir.mkdir(parents=True, exist_ok=True)
     start = time.time()
     try:
         result = subprocess.run(

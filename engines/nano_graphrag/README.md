@@ -66,9 +66,10 @@ python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
 ## CLI для существующих индексов
 
 ```bash
-uv pip install -e ".[nano-graphrag]"
+uv sync --project engines/nano_graphrag --python 3.12 --locked
+uv pip install --python engines/nano_graphrag/.venv/bin/python -e . "httpx[socks]"
 
-python engines/nano_graphrag/nano_graphrag_run.py \
+engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/nano_graphrag_run.py \
   --dataset-path datasets/bl_medium \
   --openai-base-url "$OPENAI_BASE_URL" \
   --openai-api-key "$OPENAI_API_KEY" \

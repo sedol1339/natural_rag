@@ -6,8 +6,8 @@ Verifies three things:
    ``RAGDataset.load_from_dir`` (documents/questions counted and cross-checked
    against the registry). Benchmarks marked ``in_repo=False``
    are checked only when their directory exists.
-2. Every ``.py`` file under ``natural_rag``, ``natural_rag_evals``, ``engines``
-   and ``scripts`` parses recursively.
+2. Python sources under ``natural_rag``, ``natural_rag_evals``, ``engines``,
+   ``scripts`` and ``examples`` parse recursively.
 3. Every ``.sh`` file under ``engines`` and ``natural_rag_evals/cluster``
    passes a recursive ``bash -n`` syntax check.
 
@@ -24,13 +24,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Iterator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from natural_rag.benchmarks import BENCHMARKS  # noqa: E402
 
-PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "scripts"]
+PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "scripts", "examples"]
 SH_DIRS = ["engines", "natural_rag_evals/cluster"]
 
 
@@ -67,18 +68,28 @@ def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
     return results
 
 
+def source_paths(roots: list[str], suffix: str) -> Iterator[Path]:
+    for root in roots:
+        for directory, subdirectories, files in (PROJECT_ROOT / root).walk():
+            subdirectories[:] = sorted(
+                name for name in subdirectories
+                if not name.startswith(".") and name != "__pycache__"
+                and not (directory / name / "pyvenv.cfg").is_file()
+            )
+            yield from (directory / name for name in sorted(files) if name.endswith(suffix))
+
+
 def check_python_compiles() -> list[tuple[str, bool, str]]:
     import ast
 
     results: list[tuple[str, bool, str]] = []
-    for dir_name in PY_DIRS:
-        for py_file in sorted((PROJECT_ROOT / dir_name).rglob("*.py")):
-            try:
-                ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-            except SyntaxError as exc:
-                results.append((str(py_file.relative_to(PROJECT_ROOT)), False, str(exc)))
-            else:
-                results.append((str(py_file.relative_to(PROJECT_ROOT)), True, "syntax OK"))
+    for py_file in source_paths(PY_DIRS, ".py"):
+        try:
+            ast.parse(py_file.read_bytes(), filename=str(py_file))
+        except SyntaxError as exc:
+            results.append((str(py_file.relative_to(PROJECT_ROOT)), False, str(exc)))
+        else:
+            results.append((str(py_file.relative_to(PROJECT_ROOT)), True, "syntax OK"))
     return results
 
 
@@ -87,19 +98,18 @@ def check_shell_syntax() -> list[tuple[str, bool, str]]:
     bash = shutil.which("bash")
     if bash is None:
         return [("bash", False, "bash not found — shell scripts not checked")]
-    for dir_name in SH_DIRS:
-        for sh_file in sorted((PROJECT_ROOT / dir_name).rglob("*.sh")):
-            proc = subprocess.run(
-                [bash, "-n", str(sh_file)],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-            rel = str(sh_file.relative_to(PROJECT_ROOT))
-            if proc.returncode == 0:
-                results.append((rel, True, "syntax OK"))
-            else:
-                results.append((rel, False, proc.stderr.strip()[:300]))
+    for sh_file in source_paths(SH_DIRS, ".sh"):
+        proc = subprocess.run(
+            [bash, "-n", str(sh_file)],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        rel = str(sh_file.relative_to(PROJECT_ROOT))
+        if proc.returncode == 0:
+            results.append((rel, True, "syntax OK"))
+        else:
+            results.append((rel, False, proc.stderr.strip()[:300]))
     return results
 
 

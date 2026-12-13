@@ -62,10 +62,10 @@ api=(--url http://127.0.0.1:8080)
 
 ## Installing RAGU
 
-Релиз ставится через extra:
+Установите CLI в отдельное активированное окружение:
 
 ```bash
-pip install -e ".[ragu]"
+pip install -e . -r engines/ragu/requirements-cli.txt
 ```
 
 Dev-ветка и релиз предоставляют один пакет `ragu` и взаимоисключающие:
@@ -73,7 +73,7 @@ Dev-ветка и релиз предоставляют один пакет `rag
 
 ```bash
 # Dev-ветка RaguTeam/RAGU вместо релиза
-pip install -e . && pip install --force-reinstall \
+pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
   "graph-ragu @ git+https://github.com/RaguTeam/RAGU.git@dev"
 ```
 
@@ -89,7 +89,7 @@ Decision engines и флаги `--decision-*`/`--select-*` требуют `ragu.
 `DecisionSearchEngine` из ветки форка:
 
 ```bash
-pip install -e . && pip install --force-reinstall \
+pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
   "graph-ragu @ git+https://github.com/XieN-N/RAGU.git@feature/decision-model"
 ```
 

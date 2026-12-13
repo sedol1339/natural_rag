@@ -17,8 +17,7 @@ from uuid import uuid4
 
 import httpx
 
-from graph_health import collect
-from natural_rag_evals.endpoint_guard import assert_http_url
+from graph_health import assert_http_url, collect
 from wikontic_prefix import (
     CONTRIEVER_DIM, ONTOLOGY_VECTOR_COLLECTIONS, SEPARATOR, index_vector_collections,
 )

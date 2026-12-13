@@ -187,8 +187,8 @@ def engine(index, env):
         def stop():
             run(["docker", "stop", name], env)
     else:
-        command = [ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index), *flags]
-    with process(command, env, stop=stop):
+        command = [ENGINE_PYTHON, "-E", str(ENGINE / "serve.py"), "--index-dir", str(index), *flags]
+    with process(command, env, stop=stop, cwd=index.parent):
         client = EngineClient(url)
         client.wait_for_health(startup_timeout=120)
         yield client, url

@@ -1,0 +1,4 @@
+graph-ragu @ git+https://github.com/RaguTeam/RAGU.git@abd3f2958c186dc624bbd42560ad6e1e7033efaf
+# RAGU patches openai._utils._logs.httpx_logger, which OpenAI 3 removes.
+openai>=2.21.0,<3
+httpx[socks]

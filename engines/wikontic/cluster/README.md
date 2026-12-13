@@ -115,7 +115,7 @@ sacct -u $(whoami) --format=JobID,JobName%20,NodeList,AllocTRES%40,Elapsed,State
 
 ### 4. Окружения conda
 
-Порядок важен: сначала vLLM фиксирует torch, затем пакет с extra.
+Порядок важен: сначала vLLM фиксирует torch, затем ставятся зависимости CLI.
 
 ```bash
 source /userspace/sse/env.sh
@@ -123,14 +123,14 @@ conda create -y -p /userspace/sse/.conda/envs/wikontic python=3.12
 conda activate /userspace/sse/.conda/envs/wikontic
 pip install vllm
 cd /userspace/sse/natural_rag
-pip install -e ".[wikontic]"
+pip install -e ".[judge]" -r engines/wikontic/requirements-cli.txt
 
 conda deactivate
 conda create -y -p /userspace/sse/.conda/envs/ragu python=3.12
 conda activate /userspace/sse/.conda/envs/ragu
 pip install vllm
 cd /userspace/sse/natural_rag
-pip install -e ".[ragu]"
+pip install -e ".[judge]" -r engines/ragu/requirements-cli.txt
 ```
 
 FastGraphRAG и HippoRAG всегда используют собственные окружения из-за конфликтов
@@ -215,7 +215,7 @@ pkill -f "qdrant/qdrant"
 ```bash
 cd /userspace/sse/natural_rag
 python scripts/validate_repo.py --skip-loaders
-python natural_rag_evals/test_all.py --dry-run
+python examples/legacy_smoke.py --dry-run
 ```
 
 Они не заменяют GPU smoke: последний проверяет реальный preset, vLLM, offline

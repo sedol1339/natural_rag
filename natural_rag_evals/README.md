@@ -1,7 +1,7 @@
 # Общая инфраструктура запуска и оценки
 
-`natural_rag_evals` — устанавливаемый Python-пакет с общим интерфейсом
-пайплайна, раскладкой результатов, таймингом, оценкой и кластерными
+`natural_rag_evals` — устанавливаемый Python-пакет с HTTP-клиентом,
+раскладкой результатов, таймингом, оценкой и кластерными
 оркестраторами. Он зависит только от `natural_rag` и внешних библиотек; код
 конкретных движков находится в `engines/`.
 
@@ -11,20 +11,19 @@
 
 | Путь | Назначение |
 |---|---|
-| `natural_rag_evals/rag_pipeline.py` | Базовый `RAGPipeline` |
+| `natural_rag_evals/engine_api.py` | HTTP-клиент |
 | `natural_rag_evals/run_layout.py` | `resolve_run_dirs`, `sanitize_model_name`, `dataset_name_from_path` |
 | `natural_rag_evals/engine_timing.py` | `IndexTimer`, `index_timing.jsonl`, `index_summary.json` |
 | `natural_rag_evals/endpoint_guard.py` | Проверка HTTP endpoint |
 | `natural_rag_evals/index_stats.py` | Сводная таблица стоимости индексации |
 | `natural_rag_evals/report_results.py` | Сборка итогового отчёта по прогону |
-| `natural_rag_evals/test_all.py` | Dry-run или smoke всех канонических раннеров |
 | `natural_rag_evals/evaluation/` | Преобразование ответов, EM/F1 и LLM-судьи |
 | `natural_rag_evals/cluster/` | Общие SLURM-сценарии для LightRAG/FastGraphRAG и оценки |
 
 Примеры импортов:
 
 ```python
-from natural_rag_evals.rag_pipeline import RAGPipeline
+from natural_rag_evals.engine_api import EngineClient
 from natural_rag_evals.run_layout import resolve_run_dirs
 from natural_rag_evals.engine_timing import IndexTimer
 from natural_rag_evals.endpoint_guard import assert_http_url
@@ -69,14 +68,17 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 
 ```bash
 python scripts/validate_repo.py --skip-loaders
-python natural_rag_evals/test_all.py --dry-run
+python examples/legacy_smoke.py --dry-run
 ```
 
-`test_all.py` без `--dry-run` запускает настоящие движки и требует их
-окружения, API keys и модели. Перед длительным GPU-прогоном оцените стоимость и
-риск и выполните маленький smoke; dry-run этих проверок не заменяет.
+`examples/legacy_smoke.py` без `--dry-run` запускает настоящие движки.
+Выберите сценарии одного движка через `--scripts` и его интерпретатор через
+`--python`. Для запуска нужны API keys и модели.
 
 ## EM/F1 и LLM-судья
+
+Для LLM-судьи установите `uv sync --locked --extra judge`. Если судья работает
+в уже подготовленном окружении движка, установите туда `uv pip install -e ".[judge]"`.
 
 `judge_answers.py` читает `answers/<i>.txt` любого движка по общей раскладке:
 
@@ -176,6 +178,7 @@ Coverage у типов Contextual Summarize и Creative Generation.
 Исходные внешние датасеты GraphRAG-Bench подготавливаются отдельно:
 
 ```bash
+uv sync --locked --extra benchmarks
 python natural_rag_evals/evaluation/prepare_graphrag_bench.py --domain medical
 ```
 
@@ -204,8 +207,10 @@ python natural_rag_evals/report_results.py \
   --hop-depth <N>
 ```
 
-Сборщик объединяет метрики из разных файлов, чтобы не перепечатывать числа
-вручную. Для Wikontic-специфичной интерпретации отказов используется отдельный
+Сборщик включает доступные результаты генерации, retrieval и EM/F1. Можно
+собрать отчёт по одному `eval_results.json` после офлайн-оценки. Модели
+ответчика и судьи задаются через `--answer-model` и `--judge-model`.
+Для Wikontic-специфичной интерпретации отказов используется отдельный
 `engines/wikontic/local/report_refusals.py`; общий отчёт его не импортирует.
 
 ## Стоимость индексации

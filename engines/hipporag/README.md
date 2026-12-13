@@ -69,7 +69,8 @@ RAGU и FastGraphRAG. Установка включает большой torch/t
 требует значительного места на диске.
 
 ```bash
-uv pip install -e ".[hipporag]"
+uv pip install -e . "hipporag==2.0.0a3" "numpy>=1.26,<2" \
+  "pandas>=2,<3" "pyarrow==20.0.0" "httpx[socks]"
 
 python engines/hipporag/run_hippo.py \
   --dataset-path datasets/bl_tiny \

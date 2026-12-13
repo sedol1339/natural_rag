@@ -16,7 +16,7 @@
 ## 1. Окружение
 
 ```bash
-pip install -e ".[wikontic]"
+pip install -e ".[judge]" -r engines/wikontic/requirements-cli.txt
 ```
 
 ### Contriever

@@ -11,7 +11,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `natural_rag_evals/` | Общая инфраструктура: базовый интерфейс (`rag_pipeline.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты и общие SLURM-сценарии (`cluster/`) |
+| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты и общие SLURM-сценарии (`cluster/`) |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты и кластерные сценарии конкретных движков; организационный каталог, не Python-пакет |
 | `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
@@ -34,7 +34,7 @@ ragu_pipelines import RAGUPipeline`), без относительных импо
 Общие модули импортируются абсолютно:
 
 ```python
-from natural_rag_evals.rag_pipeline import RAGPipeline
+from natural_rag_evals.engine_api import EngineClient
 from natural_rag_evals.run_layout import resolve_run_dirs
 from natural_rag_evals.engine_timing import IndexTimer
 from natural_rag_evals.endpoint_guard import assert_http_url
@@ -76,13 +76,13 @@ OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 
 ## Установка
 
-Python ≥3.12, uv или pip. База: `uv pip install -e .`. Движки — extras:
-`.[ragu]`, `.[lightrag]`, `.[nano-graphrag]`, `.[fast-graphrag]`,
-`.[hipporag]`, `.[wikontic]`, `.[baseline]`, `.[all]`.
+Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиент, работу с
+датасетами и офлайн-оценку. Extras `judge`, `dashboard`, `notebooks` и
+`benchmarks` устанавливаются по задаче.
 
-FastGraphRAG и HippoRAG несовместимы с RAGU и друг с другом по пинам
-openai/tiktoken: каждому нужно отдельное окружение. Не объединяйте их extras
-и не меняйте `[tool.uv].conflicts` ради одного окружения.
+Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
+инструкции для старых CLI лежат в README движков. У FastGraphRAG, HippoRAG и
+RAGU разные пины openai/tiktoken.
 
 **Релиз и dev-сборка RAGU взаимоисключающие** — оба ставят пакет `ragu`.
 Команды установки dev-ветки и decision-model форка — в
@@ -110,18 +110,19 @@ openai/tiktoken: каждому нужно отдельное окружение
   короткими эталонами, но не для GraphRAG-Bench.
 - **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
   парсит Python и shell во всех новых каталогах;
-  `python natural_rag_evals/test_all.py --dry-run` печатает команды всех
-  пайплайнов. Полный `python scripts/validate_repo.py` дополнительно загружает
+  `python examples/legacy_smoke.py --dry-run` печатает команды старых CLI
+  движков. Полный `python scripts/validate_repo.py` дополнительно загружает
   доступные бенчмарки.
 
 ## Типичные ошибки
 
 - **openai ≥3 ломает любой RAGU** (0.0.3 и dev): у RAGU в logger.py хак
-  `openai._utils._logs.httpx_logger`, удалённый в openai 3. В extra RAGU пин
-  `openai>=2.21.0,<3` — не поднимать.
+  `openai._utils._logs.httpx_logger`, удалённый в openai 3. Пин
+  `openai>=2.21.0,<3` для CLI задан в `engines/ragu/requirements-cli.txt`.
 - **vLLM/transformers**: transformers ≥5 ломает конфиг GigaChat
-  (пин `>=4.40,<5` в extra wikontic); `VLLM_USE_FLASHINFER_SAMPLER=0` при
-  CUDA 11. Порядок установки на кластере: сначала vLLM, затем пакет с extra.
+  (пин `>=4.40,<5` в `engines/wikontic/requirements-cli.txt`);
+  `VLLM_USE_FLASHINFER_SAMPLER=0` при CUDA 11. На кластере ставьте vLLM
+  перед зависимостями CLI.
 - **Несовместимые окружения**: ошибки openai/tiktoken после установки второго
   движка обычно означают, что FastGraphRAG или HippoRAG поставлены в общее
   окружение. Пересоберите отдельные окружения по `pyproject.toml`.

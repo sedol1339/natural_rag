@@ -8,20 +8,20 @@ Modes:
   - "dynamic": without ontology (embedding-only alignment)
   - "structured": with Wikidata ontology (entity types, properties, backbone validation)
 
-Requires: pip install natural_rag[wikontic]
+Installation instructions are in engines/wikontic/README.md.
 """
+
+from __future__ import annotations
 
 import ast
 import json
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol, Sequence
 
-from natural_rag.data import Document
-from natural_rag_evals.rag_pipeline import RAGPipeline
-from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
 from wikontic_prefix import (
     ONTOLOGY_VECTOR_COLLECTIONS, PrefixedBackend, bind_qdrant_vector, index_vector_collections,
 )
@@ -68,7 +68,21 @@ class IndexUnit:
     doc_id: str
 
 
-class WikonticPipeline(RAGPipeline):
+class CorpusDocument(Protocol):
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def text(self) -> str | None: ...
+
+
+class IndexTiming(Protocol):
+    def record_skipped(self) -> None: ...
+
+    def measure(self, doc_id: str, chars: int) -> AbstractContextManager: ...
+
+
+class WikonticPipeline:
     """RAG pipeline based on Wikontic.
 
     Builds a knowledge graph from texts via LLM and Wikidata ontology,
@@ -104,8 +118,7 @@ class WikonticPipeline(RAGPipeline):
     ):
         if not _WIKONTIC_AVAILABLE:
             raise ImportError(
-                "Wikontic package is not installed. "
-                "Install it with: pip install natural_rag[wikontic]"
+                "Wikontic dependencies are missing. See engines/wikontic/README.md."
             )
 
         self.language = language
@@ -235,12 +248,6 @@ class WikonticPipeline(RAGPipeline):
             proxy=resolved_proxy,
             base_url=resolved_base_url,
         )
-
-        # Every Wikontic LLM request funnels through LLMTripletExtractor.get_completion,
-        # so patching this one client counts the whole pipeline.
-        self.llm_counter = LLMCallCounter()
-        if not count_openai_calls(self.extractor.client, self.llm_counter):
-            logger.warning("Could not attach the LLM call counter to LLMTripletExtractor")
 
         self.entity_shape_fixes = 0
         #: Triplet-extraction replies rescued from the wrong wrapper. Counted
@@ -556,9 +563,7 @@ class WikonticPipeline(RAGPipeline):
             logger.info("Qdrant client timeout set to %ss", timeout)
         return backend
 
-    # ── RAGPipeline interface ──────────────────────────────────────
-
-    def make_units(self, documents: list[Document]) -> list[IndexUnit]:
+    def make_units(self, documents: Sequence[CorpusDocument]) -> list[IndexUnit]:
         """Corpus scope: one document = one sample."""
         return [
             IndexUnit(
@@ -615,11 +620,11 @@ class WikonticPipeline(RAGPipeline):
 
     def build_index(
         self,
-        documents: list[Document] | None = None,
+        documents: Sequence[CorpusDocument] | None = None,
         units: list[IndexUnit] | None = None,
         workers: int = 1,
         resume: bool = False,
-        timer: IndexTimer | None = None,
+        timer: IndexTiming | None = None,
     ):
         """Extract triplets from documents and save them to the KG.
 

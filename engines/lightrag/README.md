@@ -58,9 +58,10 @@ engines/lightrag/.venv/bin/python -m unittest discover -s tests/integration -p t
 ## CLI с локальным индексом
 
 ```bash
-uv pip install -e ".[lightrag]"
+uv sync --project engines/lightrag --locked
+uv pip install --python engines/lightrag/.venv/bin/python -e . "httpx[socks]"
 
-python engines/lightrag/lightrag_run.py \
+engines/lightrag/.venv/bin/python engines/lightrag/lightrag_run.py \
   --dataset-path datasets/bl_tiny \
   --openai-base-url "$OPENAI_BASE_URL" \
   --openai-api-key "$OPENAI_API_KEY" \
@@ -79,13 +80,13 @@ python engines/lightrag/lightrag_run.py \
 ## Проверка перенесённого индекса
 
 ```bash
-python engines/lightrag/check_index_ready.py \
+engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
   --output-dir generated/lightrag_bl_tiny \
   --make-dirs
 
 # Полный probe требует живой embedder и LLM
-python engines/lightrag/check_index_ready.py \
+engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
   --output-dir generated/lightrag_bl_tiny \
   --probe

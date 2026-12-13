@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!serve.py
+!answers.py
+!graph_health.py
+!wikontic_prefix.py
+!wikontic_pipeline.py

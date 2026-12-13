@@ -34,11 +34,14 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from natural_rag_evals.endpoint_guard import assert_http_url
-
 from wikontic_prefix import SEPARATOR, sanitize_prefix
 
 SCROLL_PAGE = 1000
+
+
+def assert_http_url(url: str, *, what: str) -> None:
+    if urllib.parse.urlparse(url).scheme not in {"http", "https"}:
+        raise ValueError(f"Refusing {what} {url!r}: only http/https is allowed")
 
 
 @dataclass

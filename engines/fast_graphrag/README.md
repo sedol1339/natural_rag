@@ -62,13 +62,13 @@ python -m unittest discover -s tests/integration -p test_fast_graphrag_api.py
 ## CLI для существующих индексов и Каскада
 
 FastGraphRAG требует отдельного окружения: его пины openai/tiktoken конфликтуют
-с RAGU и HippoRAG. Не объединяйте `.[fast-graphrag]` с `.[all]`.
+с RAGU и HippoRAG. Lock-файл движка также фиксирует совместимый sentencepiece.
 
 ```bash
-uv venv --python 3.12 .venv-fast-graphrag
-uv pip install --python .venv-fast-graphrag/bin/python -e ".[fast-graphrag]" "sentencepiece==0.2.1"
+uv sync --project engines/fast_graphrag --python 3.12 --locked
+uv pip install --python engines/fast_graphrag/.venv/bin/python -e . "httpx[socks]"
 
-.venv-fast-graphrag/bin/python engines/fast_graphrag/fast_graphrag_run.py \
+engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/fast_graphrag_run.py \
   --dataset-path datasets/bl_tiny \
   --openai-base-url "$OPENAI_BASE_URL" \
   --openai-api-key "$OPENAI_API_KEY" \

@@ -16,7 +16,7 @@ natural_rag/
 │   ├── benchmarks.py         # Benchmark registry
 │   └── dashboard.py          # Dash result viewer
 ├── natural_rag_evals/        # Shared pipeline, evaluation and cluster tools
-│   ├── rag_pipeline.py       # Base RAGPipeline interface
+│   ├── engine_api.py         # HTTP client for the engine API
 │   ├── run_layout.py         # Output path resolution
 │   ├── engine_timing.py      # Index timing and LLM-call accounting
 │   ├── endpoint_guard.py     # HTTP endpoint validation
@@ -42,7 +42,7 @@ by path. Engine-local modules are imported as sibling modules by those scripts;
 shared infrastructure uses absolute imports:
 
 ```python
-from natural_rag_evals.rag_pipeline import RAGPipeline
+from natural_rag_evals.engine_api import EngineClient
 from natural_rag_evals.run_layout import resolve_run_dirs
 ```
 
@@ -90,32 +90,27 @@ ln -s local/generated generated
 
 ## Setup
 
-Python 3.12+ is required. Install the base framework and only the engines you need:
+The HTTP client, YAML datasets and offline EM/F1 evaluation use Python 3.12+.
+Install them from the root lockfile.
 
 ```bash
-uv pip install -e .
-uv pip install -e ".[ragu]"
-
-# Other engines
-uv pip install -e ".[baseline]"
-uv pip install -e ".[lightrag]"
-uv pip install -e ".[nano-graphrag]"
-uv pip install -e ".[fast-graphrag]"
-uv pip install -e ".[hipporag]"
-uv pip install -e ".[wikontic]"
-
-# RAGU, baseline, LightRAG, NanoGraphRAG and Wikontic together
-uv pip install -e ".[all]"
+uv sync --locked
+uv run --locked python -m natural_rag_evals --help
 ```
 
-FastGraphRAG and HippoRAG have dependency pins that conflict with RAGU and with
-each other. Install each in its own environment; `[tool.uv].conflicts` records
-these constraints. HippoRAG also installs a large CUDA/torch/vLLM dependency
-chain.
+Use `uv sync --locked --extra NAME` for optional tools.
 
-The release and development builds of RAGU both provide the `ragu` package and
-must not be mixed. See [the RAGU guide](engines/ragu/README.md#installing-ragu)
-for development and decision-model builds.
+| Extra | Use |
+|---|---|
+| `judge` | LLM judging, including the JSONL judge |
+| `dashboard` | Dash results dashboard |
+| `notebooks` | Jupyter kernels and widgets |
+| `benchmarks` | GraphRAG-Bench downloads and Parquet corpus counts |
+
+Each HTTP server has its own Python version, lockfile and Dockerfile in
+`engines/<name>/`. Follow the engine guides below for server and legacy CLI
+installation. Use a separate environment for each engine. FastGraphRAG,
+HippoRAG and RAGU require different OpenAI SDK or tiktoken versions.
 
 Some native dependencies require a C++ compiler and Python headers:
 
@@ -144,6 +139,9 @@ python -m natural_rag.benchmarks
 ```
 
 ## Quick start: RAGU
+
+Install the CLI in its own environment using the
+[RAGU guide](engines/ragu/README.md#installing-ragu).
 
 ```bash
 export OPENAI_BASE_URL="https://api.vsellm.ru/v1"
@@ -182,7 +180,7 @@ Other engine-specific examples:
 
 ```bash
 # BL checklist evaluation
-uv run python engines/ragu/evaluate_bl.py \
+python engines/ragu/evaluate_bl.py \
   --dataset-name bl_tiny \
   --answers-dir generated/ragu_bl_tiny/bl_tiny/answers
 
@@ -190,7 +188,7 @@ uv run python engines/ragu/evaluate_bl.py \
 uv run python natural_rag_evals/evaluation/convert_answers.py \
   --dataset-name bl_medium \
   --answers-dir generated/ragu_bl_medium/bl_medium/answers
-uv run python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
+uv run --locked --extra judge python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
   --dataset-name bl_medium \
   --answers-dir generated/ragu_bl_medium/bl_medium/answers \
   --judge-model Qwen2.5-14B-Instruct
@@ -236,7 +234,7 @@ Do not use Docker there, and allow for slow networked filesystems
 
 ```bash
 python scripts/validate_repo.py --skip-loaders
-python natural_rag_evals/test_all.py --dry-run
+python examples/legacy_smoke.py --dry-run
 ```
 
 The first command parses Python and shell files across the migrated layout and
@@ -245,7 +243,7 @@ can also validate dataset loaders. The second prints the canonical commands.
 ## Dashboard
 
 ```bash
-uv run python natural_rag/dashboard.py
+uv run --locked --extra dashboard python natural_rag/dashboard.py
 ```
 
 The Dash UI browses run results.
