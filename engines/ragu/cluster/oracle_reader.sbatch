@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reader ceiling on an ideal context (engines/ragu/local/oracle_reader.py), Meno-Lite on vLLM.
 #
-#   sbatch runs_cluster/oracle_reader.sbatch [ids] [kinds...]
+#   sbatch engines/ragu/cluster/oracle_reader.sbatch [ids] [kinds...]
 #
 # Defaults: questions 100-497, kinds docs facts noisy. A smoke on the first ten
 # questions runs first and stops the job if they are not answered. Answered
@@ -24,6 +24,7 @@ KINDS=("$@")
 [ "${#KINDS[@]}" -gt 0 ] || KINDS=(docs facts noisy)
 
 W=/userspace/sse/dm_engine
+project_root="${PROJECT_ROOT:-${W}/natural_rag}"
 # torch must match the node driver (CUDA 12.6): env ragu has a CUDA 13.0 build and fails.
 SERVE_ENV=/userspace/sse/.conda/envs/gb_ragu
 RUN_ENV=/userspace/sse/.conda/envs/ragu_dev
@@ -64,18 +65,18 @@ if ! echo "$PROBE" | grep -Eq '"top_logprobs": *\[ *\{'; then
 fi
 echo "logprobs ok"
 
-export PYTHONPATH="$W/natural_rag:$W/RAGU"
+export PYTHONPATH="${project_root}:$W/RAGU"
 PY="$RUN_ENV/bin/python"
 START="${IDS%-*}"
 SMOKE="${START}-$((START + 9))"
-"$PY" -u engines/ragu/local/oracle_reader.py docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
-ANSWERED=$(ls generated/ragu_musique__meno_oracle_docs/musique/gpt-oss-20b/answers/*.txt 2>/dev/null | wc -l)
+"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" docs --ids "$SMOKE" --base-url "http://127.0.0.1:${PORT}/v1" || exit 1
+ANSWERED=$(ls "${project_root}"/generated/ragu_musique__meno_oracle_docs/musique/gpt-oss-20b/answers/*.txt 2>/dev/null | wc -l)
 if [ "$ANSWERED" -lt 10 ]; then
   echo "smoke failed: $ANSWERED answers"; exit 1
 fi
 echo "smoke ok: $(date '+%F %T')"
 
-"$PY" -u engines/ragu/local/oracle_reader.py "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
+"$PY" -u "${project_root}/engines/ragu/local/oracle_reader.py" "${KINDS[@]}" --ids "$IDS" --base-url "http://127.0.0.1:${PORT}/v1"
 RC=$?
 echo "done rc=$RC: $(date '+%F %T')"
 [ "$RC" = 0 ] && touch "$W/logs/oracle_${IDS}.done"

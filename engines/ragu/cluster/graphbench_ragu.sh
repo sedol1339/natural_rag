@@ -10,7 +10,7 @@
 #
 # Запускать голым sbatch, ничего не экспортируя:
 #
-#   sbatch runs_cluster/graphbench_ragu.sh
+#   sbatch engines/ragu/cluster/graphbench_ragu.sh
 #
 # Установка окружения и клонирование форков — GRAPHBENCH_ENGINES.md.
 # ============================================================

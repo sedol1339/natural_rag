@@ -19,7 +19,7 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch runs_cluster/run_universal_ragu.sh
+#   DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch engines/ragu/cluster/run_universal_ragu.sh
 # Готовые наборы запусков — в runs_cluster/launch_*.sh.
 
 DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
@@ -223,12 +223,12 @@ RUN_ARGS=(
 [ "${LIMIT_QUESTIONS}" -gt 0 ] 2>/dev/null && RUN_ARGS+=(--limit-questions "${LIMIT_QUESTIONS}")
 
 echo "=== Starting RAGU pipeline ===" | tee -a "${log_file}"
-python engines/ragu/ragu_run.py "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
+python "${project_root}/engines/ragu/ragu_run.py" "${RUN_ARGS[@]}" >> "${log_file}" 2>&1
 status=$?
 echo "=== RAGU pipeline finished (exit ${status}) ===" | tee -a "${log_file}"
 
 # ---------- ЭТАП 3: Сводка по скорости индексации ----------
-python natural_rag_evals/index_stats.py "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
+python "${project_root}/natural_rag_evals/index_stats.py" "${OUTPUT_DIR}" >> "${log_file}" 2>&1 || true
 
 echo "=== Job finished at $(date) ===" | tee -a "${log_file}"
 exit ${status}
