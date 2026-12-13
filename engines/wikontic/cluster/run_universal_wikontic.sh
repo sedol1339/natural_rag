@@ -24,9 +24,9 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 
 # ---------------- НАСТРОЙКИ (МЕНЯЙТЕ ЗДЕСЬ) ------------------
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
-#   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch runs_cluster/run_universal_wikontic.sh
+#   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch engines/wikontic/cluster/run_universal_wikontic.sh
 # SLURM по умолчанию пробрасывает окружение в job (--export=ALL).
-# Готовые наборы запусков — в runs_cluster/launch_*.sh.
+# Готовые наборы запусков — в engines/wikontic/cluster/launch_*.sh.
 
 DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
 DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}

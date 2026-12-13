@@ -1,17 +1,17 @@
 #!/bin/bash
 
 # ============================================================
-# Wikontic на musique, режим STRUCTURED (с онтологией Wikidata) —
+# Wikontic на musique, режим DYNAMIC (без онтологии Wikidata) —
 # индексация корпусного графа + генерация ответов.
 #
-#   sbatch runs_cluster/musique_wikontic_structured.sh
+#   sbatch engines/wikontic/cluster/musique_wikontic_dynamic.sh
 #
-# Парный скрипт: musique_wikontic_dynamic.sh. Можно запускать оба
+# Парный скрипт: musique_wikontic_structured.sh. Можно запускать оба
 # одновременно — у них разные порты vLLM, разные storage-директории
-# Qdrant и разные префиксы коллекций.
+# Qdrant и разные префиксы коллекций. Сравнение s/doc между ними и
+# покажет, во сколько раз онтология дороже.
 #
-# ПЕРЕД запуском должна быть собрана онтология:
-#   sbatch runs_cluster/build_ontology.sh
+# Онтология здесь не нужна, build_ontology.sh запускать не требуется.
 #
 # Прогресс: runs_cluster/show_progress.sh (работает на незавершённых
 # прогонах — index_summary.json пишется сразу со статусом running).
@@ -19,10 +19,10 @@
 # пропустит уже проиндексированные документы.
 # ============================================================
 
-#SBATCH --job-name=wiko_mus_str
+#SBATCH --job-name=wiko_mus_dyn
 #SBATCH --partition=a800
-#SBATCH --error="/userspace/sse/natural_rag/logs/musique_wikontic_structured.err"
-#SBATCH --output="/userspace/sse/natural_rag/logs/musique_wikontic_structured.log"
+#SBATCH --error="/userspace/sse/natural_rag/logs/musique_wikontic_dynamic.err"
+#SBATCH --output="/userspace/sse/natural_rag/logs/musique_wikontic_dynamic.log"
 #SBATCH --open-mode=append
 
 # Токен ЛОКАЛЬНЫХ vLLM-серверов, которые этот же скрипт поднимает ниже.
@@ -35,13 +35,13 @@ DATASET_NAME="musique"
 # Модель. Для прогона на большой модели меняются только эти три строки.
 BIG_LLM_MODEL="/userspace/kms/models/gigachat-3.1-lightning"
 BIG_LLM_NAME="gigachat-3.1-lightning"
-BIG_LLM_PORT=8000                     # у dynamic-скрипта 8010
+BIG_LLM_PORT=8010                     # у structured-скрипта 8000
 
 # Локальный contriever — захардкоженный эмбеддер Wikontic
 CONTRIEVER_PATH="/userspace/sse/models/contriever"
 
 # Wikontic
-WIKONTIC_MODE="structured"
+WIKONTIC_MODE="dynamic"
 WIKONTIC_SCOPE="corpus"               # corpus | per_sample
 WIKONTIC_PER_SAMPLE_DOCS=20           # только для per_sample
 # 1 = как в апстриме (там индексация строго последовательная) — честная цифра
@@ -54,7 +54,6 @@ LIMIT_DOCS=0                          # >0 — только первые N до�
 # Хранилище
 QDRANT_BIN="/userspace/sse/qdrant/qdrant"
 QDRANT_STORAGE_ROOT="/userspace/sse/qdrant_storage"
-QDRANT_ONTOLOGY_BASE="${QDRANT_STORAGE_ROOT}/_ontology_base"
 
 # Этапы
 DO_INDEX=1
@@ -77,7 +76,7 @@ fi
 
 set -o pipefail
 
-RUN_ID="wikontic_musique_structured"
+RUN_ID="wikontic_musique_dynamic"
 project_root="${PROJECT_ROOT:-/userspace/sse/natural_rag}"
 miniconda_dir="/userspace/sse/miniconda3"
 conda_env="wikontic"
@@ -192,17 +191,6 @@ if [ -f "${OWNER_FILE}" ]; then
         exit 1
     fi
     echo "=== Протухший .owner от job ${owner_job}, перехватываем ===" | tee -a "${log_file}"
-fi
-
-if [ ! -d "${QDRANT_STORAGE}" ]; then
-    if [ ! -d "${QDRANT_ONTOLOGY_BASE}/collections" ]; then
-        echo "ERROR: нет собранной онтологии в ${QDRANT_ONTOLOGY_BASE}" | tee -a "${log_file}"
-        echo "Сначала: sbatch runs_cluster/build_ontology.sh" | tee -a "${log_file}"
-        exit 1
-    fi
-    echo "=== Копируем онтологию: ${QDRANT_ONTOLOGY_BASE} -> ${QDRANT_STORAGE} ===" | tee -a "${log_file}"
-    cp -r "${QDRANT_ONTOLOGY_BASE}" "${QDRANT_STORAGE}"
-    rm -f "${QDRANT_STORAGE}/.owner"
 fi
 mkdir -p "${QDRANT_STORAGE}"
 echo "${SLURM_JOB_ID:-$$}" > "${OWNER_FILE}"

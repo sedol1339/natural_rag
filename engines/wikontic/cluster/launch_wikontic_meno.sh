@@ -3,7 +3,7 @@
 # ответов — ответы считаются локально, см. runs_local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
-#   sbatch runs_cluster/launch_wikontic_meno.sh
+#   sbatch engines/wikontic/cluster/launch_wikontic_meno.sh
 #
 # Всё, что определяет прогон — датасет, режим, модель, нода — зашито ниже
 # (почему это важно — см. комментарий в launch_wikontic_gpt.sh).
@@ -11,7 +11,7 @@
 # Модель: meno-lite-0.1, нода: ngpu05. Ноды разведены из-за фиксированного
 # BIG_LLM_PORT и fan-out pkill в базовом скрипте.
 #
-# Полный набор настроек — в runs_cluster/run_universal_wikontic.sh.
+# Полный набор настроек — в engines/wikontic/cluster/run_universal_wikontic.sh.
 
 #SBATCH --job-name=wikontic_meno
 #SBATCH --partition=a100

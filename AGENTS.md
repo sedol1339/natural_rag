@@ -77,7 +77,7 @@ Python ≥3.12, uv или pip. База: `uv pip install -e .`. Движки —
   ничего в ней не удалять: там живые прогоны и индексы. Проверки — в
   отдельной новой папке.
 - **Перед длинным прогоном**: назвать цену в GPU-часах и риск; смоук на
-  bl_tiny (~20 мин, 1 GPU) обязателен. `runs_cluster/smoke_index.sh`.
+  bl_tiny (~20 мин, 1 GPU) обязателен. `engines/wikontic/cluster/smoke_index.sh`.
 - **CRLF**: `.gitattributes` держит LF для `*.sh` — не отменять; sbatch
   отвергает DOS line breaks.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),

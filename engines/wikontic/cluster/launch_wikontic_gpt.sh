@@ -3,7 +3,7 @@
 # ответов — ответы считаются локально, см. runs_local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
-#   sbatch runs_cluster/launch_wikontic_gpt.sh
+#   sbatch engines/wikontic/cluster/launch_wikontic_gpt.sh
 #
 # Всё, что определяет прогон — датасет, режим, модель, нода — зашито ниже.
 # Забытый export в сессии раньше означал musique/structured вместо нужного —
@@ -14,7 +14,7 @@
 # скрипте бьёт по всем своим процессам на ноде: два таких job'а на одной ноде
 # убили бы vLLM друг друга.
 #
-# Полный набор настроек — в runs_cluster/run_universal_wikontic.sh.
+# Полный набор настроек — в engines/wikontic/cluster/run_universal_wikontic.sh.
 
 #SBATCH --job-name=wikontic_gpt
 #SBATCH --partition=a100
