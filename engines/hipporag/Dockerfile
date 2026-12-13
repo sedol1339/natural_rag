@@ -1,0 +1,18 @@
+FROM ghcr.io/astral-sh/uv:0.12.9 AS uv
+FROM python:3.12.14-slim AS build
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never
+WORKDIR /app
+COPY pyproject.toml uv.lock prepare_online.py ./
+RUN uv sync --locked --no-dev --no-cache \
+    && .venv/bin/python prepare_online.py
+
+FROM python:3.12.14-slim
+ENV PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1
+WORKDIR /app
+COPY --from=build /app/.venv .venv
+COPY serve.py hipporag_pipelines.py ./
+EXPOSE 8080
+ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

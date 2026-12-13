@@ -1,0 +1,221 @@
+"""Exercise the shared CLI with HippoRAG and a fixed OpenAI-compatible provider."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from uuid import uuid4
+
+from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ENGINE = ROOT / "engines/hipporag"
+DATASET = ROOT / "tests/fixtures/demo"
+ANSWERS = {
+    "When does the observatory open?": "The observatory opens at dusk.",
+    "When does the garden close?": "The garden closes at sunset.",
+}
+FACTS = {
+    "observatory": ["observatory", "opens at", "dusk"],
+    "garden": ["garden", "closes at", "sunset"],
+}
+
+
+def model_output(prompt):
+    if prompt.startswith("Wikipedia Title:"):
+        context, question = prompt.rsplit("\nQuestion: ", 1)
+        answer = ANSWERS[question.splitlines()[0]]
+        if answer not in context:
+            raise ValueError(f"Expected retrieved text in model context: {answer}")
+        return f"Thought: The passage supplies the time.\nAnswer: {answer}"
+    fact = FACTS["observatory" if "observatory" in prompt.lower() else "garden"]
+    if prompt.startswith("[[ ## question ## ]]"):
+        question = prompt.splitlines()[1].lower()
+        chosen = FACTS["observatory" if "observatory" in question else "garden"]
+        return "[[ ## fact_after_filter ## ]]\n" + json.dumps({"fact": [chosen]})
+    if prompt.startswith("Convert the paragraph into a JSON dict"):
+        return json.dumps({"triples": [fact]})
+    if prompt.startswith(("Title:", "The garden")):
+        return json.dumps({"named_entities": [fact[0], fact[2]]})
+    raise ValueError(f"Unexpected prompt: {prompt[:150]}")
+
+
+class Provider(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, request))
+        if self.path == "/v1/embeddings":
+            vectors = [
+                [1.0, 0.1, 0.1] if any(word in text.lower() for word in ("observatory", "dusk"))
+                else [0.1, 1.0, 0.1]
+                for text in request["input"]
+            ]
+            result = {"object": "list", "model": request["model"], "data": [{"index": i, "embedding": vector} for i, vector in enumerate(vectors)]}
+        elif self.path == "/v1/chat/completions":
+            try:
+                output = model_output(request["messages"][-1]["content"])
+            except (KeyError, ValueError) as exc:
+                self.server.errors.append(str(exc))
+                self.send_error(400, str(exc))
+                return
+            result = {
+                "id": "fixture", "object": "chat.completion", "created": 0, "model": request["model"],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                    "role": "assistant", "content": output,
+                }}],
+            }
+        else:
+            self.send_error(404)
+            return
+        body = json.dumps(result).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+@contextmanager
+def provider():
+    with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
+        server.calls = []
+        server.errors = []
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def run(command, env, cwd):
+    result = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=90)
+    if result.returncode:
+        raise AssertionError(f"{command} exited {result.returncode}\n{result.stdout}\n{result.stderr}")
+    return result
+
+
+def server_command(index, port):
+    image = os.environ.get("NATURAL_RAG_HIPPORAG_IMAGE")
+    if not image:
+        python = os.environ.get("NATURAL_RAG_HIPPORAG_PYTHON", str(ENGINE / ".venv/bin/python"))
+        return [python, str(ENGINE / "serve.py"), "--index-dir", str(index), "--port", str(port)], None
+    name = f"hipporag-test-{uuid4().hex[:12]}"
+    variables = ("OPENAI_BASE_URL", "EMBED_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "EMBED_MODEL")
+    env_args = [arg for variable in variables for arg in ("--env", variable)]
+    security_options = subprocess.check_output(
+        ["docker", "info", "--format", "{{json .SecurityOptions}}"], text=True, timeout=15,
+    )
+    # Container root maps to the calling user on a rootless daemon.
+    user_args = [] if "name=rootless" in security_options else ["--user", f"{os.getuid()}:{os.getgid()}"]
+    return [
+        "docker", "run", "--rm", "--name", name, "--network", "host", *user_args,
+        "--mount", f"type=bind,src={index},dst=/index", *env_args, image,
+        "--host", "127.0.0.1", "--port", str(port),
+    ], name
+
+
+@contextmanager
+def api_server(index, env, cwd):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    command, container = server_command(index, port)
+    url = f"http://127.0.0.1:{port}"
+    with TemporaryDirectory() as logs:
+        log = Path(logs) / "server.log"
+        with log.open("w") as output:
+            process = subprocess.Popen(command, env=env, cwd=cwd, stdout=output, stderr=output)
+            try:
+                client = EngineClient(url)
+                client.wait_for_health(startup_timeout=30)
+                yield client, url
+            except Exception:
+                print(log.read_text(encoding="utf-8"), file=sys.stderr)
+                raise
+            finally:
+                if process.poll() is None:
+                    if container:
+                        run(["docker", "stop", container], env, cwd)
+                    else:
+                        process.terminate()
+                process.wait(timeout=20)
+        if process.returncode:
+            raise AssertionError(log.read_text(encoding="utf-8"))
+
+
+class HippoRAGAPITest(unittest.TestCase):
+    def test_build_reopen_infer_and_evaluate(self):
+        with TemporaryDirectory(prefix="hipporag-api-") as directory, provider() as stub:
+            cwd = Path(directory)
+            endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
+            env = {
+                **os.environ,
+                "PYTHONPATH": str(ROOT),
+                "OPENAI_BASE_URL": endpoint,
+                "EMBED_BASE_URL": endpoint,
+                "OPENAI_API_KEY": "fixture",
+                "LLM_MODEL": "fixed-llm",
+                "EMBED_MODEL": "text-embedding-fixture",
+                "OMP_NUM_THREADS": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+            }
+            run_dir = cwd / "run" / DATASET.name
+            index = run_dir / "index"
+            index.mkdir(parents=True)
+            cli = [sys.executable, "-m", "natural_rag_evals"]
+            data = ["--dataset-path", str(DATASET), "--output-dir", str(run_dir.parent)]
+            with api_server(index, env, cwd) as (client, url):
+                self.assertEqual(client.health(), {"engine": "hipporag", "state": "empty"})
+                with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
+                    client.build([], {"bogus": 1})
+                run([*cli, "index", *data, "--url", url], env, cwd)
+                ready = client.health()
+                self.assertEqual(ready["state"], "ready")
+            manifest = (index / "manifest.json").read_bytes()
+            self.assertEqual(json.loads(manifest)["document_ids"], ["observatory", "garden"])
+            self.assertTrue(stub.calls)
+            stub.calls.clear()
+
+            with api_server(index, env, cwd) as (client, url):
+                self.assertEqual(client.health(), ready)
+                with self.assertRaisesRegex(EngineHTTPError, "unknown answer parameter: bogus"):
+                    client.answer(ready["index_id"], next(iter(ANSWERS)), {"bogus": True})
+                with self.assertRaisesRegex(EngineHTTPError, "index_id"):
+                    client.answer("foreign-index", next(iter(ANSWERS)), {})
+                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
+                    client.build([], {})
+                self.assertEqual(stub.calls, [])
+                run([*cli, "infer", *data, "--url", url], env, cwd)
+            self.assertEqual(stub.errors, [])
+            self.assertEqual((index / "manifest.json").read_bytes(), manifest)
+            answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
+            self.assertEqual(answers, list(ANSWERS.values()))
+            run([*cli, "evaluate", *data, "--no-judge"], env, cwd)
+            scores = json.loads((run_dir / "eval_results.json").read_bytes())["summary"]
+            self.assertEqual((scores["em"], scores["f1"]), (1.0, 1.0))
+
+            stub.calls.clear()
+            with api_server(index, env, cwd) as (client, _):
+                self.assertEqual(client.health(), ready)
+                self.assertEqual(stub.calls, [])
+
+            graph = next((index / "storage").glob("*/graph.pickle"))
+            graph.write_bytes(b"corrupt")
+            command, _ = server_command(index, 0)
+            failure = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=30)
+            self.assertNotEqual(failure.returncode, 0)
+            self.assertIn("index files do not match the manifest", failure.stderr)

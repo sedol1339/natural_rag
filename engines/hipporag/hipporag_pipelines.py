@@ -1,14 +1,17 @@
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
-
-from hipporag import HippoRAG
-from hipporag.utils.config_utils import BaseConfig
-
-from natural_rag.data import Document
-from natural_rag_evals.rag_pipeline import RAGPipeline
+from typing import Any, Protocol
 
 
-class HippoRAGPipeline(RAGPipeline):
+class Document(Protocol):
+    @property
+    def title(self) -> str | None: ...
+
+    @property
+    def text(self) -> str | None: ...
+
+
+class HippoRAGPipeline:
     def __init__(
         self,
         save_dir: str | Path,
@@ -21,6 +24,9 @@ class HippoRAGPipeline(RAGPipeline):
         force_index_from_scratch: bool = False,
         **config_overrides: Any,
     ):
+        from hipporag import HippoRAG
+        from hipporag.utils.config_utils import BaseConfig
+
         self.retrieval_top_k = retrieval_top_k
 
         config = BaseConfig(
@@ -36,13 +42,28 @@ class HippoRAGPipeline(RAGPipeline):
         )
         self._rag = HippoRAG(global_config=config)
 
-    def build_index(self, documents: list[Document]):
+    def build_index(self, documents: Sequence[Document]) -> None:
         docs = [
             self._format_document(doc)
             for doc in documents
             if doc.text
         ]
         self._rag.index(docs=docs)
+
+    def check_index(self, documents: Sequence[Document] | None = None) -> None:
+        # HippoRAG can open a directory with missing files as empty storage.
+        # Prepare retrieval now to check the graph, embeddings and OpenIE cache
+        # together without sending a question or calling the model provider.
+        rag = self._rag
+        passages = rag.chunk_embedding_store.get_all_id_to_rows()
+        if not passages or not rag.fact_embedding_store.get_all_ids():
+            raise ValueError("HippoRAG index requires passages and extracted facts")
+        if documents is not None:
+            expected = {self._format_document(doc) for doc in documents}
+            actual = {row["content"] for row in passages.values()}
+            if actual != expected:
+                raise ValueError("HippoRAG index contents do not match the requested corpus")
+        rag.prepare_retrieval_objects()
 
     def generate_answer(self, question: str) -> tuple[str, Any]:
         retrieval_results = self._rag.retrieve(
