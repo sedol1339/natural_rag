@@ -6,13 +6,6 @@ The numbers of a finished run end up spread over four files -- GraphRAG-Bench's
 shapes. Retyping them into a report is how a digit goes wrong silently, so this
 reads them instead.
 
-It also splits every metric by whether Wikontic actually answered. Wikontic's
-``qa`` prompt tells the model to return ``None`` when the retrieved triplets do
-not contain an answer, and those refusals score a flat zero on ROUGE and
-coverage. Reporting only the pooled average hides whether a low number means
-"answers badly" or "often declines to answer" -- a distinction that points at
-different halves of the system.
-
     python runs_local/report_results.py \\
         --output-dir generated/<RUN_ID>__gpt-4o-mini \\
         --dataset-path <dataset> --index-model gpt-oss-20b
@@ -22,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import statistics
 import sys
 from datetime import date
 from pathlib import Path
@@ -62,11 +54,6 @@ def parse_args() -> argparse.Namespace:
 
 def load(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-
-
-def mean(values: list) -> float | None:
-    clean = [v for v in values if isinstance(v, (int, float)) and not math.isnan(v)]
-    return statistics.mean(clean) if clean else None
 
 
 def fmt(value) -> str:
@@ -133,29 +120,6 @@ def main() -> int:
             "Wikontic: `engines/ragu/ragu_run.py` контекст не пишет. Межсистемному "
             "сравнению эти две строки не подлежат.")
         add("")
-
-    # ── answered vs refused ───────────────────────────────────────
-    add("## Отказы")
-    add("")
-    add("Wikontic возвращает `None`, когда в извлечённых триплетах ответа нет. "
-        "Такие случаи дают ноль по ROUGE и coverage, поэтому общее среднее "
-        "смешивает «отвечает плохо» и «часто не отвечает».")
-    add("")
-    add("| Тип вопроса | метрика | все | ответившие | отказы | отказов |")
-    add("|---|---|---:|---:|---:|---:|")
-    for qtype in sort_types(generation):
-        detailed = generation[qtype].get("detailed") or []
-        if not detailed:
-            continue
-        answered = [x for x in detailed if str(x.get("generated_answer", "")).strip() != "None"]
-        refused = [x for x in detailed if str(x.get("generated_answer", "")).strip() == "None"]
-        for metric in present:
-            if metric not in (detailed[0].get("metrics") or {}):
-                continue
-            pick = lambda rows: mean([r["metrics"].get(metric) for r in rows])
-            add(f"| {qtype} | {metric} | {fmt(pick(detailed))} | "
-                f"{fmt(pick(answered))} | {fmt(pick(refused))} | {len(refused)} |")
-    add("")
 
     # ── free metrics ──────────────────────────────────────────────
     if free:

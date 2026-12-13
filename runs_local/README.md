@@ -162,7 +162,7 @@ cd ~/wikontic_bundles && for f in *.tar.gz; do tar xzf "$f"; done && ls -d */
 Проверить каждый распакованный бандл до того, как тратить API:
 
 ```bash
-python runs_local/validate_index.py --bundle ~/wikontic_bundles/<RUN_ID>
+python engines/wikontic/local/validate_index.py --bundle ~/wikontic_bundles/<RUN_ID>
 ```
 
 Он сам поднимает Qdrant над бандлом, считает покрытие справочников и уходит в
@@ -182,7 +182,7 @@ python runs_local/validate_index.py --bundle ~/wikontic_bundles/<RUN_ID>
 опознать.
 
 ```bash
-python runs_local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
+python engines/wikontic/local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
 ```
 
 В конце печатается готовая строка `БЕЗОПАСНЫЙ МИНИМУМ: --hop-depth N`.
@@ -207,7 +207,7 @@ python runs_local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
 Сначала — проверка без единого обращения к API:
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --preflight-only
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --preflight-only
 ```
 
 Печатает число точек в каждой коллекции. Если префикс не тот или storage не от
@@ -219,15 +219,15 @@ python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --pr
 Дальше по одному бандлу на модель. `<N>` подставьте из шага 3:
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
 ```
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_Qwen2.5-7B-Instruct_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_Qwen2.5-7B-Instruct_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
 ```
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_meno-lite-0.1_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/wikontic_graphrag_bench_medical_meno-lite-0.1_dynamic_corpus --model gpt-4o-mini --hop-depth <N>
 ```
 
 **Без** `--short-answers`. Уровни Contextual Summarize и Creative Generation
@@ -323,10 +323,15 @@ python -m Evaluation.retrieval_eval --mode API --model gemini-3-flash-preview --
 python runs_local/report_results.py --output-dir generated/wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus__gpt-4o-mini --dataset-path datasets/graphrag_bench_medical --index-model gpt-oss-20b --hop-depth <N>
 ```
 
-Он отдельно разделяет «отвечает плохо» и «часто не отвечает». Промпт Wikontic
-предписывает вернуть `None`, если ответа в триплетах нет, поэтому отказ выглядит
-как обычный ответ и даёт ровно ноль по ROUGE и coverage. Общее среднее эти два
-случая смешивает, а они указывают на разные половины системы.
+Отдельный отчёт различает «отвечает плохо» и «часто не отвечает»:
+
+```bash
+python engines/wikontic/local/report_refusals.py --output-dir generated/wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus__gpt-4o-mini --dataset-path datasets/graphrag_bench_medical --index-model gpt-oss-20b
+```
+
+Промпт Wikontic предписывает вернуть `None`, если ответа в триплетах нет,
+поэтому отказ выглядит как обычный ответ и даёт ровно ноль по ROUGE и coverage.
+Общее среднее эти два случая смешивает, а они указывают на разные половины системы.
 
 Повторить для каждой из трёх моделей и свести строки вместе — это и есть
 таблица для статьи.

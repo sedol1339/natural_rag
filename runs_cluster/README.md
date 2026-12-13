@@ -432,11 +432,11 @@ cd ~/wikontic_bundles && for f in *.tar.gz; do tar xzf "$f"; done
 ```
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --preflight-only
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --preflight-only
 ```
 
 ```bash
-python runs_local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --model gpt-4o-mini --short-answers
+python engines/wikontic/local/answer_from_index.py --bundle ~/wikontic_bundles/<RUN_ID> --model gpt-4o-mini --short-answers
 ```
 
 Режим графа, scope, `collection_prefix` и модель индексации читаются из
