@@ -23,10 +23,10 @@ uv run --locked python engines/demo/serve.py --index-dir generated/demo-01/demo/
 uv run --locked bash examples/demo.sh
 ```
 
-Ожидайте два ответа, ноль пропусков и EM = F1 = 1.0. Заглушка находит название
-документа в вопросе и возвращает его текст. Остановите сервер через Ctrl+C.
-В `generated/demo-01/demo/` останутся индекс сервера, настройки прогона
-`run.json`, ответы `answers/0.txt`, `answers/1.txt` и оценка `eval_results.json`.
+Демо-сервер находит название документа в вопросе и возвращает его текст.
+Остановите сервер через Ctrl+C. В `generated/demo-01/demo/` останутся индекс,
+настройки прогона `run.json` и два ответа `answers/0.txt` и `answers/1.txt`.
+Для оценки сохранённых ответов настройте [LLM-судью](natural_rag_evals/README.md).
 
 ## Запуск на своём датасете
 
@@ -88,9 +88,9 @@ uv run --locked bash examples/demo.sh
 ## Дополнительные инструменты
 
 - [Оценка, отчёты и подготовка данных](natural_rag_evals/README.md).
-  Для судьи, ноутбуков и внешних бенчмарков используйте
-  `uv sync --locked --extra NAME` с `judge`, `notebooks` или `benchmarks`.
-- Дашборд запускается через `uv run --locked --extra dashboard python natural_rag/dashboard.py`.
+  Для судьи и ноутбуков используйте `uv sync --locked --extra NAME` с `judge`
+  или `notebooks`.
+- Дашборд рубрик запускается через `uv run --locked --extra dashboard python engines/ragu/ragu_dash.py`.
 - [Каскад](cascade/README.md) описывает запуск через Slurm без Docker.
 - Для проверки без моделей запустите `uv run --locked python scripts/validate_repo.py --skip-loaders`
   и `uv run --locked python -m unittest discover -s tests/smoke`.

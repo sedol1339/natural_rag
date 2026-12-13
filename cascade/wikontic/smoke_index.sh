@@ -1,22 +1,10 @@
 #!/usr/bin/env bash
 # Проверить модель на десяти документах, прежде чем ставить в очередь на сутки.
 #
-# Полная индексация graphrag_bench_medical — около 22 часов и 25 тысяч вызовов
-# LLM. Всё, что делает её бессмысленной, видно на первых документах: модель, чьи
-# ответы не парсятся (граф выходит пустым), модель, сыплющая пустыми сущностями,
-# неподнятый vLLM, неверный путь к contriever. Этот скрипт ловит такое за
-# минуты.
-#
 # Индексирует во ВРЕМЕННЫЙ префикс `<RUN_ID>__smoke`, чтобы не смешивать пробу
 # с боевым индексом, и заканчивает проверкой целостности.
 #
-# Смоучится тот же самый скрипт, который потом пойдёт в очередь — иначе проба
-# проверяет не то, что запускается. Задаётся через SCRIPT:
-#
-#   SCRIPT=launch_wikontic_qwen.sh bash cascade/submit.sh wiki-qwen \
-#     --partition=a100 --nodelist=ngpu06 --wait -- bash cascade/wikontic/smoke_index.sh
-#
-# Скрипт выполняет пресет через bash внутри задания. Его директивы #SBATCH
+# Скрипт выполняет раннер через bash внутри задания. Его директивы #SBATCH
 # не читаются, поэтому ресурсы задаются при подаче через submit.sh.
 #
 # Ненулевой код возврата означает: в очередь не ставить.
@@ -24,15 +12,9 @@ set -uo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-SCRIPT="${SCRIPT:-run_universal_wikontic.sh}"
-# Только эти сценарии передают --smoke в общий код до запуска сервисов.
-case "$SCRIPT" in
-    run_universal_wikontic.sh|launch_wikontic_gpt.sh|launch_wikontic_meno.sh|launch_wikontic_qwen.sh) ;;
-    *) echo "Неизвестный пресет $SCRIPT" >&2; exit 2 ;;
-esac
 SMOKE_DOCS="${SMOKE_DOCS:-10}"
-echo "=== Смоук индексации: $SCRIPT, $SMOKE_DOCS документов ==="
-bash "$here/$SCRIPT" --smoke "$SMOKE_DOCS"
+echo "=== Смоук индексации: $SMOKE_DOCS документов ==="
+bash "$here/run_universal_wikontic.sh" --smoke "$SMOKE_DOCS"
 status=$?
 
 echo

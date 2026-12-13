@@ -99,12 +99,11 @@ class DemoAPITest(unittest.TestCase):
                     capture_output=True, text=True, timeout=30,
                 )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            report = json.loads((output / "demo/eval_results.json").read_text(encoding="utf-8"))
-            summary = report["summary"]
-            self.assertEqual(summary["n_answers"], 2)
-            self.assertEqual(summary["n_missing"], 0)
-            self.assertEqual(summary["n_judged"], 0)
-            self.assertEqual((summary["em"], summary["f1"]), (1.0, 1.0))
+            answers = output / "demo/answers"
+            self.assertEqual(sorted(path.name for path in answers.glob("*.txt")), ["0.txt", "1.txt"])
+            for i, question in enumerate(self.questions):
+                self.assertEqual((answers / f"{i}.txt").read_text(encoding="utf-8"),
+                                 question["reference_answers"][0])
 
     def test_build_restart_and_answer(self):
         index_request = {"documents": self.documents, "params": {}}
@@ -351,16 +350,18 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((base / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], built["index_id"])
 
-            with patch("natural_rag_evals.evaluation.judge_answers.judge_all") as judge:
+            async def judge_correct(rows, *_):
+                for row in rows:
+                    self.assertEqual(row["method"], "reference")
+                    self.assertEqual(row["references"], [row["answer"]])
+                    row.update(status="judged", judge_correct=True, judge_reason="Matches the reference")
+
+            with patch("natural_rag_evals.evaluation.judge_answers.judge_all", side_effect=judge_correct) as judge:
                 self.cli("evaluate", None, dataset, output)
-                report_path = base / "eval_results.json"
-                report = json.loads(report_path.read_text(encoding="utf-8"))
-                self.cli("evaluate", None, dataset, output, "--no-judge")
-                self.assertEqual(json.loads(report_path.read_text(encoding="utf-8")), report)
-                judge.assert_not_called()
+                judge.assert_awaited_once()
+            report = json.loads((base / "eval_results.json").read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["n_answers"], 2)
             self.assertEqual(report["summary"]["n_missing"], 0)
-            self.assertEqual(report["summary"]["em"], 1.0)
-            self.assertEqual(report["summary"]["f1"], 1.0)
-            self.assertEqual(report["summary"]["n_judged"], 0)
+            self.assertEqual(report["summary"]["n_judged"], 2)
+            self.assertEqual(report["summary"]["judge_accuracy"], 1.0)
             self.assertEqual([row["q_idx"] for row in report["rows"]], [0, 1])

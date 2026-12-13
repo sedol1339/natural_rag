@@ -7,4 +7,3 @@ api=(--url "${DEMO_URL:-http://127.0.0.1:8080}")
 
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}"
-"${client[@]}" evaluate "${data[@]}" --no-judge

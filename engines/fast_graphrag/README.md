@@ -27,7 +27,7 @@ data=(--dataset-path datasets/bl_tiny --output-dir generated/fast-http-01)
 api=(--url http://127.0.0.1:8081)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}"
-"${client[@]}" evaluate "${data[@]}" --no-judge
+"${client[@]}" evaluate "${data[@]}"
 ```
 
 - `GET /v1/health` возвращает `empty` или `ready`. В `ready` сервер

@@ -36,10 +36,8 @@ python -m venv .venv_embed
 
 Замеры проводились на MuSiQue по индексу
 `generated/ragu_musique/musique/gpt-oss-20b/index`. Нужны RAGU из ветки
-`feature/decision-model` (установка в [../README.md](../README.md#installing-ragu)),
-сервер эмбеддера и чекаут
-[GraphRAG-Benchmark](https://github.com/bond005/GraphRAG-Benchmark) с отдельным
-окружением.
+`feature/decision-model` (установка в [../README.md](../README.md#installing-ragu))
+и сервер эмбеддера.
 
 Все варианты используют общий `--index-dir`, но пишут ответы в
 `generated/ragu_musique__<variant>/` и имеют отдельный кэш.
@@ -85,31 +83,12 @@ EMBED_BASE_URL=http://127.0.0.1:8002/v1 \
   python engines/ragu/local/replay_decisions.py --ids 0-19
 ```
 
-### Судья GraphRAG-Benchmark
-
-В эксперименте ответчик `gpt-4o-mini`, судья `gemini-3-flash-preview`.
-Вопросы 0–99 использовались для настройки, 100–497 для проверки. Историческая
-цена судьи составляла около 0.15 рубля за вопрос. Скрипт возобновляет оценку
-по `eval_results*.json` и повторяет запросы, потерянные при сетевых сбоях.
+### Оценка и диагностика
 
 ```bash
-: "${LLM_API_KEY:?Задайте ключ судьи}"
-export GRAPHRAG_BENCH_ROOT="/path/to/GraphRAG-Benchmark"
-export EVAL_PYTHON="/path/to/benchmark-env/bin/python"
-
-bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
-PASS=pass2 bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
-```
-
-`PASS=pass2` создаёт независимый набор `eval_results_pass2*.json`.
-`compare_runs.py` усредняет проходы одного судьи. Для сравнения времени
-запускайте варианты последовательно, каждый со своим LLM-кэшем.
-
-### Офлайн-сравнение и диагностика
-
-```bash
-python engines/ragu/local/compare_runs.py \
-  base base_na dm cosine base800 dm_h2p30 dm_h2p30_na --ids 100-497
+python -m natural_rag_evals evaluate \
+  --dataset-path datasets/musique --output-dir generated/ragu_musique__dm_h2p30_na \
+  --index-model gpt-oss-20b
 
 python engines/ragu/local/gold_recall.py base dm_h2p30_na --ids 0-99
 
@@ -117,66 +96,12 @@ python engines/ragu/local/graph_reachability.py --ids 0-99
 python engines/ragu/local/ppr_reachability.py --ids 0-99
 ```
 
-`compare_runs.py` сравнивает каждый вариант с первым на общих вопросах: разница
-AC, 95% парный bootstrap interval, p с поправкой Холма, улучшившиеся/ухудшившиеся
-вопросы, этапное время и цена генерации. `gold_recall.py` считает долю
-gold-документов в контексте.
+`gold_recall.py` считает долю gold-документов в контексте.
 
 `graph_reachability.py` показывает достижимость gold-чанков за 0–3 хопа и
 кандидатов на каждом шаге. `ppr_reachability.py` проверяет, поднимает ли
 Personalized PageRank gold-чанки выше косинуса. Для этой диагностики нужен
 эмбеддер, но не LLM.
-
-### Проверенный результат
-
-На 395 отложенных вопросах MuSiQue:
-
-| Вариант | AC | Разница с `base` | Контекст, токенов |
-|---|---:|---:|---:|
-| `base` | 38.3 | | 6253 |
-| `base_na` | 42.4 | +4.1 [+2.3; +5.9] | 6253 |
-| `dm` | 37.5 | −0.7 [−2.9; +1.4] | 753 |
-| `cosine` | 30.7 | −7.6 [−10.3; −4.9] | 741 |
-| `base800` | 32.1 | −6.1 [−8.3; −4.0] | 800 |
-| `dm_h2p30` | 41.8 | +3.6 [+1.0; +6.2] | 964 |
-| `dm_h2p30_na` | 46.0 | +7.8 [+5.0; +10.5] | 964 |
-| HippoRAG 2 | 49.0 | +10.7 [+6.6; +14.8] | — |
-
-`dm_h2p30_na` лучше `base_na` на 3.8 пункта [+1.3; +6.4]. Цена ответа: 7.9 с
-против 2.2 с, 96 запросов decision model и около 0.41 рубля на генерацию против
-0.087.
-
-## Судья YandexGPT
-
-[Как устроена обёртка YandexGPT](../../../natural_rag_evals/README.md#yandexgpt-как-судья).
-Задайте `LLM_API_KEY` для Yandex Cloud и пути из предыдущего примера.
-
-```bash
-: "${LLM_API_KEY:?Задайте ключ Yandex Cloud}"
-folder_id="your-folder-id"
-
-PASS=yandex \
-JUDGE_WRAPPER=natural_rag_evals/evaluation/judge_yandex.py \
-JUDGE_CONCURRENCY=8 \
-JUDGE_BASE_URL=https://llm.api.cloud.yandex.net/v1 \
-JUDGE_MODEL="gpt://$folder_id/yandexgpt-5.1/latest" \
-JUDGE_EMBEDDING_MODEL="emb://$folder_id/text-search-query/latest" \
-  bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 0 497
-
-python engines/ragu/local/compare_runs.py \
-  base base_na dm_h2p30_na --ids 100-497 --judge yandex
-```
-
-Оценки пишутся в `eval_results_yandex_*.json`; обычный проход их игнорирует.
-На 398 отложенных вопросах MuSiQue выводы судей совпали по знаку и значимости
-всех разниц (корреляция по вопросам 0.84–0.87), но YandexGPT давал примерно на
-5 пунктов более высокий абсолютный уровень. Сравнивайте только варианты одного
-судьи.
-
-Для 2WikiMultiHopQA обёртке нужен явный
-`DATASET_PATH=datasets/2wikimultihopqa/2wikimultihopqa.json`, а сравнению —
-`--dataset 2wikimultihopqa --dataset-path ...`. Вариант на другом графе
-записывается как `variant@index`, например `meno_base@MenoLite`.
 
 ## Калибровка decision model через Brier
 

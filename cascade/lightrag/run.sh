@@ -51,4 +51,7 @@ api=(--url "http://127.0.0.1:$port")
 "${client[@]}" index "${data[@]}" "${api[@]}" --index-timeout 1800
 "${client[@]}" infer "${data[@]}" "${api[@]}" --params '{"query_mode":"hybrid"}'
 stop_services
-"${client[@]}" evaluate "${data[@]}" --no-judge
+if [[ -n "${JUDGE_BASE_URL:-}" ]]; then
+    OPENAI_BASE_URL="$JUDGE_BASE_URL" OPENAI_API_KEY="${JUDGE_API_KEY:-token-abc123}" \
+        "${client[@]}" evaluate "${data[@]}"
+fi

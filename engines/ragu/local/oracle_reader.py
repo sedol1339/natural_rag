@@ -12,9 +12,8 @@ Comparing the three with a real run separates the losses: ``docs`` is the reader
 ceiling, ``docs - facts`` is what extraction loses, ``docs - noisy`` is what noise
 costs, and ``docs`` minus the real run is what retrieval loses.
 
-Output has the usual layout (``answers/<i>.txt``, ``<i>.context.json``), so
-``eval_graphrag_bench.sh`` and ``compare_runs.py`` work on variants named
-``<prefix>_docs`` and so on. Answered questions are skipped.
+Output uses the regular answer layout (``answers/<i>.txt``, ``<i>.context.json``).
+Answered questions are skipped.
 
     python engines/ragu/local/oracle_reader.py docs facts noisy --ids 100-497 --prefix meno_oracle \
         --noise-variant meno_base_na --base-url http://127.0.0.1:8711/v1 --model meno-lite-0.1

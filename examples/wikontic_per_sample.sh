@@ -20,4 +20,3 @@ api=(--url "${WIKONTIC_URL:-http://127.0.0.1:8080}")
 "${client[@]}" infer "${data[@]}" "${api[@]}" --startup-timeout 120 \
   --params "${WIKONTIC_ANSWER_PARAMS:-$answer_params}" \
   --question-params "$params_dir/question_params.json"
-"${client[@]}" evaluate "${data[@]}" --no-judge

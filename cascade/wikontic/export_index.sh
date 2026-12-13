@@ -240,8 +240,6 @@ PY
         echo "  предупреждение: нет generated/${RUN_ID} — цифры фронта 1 не поедут"
     fi
 
-    # Датасет везём, если его нет в git: ровно случай graphrag_bench_*, который
-    # собирается на login-ноде и в репозиторий не попадает.
     if [ -n "${dataset_name}" ] && [ "${WITH_DATASET}" != "never" ]; then
         dataset_dir="${project_root}/datasets/${dataset_name}"
         tracked=0

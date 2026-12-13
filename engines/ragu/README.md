@@ -46,7 +46,7 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" \
   --params '{"query_engine":"decision","short_answers":true,"decision_options":{"select_hops":1}}'
-"${client[@]}" evaluate "${data[@]}" --no-judge
+"${client[@]}" evaluate "${data[@]}"
 ```
 
 | Операция | Параметры `--params` |
@@ -173,15 +173,11 @@ Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv
 сверяет сохранённый `embedding_dim` с answer-time эмбеддером. `--probe` требует
 живой embedder и LLM и подтверждает, что граф загружается без переиндексации.
 
-## Оценка BL по чек-листу
+## Оценка ответов
 
-```bash
-python engines/ragu/evaluate_bl.py \
-  --dataset-name bl_medium \
-  --answers-dir generated/ragu_bl_medium/bl_medium/answers
-```
-
-Общие EM/F1, LLM judge и GraphRAG-Benchmark описаны в
-[natural_rag_evals/README.md](../../natural_rag_evals/README.md).
+Для BL и других датасетов используйте общую команду
+[`python -m natural_rag_evals evaluate`](../../natural_rag_evals/README.md).
+Для разбора рубрик в дашборде запустите
+`python engines/ragu/ragu_dash.py --dataset-path datasets/bl_medium --run-dir generated/ragu_bl_medium/bl_medium`.
 
 Для запуска на Slurm см. [RAGU на Каскаде](../../cascade/README.md#ragu).

@@ -57,7 +57,7 @@ def run_answers(
             # Do not persist the failure placeholder: it would satisfy the
             # "answer already exists" check above and the question would
             # never be retried. Missing files are counted by
-            # judge_answers.py and build_graphrag_bench_input.py instead.
+            # judge_answers.py.
             n_failed += 1
             continue
         answer_path.write_text(answer, encoding="utf-8")

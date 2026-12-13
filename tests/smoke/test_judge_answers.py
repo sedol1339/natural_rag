@@ -1,0 +1,105 @@
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from natural_rag_evals.__main__ import main
+
+
+def completion(verdict):
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(verdict)))])
+
+
+def check(decision):
+    return {"decision": decision, "reasoning": "Checked the answer", "confidence": "high"}
+
+
+class JudgeAnswersTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.dataset = root / "mixed"
+        self.dataset.mkdir()
+        (self.dataset / "corpus_info.yaml").write_text("[]", encoding="utf-8")
+        self.answers_dir = root / "answers"
+        self.answers_dir.mkdir()
+
+    def evaluate(self, questions, answers, replies, status=0):
+        (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
+        for idx, answer in answers.items():
+            (self.answers_dir / f"{idx}.txt").write_text(answer, encoding="utf-8")
+
+        client = MagicMock()
+        async def respond(**request):
+            reply = next(responses)
+            return reply(**request) if callable(reply) else reply
+
+        responses = iter(replies)
+        create = AsyncMock(side_effect=respond)
+        client.return_value.__aenter__.return_value.chat.completions.create = create
+        fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
+        with redirect_stdout(StringIO()), patch.dict("sys.modules", {"openai": fake_openai}), patch(
+            "natural_rag_evals.evaluation.judge_answers.asyncio.sleep", new_callable=AsyncMock,
+        ):
+            self.assertEqual(main([
+                "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
+                "--judge-model", "test-judge", "--group-by", "reasoning_type",
+            ]), status)
+        self.assertEqual(create.await_count, len(replies))
+        return json.loads((self.answers_dir.parent / "eval_results.json").read_text()), create
+
+    def test_selects_judging_method_per_question(self):
+        questions = [
+            {"text": "Question with a checklist", "reference_answers": ["Background"], "eval_rules": {
+                "checks": {
+                    "reward": {"check": "Accept the first fact", "score": 2},
+                    "penalty": {"check": "Mentions an error", "score": -3},
+                    "optional": {"check": "Includes optional detail", "score": 0},
+                },
+            }},
+            {"text": "Question with a reference", "reference_answers": ["First"], "eval_rules": {},
+             "metadata": {"answer_aliases": ["Alternate"], "reasoning_type": "fact"}},
+            {"text": "Question without either", "metadata": {"reasoning_type": "skip"}},
+            {"text": "Question without an answer file", "reference_answers": ["Missing"]},
+        ]
+        verdict = {"checks": {"reward": check(True), "penalty": check(True), "optional": check(False)}}
+
+        def reply(**request):
+            prompt = request["messages"][0]["content"]
+            if "Question with a checklist" in prompt:
+                self.assertIn("Background", prompt)
+                self.assertIn("Mentions an error", prompt)
+                return completion(verdict)
+            self.assertIn("Question with a reference", prompt)
+            self.assertIn("Alternate", prompt)
+            return completion({"correct": True, "reason": "Matches the alternate answer"})
+
+        # Independent questions may reach the judge in either order.
+        answers = {0: "Answer to check", 1: "Alternate", 2: "Unscorable answer"}
+        report, _ = self.evaluate(questions, answers, [reply, reply])
+        rubric, reference, unscorable = report["rows"]
+        self.assertEqual(rubric["checks"], verdict["checks"])
+        self.assertEqual((rubric["actual_score"], rubric["max_score"], rubric["score_ratio"]), (-1, 2, -0.5))
+        self.assertTrue(reference["judge_correct"])
+        self.assertEqual(unscorable["status"], "unscorable")
+        summary = report["summary"]
+        self.assertEqual((summary["n_judged"], summary["n_missing"], summary["n_unscorable"]), (2, 1, 1))
+        self.assertEqual((summary["rubric_score_ratio"], summary["judge_accuracy"]), (-0.5, 1.0))
+        self.assertEqual(summary["by_group"]["fact"]["n_reference"], 1)
+        for record in [summary, *report["rows"]]:
+            self.assertNotIn("em", record)
+            self.assertNotIn("f1", record)
+
+    def test_incomplete_checklist_is_a_failure(self):
+        questions = [{"text": "Rubric only", "eval_rules": {
+            "checks": {"required": {"check": "Contains the required fact", "score": 1}},
+        }}]
+        report, _ = self.evaluate(questions, {0: "Answer"}, [completion({"checks": {}})] * 3, status=1)
+        self.assertEqual(report["rows"][0]["status"], "failed")
+        self.assertEqual(report["summary"]["n_failed"], 1)
+        self.assertIsNone(report["summary"]["rubric_score_ratio"])

@@ -350,8 +350,7 @@ class WikonticPipeline:
         response is not a dict" and turned into ``None``, after which the
         document silently never reaches the graph. Wikontic's prompt asks for
         that object and gpt-oss-20b obliges, but meno-lite-0.1 and
-        Qwen2.5-7B-Instruct return the bare array — which cost roughly two
-        thirds of the GraphRAG-Bench corpus before this existed.
+        Qwen2.5-7B-Instruct return the bare array.
 
         Mirror image of :meth:`_coerce_entity_list`, and deliberately
         conservative: the *elements* are never touched. Wikontic validates each
@@ -689,9 +688,7 @@ class WikonticPipeline:
         Wikontic hands the LLM raw dicts (``subject`` / ``relation`` / ``object``
         plus optional ``qualifiers`` and ``source_text_id``) and never
         verbalises them, so the retrieved context has no textual form to export.
-        GraphRAG-Benchmark's ``faithfulness``, ``context_relevancy`` and
-        ``evidence_recall`` all read a list of context *strings*, which is what
-        this produces.
+        This renders those triplets as strings for saved answer context.
 
         Never raises: a shape we did not anticipate is stringified rather than
         losing the whole answer.

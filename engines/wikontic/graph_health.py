@@ -7,10 +7,6 @@ the triplet is filed under ``filtered_triplets``
 (``wikontic/utils/inference_with_db.py``). A wiped entity index therefore looks
 like "one triplet was filtered".
 
-That is how ``graphrag_bench_medical`` shipped with 272 alias labels for 4717
-entities -- 5.8% of the graph reachable from a question -- and was only noticed
-weeks later, when 17 of 20 smoke answers came back empty.
-
 The numbers that would have caught it on day one are all cheap and need no LLM:
 
 ``entity_coverage``

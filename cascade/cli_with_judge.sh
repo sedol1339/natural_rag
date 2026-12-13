@@ -135,15 +135,7 @@ cd "${project_root}" || exit 1
 "$phase_python" "$runner" >> "${log_file}" 2>&1 || exit $?
 echo "=== RAG pipeline finished ===" | tee -a "${log_file}"
 
-ANSWERS_DIR="${OUTPUT_DIR}/${DATASET_NAME}/answers"
-
-# ---------- ЭТАП 3: Конвертация ответов в JSON ----------
-echo "=== Converting answers to JSON ===" | tee -a "${log_file}"
-"$phase_python" natural_rag_evals/evaluation/convert_answers.py \
-    --dataset-name "${DATASET_NAME}" \
-    --answers-dir "${ANSWERS_DIR}" >> "${log_file}" 2>&1 || exit $?
-
-# ---------- ЭТАП 4: Остановка LLM и эмбеддера ----------
+# ---------- ЭТАП 3: Остановка LLM и эмбеддера ----------
 echo "=== Stopping LLM and Embedder ===" | tee -a "${log_file}"
 stop_services
 sleep 5
@@ -153,7 +145,7 @@ echo "=== Switching to '${eval_conda_env}' environment for evaluation ===" | tee
 conda deactivate 2>/dev/null
 cascade_activate "${eval_conda_env}" || exit 1
 
-# ---------- ЭТАП 5: Запуск судьи и оценка ----------
+# ---------- ЭТАП 4: Запуск судьи и оценка ----------
 echo "=== Starting vLLM judge server (${JUDGE_MODEL_NAME}) ===" | tee -a "${log_file}"
 CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} start_vllm "${JUDGE_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
     vllm "${JUDGE_MODEL}" \
@@ -165,11 +157,16 @@ CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} start_vllm "${JUDGE_LOG}" "${VLLM_WAIT_TIMEOU
     --port "${JUDGE_PORT}" || exit 1
 
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
+index_model_args=()
+if [[ "$conda_env" == lightrag && -n "${INDEX_MODEL:-}" ]]; then
+    index_model_args=(--index-model "${INDEX_MODEL}")
+fi
 OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1" \
 OPENAI_API_KEY="${VLLM_SERVE_TOKEN}" \
-"$phase_python" natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
-    --dataset-name "${DATASET_NAME}" \
-    --answers-dir "${ANSWERS_DIR}" \
+"$phase_python" -m natural_rag_evals evaluate \
+    --dataset-path "${DATASET_PATH}" \
+    --output-dir "${OUTPUT_DIR}" \
+    "${index_model_args[@]}" \
     --judge-model "${JUDGE_MODEL_NAME}" >> "${log_file}" 2>&1
 judge_status=$?
 echo "=== Evaluation finished (exit ${judge_status}) ===" | tee -a "${log_file}"

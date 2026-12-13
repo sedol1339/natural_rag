@@ -17,7 +17,7 @@ Then, with Qdrant running over the run's storage directory::
     python cascade/wikontic/retry_documents.py \\
         --qdrant-url http://127.0.0.1:16400 \\
         --collection-prefix <RUN_ID> \\
-        Medical__p0017 Medical__p0023
+        article__p0017 article__p0023
 
 That prints what would be removed and changes nothing. Add ``--apply`` to
 actually delete.
@@ -54,7 +54,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("documents", nargs="*",
                    help="sample_id of each document, as printed in the run log "
-                        "(corpus scope: the document name, e.g. Medical__p0017).")
+                        "(corpus scope: the document name, e.g. article__p0017).")
     p.add_argument("--qdrant-url", required=True,
                    help="Qdrant holding the index. Start it over the run's "
                         "storage directory first; the job's own Qdrant is gone "

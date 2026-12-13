@@ -3,7 +3,7 @@
 # ============================================================
 # Универсальный скрипт ОЦЕНКИ ответов (любой движок).
 # Читает уже сгенерированные answers/<i>.txt и считает EM / F1 /
-# accuracy по LLM-судье, а также готовит вход для GraphRAG-Benchmark.
+# accuracy по LLM-судье.
 # ============================================================
 
 #SBATCH --job-name=eval_rag
@@ -30,7 +30,6 @@ JUDGE_MODEL_NAME="Qwen2.5-14B-Instruct"
 JUDGE_PORT=8200
 JUDGE_GPUS=0
 
-BUILD_GRAPHRAG_BENCH_INPUT=1          # 1 = собрать graphrag_bench_input.json
 # --------------------------------------------------------------
 
 set -o pipefail
@@ -67,17 +66,7 @@ mkdir -p "${FLASHINFER_WORKSPACE_DIR}" "${VLLM_CACHE_DIR}" "${TORCH_HOME}" "${XD
 
 cd "${project_root}" || exit 1
 
-# ---------- ЭТАП 1: Вход для GraphRAG-Benchmark ----------
-if [ "${BUILD_GRAPHRAG_BENCH_INPUT}" = "1" ]; then
-    echo "=== Building GraphRAG-Benchmark input JSON ===" | tee -a "${log_file}"
-    "$phase_python" natural_rag_evals/evaluation/build_graphrag_bench_input.py \
-        --dataset-path "${DATASET_PATH}" \
-        --output-dir "${OUTPUT_DIR}" \
-        --index-model "${INDEX_MODEL}" \
-        --skip-missing >> "${log_file}" 2>&1 || true
-fi
-
-# ---------- ЭТАП 2: Судья ----------
+# ---------- ЭТАП 1: Судья ----------
 echo "=== Starting vLLM judge server (${JUDGE_MODEL_NAME}) ===" | tee -a "${log_file}"
 CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} start_vllm "${JUDGE_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
     vllm "${JUDGE_MODEL}" \
@@ -92,9 +81,9 @@ export OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1"
 export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"
 export JUDGE_MODEL_NAME="${JUDGE_MODEL_NAME}"
 
-# ---------- ЭТАП 3: Оценка ----------
+# ---------- ЭТАП 2: Оценка ----------
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
-"$phase_python" natural_rag_evals/evaluation/judge_answers.py \
+"$phase_python" -m natural_rag_evals evaluate \
     --dataset-path "${DATASET_PATH}" \
     --output-dir "${OUTPUT_DIR}" \
     --index-model "${INDEX_MODEL}" \

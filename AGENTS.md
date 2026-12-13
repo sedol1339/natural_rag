@@ -62,9 +62,7 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 | Baseline (без графа) | `engines/baseline/baseline_run.py` | Использует внешний `ragu.models.llm.LLM` |
 | Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured, scope corpus/per_sample |
 | .txt → JSON ответов | `natural_rag_evals/evaluation/convert_answers.py` | |
-| LLM-судья | `natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py` | Чистый OpenAI-клиент, не зависит от движка |
-| Чек-лист-оценка BL | `engines/ragu/evaluate_bl.py` | |
-| Судья + EM/F1 по индексу | `natural_rag_evals/evaluation/judge_answers.py` | Вызывается из `cascade/eval_universal.sh` |
+| Оценка ответов | `python -m natural_rag_evals evaluate` | LLM-судья проверяет рубрики или сравнивает ответ с эталоном |
 
 Для новых экспериментов вместо CLI движков используйте
 `engines/<engine>/serve.py` и `python -m natural_rag_evals`. Старые CLI
@@ -96,8 +94,7 @@ OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 ## Установка
 
 Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиент, работу с
-датасетами и офлайн-оценку. Extras `judge`, `dashboard`, `notebooks` и
-`benchmarks` устанавливаются по задаче.
+датасетами. Extras `judge`, `dashboard` и `notebooks` устанавливаются по задаче.
 
 Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
 инструкции для старых CLI лежат в README движков. У FastGraphRAG, HippoRAG и
@@ -126,7 +123,7 @@ RAGU разные пины openai/tiktoken.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
   судья — другой (gemini-3-flash-preview): так изолируется качество
   построения графа. Короткие ответы (`--short-answers`) для бенчмарков с
-  короткими эталонами, но не для GraphRAG-Bench.
+  короткими эталонами.
 - **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
   проверяет синтаксис Python и shell, локальные ссылки в README и
   буквальные пути к исходникам в Bash-блоках README и shell-примерах;
@@ -153,6 +150,3 @@ RAGU разные пины openai/tiktoken.
 - **Пустые ответы по вывезенному Wikontic-индексу**: до API запустить
   `validate_index.py`, `measure_hop_depth.py` и `answer_from_index.py
   --preflight-only`; неверный префикс коллекции сам не падает.
-- **Случайный export до sbatch** может подменить датасет. Пресеты
-  `cascade/wikontic/launch_wikontic_*.sh` зашивают конфиг и
-  запускаются голым `sbatch`.

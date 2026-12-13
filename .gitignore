@@ -10,7 +10,6 @@
 /COMPARISON_*.md
 /RESULTS_*.md
 /REINDEX_*.md
-/GRAPHBENCH_*.md
 /INDEXING_FIXES.md
 /WIKONTIC_FINDINGS.txt
 
@@ -243,5 +242,4 @@ __marimo__/
 MongoDB_on_cluster/
 datasets/multiq/
 datasets/chegeka/
-datasets/graphrag_bench_medical/
 .mimosa/

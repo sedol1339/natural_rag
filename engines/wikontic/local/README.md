@@ -1,7 +1,6 @@
 # Ответы по вывезенному индексу Wikontic
 
 Начните с [экспорта на Каскаде](../../../cascade/README.md#экспорт-wikontic).
-Ниже приведён пример для GraphRAG-Bench medical, проиндексированного gpt-oss-20b.
 Команды выполняйте из корня проекта в Bash на Ubuntu. Для каждого бандла
 повторяйте все три проверки до первого платного запроса.
 
@@ -26,7 +25,7 @@ chmod +x "$QDRANT_BIN"
 двумя процессами. Для повторной распаковки используйте новый каталог.
 
 ```bash
-run=wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus
+run=wikontic_musique_dynamic
 dest=$(mktemp -d "$HOME/wikontic.XXXXXXXX")
 scp "sse@${CLUSTER_HOST:?Укажите адрес Каскада}:${EXPORT_DIR:?Укажите путь экспорта на Каскаде}/$run.tar.gz" "$dest/"
 tar xzf "$dest/$run.tar.gz" -C "$dest"
@@ -89,7 +88,6 @@ preflight вернитесь к проверке бандла.
 
 Только после успешных проверок задайте `OPENAI_BASE_URL` и `OPENAI_API_KEY`.
 Для MuSiQue и BioASQ добавьте `--short-answers` в массив `args` до preflight.
-Для GraphRAG-Bench оставьте развёрнутые ответы.
 
 ```bash
 python "$local_dir/answer_from_index.py" "${args[@]}"
@@ -105,24 +103,13 @@ python "$local_dir/answer_from_index.py" "${args[@]}"
 Для примера выше используйте тот же датасет, что напечатал preflight.
 
 ```bash
-dataset="$bundle/datasets/graphrag_bench_medical"
-[[ -d "$dataset" ]] || dataset=datasets/graphrag_bench_medical
-data=(--dataset-path "$dataset" --output-dir "generated/${run}__gpt-4o-mini" --index-model gpt-oss-20b)
-python -m natural_rag_evals evaluate "${data[@]}" --no-judge
-python natural_rag_evals/evaluation/build_graphrag_bench_input.py "${data[@]}"
-python "$local_dir/report_refusals.py" "${data[@]}"
-```
-
-Проверьте `with retrieved context: N/M`, выполните
-[официальную оценку](../../../natural_rag_evals/README.md#оценка-graphrag-benchmark)
-и соберите отчёт.
-
-```bash
+dataset="$bundle/datasets/musique"
+[[ -d "$dataset" ]] || dataset=datasets/musique
+data=(--dataset-path "$dataset" --output-dir "generated/${run}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
+python -m natural_rag_evals evaluate "${data[@]}"
 python natural_rag_evals/report_results.py "${data[@]}" --hop-depth "$HOP_DEPTH"
 ```
 
-Укажите долю отказов `None` и покрытие корпуса. Например, в одном сравнении
-у gpt-oss-20b в граф попали 263 из 264 документов, у Qwen2.5-7B — 256,
-у meno-lite — 216. Пропуски влияют на качество независимо от ответчика.
+Укажите долю отказов `None` и покрытие корпуса.
 Сравнивайте retrieval только при одинаковом покрытии контекстом.
 `--qa-collapsing` не возвращает опорные триплеты.

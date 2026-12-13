@@ -65,9 +65,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output-dir", type=Path, default=None,
                    help="Default: generated/<run_id>__<answer-model>.")
     p.add_argument("--short-answers", action=argparse.BooleanOptionalAction, default=False,
-                   help="Terse-answer instruction. Use for musique / bioasq; NOT "
-                        "for GraphRAG-Bench, whose Contextual Summarize and "
-                        "Creative Generation levels are scored on coverage.")
+                   help="Terse-answer instruction for datasets with short reference answers.")
     p.add_argument("--qa-collapsing", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--use-qualifiers", action=argparse.BooleanOptionalAction, default=True)
     p.add_argument("--use-filtered-triplets", action=argparse.BooleanOptionalAction, default=False)

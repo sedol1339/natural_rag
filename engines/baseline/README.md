@@ -78,7 +78,7 @@ data=(--dataset-path datasets/bl_tiny --output-dir generated/baseline-http)
 api=(--url http://127.0.0.1:8080)
 python -m natural_rag_evals index "${data[@]}" "${api[@]}"
 python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --params '{"top_k":5}'
-python -m natural_rag_evals evaluate "${data[@]}" --no-judge
+python -m natural_rag_evals evaluate "${data[@]}"
 ```
 
 Для `POST /v1/index` передаётся пустой объект параметров. `POST /v1/answer`

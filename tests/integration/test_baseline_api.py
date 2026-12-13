@@ -203,9 +203,6 @@ class BaselineAPITest(unittest.TestCase):
                 self.assertEqual([entry["text"] for entry in debug["fragments"]], [answer])
                 self.assertEqual(debug["matches"], context["matches"])
                 self.assertGreaterEqual(debug["answer_seconds"], 0)
-            run([*cli, "evaluate", *data, "--no-judge"], env)
-            summary = json.loads((results / "eval_results.json").read_text())["summary"]
-            self.assertEqual((summary["em"], summary["f1"]), (1.0, 1.0))
 
 
 if __name__ == "__main__":

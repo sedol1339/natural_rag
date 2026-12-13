@@ -31,7 +31,7 @@ data=(--dataset-path datasets/bl_tiny --output-dir generated/hippo-http-01)
 api=(--url http://127.0.0.1:8082)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}"
-"${client[@]}" evaluate "${data[@]}" --no-judge
+"${client[@]}" evaluate "${data[@]}"
 ```
 
 Для `POST /v1/index` передавайте `params: {}`. `POST /v1/answer` принимает
@@ -86,12 +86,6 @@ python engines/hipporag/run_hippo.py \
 
 `--reason-first` в коротких ответах других движков повторяет формат HippoRAG 2:
 короткий Thought перед финальным Answer.
-
-Кластерный пресет GraphRAG-Bench:
-
-```bash
-sbatch cascade/hipporag/graphbench_hipporag.sh
-```
 
 Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом
 срезе. Общие требования кластера — в

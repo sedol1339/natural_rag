@@ -252,6 +252,3 @@ class WikonticStackTest(unittest.TestCase):
                 self.assertEqual(answer.read_text(), f"The {subject} {relation} {obj}.")
                 context = json.loads(answer.with_suffix(".context.json").read_text())
                 self.assertIn(f"{subject} — {relation} — {obj}", context["context"])
-            run([*cli, "evaluate", *data, "--no-judge"], env)
-            scores = json.loads((results / "eval_results.json").read_text())["summary"]
-            self.assertEqual((scores["em"], scores["f1"]), (1.0, 1.0))

@@ -19,7 +19,7 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 
 Пример публикует порт 8080 на localhost, монтирует
 `generated/light-01/bl_tiny/index` в `/index`, строит индекс, записывает
-ответы и после остановки контейнера считает EM/F1. Переменные `DATASET_PATH`,
+ответы. Для оценки используйте общий LLM-судью. Переменные `DATASET_PATH`,
 `OUTPUT_DIR`, `LIGHTRAG_PORT`, `LIGHTRAG_ENV_FILE` и `LIGHTRAG_QUERY_PARAMS`
 позволяют переопределить значения примера.
 
@@ -100,4 +100,3 @@ Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.
 ## Кластер
 
 [Пресеты LightRAG с оценкой](../../cascade/README.md#cli-lightrag-и-fastgraphrag-с-оценкой).
-[Запуск GraphRAG-Bench](../../cascade/README.md#graphrag-bench).

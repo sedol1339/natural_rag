@@ -1,21 +1,5 @@
-"""Score ``answers/<i>.txt`` produced by any engine in this repo.
+"""Evaluate saved answers from any engine with an OpenAI-compatible LLM judge."""
 
-Works off the shared run layout (``natural_rag_evals.run_layout.resolve_run_dirs``), so the
-same command scores Wikontic and RAGU runs and the numbers are comparable.
-
-Reports three things per run:
-
-* ``em``  — exact match after normalisation (lowercase, strip articles/punct)
-* ``f1``  — token-level F1 against the best-matching reference answer
-* ``judge_accuracy`` — fraction an LLM judge marks factually correct
-
-EM/F1 need no LLM. Pass ``--no-judge`` to skip the model entirely.
-
-    python natural_rag_evals/evaluation/judge_answers.py \
-        --dataset-path datasets/musique \
-        --output-dir generated/wikontic_musique --index-model gigachat \
-        --judge-model Qwen2.5-14B-Instruct
-"""
 from __future__ import annotations
 
 import argparse
@@ -23,14 +7,14 @@ import asyncio
 import json
 import os
 import re
-import string
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
+from natural_rag.data import ChecklistEvaluated
+from natural_rag.dataset import RAGDataset
+from natural_rag_evals.run_layout import atomic_write, dataset_name_from_path, resolve_run_dirs
 
-JUDGE_PROMPT = """You are grading a question-answering system.
+REFERENCE_PROMPT = """You are grading a question-answering system.
 
 Question: {question}
 Reference answer(s): {references}
@@ -42,190 +26,173 @@ An answer that is missing part of a required list is incorrect.
 
 Reply with JSON only: {{"correct": true or false, "reason": "<one short sentence>"}}"""
 
+RUBRIC_PROMPT = """Evaluate the system answer using the checklist below.
+Use the reference answers as background. For each check, decide whether its text
+applies to the system answer. A penalty check gets decision=true if the answer
+contains the mistake described in that check. The scores will be calculated separately.
 
-# ── normalisation & lexical metrics (SQuAD-style) ──────────────────
+Question: {question}
+Reference answer(s): {references}
+System answer: {answer}
 
-def normalize(text: str) -> str:
-    text = text.lower()
-    text = "".join(ch for ch in text if ch not in set(string.punctuation))
-    text = re.sub(r"\b(a|an|the)\b", " ", text)
-    return " ".join(text.split())
+Checklist: {rules}
 
-
-def exact_match(answer: str, references: list[str]) -> float:
-    normalized = normalize(answer)
-    return float(any(normalized == normalize(ref) for ref in references))
-
-
-def token_f1(answer: str, references: list[str]) -> float:
-    best = 0.0
-    answer_tokens = normalize(answer).split()
-    for ref in references:
-        ref_tokens = normalize(ref).split()
-        common = Counter(answer_tokens) & Counter(ref_tokens)
-        overlap = sum(common.values())
-        if overlap == 0:
-            continue
-        precision = overlap / len(answer_tokens)
-        recall = overlap / len(ref_tokens)
-        best = max(best, 2 * precision * recall / (precision + recall))
-    return best
+Reply with a JSON object with a "checks" field keyed by the exact checklist IDs.
+Return one object per ID with "decision" (boolean), "reasoning" (short explanation)
+and "confidence" ("low", "moderate", or "high"). Include every ID exactly once."""
 
 
-# ── LLM judge ──────────────────────────────────────────────────────
-
-def parse_judge_reply(content: str) -> tuple[bool | None, str]:
+def parse_verdict(content: str, rules: dict | None) -> dict[str, Any]:
     match = re.search(r"\{.*\}", content, re.DOTALL)
     if not match:
-        return None, content.strip()[:200]
-    try:
-        data = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None, content.strip()[:200]
-    correct = data.get("correct")
-    if isinstance(correct, str):
-        correct = correct.strip().lower() in ("true", "yes", "1")
-    return (bool(correct) if correct is not None else None), str(data.get("reason", ""))[:300]
+        raise ValueError("Judge reply did not contain a JSON object")
+    data = json.loads(match.group(0))
+    if rules is None:
+        if type(data.get("correct")) is not bool or not isinstance(data.get("reason"), str):
+            raise ValueError("Expected a boolean correct and a text reason")
+        return {"judge_correct": data["correct"], "judge_reason": data["reason"]}
+
+    evaluated = ChecklistEvaluated.model_validate(data, strict=True)
+    if evaluated.checks.keys() != rules["checks"].keys():
+        raise ValueError("Judge reply did not match the checklist IDs")
+    actual_score = sum(rules["checks"][key]["score"] for key, check in evaluated.checks.items()
+                       if check.decision)
+    max_score = sum(check["score"] for check in rules["checks"].values() if check["score"] > 0)
+    return {
+        "checks": evaluated.model_dump()["checks"],
+        "actual_score": actual_score,
+        "max_score": max_score,
+        "score_ratio": actual_score / max_score if max_score else None,
+    }
 
 
 async def judge_all(
-    rows: list[dict[str, Any]],
-    model: str,
-    base_url: str,
-    api_key: str,
-    concurrency: int,
+    rows: list[dict[str, Any]], model: str, base_url: str, api_key: str, concurrency: int,
 ) -> None:
-    from openai import AsyncOpenAI
+    from openai import AsyncOpenAI, OpenAIError
 
-    client = AsyncOpenAI(base_url=base_url, api_key=api_key)
     semaphore = asyncio.Semaphore(concurrency)
 
-    async def judge(row: dict[str, Any]) -> None:
-        prompt = JUDGE_PROMPT.format(
-            question=row["question"],
-            references=" | ".join(row["references"]) or "(none)",
-            answer=row["answer"],
-        )
-        async with semaphore:
+    async with AsyncOpenAI(base_url=base_url, api_key=api_key) as client:
+        async def judge(row: dict[str, Any]) -> None:
+            rules = row.get("eval_rules")
+            prompt = (RUBRIC_PROMPT if rules else REFERENCE_PROMPT).format(
+                question=row["question"],
+                references=json.dumps(row["references"], ensure_ascii=False),
+                answer=row["answer"],
+                rules=json.dumps(rules, ensure_ascii=False),
+            )
             for attempt in range(3):
                 try:
-                    response = await client.chat.completions.create(
-                        model=model,
-                        messages=[{"role": "user", "content": prompt}],
-                        temperature=0,
-                    )
-                    correct, reason = parse_judge_reply(response.choices[0].message.content or "")
-                    row["judge_correct"] = correct
-                    row["judge_reason"] = reason
+                    async with semaphore:
+                        response = await client.chat.completions.create(
+                            model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
+                        )
+                    row.update(parse_verdict(response.choices[0].message.content or "", rules))
+                    row["status"] = "judged"
                     return
-                except Exception as exc:  # network hiccup / rate limit
+                except (OpenAIError, ValueError, IndexError) as exc:
                     if attempt == 2:
-                        row["judge_correct"] = None
-                        row["judge_reason"] = f"judge failed: {type(exc).__name__}: {exc}"
+                        row["status"] = "failed"
+                        row["judge_error"] = f"{type(exc).__name__}: {exc}"
                     else:
                         await asyncio.sleep(2)
 
-    done = 0
-    tasks = [asyncio.create_task(judge(row)) for row in rows]
-    for task in asyncio.as_completed(tasks):
-        await task
-        done += 1
-        if done % 25 == 0 or done == len(tasks):
-            print(f"  judged {done}/{len(tasks)}", flush=True)
+        for done, task in enumerate(asyncio.as_completed(judge(row) for row in rows), start=1):
+            await task
+            if done % 25 == 0 or done == len(rows):
+                print(f"  processed {done}/{len(rows)}")
 
-
-# ── aggregation ────────────────────────────────────────────────────
 
 def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Mean EM / F1 / judge accuracy over ``rows``.
-
-    Questions without reference answers carry ``em is None`` and are excluded
-    from the lexical means but still counted in ``n``, so the denominators are
-    visible rather than implied.
-    """
-    scored = [r for r in rows if r["em"] is not None]
-    judged = [r for r in rows if r.get("judge_correct") is not None]
+    judged = [row for row in rows if row["status"] == "judged"]
+    compared = [row for row in judged if row["method"] == "reference"]
+    rubric = [row for row in judged if row["method"] == "rubric"]
+    ratios = [row["score_ratio"] for row in rubric if row["score_ratio"] is not None]
     return {
         "n": len(rows),
-        "n_scored": len(scored),
-        "em": round(sum(r["em"] for r in scored) / len(scored), 4) if scored else None,
-        "f1": round(sum(r["f1"] for r in scored) / len(scored), 4) if scored else None,
         "n_judged": len(judged),
+        "n_unscorable": sum(row["status"] == "unscorable" for row in rows),
+        "n_failed": sum(row["status"] == "failed" for row in rows),
+        "n_rubric": len(rubric),
+        "n_reference": len(compared),
+        "rubric_score_ratio": round(sum(ratios) / len(ratios), 4) if ratios else None,
         "judge_accuracy": (
-            round(sum(1 for r in judged if r["judge_correct"]) / len(judged), 4) if judged else None
+            round(sum(row["judge_correct"] for row in compared) / len(compared), 4)
+            if compared else None
         ),
     }
 
 
-# ── main ───────────────────────────────────────────────────────────
-
-def add_evaluation_arguments(
-    p: argparse.ArgumentParser, *, judge_default: bool, index_model_default: str | None = None
-) -> None:
+def add_evaluation_arguments(p: argparse.ArgumentParser, *, index_model_default: str | None = None) -> None:
     p.add_argument("--dataset-path", type=Path, required=True)
-    p.add_argument("--output-dir", type=Path, required=True,
-                   help="The generated/<engine>_<dataset> dir used when answering.")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--output-dir", type=Path, help="Run directory used by inference.")
+    source.add_argument("--answers-dir", type=Path, help="Directory with numbered answer files.")
     p.add_argument("--index-model", default=index_model_default)
-    p.add_argument("--judge", action=argparse.BooleanOptionalAction, default=judge_default,
-                   help="Enable the LLM judge")
+    p.add_argument("--judge", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
                    help="Base URL of the judge provider")
     p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"))
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--group-by", default="question_type",
-                   help="Question-metadata field to break the scores down by. "
-                        "GraphRAG-Bench ships question_type (Fact Retrieval / "
-                        "Complex Reasoning / Contextual Summarize / Creative "
-                        "Generation) and grades each differently, so a single "
-                        "average hides the interesting part. Silently ignored "
-                        "when the field is absent; pass '' to disable.")
+                   help="Question metadata field used to group scores. Pass '' to disable.")
     p.add_argument("--out", type=Path, default=None,
                    help="Where to write eval_results.json (default: next to answers/).")
 
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    add_evaluation_arguments(p, judge_default=True, index_model_default=os.environ.get("INDEX_MODEL"))
-    return p.parse_args()
-
-
-def evaluate(args: argparse.Namespace) -> int:
-    from natural_rag.dataset import RAGDataset
-
+def evaluate(args: argparse.Namespace, *, answers_by_question: dict[str, str] | None = None) -> int:
+    if args.concurrency < 1:
+        raise ValueError("--concurrency must be positive")
     dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = dataset_name_from_path(args.dataset_path)
-    _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
+    if args.answers_dir is None:
+        _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
+    else:
+        answers_dir, base_dir = args.answers_dir, args.answers_dir.parent
 
     rows: list[dict[str, Any]] = []
-    missing = 0
     for q_idx, question in enumerate(dataset.questions):
-        answer_path = answers_dir / f"{q_idx}.txt"
-        if not answer_path.exists():
-            missing += 1
-            continue
-        answer = answer_path.read_text(encoding="utf-8").strip()
-        references = question.reference_answers or []
-        references = list(references) + list(question.metadata.get("answer_aliases") or [])
-        rows.append({
+        if answers_by_question is not None:
+            if question.text not in answers_by_question:
+                continue
+            answer = answers_by_question[question.text]
+        else:
+            answer_path = answers_dir / f"{q_idx}.txt"
+            if not answer_path.exists():
+                continue
+            answer = answer_path.read_text(encoding="utf-8").strip()
+
+        references = [str(ref) for ref in [
+            *question.reference_answers, *(question.metadata.get("answer_aliases") or [])
+        ] if str(ref).strip()]
+        group = question.metadata.get(args.group_by) if args.group_by else None
+        row = {
             "q_idx": q_idx,
-            "group": str(question.metadata.get(args.group_by)) if args.group_by
-                     and question.metadata.get(args.group_by) is not None else None,
+            "group": str(group) if group is not None else None,
             "question": question.text,
-            "references": [str(r) for r in references],
+            "references": references,
             "answer": answer,
-            "em": exact_match(answer, [str(r) for r in references]) if references else None,
-            "f1": token_f1(answer, [str(r) for r in references]) if references else None,
-        })
+        }
+        if question.eval_rules and question.eval_rules.checks:
+            row.update(method="rubric", status="pending", eval_rules=question.eval_rules.model_dump(mode="json"))
+        elif references:
+            row.update(method="reference", status="pending")
+        else:
+            row.update(method=None, status="unscorable")
+        rows.append(row)
 
     if not rows:
         print(f"No answers found in {answers_dir}")
         return 1
+    missing = len(dataset.questions) - len(rows)
     print(f"{len(rows)} answers, {missing} missing, dataset={dataset_name}")
 
-    if args.judge:
+    pending = [row for row in rows if row["status"] == "pending"]
+    if pending:
         print(f"Judging with {args.judge_model} at {args.base_url}")
-        asyncio.run(judge_all(rows, args.judge_model, args.base_url, args.api_key, args.concurrency))
+        asyncio.run(judge_all(pending, args.judge_model, args.base_url, args.api_key, args.concurrency))
 
     summary = {
         "dataset": dataset_name,
@@ -235,28 +202,26 @@ def evaluate(args: argparse.Namespace) -> int:
         "n_answers": len(rows),
         "n_missing": missing,
         **aggregate(rows),
-        "judge_model": args.judge_model if args.judge else None,
+        "judge_model": args.judge_model if pending else None,
     }
-
-    groups = sorted({r["group"] for r in rows if r["group"] is not None})
+    groups = sorted({row["group"] for row in rows if row["group"] is not None})
     if groups:
         summary["group_by"] = args.group_by
         summary["by_group"] = {
-            group: aggregate([r for r in rows if r["group"] == group]) for group in groups
+            group: aggregate([row for row in rows if row["group"] == group]) for group in groups
         }
 
     out_path = args.out or (base_dir / "eval_results.json")
-    out_path.write_text(
-        json.dumps({"summary": summary, "rows": rows}, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    atomic_write(out_path, json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Wrote {out_path}")
-    return 0
+    return int(summary["n_failed"] > 0)
 
 
 def main() -> int:
-    return evaluate(parse_args())
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_evaluation_arguments(parser, index_model_default=os.environ.get("INDEX_MODEL"))
+    return evaluate(parser.parse_args())
 
 
 if __name__ == "__main__":

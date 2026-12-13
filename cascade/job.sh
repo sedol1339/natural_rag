@@ -21,7 +21,7 @@ cascade_cache() {
     export FLASHINFER_WORKSPACE_DIR="$root/flashinfer_workspace"
 }
 
-# У старых CLI и GraphRAG-Bench зависимости привязаны к окружению фазы.
+# У старых CLI зависимости привязаны к окружению фазы.
 cascade_activate() {
     local env_dir="$HOME/.conda/envs/$1"
     source "$HOME/miniconda3/etc/profile.d/conda.sh" || return 1

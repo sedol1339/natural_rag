@@ -299,9 +299,6 @@ class RAGUAPITest(unittest.TestCase):
                 self.assertEqual(result["missing_prompts"], 0)
                 self.assertTrue(result["seed_entities_equal"])
                 self.assertTrue(result["selection_equal"])
-            run([*cli, "evaluate", *data, "--output-dir", str(output), "--no-judge"], env, cwd)
-            scores = json.loads((output / DATASET.name / "eval_results.json").read_text())["summary"]
-            self.assertEqual((scores["em"], scores["f1"]), (1.0, 1.0))
             self.assertFalse(stub.errors, stub.errors)
             self.assertFalse(
                 [request for _, request in stub.calls[calls_before_restart:]

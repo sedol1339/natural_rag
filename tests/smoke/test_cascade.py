@@ -176,6 +176,7 @@ wait_for_vllm "$!" .owner 0 log || exit 29
 if [[ $1 == - ]]; then exec "$TEST_PYTHON" "$@"; fi
 for i in {1..100}; do [[ -f server ]] && break; sleep 0.01; done
 echo "$@" >> client
+if [[ $3 == evaluate ]]; then echo "$OPENAI_BASE_URL" > judge; fi
 """)
         server.write_text("""#!/usr/bin/env bash
 echo "$LLM_MODEL $EMBED_MODEL $EMBEDDING_DIM $OPENAI_BASE_URL $EMBED_BASE_URL" > server
@@ -184,7 +185,7 @@ exec /bin/sleep 10
 """)
         for path in (client, server):
             path.chmod(0o755)
-        env = {**env, "TEST_PYTHON": sys.executable, **dict.fromkeys(
+        env = {**env, "TEST_PYTHON": sys.executable, "JUDGE_BASE_URL": "http://judge.example/v1", **dict.fromkeys(
             ["CLIENT_PYTHON", "SERVER_PYTHON", "PROJECT_ROOT", "DATASET_PATH",
              "DATASET_NAME", "OUTPUT_DIR", "LLM_MODEL", "EMBED_MODEL", "EMBEDDING_DIM",
              "OPENAI_BASE_URL", "EMBED_BASE_URL", "QUERY_MODE"], "wrong")}
@@ -195,7 +196,7 @@ exec /bin/sleep 10
         for call in calls:
             self.assertIn("--dataset-path datasets/bl_tiny --output-dir generated/light-", call)
         self.assertIn('--params {"query_mode":"hybrid"}', calls[1])
-        self.assertIn("--no-judge", calls[2])
+        self.assertEqual((self.root / "judge").read_text().strip(), "http://judge.example/v1")
         model, args = (self.root / "server").read_text().splitlines()
         urls = []
         for name in ("Qwen2.5-14B-Instruct", "gte-multilingual-base"):
@@ -209,7 +210,7 @@ exec /bin/sleep 10
         self.assertIn("engines/lightrag/serve.py --host 127.0.0.1", args)
         self.assertTrue(args.endswith("/bl_tiny/index"))
 
-    def test_wikontic_presets_and_smoke(self):
+    def test_wikontic_smoke(self):
         folder = self.scripts / "wikontic"
         folder.mkdir()
         source = CASCADE / "wikontic"
@@ -221,33 +222,24 @@ echo "$RUN_ID $QDRANT_STORAGE_ID $LIMIT_DOCS"
 exit 0
 """)
         shutil.copy(source / "run_universal_wikontic.sh", folder)
-        for tag, model in [("gpt", "gpt-oss-20b"), ("meno", "meno-lite-0.1"),
-                           ("qwen", "Qwen2.5-7B-Instruct")]:
-            script = f"launch_wikontic_{tag}.sh"
-            # Substitute a local directory for the offline model store.
-            text = (source / script).read_text().replace("/userspace/kms/models", str(folder))
-            (folder / script).write_text(text)
-            (folder / model).mkdir()
-            env = {**os.environ, "SCRIPT": script, "SMOKE_DOCS": "3",
-                   "SLURM_SUBMIT_DIR": str(self.root), "PROJECT_ROOT": str(self.root),
-                   "RUN_ID": "wrong", "QDRANT_STORAGE_ID": "wrong", "LIMIT_DOCS": "100",
-                   "DATASET_NAME": "wrong", "WIKONTIC_SCOPE": "per_sample", "DO_INDEX": "0",
-                   "BIG_LLM_NAME": "wrong", "BIG_LLM_MODEL": "/wrong", "DO_ANSWER": "1"}
-            for smoke in (False, True):
-                with self.subTest(script=script, smoke=smoke):
-                    target = "smoke_index.sh" if smoke else script
-                    result = subprocess.run(["bash", folder / target], cwd=self.root,
-                                            env=env, capture_output=True, text=True, check=True)
-                    self.assertIn(f"graphrag_bench_medical {model} dynamic corpus 1 0", result.stdout)
-                    run = f"wikontic_graphrag_bench_medical_{model}_dynamic_corpus"
-                    expected = f"{run}__smoke {run}__smoke 3" if smoke else f"{run}  0"
-                    self.assertIn(expected, result.stdout.splitlines())
+        model = self.root / "model"
+        model.mkdir()
+        env = {**os.environ, "SMOKE_DOCS": "3", "SLURM_SUBMIT_DIR": str(self.root),
+               "PROJECT_ROOT": str(self.root), "RUN_ID": "wiki", "QDRANT_STORAGE_ID": "production",
+               "LIMIT_DOCS": "100", "DATASET_NAME": "bl_tiny", "WIKONTIC_MODE": "dynamic",
+               "WIKONTIC_SCOPE": "corpus", "DO_INDEX": "0", "BIG_LLM_NAME": "test-model",
+               "BIG_LLM_MODEL": str(model), "DO_ANSWER": "1"}
+        result = subprocess.run(["bash", folder / "smoke_index.sh"], cwd=self.root,
+                                env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("bl_tiny test-model dynamic corpus 1 0", result.stdout)
+        self.assertIn("wiki__smoke wiki__smoke 3", result.stdout.splitlines())
 
     def test_legacy_phase_interpreters(self):
         profile = self.root / "miniconda3/etc/profile.d/conda.sh"
         profile.parent.mkdir(parents=True)
         profile.write_text('conda() { [[ $1 == activate && -d $2 ]]; }\n')
-        for name in ("gb_hippo", "lightrag"):
+        for name in ("fast_graphrag", "lightrag"):
             path = self.root / ".conda/envs" / name / "bin/python"
             path.parent.mkdir(parents=True)
             path.write_text('#!/bin/bash\necho "$0"\n')
@@ -255,7 +247,7 @@ exit 0
         script = self.root / "phases.sh"
         script.write_text("""set -eu
 source cascade/job.sh
-for phase in gb_hippo lightrag; do
+for phase in fast_graphrag lightrag; do
     cascade_activate "$phase"
     "$phase_python"
 done
@@ -264,7 +256,7 @@ cascade_activate missing
         result = subprocess.run(["bash", script], cwd=self.root, text=True, capture_output=True,
                                 env={**os.environ, "HOME": str(self.root)})
         self.assertEqual(result.stdout.splitlines(), [
-            str(self.root / ".conda/envs/gb_hippo/bin/python"),
+            str(self.root / ".conda/envs/fast_graphrag/bin/python"),
             str(self.root / ".conda/envs/lightrag/bin/python"),
         ])
         self.assertEqual(result.returncode, 1)
@@ -277,7 +269,7 @@ class PresetTest(unittest.TestCase):
         self.root = Path(directory.name) / "project with spaces"
         scripts = self.root / "cascade"
         scripts.mkdir(parents=True)
-        for script in ("cli_with_judge.sh", "graphbench.sh",
+        for script in ("cli_with_judge.sh",
                        "wikontic/musique.sh", "wikontic/cleanup.sh"):
             dest = scripts / script
             dest.parent.mkdir(exist_ok=True)
@@ -311,8 +303,6 @@ stop_services() {
         self.trace = self.root / "trace"
         self.env = {
             "PATH": os.defpath, "SLURM_SUBMIT_DIR": str(self.root), "TRACE": str(self.trace),
-            "BASE_DIR": str(self.root / "index"), "RESULTS_DIR": str(self.root / "results"),
-            "GRAPHBENCH_ROOT": str(self.root / "bench"), "EMBED_MODEL": str(self.root / "bge"),
             "RAG_ENGINE": "wrong", "WIKONTIC_MODE": "wrong", "DATASET_NAME": "demo",
         }
 
@@ -331,45 +321,14 @@ stop_services() {
                 calls = self.preset(f"{engine}/run_cli.sh")
                 self.assertEqual(calls[0], f"env {engine}")
                 self.assertEqual(calls[3].strip(), f"engines/{engine}/{engine}_run.py")
-                self.assertIn(f"{engine}_demo_Qwen2.5-14B-Instruct/demo/answers", calls[4])
-                self.assertEqual(calls[5:7], ["stop", "env lightrag"])
-                self.assertTrue(calls[7].startswith("start vllm_judge.log"))
-                self.assertIn("jsonl_llm_judge_evaluate.py", calls[8])
-                self.assertEqual(calls[9], "stop")
-        for failure in ("lightrag_run.py", "convert_answers.py"):
-            calls = self.preset("lightrag/run_cli.sh", 19, FAIL_AT=failure)
-            self.assertEqual(calls[-1], "stop")
-            self.assertNotIn("vllm_judge", str(calls))
-
-    def test_graphbench(self):
-        examples = self.root / "bench/Examples"
-        examples.mkdir(parents=True)
-        (self.root / "bge").mkdir()
-        for engine, runner, flag in [
-            ("hipporag", "run_hipporag2.py", "--embed_model_path"),
-            ("lightrag", "run_lightrag.py", "--embed_model"),
-            ("ragu", "run_ragu.py", "--embed_model"),
-        ]:
-            with self.subTest(engine=engine):
-                (examples / runner).touch()
-                calls = self.preset(f"{engine}/graphbench_{engine}.sh", 19, SAMPLE="3",
-                                    PHASE="query", FAIL_AT="time_phase.py")
-                self.assertEqual(sum(c.startswith("start ") for c in calls), 2 if engine == "ragu" else 1)
-                args = calls[-3].split("\t")
-                self.assertIn(f"harness=Examples/{runner}", args)
-                self.assertIn(f"Examples/{runner}", args)
-                self.assertEqual(args[args.index("--phase") + 1], "query")
-                self.assertEqual(args[args.index("--sample") + 1], "3")
-                if engine == "ragu":
-                    self.assertEqual(args[args.index(flag) + 1], "bge-large-en-v1.5")
-                    self.assertIn("http://localhost:8002/v1", args)
-                    self.assertEqual(args[args.index("--embedder_token_limit") + 1], "500")
-                    self.assertIn("--icl_enabled", args)
-                else:
-                    self.assertEqual(args[args.index(flag) + 1], self.env["EMBED_MODEL"])
-                    self.assertNotIn("--embed_base_url", args)
-                self.assertIn("index_stats.py", calls[-2])
-                self.assertEqual(calls[-1], "stop")
+                self.assertEqual(calls[4:6], ["stop", "env lightrag"])
+                self.assertTrue(calls[6].startswith("start vllm_judge.log"))
+                self.assertIn("-m\tnatural_rag_evals\tevaluate", calls[7])
+                self.assertIn(f"{engine}_demo_Qwen2.5-14B-Instruct", calls[7])
+                self.assertEqual(calls[8], "stop")
+        calls = self.preset("lightrag/run_cli.sh", 19, FAIL_AT="lightrag_run.py")
+        self.assertEqual(calls[-1], "stop")
+        self.assertNotIn("vllm_judge", str(calls))
 
     def test_musique(self):
         (self.root / "models/contriever").mkdir(parents=True)

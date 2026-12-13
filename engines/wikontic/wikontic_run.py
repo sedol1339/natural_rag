@@ -287,9 +287,7 @@ def parse_args() -> argparse.Namespace:
         action=argparse.BooleanOptionalAction,
         default=_env_flag("WIKONTIC_SAVE_CONTEXT", True),
         help="Write answers/<i>.context.json with the triplets each answer was "
-             "built from. Needed by GraphRAG-Benchmark's faithfulness / "
-             "context_relevancy / evidence_recall, and it tells an empty answer "
-             "caused by an empty graph apart from one caused by the model.",
+             "built from, for diagnosing retrieval and empty answers.",
     )
     parser.add_argument(
         "--timing",

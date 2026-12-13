@@ -225,10 +225,6 @@ class LightRAGParityTest(unittest.TestCase):
                 base = result / DATASET.name
                 answers = (base / "answers" / f"{i}.txt" for i in range(len(EXPECTED)))
                 self.assertEqual([p.read_text() for p in answers], list(EXPECTED.values()))
-                run([*client_cmd, "evaluate", *data, "--output-dir", str(result),
-                     "--no-judge"], env, cwd)
-                scores = json.loads((base / "eval_results.json").read_bytes())["summary"]
-                self.assertEqual((scores["em"], scores["f1"]), (1.0, 1.0))
 
 
 if __name__ == "__main__":

@@ -26,16 +26,9 @@ def run_dashboard(
         for q_idx, entry in pipe_evals.items():
             checklist = dataset.questions[q_idx].eval_rules
             if entry.evals and entry.evals.checks and checklist:
-                total = 0
-                max_possible = 0
-                for cid, res in entry.evals.checks.items():
-                    if cid in checklist.checks:
-                        s = checklist.checks[cid].score
-                        if s > 0:
-                            max_possible += s
-                        if res.decision:
-                            total += s
-                total = max(total, 0)
+                total = sum(checklist.checks[cid].score for cid, result in entry.evals.checks.items()
+                            if cid in checklist.checks and result.decision)
+                max_possible = sum(check.score for check in checklist.checks.values() if check.score > 0)
                 scores[(pipe_name, q_idx)] = (total, max_possible)
 
     app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])

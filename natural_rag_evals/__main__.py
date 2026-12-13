@@ -10,12 +10,11 @@ import os
 from pathlib import Path
 import re
 import sys
-from tempfile import NamedTemporaryFile
 from typing import Any
 
 from natural_rag_evals.engine_api import EngineAPIError, EngineClient
 from natural_rag_evals.evaluation.judge_answers import add_evaluation_arguments, evaluate
-from natural_rag_evals.run_layout import resolve_run_dirs, sanitize_model_name
+from natural_rag_evals.run_layout import atomic_write, resolve_run_dirs, sanitize_model_name
 
 
 def canonical_json(value: Any) -> str:
@@ -59,17 +58,6 @@ def parse_limit(raw: str) -> int | None:
     if limit < 0:
         raise argparse.ArgumentTypeError("limit must be zero or positive")
     return limit or None
-
-
-def atomic_write(path: Path, text: str) -> None:
-    with NamedTemporaryFile(dir=path.parent, encoding="utf-8", mode="w", delete=False) as file:
-        staging = Path(file.name)
-        try:
-            file.write(text)
-            file.close()
-            staging.replace(path)
-        finally:
-            staging.unlink(missing_ok=True)
 
 
 @contextmanager
@@ -237,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             subcommand.add_argument("--index-timeout", type=float, default=600)
     evaluation = commands.add_parser("evaluate", help="Score local answers against a dataset")
-    add_evaluation_arguments(evaluation, judge_default=False)
+    add_evaluation_arguments(evaluation)
     args = parser.parse_args(argv)
     if args.index_model and sanitize_model_name(args.index_model) in {"", ".", ".."}:
         parser.error("--index-model must form a valid directory label")

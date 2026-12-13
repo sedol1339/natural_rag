@@ -23,4 +23,3 @@ api=(--url "http://127.0.0.1:$port")
 
 docker stop "$cid" >/dev/null
 trap - EXIT
-"${client[@]}" evaluate "${data[@]}" --no-judge

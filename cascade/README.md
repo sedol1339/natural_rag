@@ -80,7 +80,7 @@ Slurm читает директивы только из поданного `job.
 Hugging Face, Transformers, pip и uv. Общие кэши находятся в
 `$HOME/cache/cascade`. Старые conda-сценарии подключают функции из `job.sh`
 и сохраняют отдельные кэши по `RUN_ID`. Для каждой фазы используется Python
-из выбранной conda-среды, включая обёртку `time_phase.py` для GraphRAG-Bench.
+из выбранной conda-среды.
 
 Для HTTP-пресета LightRAG подготовьте оба окружения и словарь токенизатора
 на login-узле из корня отдельной рабочей копии.
@@ -106,20 +106,21 @@ bash cascade/submit.sh light --partition=a100 --gres=gpu:1 -- bash cascade/light
 [services.sh](services.sh) проверяет PID и готовность каждого vLLM.
 LightRAG HTTP ждёт ответа `/health`, oracle — `/v1/models` (30 минут),
 остальные пресеты проверяют строку запуска в свежем логе. Таймаут по
-умолчанию 45 минут, для GraphRAG-Bench — час. При выходе задание посылает
+умолчанию 45 минут. При выходе задание посылает
 SIGTERM только запущенным им сервисам и ждёт их завершения. Для старых
 пресетов на одном узле по-прежнему нужны разные порты и каталоги логов.
 
 Клиент использует `.venv/bin/python` из корня проекта, HTTP-сервер —
 `engines/lightrag/.venv/bin/python`. Пресет фиксирует `bl_tiny`, модели и
 режим `hybrid`, создаёт новый каталог `generated/light-<job_id>-*/`,
-строит индекс, получает ответы и после остановки сервера считает EM/F1.
+строит индекс и получает ответы. Для оценки после остановки сервера задайте
+`JUDGE_BASE_URL`, `JUDGE_API_KEY` и `JUDGE_MODEL_NAME` провайдера судьи.
 Меняйте параметры в пресете. Он переопределяет значения из login-сессии.
 
 ## CLI LightRAG и FastGraphRAG с оценкой
 
 Оба пресета подключают `cli_with_judge.sh`. Он поднимает vLLM для LLM и эмбеддера, вызывает канонический
-раннер, конвертирует ответы и запускает судью. Все логи, кэши и ответы
+раннер и передаёт сохранённые ответы общему оценщику. Все логи, кэши и ответы
 изолируются через `RUN_ID`. Эти CLI-пресеты сохранены для старых индексов и
 отдельной оценки судьёй; `run_cli.sh` содержат только Slurm-настройки движков.
 
@@ -157,22 +158,6 @@ sbatch --export=ALL,DATASET_NAME=bl_tiny \
 KV cache; подберите `LLM_MEM_UTIL` до smoke. Таймаут ожидания vLLM нужен, чтобы
 умерший при старте сервер не оставлял job вечно в `Waiting for vLLM`.
 
-## GraphRAG-Bench
-
-Из корня рабочей копии с созданным каталогом `logs/` подайте нужный пресет.
-
-```bash
-sbatch cascade/hipporag/graphbench_hipporag.sh
-sbatch cascade/lightrag/graphbench_lightrag.sh
-sbatch cascade/ragu/graphbench_ragu.sh
-```
-
-Внешний репозиторий bond005/GraphRAG-Benchmark задаётся через `GRAPHBENCH_ROOT`.
-По умолчанию запускается индексация medical. Для других фаз задайте
-`PHASE=query` или `PHASE=all`. HippoRAG и LightRAG загружают BGE локально,
-RAGU запускает второй vLLM для эмбеддингов. Для повторного запуска сохраняйте
-`BASE_DIR`. **`FRESH=1` удаляет весь каталог `BASE_DIR` перед стартом.**
-
 ## RAGU
 
 Универсальный раннер запускает два vLLM для LLM и эмбеддера, строит
@@ -190,9 +175,8 @@ DATASET_NAME=bioasq SHORT_ANSWERS=1 sbatch "${logs[@]}" cascade/ragu/run_univers
 По умолчанию `OUTPUT_DIR=generated/ragu_<dataset>`, а `RUN_ID`
 содержит имя датасета и модели. Для изоляции прогонов задайте оба значения.
 
-Для oracle используйте [раннер](ragu/oracle_reader.sbatch) и
-[оценку](ragu/judge_oracle.sh). Для оценки вариантов есть
-[judge_variants.sh](ragu/judge_variants.sh).
+Для oracle используйте [раннер](ragu/oracle_reader.sbatch). Его ответы можно
+оценить [общим LLM-судьёй](#оценка-существующего-прогона).
 
 ## Wikontic
 
@@ -216,15 +200,6 @@ DATASET_NAME=bl_tiny WIKONTIC_MODE=dynamic SMOKE_DOCS=5 \
   bash cascade/submit.sh wiki-tiny --partition=a800 --wait -- bash cascade/wikontic/smoke_index.sh
 ```
 
-Для [medical](../natural_rag_evals/README.md#оценка-graphrag-benchmark)
-заранее подготовьте датасет на login-узле и проверьте выбранный пресет на
-его узле. Укажите ресурсы до `--`. Например, для Qwen на ngpu06 выполните
-
-```bash
-SCRIPT=launch_wikontic_qwen.sh bash cascade/submit.sh wiki-qwen \
-  --partition=a100 --nodelist=ngpu06 --wait -- bash cascade/wikontic/smoke_index.sh
-```
-
 [Smoke](wikontic/smoke_index.sh) индексирует `SMOKE_DOCS` документов (по
 умолчанию 10) с суффиксом `__smoke` у префикса и хранилища. Повтор с тем же
 именем может открыть прежний индекс. Для чистой проверки смените корень
@@ -235,18 +210,6 @@ SCRIPT=launch_wikontic_qwen.sh bash cascade/submit.sh wiki-qwen \
 `llm_calls`, нулевые `failures` и `empty_docs`.
 
 ### Индексация и восстановление
-
-Выберите один пресет. Для medical это только индексация `dynamic/corpus`.
-Модель и датасет фиксированы, пресеты сбрасывают унаследованные
-`DATASET_PATH`, `RUN_ID`, `QDRANT_STORAGE_ID`, `LIMIT_DOCS`. Ориентиры
-для последовательного запуска — около суток и 25 тысяч вызовов для medical,
-около 4,3 суток для полного MuSiQue.
-
-```bash
-sbatch cascade/wikontic/launch_wikontic_gpt.sh   # gpt-oss-20b, ngpu07
-sbatch cascade/wikontic/launch_wikontic_meno.sh  # meno-lite-0.1, ngpu05
-sbatch cascade/wikontic/launch_wikontic_qwen.sh  # Qwen2.5-7B, ngpu06
-```
 
 Для своего датасета используйте [универсальный сценарий](wikontic/run_universal_wikontic.sh).
 Он принимает `BIG_LLM_MODEL`, `BIG_LLM_NAME`, `BIG_LLM_PORT`, `WIKONTIC_SCOPE`
@@ -301,7 +264,7 @@ sbatch cascade/wikontic/musique_wikontic_dynamic.sh
 
 ```bash
 bash cascade/wikontic/export_index.sh --list
-run=wikontic_graphrag_bench_medical_gpt-oss-20b_dynamic_corpus
+run=wikontic_musique_dynamic
 WITH_DATASET=always bash cascade/wikontic/export_index.sh "$run"
 ```
 
@@ -323,25 +286,24 @@ sbatch "${logs[@]}" cascade/eval_universal.sh
 `OUTPUT_DIR_NAME` — каталог внутри `generated/`, обычно равен RUN_ID. Сценарий
 вызывает общие evaluation tools и пишет результаты рядом с ответами.
 
-EM/F1 без GPU и API:
+Оценка готовых ответов через настроенный API судьи:
 
 ```bash
-python natural_rag_evals/evaluation/judge_answers.py \
+python -m natural_rag_evals evaluate \
   --dataset-path datasets/bl_tiny \
   --output-dir generated/lightrag_bl_tiny \
-  --no-judge
+  --judge-model gemini-3-flash-preview
 ```
 
-## Прогресс и длительность фаз
+## Прогресс индексации
 
 ```bash
 ./cascade/show_progress.sh
-python cascade/time_phase.py --help
 python natural_rag_evals/index_stats.py generated
 ```
 
 `show_progress.sh` показывает очередь, живую скорость индексации и результаты.
-`time_phase.py` извлекает длительности из логов. `index_stats.py` собирает общие
+`index_stats.py` собирает общие
 `index_summary.json`/`index_timing.jsonl`.
 
 ## Диагностика

@@ -6,9 +6,7 @@ pulls entity mentions out of the question and
 (``wikontic/utils/base_inference_with_db.py``). Entities absent from it are
 unreachable no matter how deep the hop expansion goes.
 
-In the ``graphrag_bench_medical`` bundle that collection held 463 entries for a
-graph of 4717 distinct entities, because Wikontic's Qdrant adapter deleted and
-rebuilt it whenever an alias document arrived without a vector -- see
+Wikontic's Qdrant adapter previously deleted and rebuilt this collection whenever an alias document arrived without a vector -- see
 ``_VectorSafeCollection`` in ``engines/wikontic/wikontic_prefix.py`` for the full
 chain. Three of those rebuilds exceeded Qdrant's request limit and left the
 collection empty; the exception was swallowed and the indexing job still

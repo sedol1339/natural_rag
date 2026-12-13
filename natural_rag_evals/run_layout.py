@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 def sanitize_model_name(name: str) -> str:
@@ -46,3 +47,14 @@ def resolve_run_dirs(
     if index_model:
         base = base / sanitize_model_name(index_model)
     return base / "index", base / "answers", base
+
+
+def atomic_write(path: Path, text: str) -> None:
+    with NamedTemporaryFile(dir=path.parent, encoding="utf-8", mode="w", delete=False) as file:
+        staging = Path(file.name)
+        try:
+            file.write(text)
+            file.close()
+            staging.replace(path)
+        finally:
+            staging.unlink(missing_ok=True)

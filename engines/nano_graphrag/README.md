@@ -25,7 +25,7 @@ data=(--dataset-path datasets/bl_tiny --output-dir generated/nano-http-01)
 api=(--url http://127.0.0.1:8083)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" --params '{"query_mode":"naive"}'
-"${client[@]}" evaluate "${data[@]}" --no-judge
+"${client[@]}" evaluate "${data[@]}"
 ```
 
 - `GET /v1/health` возвращает `empty` или `ready`. В состоянии `ready` ответ

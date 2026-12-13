@@ -237,9 +237,6 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
             self.assertEqual(answers, list(ANSWERS.values()))
-            run([*cli, "evaluate", *data, "--no-judge"], env, cwd)
-            scores = json.loads((run_dir / "eval_results.json").read_bytes())["summary"]
-            self.assertEqual((scores["em"], scores["f1"]), (1.0, 1.0))
 
             if not os.environ.get("NATURAL_RAG_NANO_GRAPHRAG_IMAGE"):
                 legacy_dir = cwd / "legacy"

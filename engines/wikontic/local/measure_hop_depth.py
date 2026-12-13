@@ -9,9 +9,7 @@ size. The default of 5 is only safe on the small per-sample subgraphs.
 
 The trap this script exists to avoid: **sampling random entities understates the
 risk.** Most entities are peripheral, so a random-seed distribution looks
-comfortable while real questions land on hubs. On ``graphrag_bench_medical`` no
-random 3-entity seed exceeded the limit at depth 2, yet the hub ``cancer``
-alone reached 116 007 tokens there and the run failed. So the hub row below,
+comfortable while real questions land on hubs. So the hub row below,
 not the percentiles, is what should decide the depth.
 
     python engines/wikontic/local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>

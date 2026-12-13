@@ -26,7 +26,7 @@ VLLM_SERVE_TOKEN="${VLLM_SERVE_TOKEN:-local-vllm-placeholder}"
 # Любую переменную можно переопределить из окружения при запуске, не трогая файл:
 #   WIKONTIC_MODE=dynamic DATASET_NAME=bioasq sbatch cascade/wikontic/run_universal_wikontic.sh
 # SLURM по умолчанию пробрасывает окружение в job (--export=ALL).
-# Готовые наборы запусков — в cascade/wikontic/launch_*.sh.
+# Пресеты MuSiQue — в cascade/wikontic/musique_wikontic_*.sh.
 
 DATASET_NAME="${DATASET_NAME:-musique}"        # папка в datasets/
 DATASET_PATH="${DATASET_PATH:-}"               # пусто -> datasets/${DATASET_NAME}
@@ -93,7 +93,7 @@ CONTRIEVER_DEVICE="${CONTRIEVER_DEVICE:-cuda}"
 RUN_ID="${RUN_ID:-wikontic_${DATASET_NAME}_${BIG_LLM_NAME}_${WIKONTIC_MODE}_${WIKONTIC_SCOPE}}"
 # --------------------------------------------------------------
 
-# smoke_index.sh передаёт лимит аргументом после выбора пресета.
+# smoke_index.sh передаёт лимит аргументом.
 if [[ ${1:-} == --smoke ]]; then
     [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || { echo "Нужен положительный лимит документов" >&2; exit 2; }
     LIMIT_DOCS=$2

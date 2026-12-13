@@ -71,7 +71,7 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}" --params '{"mode":"dynamic","language":"ru"}'
 "${client[@]}" infer "${data[@]}" "${api[@]}" --startup-timeout 120 \
   --params '{"hop_depth":1,"short_answers":true}'
-"${client[@]}" evaluate "${data[@]}" --no-judge
+"${client[@]}" evaluate "${data[@]}"
 ```
 
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
@@ -137,7 +137,7 @@ data=(--mode dynamic --output-dir generated/wikontic_bl_tiny --index-model gpt-4
 смене ответчика. Для другого набора ответов смените `--output-dir`.
 `--resume` включён по умолчанию. При `NO TRIPLETS STORED` или `empty_docs > 0`
 повторите индексацию. Документы целиком попадают в LLM, длинные тексты
-[разбейте заранее](../../natural_rag_evals/README.md#оценка-graphrag-benchmark).
+разбейте заранее.
 
 Для `structured` один раз подготовьте общую онтологию в том же постоянном
 Qdrant. В режиме `:memory:` данные исчезнут при выходе из процесса.

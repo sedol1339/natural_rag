@@ -156,7 +156,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=0,
             short_answers=True,
             in_repo=False,
-            source="Mera / GraphRAG-Bench русскоязычный MultiQ",
+            source="MERA, русскоязычный MultiQ",
             notes="Ставится вручную; ранее поставлялся через отдельный "
                   "каталог datasets. Исторически файл ответов назывался "
                   "multi_q_answers.json — "
@@ -172,23 +172,9 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=0,
             short_answers=True,
             in_repo=False,
-            source="ЧГК («Что? Где? Когда?»), GraphRAG-Bench",
+            source="ЧГК («Что? Где? Когда?»)",
             notes="Ставится вручную; ранее поставлялся через отдельный "
                   "каталог datasets.",
-        ),
-        Benchmark(
-            name="graphrag_bench_medical",
-            path="datasets/graphrag_bench_medical",
-            fmt="jsonl",
-            language="en",
-            docs=0,
-            questions=0,
-            short_answers=False,
-            in_repo=False,
-            source="GraphRAG-Bench, medical subset",
-            notes="Ставится вручную. Оценивается внешним GraphRAG-Benchmark "
-                  "(judge gemini-3-flash-preview), short-answers НЕ "
-                  "рекомендуется — роняет ROUGE-L.",
         ),
     ]
 }

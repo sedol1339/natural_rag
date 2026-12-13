@@ -1,7 +1,6 @@
 """Report the evaluation artifacts available for one benchmark run.
 
-Reads GraphRAG-Bench's generation and retrieval results, the offline EM/F1
-summary and the count of saved answers when those artifacts are present.
+Reads the evaluation summary and counts saved answers.
 
     python natural_rag_evals/report_results.py \\
         --output-dir generated/<RUN_ID>__gpt-4o-mini \\
@@ -18,13 +17,6 @@ from pathlib import Path
 from natural_rag_evals.run_layout import resolve_run_dirs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-# Order metrics the way GraphRAG-Bench's metric_config defines them per type,
-# so the table reads like the benchmark's own reporting.
-METRIC_ORDER = ["rouge_score", "answer_correctness", "coverage_score", "faithfulness"]
-TYPE_ORDER = ["Fact Retrieval", "Complex Reasoning",
-              "Contextual Summarize", "Creative Generation"]
-
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -63,44 +55,6 @@ def fmt(value) -> str:
     return f"{value:.3f}" if is_score(value) else "—"
 
 
-def sort_types(names) -> list:
-    return sorted(names, key=lambda t: (TYPE_ORDER.index(t) if t in TYPE_ORDER else 99, t))
-
-
-def generation_lines(generation: dict) -> list[str]:
-    present = [metric for metric in METRIC_ORDER
-               if any(metric in (result.get("average_scores") or result)
-                      for result in generation.values())]
-    lines = [
-        "## Генерация",
-        "",
-        "| " + " | ".join(["Тип вопроса", "n", *present]) + " |",
-        "|---|---:|" + "---:|" * len(present),
-    ]
-    missing = []
-    checked = 0
-    for qtype in sort_types(generation):
-        result = generation[qtype]
-        scores = result.get("average_scores") or result
-        detailed = result.get("detailed") or []
-        row = [qtype, str(len(detailed) or "?")]
-        row.extend(fmt(scores.get(metric)) for metric in present)
-        lines.append("| " + " | ".join(row) + " |")
-        for metric in present:
-            values = [sample["metrics"][metric] for sample in detailed
-                      if metric in (sample.get("metrics") or {})]
-            checked += len(values)
-            bad = sum(not is_score(value) for value in values)
-            if bad:
-                missing.append(f"- `{metric}` / {qtype} · {bad} из {len(values)} значений отсутствуют или нечисловые.")
-    lines.append("")
-    if checked:
-        lines.extend(["## Полнота", ""])
-        lines.extend(missing or ["Все записанные детальные значения метрик числовые."])
-        lines.append("")
-    return lines
-
-
 def main() -> int:
     args = parse_args()
     _, answers_dir, base = resolve_run_dirs(
@@ -108,14 +62,12 @@ def main() -> int:
     )
     dataset_name = base.parent.name if args.index_model else base.name
 
-    generation = load(base / "generation_results.json")
-    retrieval = load(base / "retrieval_results.json")
     # judge_answers.py wraps its numbers in {"summary": ..., "rows": [...]}.
     evaluation = load(base / "eval_results.json")
-    free = evaluation.get("summary", evaluation)
+    summary = evaluation.get("summary", evaluation)
     answer_count = sum(path.stem.isdecimal() and path.is_file()
                        for path in answers_dir.glob("*.txt"))
-    if not (generation or retrieval or free or answer_count):
+    if not (summary or answer_count):
         raise SystemExit(f"No evaluation results or saved answers in {base}")
 
     lines: list[str] = []
@@ -135,32 +87,20 @@ def main() -> int:
     add(f"Собрано {date.today().isoformat()} из `{base}`.")
     add("")
 
-    if generation:
-        lines.extend(generation_lines(generation))
-
-    # ── retrieval ─────────────────────────────────────────────────
-    if retrieval:
-        add("## Retrieval")
+    if summary:
+        add("## Оценка LLM-судьёй")
         add("")
-        add("| Тип вопроса | context_relevancy | evidence_recall |")
-        add("|---|---:|---:|")
-        for qtype in sort_types(retrieval):
-            r = retrieval[qtype]
-            add(f"| {qtype} | {fmt(r.get('context_relevancy'))} "
-                f"| {fmt(r.get('evidence_recall'))} |")
-        add("")
-
-    # ── free metrics ──────────────────────────────────────────────
-    if free:
-        add("## EM / token-F1 (без судьи)")
-        add("")
-        add("| Тип вопроса | n | EM | token-F1 |")
-        add("|---|---:|---:|---:|")
-        for qtype in sort_types(free.get("by_group", {})):
-            g = free["by_group"][qtype]
-            add(f"| {qtype} | {g.get('n')} | {fmt(g.get('em'))} | {fmt(g.get('f1'))} |")
-        add(f"| **всего** | {free.get('n')} | {fmt(free.get('em'))} "
-            f"| {fmt(free.get('f1'))} |")
+        add("| Группа | По рубрикам | Средняя доля баллов | По эталону | Доля верных |")
+        add("|---|---:|---:|---:|---:|")
+        groups = summary.get("by_group", {})
+        for label, scores in [*sorted(groups.items()), ("**всего**", summary)]:
+            add(f"| {label} | {scores.get('n_rubric', '—')} | {fmt(scores.get('rubric_score_ratio'))} "
+                f"| {scores.get('n_reference', '—')} | {fmt(scores.get('judge_accuracy'))} |")
+        for key, label in (("n_unscorable", "Без рубрик и эталона"),
+                           ("n_missing", "Без файла ответа"), ("n_failed", "Ошибок судьи")):
+            if key in summary:
+                add("")
+                add(f"{label} **{summary[key]}**.")
         add("")
 
     # ── caveats ───────────────────────────────────────────────────

@@ -26,9 +26,9 @@ snapshot() {
         python -c "
 import json, sys
 d = json.load(open(sys.argv[1], encoding='utf-8'))['summary']
-print('  {:<42} answers={:<5} em={:<6} f1={:<6} judge={}'.format(
+print('  {:<42} answers={:<5} rubric={} reference={}'.format(
     sys.argv[1].split('generated/')[-1][:42],
-    d.get('n_answers'), d.get('em'), d.get('f1'), d.get('judge_accuracy')))
+    d.get('n_answers'), d.get('rubric_score_ratio'), d.get('judge_accuracy')))
 " "$f" 2>/dev/null
     done
     [ "$found" = "0" ] && echo "  результатов оценки пока нет"
