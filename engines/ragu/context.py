@@ -8,8 +8,8 @@ if TYPE_CHECKING:
     from ragu_pipelines import RAGUPipeline
 
 
-def write_context(path: Path, pipeline: RAGUPipeline, context: Any, seconds: float | None) -> None:
-    """Save the context an answer was generated from, as the answer prompt saw it.
+def context_payload(pipeline: RAGUPipeline, context: Any, seconds: float | None) -> dict[str, Any]:
+    """Serialize the context an answer was generated from, as the answer prompt saw it.
 
     The text is passed through the engine's own truncation, so ``context_tokens``
     is the size of what the answering LLM actually read.
@@ -33,4 +33,8 @@ def write_context(path: Path, pipeline: RAGUPipeline, context: Any, seconds: flo
     raw_answer = getattr(pipeline, "last_raw_answer", None)
     if raw_answer is not None:
         payload["raw_answer"] = raw_answer
-    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return payload
+
+
+def write_context(path: Path, pipeline: RAGUPipeline, context: Any, seconds: float | None) -> None:
+    path.write_text(json.dumps(context_payload(pipeline, context, seconds), ensure_ascii=False), encoding="utf-8")

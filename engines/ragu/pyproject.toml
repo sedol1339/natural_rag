@@ -1,0 +1,11 @@
+[project]
+name = "natural-rag-ragu"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "graph-ragu @ git+https://github.com/XieN-N/RAGU.git@3808a17df5f031a9f96d4572e37aacf4b04029e9",
+    "openai>=2.32,<3",
+]
+
+[tool.uv]
+package = false

@@ -5,15 +5,12 @@ import asyncio
 import os
 from pathlib import Path
 
-from ragu import QueryPlanEngine
-from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
-from ragu.models.embedder import EmbedderOpenAI
-
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
 from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, attach_counter
 from context import write_context
 from ragu_pipelines import RAGUPipeline
+from ragu_runtime import add_model_arguments, open_models
 
 
 def parse_args() -> argparse.Namespace:
@@ -166,67 +163,7 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=int(os.environ.get("SIMPLE_CHUNK_OVERLAP", "0")),
     )
-    parser.add_argument(
-        "--openai-base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-    )
-    parser.add_argument(
-        "--embed-base-url",
-        default=os.environ.get("EMBED_BASE_URL", os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")),
-    )
-    parser.add_argument(
-        "--openai-api-key",
-        default=os.environ.get("OPENAI_API_KEY"),
-    )
-    parser.add_argument(
-        "--openai-rate-min-delay",
-        type=float,
-        default=float(os.environ.get("OPENAI_RATE_MIN_DELAY", "2")),
-    )
-    parser.add_argument(
-        "--openai-rate-max-simultaneous",
-        type=int,
-        default=int(os.environ.get("OPENAI_RATE_MAX_SIMULTANEOUS", "10")),
-    )
-    parser.add_argument(
-        "--llm-cache",
-        default=os.environ.get("LLM_CACHE", "tmp/llm_cache"),
-    )
-    parser.add_argument(
-        "--llm-debug-cache",
-        default=os.environ.get("LLM_DEBUG_CACHE", "tmp/llm_debug_cache"),
-    )
-    parser.add_argument(
-        "--max-completion-tokens",
-        # 16384 is the max completion-token limit of gpt-4o-mini (via litellm);
-        # a higher default triggers a 400 BadRequest. Override for models that
-        # support more.
-        type=int,
-        default=int(os.environ.get("MAX_COMPLETION_TOKENS", "16384")),
-    )
-    parser.add_argument(
-        "--builder-model-name",
-        default=os.environ.get("BUILDER_MODEL_NAME") or os.environ.get("LLM_MODEL") or "mistralai/mistral-medium-3",
-    )
-    parser.add_argument(
-        "--assistant-model-name",
-        default=os.environ.get("ASSISTANT_MODEL_NAME") or os.environ.get("LLM_MODEL"),
-    )
-    parser.add_argument(
-        "--embedding-model-name",
-        default=os.environ.get("EMBEDDING_MODEL_NAME") or os.environ.get("EMBED_MODEL") or "emb-qwen/qwen3-embedding-8b",
-    )
-    parser.add_argument(
-        "--embedding-dim",
-        type=int,
-        default=int(os.environ.get("EMBEDDING_DIM", "4096")),
-    )
-    parser.add_argument(
-        "--embed-batch-size",
-        type=int,
-        default=int(os.environ.get("EMBED_BATCH_SIZE", "32")),
-        help="Maximum texts per single embedding API call.",
-    )
+    add_model_arguments(parser)
     parser.add_argument(
         "--retrieval-top-k",
         type=int,
@@ -348,45 +285,21 @@ def main() -> None:
 
     llm_counter = LLMCallCounter()
 
-    llm_client = CachedAsyncOpenAI(
-        base_url=args.openai_base_url,
-        api_key=args.openai_api_key,
-        rate_min_delay=args.openai_rate_min_delay,
-        rate_max_simultaneous=args.openai_rate_max_simultaneous,
-        retry_times_sec=(2, 2, 2, 2, 2),
-        cache=args.llm_cache,
-        debug_errors_storage=args.llm_debug_cache,
-        max_completion_tokens=args.max_completion_tokens,
-    )
+    models = open_models(args)
+    attach_counter(models.llm_client, llm_counter)
 
-    embed_client = CachedAsyncOpenAI(
-        base_url=args.embed_base_url,
-        api_key=args.openai_api_key,
-        rate_min_delay=args.openai_rate_min_delay,
-        rate_max_simultaneous=args.openai_rate_max_simultaneous,
-        retry_times_sec=(2, 2, 2, 2, 2),
-        cache=args.llm_cache,
-        debug_errors_storage=args.llm_debug_cache,
-        max_completion_tokens=args.max_completion_tokens,
-    )
-
-    # Best-effort: RAGU's client wrapper may not expose chat.completions, in
-    # which case the summary simply carries no LLM-call counts.
-    attach_counter(llm_client, llm_counter)
-
-    embedder = EmbedderOpenAI(embed_client, args.embedding_model_name, dim=args.embedding_dim, batch_size=args.embed_batch_size)
     decision_stub = None
     if args.decision_stub == "cosine":
         from cosine_decision_model import CosineDecisionModel
 
-        decision_stub = CosineDecisionModel(embedder)
+        decision_stub = CosineDecisionModel(models.embedder)
 
     pipeline = RAGUPipeline(
         language='english',
         index_dir=index_dir,
-        builder_llm=LLMOpenAI(llm_client, args.builder_model_name),
-        assistant_llm=LLMOpenAI(llm_client, args.assistant_model_name),
-        embedder=embedder,
+        builder_llm=models.builder,
+        assistant_llm=models.assistant,
+        embedder=models.embedder,
         chunker_name=args.chunker,
         query_use_chunks=args.use_chunks,
         query_use_summary=args.use_summary,
@@ -402,9 +315,7 @@ def main() -> None:
         no_abstain=args.always_answer,
         reason_first=args.reason_first,
         max_context_length=args.context_budget,
-        decision_llm=(
-            LLMOpenAI(llm_client, args.decision_model_name) if args.decision_model_name else None
-        ),
+        decision_llm=models.decision,
         decision_model=decision_stub,
         decision_constraint=args.decision_constraint,
         decision_prompt=args.decision_prompt,
@@ -438,28 +349,25 @@ def main() -> None:
         },
     )
 
-    if args.build_index:
-        documents = list(dataset.documents.values())
-        # RAGU indexes the whole corpus in one call, so the timer records a
-        # single step covering every document rather than per-document rows.
-        with IndexTimer(
-            base_dir,
-            engine="ragu",
-            dataset=dataset_name_from_path(args.dataset_path),
-            model=args.index_model or args.builder_model_name,
-            counter=llm_counter,
-            total_units=len(documents),
-            extra={"query_engine": args.query_engine, "chunker": args.chunker},
-        ) as timer:
-            total_chars = sum(len(doc.text) for doc in documents if doc.text)
-            with timer.measure("<corpus>", total_chars, count=len(documents)):
-                pipeline.build_index(documents=documents)
-
-    if args.answer:
-        # Answer all questions within a single event loop so RAGU's shared HTTP
-        # client and rate limiters stay bound to one loop (avoids cross-loop
-        # reuse warnings and spurious APIConnectionError retries).
-        async def _generate_all() -> None:
+    async def run() -> None:
+        # Keep the shared provider clients and rate limiters on one event loop.
+        if args.build_index:
+            documents = list(dataset.documents.values())
+            # RAGU indexes the whole corpus in one call, so the timer records a
+            # single step covering every document rather than per-document rows.
+            with IndexTimer(
+                base_dir,
+                engine="ragu",
+                dataset=dataset_name_from_path(args.dataset_path),
+                model=args.index_model or args.builder_model_name,
+                counter=llm_counter,
+                total_units=len(documents),
+                extra={"query_engine": args.query_engine, "chunker": args.chunker},
+            ) as timer:
+                total_chars = sum(len(doc.text) for doc in documents if doc.text)
+                with timer.measure("<corpus>", total_chars, count=len(documents)):
+                    await pipeline.a_build_index(documents)
+        if args.answer:
             for q_idx, question in enumerate(dataset.questions):
                 if q_idx < args.first_question:
                     continue
@@ -476,7 +384,7 @@ def main() -> None:
                         seconds=getattr(pipeline, "last_answer_seconds", None),
                     )
 
-        asyncio.run(_generate_all())
+    asyncio.run(run())
 
 
 if __name__ == "__main__":

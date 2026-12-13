@@ -6,6 +6,60 @@
 
 Все команды запускаются из корня репозитория.
 
+## HTTP-сервер
+
+Из корня репозитория соберите образ и запустите сервер с пустым каталогом
+индекса. В `.env.ragu` задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
+`BUILDER_MODEL_NAME`, `ASSISTANT_MODEL_NAME`, `EMBEDDING_MODEL_NAME` и
+`EMBEDDING_DIM`. Опциональный `DECISION_MODEL_NAME` использует тот же LLM endpoint
+и требует поддержки `logprobs` у провайдера. Адреса должны быть доступны из контейнера.
+
+```bash
+docker build -t natural-rag-ragu engines/ragu
+mkdir -p "$PWD/generated/ragu-http-index"
+docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
+  -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
+```
+
+Без Docker установите отдельное окружение с Python 3.12 и запустите тот же
+сервер с теми же переменными окружения. `LLM_CACHE` и `LLM_DEBUG_CACHE`, если
+заданы, должны указывать за пределы каталога индекса.
+
+```bash
+uv sync --project engines/ragu --locked --no-dev
+engines/ragu/.venv/bin/python engines/ragu/serve.py --index-dir generated/ragu-http-index
+```
+
+`GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
+после сборки. При перезапуске с тем же каталогом ID сохраняется. Существующий
+CLI-индекс можно проверить через `check_index_ready.py --probe` и открывать
+через `ragu_run.py --no-build-index`. Для HTTP создайте новый каталог с манифестом.
+Файлы индекса HTTP хранятся в его подкаталоге `storage/`, который можно передать
+через `--index-dir` в старый CLI или в `local/replay_decisions.py`.
+
+```bash
+client=(python -m natural_rag_evals)
+data=(--dataset-path tests/fixtures/demo --output-dir generated/ragu-http-run)
+api=(--url http://127.0.0.1:8080)
+"${client[@]}" index "${data[@]}" "${api[@]}"
+"${client[@]}" infer "${data[@]}" "${api[@]}" \
+  --params '{"query_engine":"decision","short_answers":true,"decision_options":{"select_hops":1}}'
+"${client[@]}" evaluate "${data[@]}" --no-judge
+```
+
+| Операция | Параметры `--params` |
+|---|---|
+| `index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), `use_llm_summarization` (`true`). Используется простой чанкер. |
+| `infer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `short_answers`, `always_answer`, `reason_first`, `save_context`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
+| `infer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
+
+Сборка возвращает `index_seconds` и сохраняет его в манифесте. Клиент по
+умолчанию записывает `<i>.context.json` с контекстом, `context_tokens`,
+`answer_seconds`, метриками retrieval и `raw_answer` при `reason_first`.
+Для replay нужны также записанные вероятности decision-модели. Пример
+сквозной проверки с фиксированным провайдером есть в
+[тесте RAGU HTTP](../../tests/integration/test_ragu_api.py).
+
 ## Installing RAGU
 
 Релиз ставится через extra:

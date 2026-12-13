@@ -4,10 +4,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Any
-
-from natural_rag.dataset import Document
-from natural_rag_evals.rag_pipeline import RAGPipeline
+from typing import Any, Protocol, Sequence
 
 from ragu import (
     SimpleChunker,
@@ -190,7 +187,12 @@ DECISION_ENGINES = ("decision", "query_plan_decision")
 QUERY_PLAN_ENGINES = ("query_plan", "query_plan_decision")
 
 
-class RAGUPipeline(RAGPipeline):
+class TextDocument(Protocol):
+    @property
+    def text(self) -> str | None: ...
+
+
+class RAGUPipeline:
     def __init__(
         self,
         language: str,
@@ -222,6 +224,7 @@ class RAGUPipeline(RAGPipeline):
         decision_model: Any = None,
         decision_options: dict[str, Any] | None = None,
         decision_prompt: str = "default",
+        knowledge_graph: KnowledgeGraph | None = None,
     ):
         ragu_logger.remove()
         ragu_logger.add(sys.stdout, level="DEBUG")
@@ -270,6 +273,97 @@ class RAGUPipeline(RAGPipeline):
         self.reason_first = reason_first
         self.last_raw_answer: str | None = None
 
+        if knowledge_graph is None:
+            knowledge_graph = self._open_graph(
+                chunker_name, simple_chunk_size, simple_chunk_overlap, use_llm_summarization,
+                vectorize_chunks, tokenizer_backend, tokenizer_llm_name, tokenizer_embedder_name,
+            )
+        self.knowledge_graph = knowledge_graph
+
+        self.query_engine = query_engine
+
+        def _short_instruction() -> RAGUInstruction:
+            prompt = NO_ABSTAIN_SHORT_ANSWER_PROMPT if no_abstain else SHORT_ANSWER_PROMPT
+            if reason_first:
+                prompt = reason_first_prompt(prompt)
+            return RAGUInstruction(
+                messages=ChatMessages.from_messages([UserMessage(content=prompt)]),
+                pydantic_model=str,
+                description="Brief extractive answer prompt for short-answer benchmarks.",
+            )
+
+        if query_engine == "naive":
+            # Naive = plain vector RAG over chunks (uses the same RAGU index:
+            # chunk vector DB + chunk KV). Graph/entities are not traversed.
+            naive_options = {}
+            if max_context_length is not None and "max_context_length" in inspect.signature(NaiveSearchEngine).parameters:
+                naive_options["max_context_length"] = max_context_length
+            naive_search = NaiveSearchEngine(
+                self.assistant_llm,
+                self.knowledge_graph,
+                self.embedder,
+                tokenizer_model="gpt-4o-mini",
+                language=self.language,
+                **naive_options,
+            )
+            if short_answers:
+                _set_short_prompt(naive_search, "naive_search", _short_instruction())
+            self.search_engine = naive_search
+        else:
+            engine_kwargs: dict[str, Any] = {
+                "tokenizer_model": "gpt-4o-mini",
+                "language": self.language,
+                "max_context_length": max_context_length,
+            }
+            if uses_decision:
+                # Imported here: the pinned release has no such module.
+                from ragu.search_engine.decision_search import DecisionSearchEngine
+
+                graph_engine: Any = DecisionSearchEngine(
+                    self.assistant_llm,
+                    self.knowledge_graph,
+                    self.embedder,
+                    self.decision_model,
+                    **engine_kwargs,
+                )
+            else:
+                # Pass only kwargs the installed LocalSearchEngine accepts.
+                local_params = inspect.signature(LocalSearchEngine.__init__).parameters
+                graph_engine = LocalSearchEngine(
+                    self.assistant_llm,
+                    self.knowledge_graph,
+                    self.embedder,
+                    **{k: v for k, v in engine_kwargs.items() if k in local_params and v is not None},
+                )
+            self.graph_engine = graph_engine
+            if short_answers:
+                _set_short_prompt(graph_engine, "local_search", _short_instruction())
+            self.search_engine = (
+                QueryPlanEngine(graph_engine) if query_engine in QUERY_PLAN_ENGINES else graph_engine
+            )
+
+        # Resolve the calling convention once, not per question. QueryPlanEngine
+        # wraps a graph engine and may not declare a params class of its own,
+        # so fall back to the wrapped engine's.
+        self.uses_engine_params = _takes_params(self.search_engine)
+        self.params_class = None
+        if self.uses_engine_params:
+            self.params_class = _params_class(self.search_engine)
+            if self.params_class is None and hasattr(self, "graph_engine"):
+                self.params_class = _params_class(self.graph_engine)
+            if self.params_class is None:
+                # Falling back to the engine's own defaults would silently
+                # discard --retrieval-top-k / --qa-top-k, so say so out loud.
+                ragu_logger.warning(
+                    f"{type(self.search_engine).__name__} takes a params object but no "
+                    "EngineParams subclass was found next to it; retrieval will run "
+                    "with the engine's built-in defaults and top_k settings are ignored."
+                )
+
+    def _open_graph(
+        self, chunker_name, simple_chunk_size, simple_chunk_overlap, use_llm_summarization,
+        vectorize_chunks, tokenizer_backend, tokenizer_llm_name, tokenizer_embedder_name,
+    ) -> KnowledgeGraph:
         Settings.storage_folder = self.index_dir
         Settings.language = self.language
 
@@ -355,89 +449,16 @@ class RAGUPipeline(RAGPipeline):
             "tokenizer_embedder_name": tokenizer_embedder_name,
         }
         kg_params = inspect.signature(KnowledgeGraph.__init__).parameters
-        self.knowledge_graph = KnowledgeGraph(
+        return KnowledgeGraph(
             **{k: v for k, v in kg_kwargs.items() if k in kg_params}
         )
 
-        self.query_engine = query_engine
+    def build_index(self, documents: Sequence[TextDocument]) -> None:
+        asyncio.run(self.a_build_index(documents))
 
-        def _short_instruction() -> RAGUInstruction:
-            prompt = NO_ABSTAIN_SHORT_ANSWER_PROMPT if no_abstain else SHORT_ANSWER_PROMPT
-            if reason_first:
-                prompt = reason_first_prompt(prompt)
-            return RAGUInstruction(
-                messages=ChatMessages.from_messages([UserMessage(content=prompt)]),
-                pydantic_model=str,
-                description="Brief extractive answer prompt for short-answer benchmarks.",
-            )
-
-        if query_engine == "naive":
-            # Naive = plain vector RAG over chunks (uses the same RAGU index:
-            # chunk vector DB + chunk KV). Graph/entities are not traversed.
-            naive_search = NaiveSearchEngine(
-                self.assistant_llm,
-                self.knowledge_graph,
-                self.embedder,
-                tokenizer_model="gpt-4o-mini",
-                language=self.language,
-            )
-            if short_answers:
-                _set_short_prompt(naive_search, "naive_search", _short_instruction())
-            self.search_engine = naive_search
-        else:
-            engine_kwargs: dict[str, Any] = {
-                "tokenizer_model": "gpt-4o-mini",
-                "language": self.language,
-                "max_context_length": max_context_length,
-            }
-            if uses_decision:
-                # Imported here: the pinned release has no such module.
-                from ragu.search_engine.decision_search import DecisionSearchEngine
-
-                graph_engine: Any = DecisionSearchEngine(
-                    self.assistant_llm,
-                    self.knowledge_graph,
-                    self.embedder,
-                    self.decision_model,
-                    **engine_kwargs,
-                )
-            else:
-                # Pass only kwargs the installed LocalSearchEngine accepts.
-                local_params = inspect.signature(LocalSearchEngine.__init__).parameters
-                graph_engine = LocalSearchEngine(
-                    self.assistant_llm,
-                    self.knowledge_graph,
-                    self.embedder,
-                    **{k: v for k, v in engine_kwargs.items() if k in local_params and v is not None},
-                )
-            self.graph_engine = graph_engine
-            if short_answers:
-                _set_short_prompt(graph_engine, "local_search", _short_instruction())
-            self.search_engine = (
-                QueryPlanEngine(graph_engine) if query_engine in QUERY_PLAN_ENGINES else graph_engine
-            )
-
-        # Resolve the calling convention once, not per question. QueryPlanEngine
-        # wraps a graph engine and may not declare a params class of its own,
-        # so fall back to the wrapped engine's.
-        self.uses_engine_params = _takes_params(self.search_engine)
-        self.params_class = None
-        if self.uses_engine_params:
-            self.params_class = _params_class(self.search_engine)
-            if self.params_class is None and hasattr(self, "graph_engine"):
-                self.params_class = _params_class(self.graph_engine)
-            if self.params_class is None:
-                # Falling back to the engine's own defaults would silently
-                # discard --retrieval-top-k / --qa-top-k, so say so out loud.
-                ragu_logger.warning(
-                    f"{type(self.search_engine).__name__} takes a params object but no "
-                    "EngineParams subclass was found next to it; retrieval will run "
-                    "with the engine's built-in defaults and top_k settings are ignored."
-                )
-
-    def build_index(self, documents: list[Document]):
+    async def a_build_index(self, documents: Sequence[TextDocument]) -> None:
         docs = [doc.text for doc in documents if doc.text]
-        asyncio.run(self.knowledge_graph.build_from_docs(docs))
+        await self.knowledge_graph.build_from_docs(docs)
 
     def _retrieval_options(self, top_k: int) -> dict[str, Any]:
         """Retrieval options this engine understands, as plain keyword names.
@@ -464,7 +485,7 @@ class RAGUPipeline(RAGPipeline):
         accepted = inspect.signature(self.params_class).parameters
         return (self.params_class(**{k: v for k, v in options.items() if k in accepted}),), {}
 
-    async def _answer(self, question: str, max_retries: int = 3) -> tuple[str, Any]:
+    async def _answer(self, question: str, max_retries: int = 3, *, allow_placeholder: bool = True) -> tuple[str, Any]:
         search_args, search_kwargs = self._call_args(self.retrieval_top_k)
         qa_args, qa_kwargs = self._call_args(self.qa_top_k)
         context: Any = None
@@ -488,7 +509,7 @@ class RAGUPipeline(RAGPipeline):
                 # return a refusal placeholder so the run continues. A broken
                 # environment (endpoint down, auth, rate limit after retries) is
                 # raised instead: as placeholders it would be scored as answers.
-                if _is_environment_error(exc):
+                if not allow_placeholder or _is_environment_error(exc):
                     raise
                 ragu_logger.warning(
                     f"Answer generation failed ({type(exc).__name__}: {exc}); "
@@ -501,16 +522,18 @@ class RAGUPipeline(RAGPipeline):
                     return extract_final_answer(response.response) or response.response, context
                 return response.response, context
             ragu_logger.warning(f"Empty answer on attempt {attempt+1}/{max_retries}, retrying...")
+        if not allow_placeholder:
+            raise RuntimeError("RAGU returned an empty answer after retries")
         return "NO ANSWER OBTAINED", context
 
     def generate_answer(self, question: str) -> tuple[str, Any]:
         return asyncio.run(self._answer(question))
 
-    async def a_generate_answer(self, question: str) -> tuple[str, Any]:
+    async def a_generate_answer(self, question: str, *, allow_placeholder: bool = True) -> tuple[str, Any]:
         """Async entry point so a caller can answer many questions inside a
         single event loop. Using this (instead of per-question ``asyncio.run``
         via :meth:`generate_answer`) keeps RAGU's shared HTTP client and rate
         limiters bound to one loop, avoiding cross-loop reuse warnings and the
         spurious ``APIConnectionError`` retries that come with it.
         """
-        return await self._answer(question)
+        return await self._answer(question, allow_placeholder=allow_placeholder)
