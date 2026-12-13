@@ -102,7 +102,6 @@ python "$local_dir/answer_from_index.py" "${args[@]}"
 dataset="$DATASET_PATH"
 data=(--dataset-path "$dataset" --output-dir "generated/${RUN_ID:?Укажите ID прогона из манифеста}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
 python -m natural_rag_evals evaluate "${data[@]}"
-python natural_rag_evals/report_results.py "${data[@]}" --hop-depth "$HOP_DEPTH"
 ```
 
 Укажите долю отказов `None` и покрытие корпуса.

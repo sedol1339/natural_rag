@@ -253,10 +253,7 @@ class IndexTimer:
         self._rotate_previous_summary()
         self._start = time.perf_counter()
         self._started_at = time.time()
-        # Write the summary up front with status="running" so a run that is
-        # still going — or one killed outright by the scheduler, where __exit__
-        # never fires — is still reportable. natural_rag_evals/index_stats.py recomputes the
-        # live numbers from index_timing.jsonl whenever it sees this status.
+        # Record the run even if the scheduler kills it before __exit__ runs.
         self.write_summary(status="running")
         return self
 

@@ -1,4 +1,4 @@
-# Оценка и отчёты
+# Оценка и метрики индексации
 
 Команды выполняйте из корня проекта в окружении клиента.
 [Первый прогон и расположение результатов](../README.md) описаны в корневом README.
@@ -38,19 +38,6 @@ python -m natural_rag_evals evaluate \
 `gpt-4o-mini`), а судья — другой моделью (`gemini-3-flash-preview`), чтобы не
 оценивать генератор его собственными суждениями.
 
-## Итоговые отчёты
-
-```bash
-python natural_rag_evals/report_results.py \
-  --output-dir generated/ragu_bl_tiny \
-  --dataset-path datasets/bl_tiny \
-  --index-model gpt-oss-20b \
-  --hop-depth 2
-```
-
-Сборщик читает `eval_results.json` и подсчитывает сохранённые ответы. Модели
-ответчика и судьи можно указать через `--answer-model` и `--judge-model`.
-
 ## Стоимость индексации
 
 Раннеры с общим `IndexTimer` пишут:
@@ -61,17 +48,9 @@ python natural_rag_evals/report_results.py \
   `failures`.
 
 RAGU индексирует корпус одним вызовом и обычно пишет одну timing-строку;
-Wikontic пишет строку на документ. Сводка по всем прогонам:
-
-```bash
-python natural_rag_evals/index_stats.py generated
-python natural_rag_evals/index_stats.py generated --format csv --out index_stats.csv
-```
-
-После `--resume` колонки `seen`, `docs` и `wall_h` относятся к последней
-сессии. `tries` и `tot_h` суммируют попытки и время обработки документов по
-всем сессиям из `index_timing.jsonl`. Покрытие графа смотрите в `in_graph`,
-если движок записал `empty_docs`.
+Wikontic пишет строку на документ.
+После `--resume` файл `index_summary.json` описывает последнюю сессию,
+а `index_timing.jsonl` содержит записи по всем сессиям.
 
 При сравнении последовательной и асинхронной индексации указывайте
 параллелизм рядом с wall-clock временем и приводите LLM-вызовы и токены на
