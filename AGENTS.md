@@ -4,12 +4,6 @@
 сравнения GraphRAG-движков (RAGU, LightRAG, NanoGraphRAG, FastGraphRAG,
 HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарках.
 
-Личный исследовательский журнал (контекст сравнения RAGU vs Wikontic,
-найденные баги, история решений) — `docs/research_journal.md`. Историю
-«почему так» ищите там; этот файл описывает «как устроено сейчас». Старые
-пути в журнале относятся к прежней раскладке и не являются командами для
-текущей версии.
-
 Все команды запускаются из корня репозитория.
 
 ## Карта репозитория
@@ -23,7 +17,6 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
 | `legacy/` | Исходные вопросы BL до чистки |
-| `docs/` | Справка по бенчмаркам и исторический исследовательский журнал |
 | `generated/` | Выводы прогонов (gitignored): `generated/<run>/<dataset>/[<index-model>/]{index,answers}` |
 
 Подробные инструкции лежат рядом с кодом: общие — в
@@ -77,8 +70,7 @@ OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 ## Бенчмарки
 
 Реестр — `natural_rag/benchmarks.py` (имя → путь, формат, язык, количества,
-флаги). Таблица для людей — `docs/benchmarks.md` (обновляется
-`python -m natural_rag.benchmarks`). Загрузка датасета:
+флаги). Таблицу выводит `python -m natural_rag.benchmarks`. Загрузка датасета:
 `RAGDataset.load_from_dir(path)` — YAML-каталог с `corpus_info.yaml`,
 `questions.yaml` и `docs/`.
 
@@ -96,7 +88,7 @@ openai/tiktoken: каждому нужно отдельное окружение
 Команды установки dev-ветки и decision-model форка — в
 `engines/ragu/README.md`.
 
-## Нормы работы (из журнала, проверенные практикой)
+## Нормы работы
 
 - **Кластер**: только через sbatch; партиции a100/a800; Docker запрещён;
   на вычислительных узлах нет интернета (модели/кэши локальные); сетевая ФС
@@ -122,7 +114,7 @@ openai/tiktoken: каждому нужно отдельное окружение
   пайплайнов. Полный `python scripts/validate_repo.py` дополнительно загружает
   доступные бенчмарки.
 
-## Типичные ошибки (подробнее — журнал)
+## Типичные ошибки
 
 - **openai ≥3 ломает любой RAGU** (0.0.3 и dev): у RAGU в logger.py хак
   `openai._utils._logs.httpx_logger`, удалённый в openai 3. В extra RAGU пин

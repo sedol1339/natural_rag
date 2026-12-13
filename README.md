@@ -34,8 +34,7 @@ natural_rag/
 ├── datasets/                 # Benchmark datasets
 ├── notebooks/                # BL corpus preparation
 ├── legacy/                   # Original BL questions
-├── generated/                # Run outputs (gitignored)
-└── docs/                     # Benchmark reference and research journal
+└── generated/                # Run outputs (gitignored)
 ```
 
 `engines/` is an organizational directory, not a Python package. Run its scripts
@@ -137,8 +136,8 @@ from natural_rag.dataset import RAGDataset
 dataset = RAGDataset.load_from_dir("datasets/bl_tiny")
 ```
 
-The registry is `natural_rag/benchmarks.py`; the human-readable reference is
-[docs/benchmarks.md](docs/benchmarks.md). Regenerate its table with:
+The benchmark registry is [natural_rag/benchmarks.py](natural_rag/benchmarks.py).
+To print the table, run:
 
 ```bash
 python -m natural_rag.benchmarks

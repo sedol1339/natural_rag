@@ -44,6 +44,11 @@ sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka,BIG_LLM_MODEL=/user
   natural_rag_evals/cluster/run_universal.sh
 ```
 
+Разносите по разным узлам одновременные задания одного пользователя, если
+хотя бы одно запускает `run_universal_wikontic.sh`. При старте этот сценарий
+завершает процессы пользователя по шаблонам `vllm` и `EngineCore`, включая
+процессы других заданий на узле.
+
 ## Настройка кластера
 
 ### 1. Код и каталог логов

@@ -46,7 +46,7 @@ def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
             if bench.in_repo:
                 results.append((name, False, f"missing: {bench.path}"))
             else:
-                results.append((name, True, "not installed (optional, see docs/benchmarks.md)"))
+                results.append((name, True, f"optional dataset not installed: {bench.path}"))
             continue
         try:
             dataset = RAGDataset.load_from_dir(path)

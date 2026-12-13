@@ -27,6 +27,9 @@ Dev-ветка передаёт retrieval options через `EngineParams`, а 
 `top_k`/`use_chunks`. `RAGUPipeline` определяет установленный интерфейс, поэтому
 CLI одинаков. `--no-use-chunks` доходит до движка, а `--short-answers` выдаёт
 ошибку на сборке без `update_prompt()` вместо молчаливого длинного ответа.
+Если в логе есть предупреждение `no EngineParams subclass was found`, поиск
+использует параметры по умолчанию движка и игнорирует заданные `--retrieval-top-k`
+и `--qa-top-k`.
 
 Decision engines и флаги `--decision-*`/`--select-*` требуют `ragu.decision` и
 `DecisionSearchEngine` из ветки форка:

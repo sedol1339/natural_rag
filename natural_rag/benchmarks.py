@@ -4,14 +4,12 @@ Single source of truth for "which benchmarks exist, where their data lives,
 and which flags they need". Used by:
 
 * ``scripts/validate_repo.py`` — checks every registered benchmark loads;
-* ``docs/benchmarks.md`` — the human-readable table (keep in sync via
-  ``python -m natural_rag.benchmarks``);
+* ``python -m natural_rag.benchmarks`` — prints the registry as a table;
 * run scripts — dataset names map to ``datasets/<name>`` paths and answer
   file patterns.
 
-Datasets flagged ``in_repo=False`` are NOT committed: see the install notes in
-``docs/benchmarks.md``. Their previous external dataset directory was not
-recorded in ``.gitmodules`` and did not survive a fresh clone.
+Datasets flagged ``in_repo=False`` require manual installation at their
+registered paths. See the ``source`` and ``notes`` fields for each dataset.
 """
 from __future__ import annotations
 
@@ -148,7 +146,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             in_repo=True,
             source="FinanceBench (Patronus AI), financial QA",
         ),
-        # --- НЕ в репозитории: ставятся вручную, см. docs/benchmarks.md ---
+        # --- Датасеты для ручной установки ---
         Benchmark(
             name="multiq",
             path="datasets/multiq",
@@ -205,7 +203,7 @@ def get_benchmark(name: str) -> Benchmark:
 
 
 def _main() -> None:
-    """Print the registry as a markdown table (for docs/benchmarks.md)."""
+    """Print the registry as a Markdown table."""
     header = (
         "| Бенчмарк | Формат | Язык | Документов | Вопросов | "
         "short-answers | В репо | Источник |"

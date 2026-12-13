@@ -167,6 +167,11 @@ python -m Evaluation.retrieval_eval --mode API \
 `retrieval_eval` считает `context_relevancy` и `evidence_recall`. Для
 GraphRAG-Bench не используйте `--short-answers`: терсный формат занижает
 Coverage у типов Contextual Summarize и Creative Generation.
+Для MuSiQue, BioASQ и 2WikiMultihopQA используйте `--short-answers` при
+сравнении с короткими эталонами по ROUGE-L. Сравнивайте прогоны с одинаковым
+форматом ответа. Для `context_relevancy`, `evidence_recall` и `faithfulness`
+проверьте, что сравниваемые прогоны сохранили retrieval-контекст для одних и
+тех же вопросов.
 
 Исходные внешние датасеты GraphRAG-Bench подготавливаются отдельно:
 
@@ -219,6 +224,17 @@ Wikontic пишет строку на документ. Сводка по все
 python natural_rag_evals/index_stats.py generated
 python natural_rag_evals/index_stats.py generated --format csv --out index_stats.csv
 ```
+
+После `--resume` колонки `seen`, `docs` и `wall_h` относятся к последней
+сессии. `tries` и `tot_h` суммируют попытки и время обработки документов по
+всем сессиям из `index_timing.jsonl`. Покрытие графа смотрите в `in_graph`,
+если движок записал `empty_docs`.
+
+При сравнении последовательной и асинхронной индексации указывайте
+параллелизм рядом с wall-clock временем и приводите LLM-вызовы и токены на
+документ при сопоставимом покрытии. Счётчик RAGU подключается к клиенту по
+возможности. Если при LLM-индексации `llm_calls` равен нулю, проверьте
+подключение счётчика на коротком прогоне перед сравнением.
 
 ## Кластер
 

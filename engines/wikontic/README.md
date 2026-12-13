@@ -64,6 +64,7 @@ python engines/wikontic/wikontic_run.py \
 | `--hf-model-path` | `HF_MODEL_PATH` | — | Локальный `facebook/contriever`, обязателен offline |
 | `--qa-collapsing` | `WIKONTIC_QA_COLLAPSING` | off | Ответ через question decomposition |
 | `--use-qualifiers` | `WIKONTIC_USE_QUALIFIERS` | on | Как в опубликованной оценке Wikontic |
+| `--normalize-llm-replies` / `--no-normalize-llm-replies` | `WIKONTIC_NORMALIZE_LLM_REPLIES` | on | Нормализовать форму ответов LLM при извлечении триплетов и распознавании сущностей |
 | `--limit-docs`, `--limit-questions` | `LIMIT_DOCS`, `LIMIT_QUESTIONS` | — | Smoke-срез |
 | `--timing` / `--no-timing` | — | on | `index_timing.jsonl` и `index_summary.json` |
 
@@ -78,7 +79,9 @@ python engines/wikontic/wikontic_run.py \
   совпадать с весами индексации, иначе retrieval тихо деградирует.
 - Физические имена коллекций жёстко заданы внутри aligners, поэтому
   `wikontic_prefix.py` добавляет `--collection-prefix` к каждой триплет-коллекции.
-  Онтология намеренно общая и не префиксуется.
+  При проверке физического имени используйте `sanitize_prefix` из того же
+  модуля. Например, фрагмент `meno-lite-0.1` становится `meno-lite-0_1`.
+  `RUN_ID` сохраняет точку. Онтология намеренно общая и не префиксуется.
 - Mongo backend требует Atlas Vector Search (`create_search_index`,
   `$vectorSearch`). MongoDB Community не подходит.
 - Chunker отсутствует: документ целиком отправляется в LLM. Режьте большие
@@ -90,6 +93,10 @@ python engines/wikontic/wikontic_run.py \
   длинным прогоном оцените GPU-стоимость и риск и выполните smoke.
 - `NO TRIPLETS STORED` и `empty_docs > 0` означают документы, которые завершились
   без внешней ошибки, но не попали в граф. Повторный запуск с resume их добирает.
+- `triplet_shape_fixes` в сводке индексации считает исправления формы при
+  извлечении триплетов. `entity_shape_fixes` считается отдельно и выводится в
+  логе ответов. Указывайте режим нормализации, если сравниваете результаты с
+  апстримом.
 
 ## Scope графа
 
