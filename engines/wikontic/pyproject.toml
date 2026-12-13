@@ -1,0 +1,25 @@
+[project]
+name = "natural-rag-wikontic"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "httpx>=0.28,<1",
+    "openai>=2.32,<3",
+    "pyyaml>=6,<7",
+    "qdrant-client>=1.18,<1.20",
+    "torch==2.8.0+cpu",
+    "transformers>=4.57.1,<5",
+    "wikontic @ git+https://github.com/XieN-N/Wikontic.git@39ca68e6dbbab1d27c3bd725419ef295fd9f8fab",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

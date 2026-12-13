@@ -41,7 +41,7 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from answers import run_answers  # noqa: E402
+from graph_health import collect  # noqa: E402
 from natural_rag.dataset import RAGDataset  # noqa: E402
 from natural_rag_evals.run_layout import sanitize_model_name  # noqa: E402
 
@@ -294,6 +294,11 @@ def main() -> int:
             process, url = start_qdrant(args.qdrant_bin, storage, free_port(), log_path)
 
         check_collections(url, manifest)
+        health = collect(url, manifest["collection_prefix"], mode=manifest["mode"])
+        for warning in health.warnings():
+            print(f"WARNING: {warning}")
+        if problems := health.problems():
+            raise SystemExit("Bundle graph preflight failed:\n  " + "\n  ".join(problems))
         if args.preflight_only:
             print("--preflight-only: stopping before the API.")
             return 0
@@ -303,6 +308,7 @@ def main() -> int:
 
         # Imported late: constructing the pipeline loads contriever, and there is
         # no reason to pay for that before the graph has been verified.
+        from answers import run_answers
         from natural_rag_evals.run_layout import resolve_run_dirs
         from wikontic_pipeline import WikonticPipeline
 
@@ -326,6 +332,7 @@ def main() -> int:
             use_filtered_triplets=args.use_filtered_triplets,
             hf_model_path=args.hf_model_path,
             device=args.device,
+            initialize_collections=False,
         )
 
         stats = run_answers(

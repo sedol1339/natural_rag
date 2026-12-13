@@ -22,7 +22,9 @@ from typing import Any, Literal
 from natural_rag.data import Document
 from natural_rag_evals.rag_pipeline import RAGPipeline
 from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
-from wikontic_prefix import PrefixedBackend
+from wikontic_prefix import (
+    ONTOLOGY_VECTOR_COLLECTIONS, PrefixedBackend, bind_qdrant_vector, index_vector_collections,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +100,7 @@ class WikonticPipeline(RAGPipeline):
         hf_model_path: str | None = None,
         debug_llm: bool = False,
         normalize_llm_replies: bool = True,
+        initialize_collections: bool = True,
     ):
         if not _WIKONTIC_AVAILABLE:
             raise ImportError(
@@ -211,15 +214,18 @@ class WikonticPipeline(RAGPipeline):
             self.collection_prefix = collection_prefix
 
         # Ensure triplets collections exist (pass pre-created backend via storage_backend=)
-        logger.info("Ensuring triplets collections exist")
-        if mode == "structured":
-            create_ontological_triplets_database(
-                storage_backend=self.triplets_db,
-            )
+        if initialize_collections:
+            logger.info("Ensuring triplets collections exist")
+            if mode == "structured":
+                create_ontological_triplets_database(storage_backend=self.triplets_db)
+            else:
+                create_triplets_database(storage_backend=self.triplets_db)
         else:
-            create_triplets_database(
-                storage_backend=self.triplets_db,
-            )
+            self.triplets_db.bind_qdrant_vectors(index_vector_collections(mode))
+
+        if backend_type == "qdrant" and mode == "structured" and resolved_qdrant_url != ":memory:":
+            for name in ONTOLOGY_VECTOR_COLLECTIONS:
+                bind_qdrant_vector(self.ontology_db, name, name)
 
         # ── LLM Extractor ──────────────────────────────────────────
         logger.info("Initializing LLMTripletExtractor (model=%s)", self.model)
@@ -281,6 +287,17 @@ class WikonticPipeline(RAGPipeline):
                 triplets_db=self.triplets_db,
                 language=language,
             )
+
+    def close(self) -> None:
+        """Close the clients owned by a Qdrant-backed pipeline."""
+        try:
+            self.extractor.client.close()
+        finally:
+            try:
+                self.triplets_db.client.close()
+            finally:
+                if self.mode == "structured":
+                    self.ontology_db.client.close()
 
     @staticmethod
     def _coerce_entity_list(value: Any) -> list[dict]:

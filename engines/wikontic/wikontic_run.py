@@ -48,7 +48,7 @@ def report_graph_health(pipeline, collection_prefix: str | None):
     if not collection_prefix:
         return None  # unprefixed runs share collections; coverage is not per-run
     try:
-        health = collect_from_backend(pipeline.triplets_db, collection_prefix)
+        health = collect_from_backend(pipeline.triplets_db, collection_prefix, mode=pipeline.mode)
     except Exception:
         return None
     if health is None:
@@ -57,8 +57,9 @@ def report_graph_health(pipeline, collection_prefix: str | None):
     print(f"\nGraph health ({collection_prefix}):")
     print(f"  entities with an alias : {health.entity_alias_labels}/"
           f"{health.distinct_entities} ({health.entity_coverage:.1%})")
-    print(f"  relations with an alias: {health.property_alias_labels}/"
-          f"{health.distinct_relations} ({health.property_coverage:.1%})")
+    if health.check_property_aliases:
+        print(f"  relations with an alias: {health.property_alias_labels}/"
+              f"{health.distinct_relations} ({health.property_coverage:.1%})")
     for note in health.warnings():
         print(f"  WARNING: {note}")
     for problem in health.problems():

@@ -6,6 +6,74 @@ Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префикс
 
 Все команды запускаются из корня репозитория.
 
+## HTTP-сервис для `scope=corpus`
+
+Сервис принимает общий HTTP-контракт Natural RAG. Манифест хранится в
+`--index-dir`, триплеты и алиасы — в отдельном persistent Qdrant. Для нового
+индекса создаётся namespace `wikontic_<index_id>`. Для рестарта сохраните
+каталог манифеста и Qdrant storage. Сервис сверит префикс, покрытие графа и
+параметры векторов, загрузит Contriever и вернёт прежний ID. Если сборка
+прервалась, временный манифест хранит её namespace и блокирует повторную сборку
+в том же каталоге.
+
+### Запуск в Docker
+
+Подготовьте `.env` с `OPENAI_API_KEY`, `OPENAI_BASE_URL`,
+`LLM_MODEL` для извлечения триплетов и `ANSWER_MODEL` для ответов.
+
+```bash
+docker build -f engines/wikontic/Dockerfile -t natural-rag-wikontic .
+docker network create natural-rag-wikontic
+docker volume create wikontic_qdrant
+docker run -d --name wikontic-qdrant --network natural-rag-wikontic \
+  -v wikontic_qdrant:/qdrant/storage qdrant/qdrant:v1.18.3
+mkdir -p generated/wikontic-http-index
+docker run --rm --name wikontic-api --network natural-rag-wikontic \
+  --env-file .env -e WIKONTIC_QDRANT_URL=http://wikontic-qdrant:6333 \
+  -v "$PWD/generated/wikontic-http-index:/index" -p 127.0.0.1:8080:8080 \
+  natural-rag-wikontic
+```
+
+Образ фиксирует Python 3.12, CPU-сборку PyTorch и ревизию `facebook/contriever`.
+Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
+Порядок подготовки описан ниже и в [кластерном README](cluster/README.md).
+
+### Запуск без Docker
+
+Запустите persistent Qdrant отдельно. Для локального запуска CPU-сервиса
+установите зависимости в отдельное окружение Wikontic и скачайте Contriever.
+
+```bash
+uv sync --project engines/wikontic --locked --no-dev
+export HF_MODEL_PATH="$PWD/generated/contriever"
+engines/wikontic/.venv/bin/hf download facebook/contriever \
+  --revision 2bd46a25019aeea091fd42d1f0fd4801675cf699 --local-dir "$HF_MODEL_PATH" \
+  --include '*.json' '*.txt' '*.bin'
+export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
+HF_HUB_OFFLINE=1 PYTHONPATH="$PWD" engines/wikontic/.venv/bin/python \
+  engines/wikontic/serve.py --index-dir generated/wikontic-http-index
+```
+
+Сервер читает настройки LLM из тех же переменных, что и CLI, и поддерживает
+`WIKONTIC_QDRANT_API_KEY`. Для индексации поддерживаются `mode` (`dynamic` по
+умолчанию), `language` (`en` или `ru`) и `normalize_llm_replies` (по умолчанию
+включено). Для ответа доступны `hop_depth` (по умолчанию 1), `short_answers`,
+`use_qualifiers`, `use_filtered_triplets` и `qa_collapsing`. К ответу добавляются
+доступные триплеты в текстовом виде.
+
+```bash
+client=(python -m natural_rag_evals)
+data=(--dataset-path datasets/bl_tiny --output-dir generated/wikontic-http-run)
+api=(--url http://127.0.0.1:8080)
+"${client[@]}" index "${data[@]}" "${api[@]}" --params '{"mode":"dynamic","language":"ru"}'
+"${client[@]}" infer "${data[@]}" "${api[@]}" --startup-timeout 120 \
+  --params '{"hop_depth":1,"short_answers":true}'
+"${client[@]}" evaluate "${data[@]}" --no-judge
+```
+
+Для экспортированных кластерных бандлов используйте [проверку и локальный
+раннер](local/README.md). Режим `per_sample` поддерживает канонический CLI.
+
 ## Установка
 
 ```bash

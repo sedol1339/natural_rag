@@ -31,6 +31,8 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 SEPARATOR = "__"
+CONTRIEVER_DIM = 768
+ONTOLOGY_VECTOR_COLLECTIONS = ("entity_type_aliases", "property_aliases")
 
 #: Field on ``wikontic.db.interfaces.VectorQuery`` holding the collection name.
 #: Probed at runtime so a rename upstream surfaces as a clear error.
@@ -40,6 +42,19 @@ _COLLECTION_FIELD_CANDIDATES = ("collection_name", "collection")
 def sanitize_prefix(name: str) -> str:
     """Make ``name`` safe as part of a Mongo/Qdrant collection name."""
     return re.sub(r"[^A-Za-z0-9_-]+", "_", name).strip("_")
+
+
+def index_vector_collections(mode: str) -> tuple[str, ...]:
+    return ("entity_aliases",) if mode == "structured" else ("entity_aliases", "property_aliases")
+
+
+def bind_qdrant_vector(backend: Any, collection: str, vector_name: str) -> None:
+    """Restore the adapter's in-memory vector configuration from Qdrant."""
+    vectors = backend.client.get_collection(collection).config.params.vectors
+    vector = vectors.get(vector_name) if isinstance(vectors, dict) else None
+    if vector is None or vector.size != CONTRIEVER_DIM:
+        raise ValueError(f"Qdrant collection {collection!r} lacks the {vector_name!r} Contriever vector")
+    backend._vector_config[collection] = (vector_name, CONTRIEVER_DIM)
 
 
 class _VectorSafeCollection:
@@ -192,6 +207,10 @@ class PrefixedBackend:
 
     def vector_search(self, query: Any) -> Any:
         return self._backend.vector_search(self._prefix_query(query))
+
+    def bind_qdrant_vectors(self, collections: tuple[str, ...]) -> None:
+        for collection in collections:
+            bind_qdrant_vector(self._backend, self._c(collection), collection)
 
     # ── helpers ────────────────────────────────────────────────────
 

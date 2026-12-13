@@ -28,15 +28,15 @@ The numbers that would have caught it on day one are all cheap and need no LLM:
 """
 from __future__ import annotations
 
-import json
 import urllib.parse
+from collections.abc import Collection
 from dataclasses import dataclass, field
 
 import httpx
 
 from natural_rag_evals.endpoint_guard import assert_http_url
 
-from wikontic_prefix import sanitize_prefix
+from wikontic_prefix import SEPARATOR, sanitize_prefix
 
 SCROLL_PAGE = 1000
 
@@ -57,6 +57,8 @@ class GraphHealth:
     swallowed_exceptions: int = 0
     wiped_collection_evidence: int = 0
     missing_collections: list[str] = field(default_factory=list)
+    missing_documents: list[str] = field(default_factory=list)
+    check_property_aliases: bool = True
 
     @property
     def entity_coverage(self) -> float:
@@ -79,13 +81,19 @@ class GraphHealth:
             )
         if not self.triplets:
             issues.append("в графе нет триплетов")
+        if self.missing_documents:
+            sample = ", ".join(repr(doc_id) for doc_id in self.missing_documents[:5])
+            issues.append(
+                f"документы без триплетов ({len(self.missing_documents)}): {sample}"
+            )
         if self.distinct_entities and self.entity_coverage < min_coverage:
             issues.append(
                 f"покрытие сущностей {self.entity_coverage:.1%} "
                 f"({self.entity_alias_labels} из {self.distinct_entities}) — "
                 f"линковка вопроса видит только эту долю графа"
             )
-        if self.distinct_relations and self.property_coverage < min_coverage:
+        if (self.check_property_aliases and self.distinct_relations
+                and self.property_coverage < min_coverage):
             issues.append(
                 f"покрытие отношений {self.property_coverage:.1%} "
                 f"({self.property_alias_labels} из {self.distinct_relations})"
@@ -130,14 +138,20 @@ class GraphHealth:
         }
 
 
-def scroll_payloads(url: str, collection: str) -> list[dict] | None:
+def scroll_payloads(
+    url: str, collection: str, *, api_key: str | None = None,
+    payload_fields: list[str] | None = None,
+) -> list[dict] | None:
     """Every payload in ``collection``, or None when it does not exist."""
     assert_http_url(url, what="Qdrant URL")
     payloads: list[dict] = []
     offset = None
-    with httpx.Client(timeout=300) as client:
+    headers = {"api-key": api_key} if api_key else None
+    with httpx.Client(timeout=300, headers=headers) as client:
         while True:
-            body: dict = {"limit": SCROLL_PAGE, "with_payload": True, "with_vector": False}
+            body: dict = {
+                "limit": SCROLL_PAGE, "with_payload": payload_fields or True, "with_vector": False,
+            }
             if offset is not None:
                 body["offset"] = offset
             response = client.post(
@@ -154,7 +168,10 @@ def scroll_payloads(url: str, collection: str) -> list[dict] | None:
                 return payloads
 
 
-def collect(url: str, prefix: str) -> GraphHealth:
+def collect(
+    url: str, prefix: str, *, api_key: str | None = None,
+    expected_document_ids: Collection[str] = (), mode: str = "dynamic",
+) -> GraphHealth:
     """Measure the graph namespaced under ``prefix`` in the Qdrant at ``url``.
 
     ``prefix`` is sanitized here rather than trusted: callers pass a RUN_ID
@@ -164,12 +181,20 @@ def collect(url: str, prefix: str) -> GraphHealth:
     to ``_``. A model name with a dot in it — ``meno-lite-0.1``,
     ``Qwen2.5-7B-Instruct`` — otherwise makes a perfectly good index read as
     entirely missing.
+
+    For a corpus build, pass the input IDs to verify each document has stored
+    triplets. As in the CLI resume check, initial triplets count even when
+    refinement drops all triplets from that document.
+
+    Structured mode uses the shared ontology for property aliases.
     """
     prefix = sanitize_prefix(prefix)
-    health = GraphHealth()
+    health = GraphHealth(check_property_aliases=mode == "dynamic")
 
-    def read(name: str, required: bool) -> list[dict]:
-        rows = scroll_payloads(url, f"{prefix}__{name}")
+    def read(name: str, required: bool, payload_fields: list[str] | None = None) -> list[dict]:
+        rows = scroll_payloads(
+            url, f"{prefix}{SEPARATOR}{name}", api_key=api_key, payload_fields=payload_fields,
+        )
         if rows is None or (required and not rows):
             health.missing_collections.append(name)
             return []
@@ -177,7 +202,16 @@ def collect(url: str, prefix: str) -> GraphHealth:
 
     triplets = read("triplets", required=True)
     health.triplets = len(triplets)
-    health.initial_triplets = len(read("initial_triplets", required=True))
+    initial_triplets = read("initial_triplets", required=True)
+    health.initial_triplets = len(initial_triplets)
+    if expected_document_ids:
+        missing = set(expected_document_ids)
+        for rows in (initial_triplets, triplets):
+            for row in rows:
+                sample_id = row.get("sample_id")
+                if isinstance(sample_id, str) and row.get("source_text_id") == "full_text":
+                    missing.discard(sample_id)
+        health.missing_documents = sorted(missing)
 
     entities: set[str] = set()
     relations: set[str] = set()
@@ -192,17 +226,21 @@ def collect(url: str, prefix: str) -> GraphHealth:
     health.distinct_entities = len(entities)
     health.distinct_relations = len(relations)
 
-    entity_aliases = read("entity_aliases", required=False)
+    # Wikontic stores the embedding in the payload as well as in Qdrant's vector.
+    entity_aliases = read("entity_aliases", required=False, payload_fields=["label", "alias"])
     health.entity_alias_points = len(entity_aliases)
     health.entity_alias_labels = len(
         {a["label"] for a in entity_aliases if a.get("label")} & entities
     )
 
-    property_aliases = read("property_aliases", required=False)
-    health.property_alias_points = len(property_aliases)
-    health.property_alias_labels = len(
-        {a["label"] for a in property_aliases if a.get("label")} & relations
-    )
+    if health.check_property_aliases:
+        property_aliases = read("property_aliases", required=False, payload_fields=["label", "alias"])
+        health.property_alias_points = len(property_aliases)
+        health.property_alias_labels = len(
+            {a["label"] for a in property_aliases if a.get("label")} & relations
+        )
+    else:
+        read("ontology_filtered_triplets", required=False)
 
     filtered = read("filtered_triplets", required=False)
     health.filtered_triplets = len(filtered)
@@ -217,7 +255,7 @@ def collect(url: str, prefix: str) -> GraphHealth:
     return health
 
 
-def collect_from_backend(backend, prefix: str) -> GraphHealth | None:
+def collect_from_backend(backend, prefix: str, *, mode: str = "dynamic") -> GraphHealth | None:
     """Same measurement from a live ``PrefixedBackend``, or None if unreachable.
 
     Used at the end of an indexing run, where the Qdrant URL is not to hand but
@@ -231,6 +269,6 @@ def collect_from_backend(backend, prefix: str) -> GraphHealth | None:
     if not url:
         return None
     try:
-        return collect(str(url).rstrip("/"), prefix)
+        return collect(str(url).rstrip("/"), prefix, mode=mode)
     except Exception:
         return None

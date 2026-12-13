@@ -355,6 +355,7 @@ if [ "${DO_INDEX}" = "1" ] && [ -n "${QDRANT_URL:-}" ]; then
     # ${PIPESTATUS[0]}, а не $?: через конвейер с tee возвращается код tee.
     python engines/wikontic/local/validate_index.py \
         --qdrant-url "${QDRANT_URL}" \
+        --mode "${WIKONTIC_MODE}" \
         --collection-prefix "${RUN_ID}" 2>&1 | tee -a "${log_file}"
     validate_status=${PIPESTATUS[0]}
     if [ ${validate_status} -eq 0 ]; then

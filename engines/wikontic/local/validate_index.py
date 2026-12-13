@@ -46,6 +46,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--collection-prefix",
                    help="Required with --qdrant-url; taken from the manifest "
                         "with --bundle.")
+    p.add_argument("--mode", choices=("dynamic", "structured"),
+                   help="Graph mode. Defaults to the bundle mode or dynamic.")
     p.add_argument("--min-coverage", type=float, default=0.95,
                    help="Alias coverage below which the index is rejected.")
     p.add_argument("--json", action="store_true", help="Machine-readable output.")
@@ -65,6 +67,7 @@ def main() -> int:
             bundle = args.bundle.expanduser().resolve()
             manifest = load_manifest(bundle)
             prefix = args.collection_prefix or manifest["collection_prefix"]
+            mode = args.mode or manifest["mode"]
             binary = args.qdrant_bin or os.environ.get("QDRANT_BIN", "./qdrant")
             process, url = start_qdrant(
                 binary, resolve_storage(bundle, manifest), free_port(),
@@ -74,8 +77,9 @@ def main() -> int:
             if not args.collection_prefix:
                 raise SystemExit("--collection-prefix is required with --qdrant-url")
             url, prefix = args.qdrant_url.rstrip("/"), args.collection_prefix
+            mode = args.mode or "dynamic"
 
-        health = collect(url, prefix)
+        health = collect(url, prefix, mode=mode)
         problems = health.problems(args.min_coverage)
         warnings = health.warnings()
 
@@ -92,8 +96,9 @@ def main() -> int:
             print(f"  с алиасом           {health.entity_alias_labels} "
                   f"({health.entity_coverage:.1%})")
             print(f"  отношений           {health.distinct_relations}")
-            print(f"  с алиасом           {health.property_alias_labels} "
-                  f"({health.property_coverage:.1%})")
+            if health.check_property_aliases:
+                print(f"  с алиасом           {health.property_alias_labels} "
+                      f"({health.property_coverage:.1%})")
             print(f"  filtered_triplets   {health.filtered_triplets}")
             print(f"  из них с ошибкой    {health.swallowed_exceptions}"
                   + (f"  (в т.ч. 'larger than allowed': "
