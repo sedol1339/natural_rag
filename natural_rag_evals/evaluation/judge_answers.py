@@ -28,7 +28,6 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
 
 JUDGE_PROMPT = """You are grading a question-answering system.
@@ -160,17 +159,20 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 # ── main ───────────────────────────────────────────────────────────
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def add_evaluation_arguments(
+    p: argparse.ArgumentParser, *, judge_default: bool, index_model_default: str | None = None
+) -> None:
     p.add_argument("--dataset-path", type=Path, required=True)
     p.add_argument("--output-dir", type=Path, required=True,
                    help="The generated/<engine>_<dataset> dir used when answering.")
-    p.add_argument("--index-model", default=os.environ.get("INDEX_MODEL"))
-    p.add_argument("--judge", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--index-model", default=index_model_default)
+    p.add_argument("--judge", action=argparse.BooleanOptionalAction, default=judge_default,
+                   help="Enable the LLM judge")
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
-    p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
+    p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+                   help="Base URL of the judge provider")
     p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"))
-    p.add_argument("--concurrency", type=int, default=int(os.environ.get("JUDGE_CONCURRENCY", "8")))
+    p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--group-by", default="question_type",
                    help="Question-metadata field to break the scores down by. "
                         "GraphRAG-Bench ships question_type (Fact Retrieval / "
@@ -180,11 +182,17 @@ def parse_args() -> argparse.Namespace:
                         "when the field is absent; pass '' to disable.")
     p.add_argument("--out", type=Path, default=None,
                    help="Where to write eval_results.json (default: next to answers/).")
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_evaluation_arguments(p, judge_default=True, index_model_default=os.environ.get("INDEX_MODEL"))
     return p.parse_args()
 
 
-def main() -> int:
-    args = parse_args()
+def evaluate(args: argparse.Namespace) -> int:
+    from natural_rag.dataset import RAGDataset
+
     dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = dataset_name_from_path(args.dataset_path)
     _, answers_dir, base_dir = resolve_run_dirs(args.output_dir, args.dataset_path, args.index_model)
@@ -245,6 +253,10 @@ def main() -> int:
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     print(f"Wrote {out_path}")
     return 0
+
+
+def main() -> int:
+    return evaluate(parse_args())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+[
+  {
+    "text": "When does the observatory open?",
+    "reference_answers": ["The observatory opens at dusk."],
+    "relevant": [{"doc_id": "observatory"}]
+  },
+  {
+    "text": "When does the garden close?",
+    "reference_answers": ["The garden closes at sunset."],
+    "relevant": [{"doc_id": "garden"}]
+  }
+]
