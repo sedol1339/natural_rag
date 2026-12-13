@@ -154,7 +154,7 @@ export HF_MODEL_PATH="${CONTRIEVER_PATH}"
 export WIKONTIC_DEVICE="${CONTRIEVER_DEVICE}"
 if [ ! -d "${HF_MODEL_PATH}" ]; then
     echo "ERROR: contriever not found at ${HF_MODEL_PATH}" | tee -a "${log_file}"
-    echo "Download it on the login node, see cascade/wikontic/README.md" | tee -a "${log_file}"
+    echo "Download it on the login node, see cascade/README.md" | tee -a "${log_file}"
     exit 1
 fi
 

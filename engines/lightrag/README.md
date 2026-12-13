@@ -97,13 +97,5 @@ Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.
 
 ## Кластер
 
-- `cascade/lightrag/graphbench_lightrag.sh` — пресет GraphRAG-Bench.
-- CLI с оценкой ответов судьёй запускается отдельным пресетом.
-
-```bash
-sbatch --export=ALL,DATASET_NAME=bl_tiny \
-  cascade/lightrag/run_cli.sh
-```
-
-Перед длинным GPU-прогоном оцените стоимость и выполните smoke. Общие
-кластерные правила — в [cascade/README.md](../../cascade/README.md).
+[Пресеты LightRAG с оценкой](../../cascade/README.md#cli-lightrag-и-fastgraphrag-с-оценкой).
+[Запуск GraphRAG-Bench](../../cascade/README.md#graphrag-bench).

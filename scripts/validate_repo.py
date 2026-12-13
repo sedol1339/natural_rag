@@ -1,6 +1,6 @@
 """Cheap repository self-check: no GPU, no LLM calls, seconds to run.
 
-Verifies three things:
+Checks:
 
 1. Every benchmark from ``natural_rag.benchmarks`` loads through
    ``RAGDataset.load_from_dir`` (documents/questions counted and cross-checked
@@ -10,16 +10,19 @@ Verifies three things:
    ``scripts`` and ``examples`` parse recursively.
 3. Every ``.sh`` and ``.sbatch`` file under ``engines``, ``cascade`` and ``examples``
    passes a recursive ``bash -n`` syntax check.
+4. Local README links and literal repository paths in documented shell
+   commands and shell examples exist.
 
 Usage::
 
     python scripts/validate_repo.py                 # всё
-    python scripts/validate_repo.py --skip-loaders  # только компиляция
+    python scripts/validate_repo.py --skip-loaders  # статические проверки
     python scripts/validate_repo.py --dataset bl_tiny
 """
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +36,13 @@ from natural_rag.benchmarks import BENCHMARKS  # noqa: E402
 
 PY_DIRS = ["natural_rag", "natural_rag_evals", "engines", "cascade", "scripts", "examples"]
 SH_DIRS = ["engines", "cascade", "examples"]
+README_DIRS = ["natural_rag_evals", "engines", "cascade", "examples"]
+MARKDOWN_LINK = re.compile(r"\]\(([^\s()]+)\)")
+EXAMPLE_PATH = re.compile(
+    r"(?<![\w/.$*-])(?:\./)?(?:"
+    + "|".join(PY_DIRS + ["tests/fixtures"])
+    + r")/[\w./-]+(?=$|[\s\"'\x60:;,})])"
+)
 
 
 def check_benchmarks(only: str | None) -> list[tuple[str, bool, str]]:
@@ -113,6 +123,42 @@ def check_shell_syntax() -> list[tuple[str, bool, str]]:
     return results
 
 
+def check_documentation_paths() -> list[tuple[str, bool, str]]:
+    """Check literal inputs, leaving generated and external data to runtime."""
+    readmes = [PROJECT_ROOT / "README.md", *source_paths(README_DIRS, "README.md")]
+    examples = source_paths(["examples"], ".sh")
+    results: list[tuple[str, bool, str]] = []
+    for path in [*readmes, *examples]:
+        markdown = path.suffix == ".md"
+        shell = not markdown
+        missing: list[tuple[str, bool, str]] = []
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if markdown and line.startswith("```"):
+                shell = line.strip() in {"```bash", "```sh", "```shell"}
+                continue
+            targets = []
+            if markdown and not shell:
+                for link in MARKDOWN_LINK.findall(line):
+                    target = link.split("#", 1)[0]
+                    if target and ":" not in target and not target.startswith("/"):
+                        targets.append(path.parent / target)
+            if shell and not line.lstrip().startswith("#"):
+                for match in EXAMPLE_PATH.findall(line):
+                    target = Path(match)
+                    if any(part.startswith(".") for part in target.parts):
+                        continue
+                    targets.append(PROJECT_ROOT / target)
+            for target in targets:
+                if not target.exists():
+                    missing.append((
+                        f"{path.relative_to(PROJECT_ROOT)}:{number}",
+                        False,
+                        f"missing path: {target.relative_to(PROJECT_ROOT)}",
+                    ))
+        results.extend(missing or [(str(path.relative_to(PROJECT_ROOT)), True, "paths OK")])
+    return results
+
+
 def report(title: str, results: list[tuple[str, bool, str]]) -> bool:
     print(f"\n=== {title} ===")
     ok = True
@@ -127,7 +173,7 @@ def report(title: str, results: list[tuple[str, bool, str]]) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--skip-loaders", action="store_true",
-                        help="Skip dataset loading (compile/syntax checks only).")
+                        help="Skip dataset loading (static checks only).")
     parser.add_argument("--dataset", default=None,
                         help="Check a single benchmark by name.")
     parser.add_argument("--skip-shell", action="store_true",
@@ -140,6 +186,7 @@ def main() -> int:
     all_ok &= report("Python compile", check_python_compiles())
     if not args.skip_shell:
         all_ok &= report("Shell syntax", check_shell_syntax())
+    all_ok &= report("Documentation and example paths", check_documentation_paths())
 
     print("\nRESULT:", "OK" if all_ok else "FAILURES DETECTED")
     return 0 if all_ok else 1

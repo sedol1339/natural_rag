@@ -1,101 +1,31 @@
-# Общая инфраструктура запуска и оценки
+# Оценка и отчёты
 
-`natural_rag_evals` — устанавливаемый Python-пакет с HTTP-клиентом,
-раскладкой результатов, таймингом и оценкой. Он зависит только от `natural_rag`
-и внешних библиотек. Код движков находится в `engines/`, сценарии Slurm —
-в [cascade/](../cascade/README.md).
-
-Все команды ниже запускаются из корня репозитория.
-
-## Модули
-
-| Путь | Назначение |
-|---|---|
-| `natural_rag_evals/engine_api.py` | HTTP-клиент |
-| `natural_rag_evals/run_layout.py` | `resolve_run_dirs`, `sanitize_model_name`, `dataset_name_from_path` |
-| `natural_rag_evals/engine_timing.py` | `IndexTimer`, `index_timing.jsonl`, `index_summary.json` |
-| `natural_rag_evals/endpoint_guard.py` | Проверка HTTP endpoint |
-| `natural_rag_evals/index_stats.py` | Сводная таблица стоимости индексации |
-| `natural_rag_evals/report_results.py` | Сборка итогового отчёта по прогону |
-| `natural_rag_evals/evaluation/` | Преобразование ответов, EM/F1 и LLM-судьи |
-
-Примеры импортов:
-
-```python
-from natural_rag_evals.engine_api import EngineClient
-from natural_rag_evals.run_layout import resolve_run_dirs
-from natural_rag_evals.engine_timing import IndexTimer
-from natural_rag_evals.endpoint_guard import assert_http_url
-```
-
-Корневой `natural_rag_evals/__init__.py` не импортирует оценочные сценарии и их
-необязательные зависимости.
-
-## Общие аргументы раннеров
-
-Точный список зависит от движка; общие соглашения такие:
-
-| Аргумент | Env | Назначение |
-|---|---|---|
-| `--dataset-path` | `DATASET_PATH` | Каталог YAML-датасета |
-| `--output-dir` | `OUTPUT_DIR` | Корень результатов прогона |
-| `--build-index` / `--no-build-index` | `BUILD_INDEX` | Построение индекса |
-| `--answer` / `--no-answer` | `ANSWER` | Генерация ответов |
-| `--force` | `FORCE` | Перезапись готовых ответов |
-| `--index-model` | `INDEX_MODEL` | Метка модели, построившей индекс |
-| `--short-answers` | `SHORT_ANSWERS` | Терсный ответ для коротких эталонов |
-| `--openai-base-url` | `OPENAI_BASE_URL` | OpenAI-совместимый LLM endpoint |
-| `--embed-base-url` | `EMBED_BASE_URL` | Отдельный embedding endpoint |
-| `--openai-api-key` | `OPENAI_API_KEY` | API key |
-| `--limit-docs`, `--limit-questions` | `LIMIT_DOCS`, `LIMIT_QUESTIONS` | Ограничение smoke-среза |
-
-Результаты размещаются единообразно:
-
-```text
-<output-dir>/<dataset-name>/[<index-model>/
-├── index/
-├── answers/<i>.txt
-├── index_timing.jsonl
-└── index_summary.json
-```
-
-`answers/<i>.txt` нумеруются по позиции вопроса в датасете. При переносе индекса
-нужно переносить и исходный датасет: другой порядок вопросов молча сдвинет всю
-оценку.
-
-## Быстрые проверки
-
-```bash
-python scripts/validate_repo.py --skip-loaders
-python examples/legacy_smoke.py --dry-run
-```
-
-`examples/legacy_smoke.py` без `--dry-run` запускает настоящие движки.
-Выберите сценарии одного движка через `--scripts` и его интерпретатор через
-`--python`. Для запуска нужны API keys и модели.
+Команды выполняйте из корня проекта в окружении клиента.
+[Первый прогон и расположение результатов](../README.md) описаны в корневом README.
 
 ## EM/F1 и LLM-судья
 
-Для LLM-судьи установите `uv sync --locked --extra judge`. Если судья работает
-в уже подготовленном окружении движка, установите туда `uv pip install -e ".[judge]"`.
-
-`judge_answers.py` читает `answers/<i>.txt` любого движка по общей раскладке:
+Повторить оценку примера можно после остановки сервера.
 
 ```bash
-python natural_rag_evals/evaluation/judge_answers.py \
-  --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
-  --no-judge
+python -m natural_rag_evals evaluate \
+  --dataset-path tests/fixtures/demo --output-dir generated/demo-01 --no-judge
 ```
 
-Без `--no-judge` добавляется LLM accuracy и пишется `eval_results.json`:
+Оценка читает `answers/<i>.txt` по позиции вопроса в исходном датасете.
+Проверьте число пропусков. В средние EM/F1 попадают только имеющиеся ответы
+с эталонами. По умолчанию команда заменяет `eval_results.json` рядом с
+`answers/`. Для отдельного отчёта укажите `--out`.
+
+Для LLM accuracy установите `uv sync --locked --extra judge`, задайте
+`OPENAI_BASE_URL` и `OPENAI_API_KEY` провайдера и явно включите `--judge`.
+Вызовы могут быть платными. Старый скрипт `evaluation/judge_answers.py`
+включает судью по умолчанию.
 
 ```bash
-python natural_rag_evals/evaluation/judge_answers.py \
-  --dataset-path datasets/musique \
-  --output-dir generated/wikontic_musique \
-  --index-model gigachat \
-  --judge-model Qwen2.5-14B-Instruct
+python -m natural_rag_evals evaluate \
+  --dataset-path datasets/musique --output-dir generated/wikontic_musique \
+  --index-model gigachat --judge --judge-model gemini-3-flash-preview
 ```
 
 Если в вопросах есть `question_type`, отчёт группируется по нему;
@@ -142,20 +72,21 @@ context: N/M` должна показывать непустой контекс�
 
 ```bash
 export LLM_API_KEY="..."
+results=/absolute/path/to/run
 python -m Evaluation.generation_eval --mode API \
   --model gemini-3-flash-preview \
   --base_url "https://api.vsellm.ru/v1" \
   --embedding_model text-embedding-3-small \
   --embedding_base_url "https://api.vsellm.ru/v1" \
-  --data_file <path>/graphrag_bench_input.json \
-  --output_file <path>/generation_results.json \
+  --data_file $results/graphrag_bench_input.json \
+  --output_file $results/generation_results.json \
   --detailed_output
 
 python -m Evaluation.retrieval_eval --mode API \
   --model gemini-3-flash-preview \
   --base_url "https://api.vsellm.ru/v1" \
-  --data_file <path>/graphrag_bench_input.json \
-  --output_file <path>/retrieval_results.json
+  --data_file $results/graphrag_bench_input.json \
+  --output_file $results/retrieval_results.json
 ```
 
 | `question_type` | Метрики generation eval |
@@ -200,10 +131,10 @@ Gemini несопоставимы из-за разных эмбеддингов.
 
 ```bash
 python natural_rag_evals/report_results.py \
-  --output-dir generated/<RUN_ID>__gpt-4o-mini \
+  --output-dir generated/medical__gpt-4o-mini \
   --dataset-path datasets/graphrag_bench_medical \
   --index-model gpt-oss-20b \
-  --hop-depth <N>
+  --hop-depth 2
 ```
 
 Сборщик включает доступные результаты генерации, retrieval и EM/F1. Можно
@@ -239,17 +170,3 @@ python natural_rag_evals/index_stats.py generated --format csv --out index_stats
 документ при сопоставимом покрытии. Счётчик RAGU подключается к клиенту по
 возможности. Если при LLM-индексации `llm_calls` равен нулю, проверьте
 подключение счётчика на коротком прогоне перед сравнением.
-
-## Кластер
-
-Общие сценарии:
-
-| Сценарий | Назначение |
-|---|---|
-| `cascade/lightrag/run_cli.sh`, `cascade/fast_graphrag/run_cli.sh` | LightRAG/FastGraphRAG: vLLM, индекс, ответы, судья |
-| `cascade/eval_universal.sh` | EM/F1, LLM judge, вход GraphRAG-Benchmark |
-| `cascade/show_progress.sh` | Очередь, скорость индексации и результаты |
-| `cascade/time_phase.py` | Длительность фаз по логам |
-
-См. [cascade/README.md](../cascade/README.md). Пресеты RAGU и Wikontic лежат в
-соответствующих `cascade/<engine>/`.

@@ -1,15 +1,13 @@
 # RAGU
 
-Основной GraphRAG-движок проекта. Здесь находятся адаптер
-`ragu_pipelines.py`, канонический раннер `ragu_run.py`, BL-оценка,
-проверка готового индекса, decision-model и локальные/кластерные утилиты.
+GraphRAG-движок с HTTP-сервером и CLI для работы с готовыми индексами.
 
 Все команды запускаются из корня репозитория.
 
 ## HTTP-сервер
 
-Из корня репозитория соберите образ и запустите сервер с пустым каталогом
-индекса. В `.env.ragu` задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
+Соберите образ и запустите сервер с пустым каталогом
+индекса. HTTP принимает корпус одним запросом до 16 МиБ. В `.env.ragu` задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
 `BUILDER_MODEL_NAME`, `ASSISTANT_MODEL_NAME`, `EMBEDDING_MODEL_NAME` и
 `EMBEDDING_DIM`. Опциональный `DECISION_MODEL_NAME` использует тот же LLM endpoint
 и требует поддержки `logprobs` у провайдера. Адреса должны быть доступны из контейнера.
@@ -28,6 +26,10 @@ docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
 ```bash
 uv sync --project engines/ragu --locked --no-dev
 engines/ragu/.venv/bin/python engines/ragu/serve.py --index-dir generated/ragu-http-index
+```
+
+```bash
+curl -fsS http://127.0.0.1:8080/v1/health
 ```
 
 `GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
@@ -77,13 +79,9 @@ pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
   "graph-ragu @ git+https://github.com/RaguTeam/RAGU.git@dev"
 ```
 
-Dev-ветка передаёт retrieval options через `EngineParams`, а не через
-`top_k`/`use_chunks`. `RAGUPipeline` определяет установленный интерфейс, поэтому
-CLI одинаков. `--no-use-chunks` доходит до движка, а `--short-answers` выдаёт
-ошибку на сборке без `update_prompt()` вместо молчаливого длинного ответа.
-Если в логе есть предупреждение `no EngineParams subclass was found`, поиск
-использует параметры по умолчанию движка и игнорирует заданные `--retrieval-top-k`
-и `--qa-top-k`.
+Если в логе есть предупреждение `no EngineParams subclass was found`,
+движок использует свои параметры поиска по умолчанию. Проверьте версию RAGU,
+если `--retrieval-top-k` или `--qa-top-k` не применяются.
 
 Decision engines и флаги `--decision-*`/`--select-*` требуют `ragu.decision` и
 `DecisionSearchEngine` из ветки форка:
@@ -121,65 +119,27 @@ python engines/ragu/ragu_run.py \
 `--force`, `--index-model`, `--short-answers`, limits и endpoint-настройки)
 описаны в [общей инструкции](../../natural_rag_evals/README.md).
 
-## RAGU-specific arguments
+## Параметры CLI
 
-| Argument | Env | Default | Description |
-|---|---|---|---|
-| `--builder-model-name` | `BUILDER_MODEL_NAME` / `LLM_MODEL` | `mistralai/mistral-medium-3` | LLM для индексации |
-| `--assistant-model-name` | `ASSISTANT_MODEL_NAME` / `LLM_MODEL` | builder | LLM для ответов |
-| `--embedding-model-name` | `EMBEDDING_MODEL_NAME` / `EMBED_MODEL` | `emb-qwen/qwen3-embedding-8b` | Embedding model |
-| `--embedding-dim` | `EMBEDDING_DIM` | `4096` | Размерность эмбеддинга |
-| `--embed-batch-size` | `EMBED_BATCH_SIZE` | `32` | Текстов на embedding-запрос |
-| `--retrieval-top-k` | `RETRIEVAL_TOP_K` | `20` | Сущностей для контекста |
-| `--qa-top-k` | `QA_TOP_K` | `20` | Сущностей для генерации |
-| `--query-engine` | `QUERY_ENGINE` | `local` | `local`, `query_plan`, `naive`, `decision`, `query_plan_decision` |
-| `--chunker` | `CHUNKER` | `simple` | `simple` или `smart` |
-| `--use-chunks` / `--no-use-chunks` | `USE_CHUNKS` | on | Использовать текстовые чанки |
-| `--use-summary` / `--no-use-summary` | `USE_SUMMARY` | off | Использовать community summaries |
-| `--simple-chunk-size` | `SIMPLE_CHUNK_SIZE` | `2048` | Размер simple chunk в символах |
-| `--simple-chunk-overlap` | `SIMPLE_CHUNK_OVERLAP` | `0` | Перекрытие чанков |
-| `--max-completion-tokens` | `MAX_COMPLETION_TOKENS` | `16384` | Лимит токенов ответа |
-| `--openai-rate-min-delay` | `OPENAI_RATE_MIN_DELAY` | `2` | Минимальная пауза между запросами, с |
-| `--openai-rate-max-simultaneous` | `OPENAI_RATE_MAX_SIMULTANEOUS` | `10` | Максимум одновременных запросов |
-| `--llm-cache` | `LLM_CACHE` | `tmp/llm_cache` | Каталог кэша ответов |
-| `--tokenizer-backend` | `TOKENIZER_BACKEND` | `tiktoken` | Tokenizer backend |
-| `--tokenizer-llm-name` | `TOKENIZER_LLM_NAME` | `gpt-4o` | Модель токенизатора LLM |
-| `--tokenizer-embedder-name` | `TOKENIZER_EMBEDDER_NAME` | `gpt-4o` | Модель токенизатора эмбеддера |
-| `--index-dir` | `INDEX_DIR` | — | Общий индекс для нескольких вариантов ответов |
-| `--save-context` / `--no-save-context` | `SAVE_CONTEXT` | off | Сохранять `<i>.context.json`, retrieval metrics и timing |
-| `--context-budget` | `CONTEXT_BUDGET` | engine default | Лимит контекста в токенах |
-| `--always-answer` / `--no-always-answer` | `ALWAYS_ANSWER` | off | Запретить «I don't know» в terse prompt |
-| `--reason-first` / `--no-reason-first` | `REASON_FIRST` | off | Короткий Thought перед финальным Answer |
-| `--decision-model-name` | `DECISION_MODEL_NAME` | — | Модель однотокенового отбора; обязательна для decision engines |
-| `--decision-constraint` | `DECISION_CONSTRAINT` | `none` | `none`, `logit_bias` или `allowed_token_ids` |
-| `--decision-policy`, `--decision-seeds`, `--decision-state`, `--decision-next-query`, `--decision-stop`, `--decision-context-order` | — | RAGU defaults | Стратегии `DecisionParams`; неподдержанные значения вызывают `NotImplementedError` |
-| `--decision-max-context-tokens`, `--decision-max-decisions`, `--decision-min-probability` | — | — | Зарезервированные бюджеты `DecisionParams`; пока не реализованы |
-| `--select-pool-entities/relations/chunks`, `--select-threshold`, `--select-floor` | — | RAGU defaults | Пулы и правила отбора |
-| `--select-hops` | — | `1` | Хопы от сохранённых отношений |
-| `--select-keep-seed-context` / `--no-select-keep-seed-context` | — | off | Сохранить исходный seed context и добавить выбранные хопы |
+| Задача | Пример флагов |
+|---|---|
+| Ответ по графу | `--query-engine local --qa-top-k 20` |
+| Декомпозиция вопроса | `--query-engine query_plan` |
+| Векторный поиск по чанкам индекса | `--query-engine naive` |
+| Однотокеновый отбор контекста | `--query-engine decision --decision-model-name gpt-4o-mini --select-hops 2 --select-pool-chunks 30` |
+| Отбор для каждого подзапроса | `--query-engine query_plan_decision --decision-model-name gpt-4o-mini` |
+| Ограничение контекста и сохранение контекстов | `--context-budget 800 --save-context` |
+| Сборка с простым чанкером | `--chunker simple --simple-chunk-size 2048 --simple-chunk-overlap 0` |
 
-`--decision-*` и `--select-*` разрешены только с decision engines. Для MuSiQue
-лучшая проверенная конфигурация:
+Флаги `--decision-*` и `--select-*` требуют decision engine. Бюджеты
+`--decision-max-context-tokens`, `--decision-max-decisions` и
+`--decision-min-probability` пока не реализованы. Для MuSiQue проверен
+вариант `decision` из таблицы с `--short-answers --always-answer`.
+[Команды воспроизведения и результаты](local/README.md).
 
-```text
---short-answers --always-answer --query-engine decision \
---decision-model-name gpt-4o-mini --select-hops 2 --select-pool-chunks 30
+```bash
+python engines/ragu/ragu_run.py --help
 ```
-
-Воспроизведение и сравнения — в [local/README.md](local/README.md). Старые
-`--selector`, `--select-top-*` и `--ppr-*` удалены; для старых прогонов нужны
-коммит `14bbcd8` этого репозитория и `7662b7e` форка RAGU.
-
-## Query engines
-
-- `local`: одностадийный retrieval и ответ.
-- `query_plan`: декомпозиция сложного вопроса в DAG подзапросов, топологическое
-  выполнение и финальный ответ; без декомпозиции используется базовый engine.
-- `naive`: векторный RAG по чанкам того же RAGU-индекса, без обхода графа.
-- `decision`: однотокеновый отбор сущностей, отношений и чанков и необязательный
-  обход дальше по сохранённым отношениям; требует `--decision-model-name`.
-- `query_plan_decision`: `query_plan` поверх `decision`, отдельный отбор для
-  каждого подзапроса.
 
 ## Короткие ответы
 
@@ -211,7 +171,7 @@ Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv
 сверяет сохранённый `embedding_dim` с answer-time эмбеддером. `--probe` требует
 живой embedder и LLM и подтверждает, что граф загружается без переиндексации.
 
-## BL checklist evaluation
+## Оценка BL по чек-листу
 
 ```bash
 python engines/ragu/evaluate_bl.py \
@@ -222,35 +182,4 @@ python engines/ragu/evaluate_bl.py \
 Общие EM/F1, LLM judge и GraphRAG-Benchmark описаны в
 [natural_rag_evals/README.md](../../natural_rag_evals/README.md).
 
-## Cluster runs
-
-`cascade/ragu/run_universal_ragu.sh` поднимает отдельные vLLM для LLM и
-эмбеддера, строит индекс и отвечает:
-
-```bash
-DATASET_NAME=bioasq SHORT_ANSWERS=1 \
-  sbatch cascade/ragu/run_universal_ragu.sh
-
-DATASET_NAME=musique SHORT_ANSWERS=1 \
-  sbatch cascade/ragu/run_universal_ragu.sh
-```
-
-`DO_INDEX=0` пропускает индексацию, `DO_ANSWER=0` строит только граф,
-`LIMIT_DOCS`/`LIMIT_QUESTIONS` ограничивают smoke. Модели, окружение и модельные
-имена задаются через `BIG_LLM_MODEL`, `BIG_LLM_NAME`, `EMBED_MODEL`,
-`EMBED_MODEL_NAME`, `CONDA_ENV`. `RUN_ID` по умолчанию —
-`ragu_<dataset>_<model>`.
-
-Дополнительные сценарии:
-
-| Путь | Назначение |
-|---|---|
-| `cascade/ragu/graphbench_ragu.sh` | GraphRAG-Bench |
-| `cascade/ragu/oracle_reader.sbatch` | Oracle reader |
-| `cascade/ragu/judge_oracle.sh` | Оценка oracle |
-| `cascade/ragu/judge_variants.sh` | Оценка вариантов |
-
-Перед запуском создайте `logs/`: SLURM открывает `#SBATCH --output/--error` до
-старта сценария и без каталога job падает мгновенно. На вычислительных узлах нет
-интернета; модели и кэши должны быть локальными. Общая настройка кластера —
-в [Wikontic cluster guide](../../cascade/wikontic/README.md#настройка-кластера).
+Для запуска на Slurm см. [RAGU на Каскаде](../../cascade/README.md#ragu).

@@ -93,4 +93,4 @@ sbatch cascade/hipporag/graphbench_hipporag.sh
 
 Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом
 срезе. Общие требования кластера — в
-[Wikontic cluster guide](../../cascade/wikontic/README.md#настройка-кластера).
+[инструкции Каскада](../../cascade/README.md#настройка-кластера).

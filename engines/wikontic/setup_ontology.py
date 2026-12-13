@@ -2,7 +2,7 @@
 One-time setup script for the Wikidata ontology used by Wikontic.
 
 Usage:
-    python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url :memory:
+    python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url http://127.0.0.1:6333
     python engines/wikontic/setup_ontology.py --backend mongo --mongo-uri "mongodb://localhost:27018/"
 
 Creates:

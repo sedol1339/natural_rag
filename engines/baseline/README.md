@@ -60,7 +60,14 @@ docker run --rm --env-file .env.baseline -p 127.0.0.1:8080:8080 \
 `MAX_COMPLETION_TOKENS` для обоих вызовов. Модель сборки должна
 поддерживать структурированные ответы по JSON Schema.
 
-Во втором терминале:
+Во втором терминале проверьте состояние индекса. После сборки ожидается
+`state=ready`.
+
+```bash
+curl -fsS http://127.0.0.1:8080/v1/health
+```
+
+Затем запустите клиент.
 
 ```bash
 data=(--dataset-path datasets/bl_tiny --output-dir generated/baseline-http)

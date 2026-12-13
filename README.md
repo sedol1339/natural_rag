@@ -1,249 +1,93 @@
-# natural_rag
+# Natural RAG
 
-A research framework for comparing Retrieval-Augmented Generation (RAG) pipelines,
-primarily GraphRAG engines, on question-answering benchmarks.
+Natural RAG сравнивает GraphRAG-движки и безграфовый Baseline на одних и тех же
+вопросах. Общий клиент загружает датасет, передаёт документы HTTP-серверу и
+сохраняет ответы. Каждый движок запускается в своём контейнере или Python-окружении
+со своим lock-файлом. Для оценки сохранённых ответов сервер можно выключить.
 
-Run all commands from the repository root. Each engine has one canonical runner;
-datasets and models are selected with CLI flags and environment variables.
+## Первый прогон без моделей и API-ключей
 
-## Project structure
-
-```text
-natural_rag/
-├── natural_rag/              # Engine-independent Python package
-│   ├── data.py               # Data models
-│   ├── dataset.py            # YAML dataset loading
-│   ├── benchmarks.py         # Benchmark registry
-│   └── dashboard.py          # Dash result viewer
-├── natural_rag_evals/        # Shared pipeline and evaluation
-│   ├── engine_api.py         # HTTP client for the engine API
-│   ├── run_layout.py         # Output path resolution
-│   ├── engine_timing.py      # Index timing and LLM-call accounting
-│   ├── endpoint_guard.py     # HTTP endpoint validation
-│   └── evaluation/           # Answer conversion and judging
-├── cascade/                  # Shared SLURM scripts and engine presets
-├── engines/                  # Engine adapters, runners and utilities
-│   ├── ragu/
-│   ├── baseline/
-│   ├── lightrag/
-│   ├── nano_graphrag/
-│   ├── fast_graphrag/
-│   ├── hipporag/
-│   └── wikontic/
-├── scripts/                  # Repository self-checks
-├── datasets/                 # Benchmark datasets
-├── notebooks/                # BL corpus preparation
-├── legacy/                   # Original BL questions
-└── generated/                # Run outputs (gitignored)
-```
-
-`engines/` is an organizational directory, not a Python package. Run its scripts
-by path. Engine-local modules are imported as sibling modules by those scripts;
-shared infrastructure uses absolute imports:
-
-```python
-from natural_rag_evals.engine_api import EngineClient
-from natural_rag_evals.run_layout import resolve_run_dirs
-```
-
-## Canonical runners
-
-| Engine or task | Command |
-|---|---|
-| RAGU | `python engines/ragu/ragu_run.py` |
-| Baseline | `python engines/baseline/baseline_run.py` |
-| LightRAG | `python engines/lightrag/lightrag_run.py` |
-| NanoGraphRAG | `python engines/nano_graphrag/nano_graphrag_run.py` |
-| FastGraphRAG | `python engines/fast_graphrag/fast_graphrag_run.py` |
-| HippoRAG | `python engines/hipporag/run_hippo.py` |
-| Wikontic | `python engines/wikontic/wikontic_run.py` |
-| Convert text answers to JSON | `python natural_rag_evals/evaluation/convert_answers.py` |
-| LLM judge | `python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py` |
-| EM/F1 and LLM judge | `python natural_rag_evals/evaluation/judge_answers.py` |
-| BL checklist evaluation | `python engines/ragu/evaluate_bl.py` |
-
-All runners support argparse configuration with environment fallbacks such as
-`DATASET_PATH`, `OUTPUT_DIR`, `OPENAI_BASE_URL`, `LLM_MODEL`, `EMBED_MODEL` and
-`EMBEDDING_DIM`. Use `--limit-docs N --limit-questions N` for a small smoke run.
-Do not create runner copies for individual datasets or models.
-
-### Output layout
-
-`natural_rag_evals.run_layout` resolves artifacts as:
-
-```text
-generated/<run>/<dataset>/[<index-model>]/index
-                                             answers
-# Example:
-generated/ragu_bioasq/bioasq/gpt-oss-20b/{index,answers}
-```
-
-The optional `<index-model>` segment comes from `--index-model` and allows graphs
-built by different models to coexist. Answers are numbered by question position.
-
-Run artifacts normally live under gitignored `local/generated`. On a fresh
-checkout, create the convenience link once:
-
-```bash
-ln -s local/generated generated
-```
-
-## Setup
-
-The HTTP client, YAML datasets and offline EM/F1 evaluation use Python 3.12+.
-Install them from the root lockfile.
+Команды выполняйте из корня репозитория. Нужны uv, Python 3.12+ и Bash.
+В первом терминале установите клиент и запустите [тестовый сервер](engines/demo/serve.py)
+с новым каталогом индекса.
 
 ```bash
 uv sync --locked
-uv run --locked python -m natural_rag_evals --help
+uv run --locked python engines/demo/serve.py --index-dir generated/demo-01/demo/index
 ```
 
-Use `uv sync --locked --extra NAME` for optional tools.
+Во втором терминале запустите [пример](examples/demo.sh). Он вызывает
+`python -m natural_rag_evals` с подкомандами `index`, `infer` и `evaluate`.
 
-| Extra | Use |
+```bash
+uv run --locked bash examples/demo.sh
+```
+
+Ожидайте два ответа, ноль пропусков и EM = F1 = 1.0. Заглушка находит название
+документа в вопросе и возвращает его текст. Остановите сервер через Ctrl+C.
+В `generated/demo-01/demo/` останутся индекс сервера, настройки прогона
+`run.json`, ответы `answers/0.txt`, `answers/1.txt` и оценка `eval_results.json`.
+
+## Запуск на своём датасете
+
+Выберите [бенчмарк](natural_rag/benchmarks.py) командой
+`uv run --locked python -m natural_rag.benchmarks` или подготовьте YAML-каталог
+по образцу [bl_tiny](datasets/bl_tiny) с `corpus_info.yaml`, `questions.yaml` и
+`docs/`. Запустите сервер по инструкции движка. В [примере клиента](examples/demo.sh)
+замените путь к датасету, URL и каталог результатов. Передавайте параметры
+каждой операции отдельно через `--params` в формате JSON. Ключи задавайте
+на сервере, параметры попадут в `run.json`.
+
+| Сборка и запуск | Особенности |
 |---|---|
-| `judge` | LLM judging, including the JSONL judge |
-| `dashboard` | Dash results dashboard |
-| `notebooks` | Jupyter kernels and widgets |
-| `benchmarks` | GraphRAG-Bench downloads and Parquet corpus counts |
+| [LightRAG](engines/lightrag/README.md) | [Docker-пример](examples/lightrag.sh) с гибридным поиском |
+| [FastGraphRAG](engines/fast_graphrag/README.md) | Отдельный адрес эмбеддера через `EMBED_BASE_URL` |
+| [HippoRAG](engines/hipporag/README.md) | Имя модели эмбеддингов должно содержать `text-embedding` |
+| [NanoGraphRAG](engines/nano_graphrag/README.md) | Размерность эмбеддингов задаёт `EMBEDDING_DIM` |
+| [RAGU](engines/ragu/README.md) | [Эксперименты с decision model](engines/ragu/local/README.md) |
+| [Baseline](engines/baseline/README.md) | Поиск по дереву, число записей задаёт `top_k` |
+| [Wikontic](engines/wikontic/README.md) | HTTP для `scope=corpus`, [проверка вывезенного индекса](engines/wikontic/local/README.md) |
 
-Each HTTP server has its own Python version, lockfile and Dockerfile in
-`engines/<name>/`. Follow the engine guides below for server and legacy CLI
-installation. Use a separate environment for each engine. FastGraphRAG,
-HippoRAG and RAGU require different OpenAI SDK or tiktoken versions.
+При сборке нативных зависимостей из исходников на Ubuntu/Debian могут
+понадобиться `build-essential` и `python3-dev`, для GPU-сборок PyTorch — CUDA toolkit.
 
-Some native dependencies require a C++ compiler and Python headers:
+- **Новый индекс.** Задайте пустой каталог при старте сервера (в Docker
+  смонтируйте его в `/index`). Для небольшого прогона укажите одинаковый
+  `--limit-docs` у `index` и `infer`, а у `infer` ещё и `--limit-questions`.
+- **Готовый индекс.** Откройте прежний каталог и пропустите `index`.
+  Повторный `infer` с теми же настройками допишет пропущенные ответы.
+  Для других параметров выберите новый `--output-dir`.
+- **Результаты.** Клиент пишет в `<output-dir>/<dataset>/[<index-model>/]`.
+  Метка `--index-model` влияет только на локальный путь. Передайте её и при
+  [оценке](natural_rag_evals/README.md). Сохраняйте порядок вопросов, номера
+  файлов соответствуют их позициям с нуля.
 
-| Engine | Native packages | Ubuntu/Debian prerequisites |
+## Как подключить свой сервер
+
+Укажите базовый адрес без `/v1` в `--url`. [Клиент](natural_rag_evals/engine_api.py)
+ожидает три операции с JSON. Один сервер обслуживает один индекс.
+
+| Запрос | Тело запроса | Успешный ответ |
 |---|---|---|
-| FastGraphRAG | `hnswlib` | `sudo apt install python3-dev build-essential` |
-| HippoRAG | `torch`, often CUDA-enabled | `sudo apt install build-essential`; CUDA toolkit as needed |
-| Wikontic | `torch`, `transformers` tokenizers | `sudo apt install python3-dev build-essential`; CUDA toolkit for GPU builds |
+| `GET /v1/health` | — | `engine`, `state` (`empty` или `ready`). Для `ready` также `index_id`, `engine_version`, `params` индексации и `corpus_fingerprint` |
+| `POST /v1/index` | `documents` (массив объектов с `id`, `title`, `text`, `metadata`) и объект `params` | Строка `index_id` и число документов `count` |
+| `POST /v1/answer` | `index_id`, текст `question` без эталонов и объект `params` | Строка `answer`, опционально список фрагментов `context` |
 
-## Datasets
+При сборке сохраните уникальный ID и SHA-256 массива документов в исходном
+порядке (см. [fingerprint](natural_rag_evals/__main__.py)). После рестарта
+верните те же значения. Клиент сверяет корпус перед инференсом. Сервер отклоняет
+чужой ID и повторную сборку с HTTP 409, неизвестные параметры с HTTP 400.
+В теле ошибки верните `{"error":"описание"}`. Примеры запросов и проверок
+есть в [тестах API](tests/smoke/test_demo_api.py).
 
-The committed BL benchmarks (`bl_tiny`, `bl_medium`, `bl`) use YAML directories
-containing `corpus_info.yaml`, `questions.yaml` and `docs/`.
+## Дополнительные инструменты
 
-```python
-from natural_rag.dataset import RAGDataset
-
-dataset = RAGDataset.load_from_dir("datasets/bl_tiny")
-```
-
-The benchmark registry is [natural_rag/benchmarks.py](natural_rag/benchmarks.py).
-To print the table, run:
-
-```bash
-python -m natural_rag.benchmarks
-```
-
-## Quick start: RAGU
-
-Install the CLI in its own environment using the
-[RAGU guide](engines/ragu/README.md#installing-ragu).
-
-```bash
-export OPENAI_BASE_URL="https://api.vsellm.ru/v1"
-export EMBED_BASE_URL="http://127.0.0.1:8080/v1"
-export OPENAI_API_KEY="your-key"
-export LLM_MODEL="qwen/qwen3-vl-8b-instruct"
-export EMBED_MODEL="/data"
-export EMBEDDING_DIM="768"
-
-uv run python engines/ragu/ragu_run.py \
-  --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
-  --no-build-index \
-  --answer \
-  --query-engine query_plan \
-  --embed-batch-size 32
-```
-
-RAGU supports `local`, `query_plan`, `naive`, `decision` and
-`query_plan_decision` retrieval. For short-answer benchmarks, pass
-`--short-answers`; `--always-answer` disables the terse prompt's refusal escape,
-and `--reason-first` requests a short rationale before the saved final answer.
-See [engines/ragu/README.md](engines/ragu/README.md) for all flags, index checks,
-decision-model experiments and cluster jobs.
-
-Other engine-specific examples:
-
-- [Baseline](engines/baseline/README.md)
-- [LightRAG](engines/lightrag/README.md)
-- [NanoGraphRAG](engines/nano_graphrag/README.md)
-- [FastGraphRAG](engines/fast_graphrag/README.md)
-- [HippoRAG](engines/hipporag/README.md)
-- [Wikontic](engines/wikontic/README.md)
-
-## Evaluation
-
-```bash
-# BL checklist evaluation
-python engines/ragu/evaluate_bl.py \
-  --dataset-name bl_tiny \
-  --answers-dir generated/ragu_bl_tiny/bl_tiny/answers
-
-# Consolidate answers and run an LLM judge
-uv run python natural_rag_evals/evaluation/convert_answers.py \
-  --dataset-name bl_medium \
-  --answers-dir generated/ragu_bl_medium/bl_medium/answers
-uv run --locked --extra judge python natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py \
-  --dataset-name bl_medium \
-  --answers-dir generated/ragu_bl_medium/bl_medium/answers \
-  --judge-model Qwen2.5-14B-Instruct
-
-# EM/F1 only, without API calls
-python natural_rag_evals/evaluation/judge_answers.py \
-  --dataset-path datasets/bl_tiny \
-  --output-dir generated/ragu_bl_tiny \
-  --no-judge
-```
-
-For GraphRAG-Benchmark generation evaluation:
-
-```bash
-python natural_rag_evals/evaluation/build_graphrag_bench_input.py \
-  --dataset-path datasets/bioasq \
-  --output-dir generated/ragu_bioasq \
-  --index-model gpt-oss-20b
-```
-
-See [natural_rag_evals/README.md](natural_rag_evals/README.md) for input schemas,
-judge configuration, indexing-cost reports and shared cluster evaluation.
-
-## Cluster and local workflows
-
-Heavy indexing runs on the NSU SLURM cluster. Before a long run, estimate its GPU
-cost and risk, then smoke-test on `bl_tiny` (about 20 minutes on one GPU). Cluster
-compute nodes have no internet access; model weights and caches must be local.
-Do not use Docker there, and allow for slow networked filesystems
-(`--qdrant-timeout 120` where applicable).
-
-- Shared LightRAG/FastGraphRAG orchestration and judging:
-  [cascade/README.md](cascade/README.md)
-- RAGU cluster jobs: [engines/ragu/README.md](engines/ragu/README.md#cluster-runs)
-- Wikontic cluster setup, presets, export and troubleshooting:
-  [cascade/wikontic/README.md](cascade/wikontic/README.md)
-- Local answering from exported Wikontic bundles:
-  [engines/wikontic/local/README.md](engines/wikontic/local/README.md)
-- RAGU decision-model experiments:
-  [engines/ragu/local/README.md](engines/ragu/local/README.md)
-
-## Self-check without GPU or LLM calls
-
-```bash
-python scripts/validate_repo.py --skip-loaders
-python examples/legacy_smoke.py --dry-run
-```
-
-The first command parses Python and shell files across the migrated layout and
-can also validate dataset loaders. The second prints the canonical commands.
-
-## Dashboard
-
-```bash
-uv run --locked --extra dashboard python natural_rag/dashboard.py
-```
-
-The Dash UI browses run results.
+- [Оценка, отчёты и подготовка данных](natural_rag_evals/README.md).
+  Для судьи, ноутбуков и внешних бенчмарков используйте
+  `uv sync --locked --extra NAME` с `judge`, `notebooks` или `benchmarks`.
+- Дашборд запускается через `uv run --locked --extra dashboard python natural_rag/dashboard.py`.
+- [Каскад](cascade/README.md) описывает запуск через Slurm без Docker.
+- Для проверки без моделей запустите `uv run --locked python scripts/validate_repo.py --skip-loaders`
+  и `uv run --locked python -m unittest discover -s tests/smoke`.
+  Команды старых CLI покажет `uv run --locked python examples/legacy_smoke.py --dry-run`.
+  Без `--dry-run` скрипт запускает движки. Для выбора используйте `--scripts` и `--python`.

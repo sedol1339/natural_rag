@@ -14,15 +14,21 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты |
 | `cascade/` | Общие Slurm-сценарии и пресеты в `cascade/<engine>/` |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
+| `examples/` | Запускаемые примеры клиента и dry run старых CLI |
 | `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
 | `legacy/` | Исходные вопросы BL до чистки |
 | `generated/` | Выводы прогонов (gitignored): `generated/<run>/<dataset>/[<index-model>/]{index,answers}` |
 
-Подробные инструкции лежат рядом с кодом: общие — в
-`natural_rag_evals/README.md`, движковые — в `engines/<engine>/README.md`,
-локальные и кластерные процедуры — в `engines/<engine>/local/` и `cascade/`.
+Начало работы, HTTP-контракт и подключение своего сервера описаны в корневом
+README. Инструкции по датасетам, оценке и отчётам находятся в
+`natural_rag_evals/README.md`. Запуск и параметры движка описаны в
+`engines/<engine>/README.md`, полные списки CLI-флагов доступны через
+`--help`. Инструкции Slurm и восстановления находятся в
+`cascade/README.md`, локальные процедуры — в `engines/<engine>/local/`.
+`plan.md` служит планом миграции. Рабочие команды поддерживайте в README
+и запускаемых примерах.
 
 ## Импорты и запуск
 
@@ -110,7 +116,8 @@ RAGU разные пины openai/tiktoken.
   построения графа. Короткие ответы (`--short-answers`) для бенчмарков с
   короткими эталонами, но не для GraphRAG-Bench.
 - **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
-  парсит Python и shell во всех новых каталогах;
+  проверяет синтаксис Python и shell, локальные ссылки в README и
+  буквальные пути к исходникам в Bash-блоках README и shell-примерах;
   `python examples/legacy_smoke.py --dry-run` печатает команды старых CLI
   движков. Полный `python scripts/validate_repo.py` дополнительно загружает
   доступные бенчмарки.

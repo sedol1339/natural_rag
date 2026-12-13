@@ -3,10 +3,13 @@ from hashlib import sha256
 from http.client import HTTPConnection
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import runpy
 from shutil import copytree
 from socket import SHUT_WR
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
@@ -83,6 +86,25 @@ class DemoAPITest(unittest.TestCase):
             actual = main(argv)
         self.assertEqual(actual, status, stderr.getvalue())
         return stdout.getvalue() if status == 0 else stderr.getvalue()
+
+    def test_readme_example(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "demo run"
+            with self.server(root / "index") as port:
+                env = dict(os.environ, DEMO_URL=f"http://127.0.0.1:{port}", OUTPUT_DIR=str(output))
+                env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
+                result = subprocess.run(
+                    ["bash", "examples/demo.sh"], cwd=ROOT, env=env,
+                    capture_output=True, text=True, timeout=30,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads((output / "demo/eval_results.json").read_text(encoding="utf-8"))
+            summary = report["summary"]
+            self.assertEqual(summary["n_answers"], 2)
+            self.assertEqual(summary["n_missing"], 0)
+            self.assertEqual(summary["n_judged"], 0)
+            self.assertEqual((summary["em"], summary["f1"]), (1.0, 1.0))
 
     def test_build_restart_and_answer(self):
         index_request = {"documents": self.documents, "params": {}}

@@ -1,19 +1,12 @@
 # Локальные эксперименты RAGU
 
-Ответы по готовому индексу, decision-model, GraphRAG-Benchmark, сравнение
-вариантов и калибровка decision model. Все команды запускаются из корня
-репозитория.
-
-Протокол сравнения: один ответчик `gpt-4o-mini` для всех вариантов, другой судья
-`gemini-3-flash-preview`. Судья стоит денег за каждый вопрос; сначала используйте
-маленький диапазон и офлайн-метрики. Для честного времени варианты запускайте
-последовательно и с разными LLM-кэшами.
+Команды запускаются из корня репозитория.
 
 ## OpenAI-совместимый эмбеддер на своей машине
 
-RAGU обращается к эмбеддеру по HTTP. На кластере это vLLM с
-`gte-multilingual-base`; для локальных ответов достаточно сервера
-`serve_embedder.py` на sentence-transformers. Используйте отдельное окружение:
+Для готового индекса нужен совместимый эмбеддер. Для индекса MuSiQue из
+примеров ниже поднимите gte-multilingual-base в отдельном окружении. Команды
+используют пути Windows.
 
 ```bash
 python -m venv .venv_embed
@@ -22,11 +15,8 @@ python -m venv .venv_embed
 .venv_embed/Scripts/python engines/ragu/local/serve_embedder.py --port 8002
 ```
 
-Это пример Windows-путей. Для RTX 50xx вместо `whl/cpu` нужен `whl/cu128`; для
-нескольких сотен запросов достаточно CPU. Первый запуск скачивает около 600 МБ и
-код модели (`trust_remote_code`).
-
-Проверьте, что сервер воспроизводит векторы индекса:
+Первый запуск скачивает около 600 МБ и код модели (`trust_remote_code`).
+Для RTX 50xx используйте PyTorch из `whl/cu128`. Сверьте векторы с индексом.
 
 ```bash
 .venv_embed/Scripts/python engines/ragu/local/check_embedder.py \
@@ -55,8 +45,8 @@ python -m venv .venv_embed
 `generated/ragu_musique__<variant>/` и имеют отдельный кэш.
 
 ```bash
-export OPENAI_API_KEY=<ключ vsellm>
-export PYTHON=<python с RAGU из ветки форка>
+: "${OPENAI_API_KEY:?Задайте ключ vsellm}"
+export PYTHON="/path/to/ragu-env/bin/python"
 
 engines/ragu/local/run_musique_variant.sh base 498
 
@@ -97,31 +87,23 @@ EMBED_BASE_URL=http://127.0.0.1:8002/v1 \
 
 ### Судья GraphRAG-Benchmark
 
-Скрипт собирает входной JSON и оценивает только вопросы диапазона, которых ещё
-нет в `eval_results*.json` варианта. До трёх раундов добирает сетевые сбои;
-повторный запуск не оплачивает уже оценённые вопросы.
+В эксперименте ответчик `gpt-4o-mini`, судья `gemini-3-flash-preview`.
+Вопросы 0–99 использовались для настройки, 100–497 для проверки. Историческая
+цена судьи составляла около 0.15 рубля за вопрос. Скрипт возобновляет оценку
+по `eval_results*.json` и повторяет запросы, потерянные при сетевых сбоях.
 
 ```bash
-LLM_API_KEY=<ключ vsellm> \
-GRAPHRAG_BENCH_ROOT=<путь к GraphRAG-Benchmark> \
-EVAL_PYTHON=<его python> \
-  engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
+: "${LLM_API_KEY:?Задайте ключ судьи}"
+export GRAPHRAG_BENCH_ROOT="/path/to/GraphRAG-Benchmark"
+export EVAL_PYTHON="/path/to/benchmark-env/bin/python"
+
+bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
+PASS=pass2 bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
 ```
 
-Разработка велась на вопросах 0–99, а 100–497 были отложены для проверки
-выбранной конфигурации: судья стоил около 0.15 рубля за вопрос.
-
-Второй независимый проход:
-
-```bash
-PASS=pass2 LLM_API_KEY=<ключ> \
-GRAPHRAG_BENCH_ROOT=<путь> EVAL_PYTHON=<python> \
-  engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 100 497
-```
-
-`PASS=pass2` учитывает только `eval_results_pass2*.json`. `compare_runs.py`
-усредняет все проходы варианта; на 398 вопросах два прохода расходились в среднем
-не больше чем на 0.2 пункта.
+`PASS=pass2` создаёт независимый набор `eval_results_pass2*.json`.
+`compare_runs.py` усредняет проходы одного судьи. Для сравнения времени
+запускайте варианты последовательно, каждый со своим LLM-кэшем.
 
 ### Офлайн-сравнение и диагностика
 
@@ -166,24 +148,20 @@ Personalized PageRank gold-чанки выше косинуса. Для этой
 
 ## Судья YandexGPT
 
-Yandex AI Studio предоставляет OpenAI-совместимый API, но embedding endpoint
-принимает по одному тексту и возвращает float-формат. Обёртка
-`natural_rag_evals/evaluation/judge_yandex.py` адаптирует эмбеддинги и вызывает
-тот же `Evaluation.generation_eval`.
+[Как устроена обёртка YandexGPT](../../../natural_rag_evals/README.md#yandexgpt-как-судья).
+Задайте `LLM_API_KEY` для Yandex Cloud и пути из предыдущего примера.
 
 ```bash
-export LLM_API_KEY=<ключ API Yandex Cloud>
-export F=<id каталога>
+: "${LLM_API_KEY:?Задайте ключ Yandex Cloud}"
+folder_id="your-folder-id"
 
 PASS=yandex \
 JUDGE_WRAPPER=natural_rag_evals/evaluation/judge_yandex.py \
 JUDGE_CONCURRENCY=8 \
 JUDGE_BASE_URL=https://llm.api.cloud.yandex.net/v1 \
-JUDGE_MODEL="gpt://$F/yandexgpt-5.1/latest" \
-JUDGE_EMBEDDING_MODEL="emb://$F/text-search-query/latest" \
-GRAPHRAG_BENCH_ROOT=<путь к GraphRAG-Benchmark> \
-EVAL_PYTHON=<его python> \
-  engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 0 497
+JUDGE_MODEL="gpt://$folder_id/yandexgpt-5.1/latest" \
+JUDGE_EMBEDDING_MODEL="emb://$folder_id/text-search-query/latest" \
+  bash engines/ragu/local/eval_graphrag_bench.sh dm_h2p30_na 0 497
 
 python engines/ragu/local/compare_runs.py \
   base base_na dm_h2p30_na --ids 100-497 --judge yandex
@@ -231,7 +209,7 @@ python engines/ragu/local/compare_runs.py \
 
    ```bash
    python engines/ragu/local/train_brier_readout.py \
-     --model <путь к meno-lite-0.1> \
+     --model "/path/to/meno-lite-0.1" \
      --train decisions_2wiki.jsonl \
      --train-ids 0-449 --val-ids 450-499 \
      --out adapters/meno-brier
@@ -262,7 +240,7 @@ python engines/ragu/local/compare_runs.py \
 
 | Скрипт | Назначение |
 |---|---|
-| `local/retrieval_funnel.py` | Диагностика этапов retrieval |
-| `local/refill_contexts.py` | Дозаполнение сохранённых контекстов |
-| `local/oracle_reader.py` | Oracle-чтение по графу |
-| `local/run_musique_variant.sh` | Ответы одного варианта по общему индексу |
+| [retrieval_funnel.py](retrieval_funnel.py) | Диагностика этапов retrieval |
+| [refill_contexts.py](refill_contexts.py) | Дозаполнение сохранённых контекстов |
+| [oracle_reader.py](oracle_reader.py) | Oracle-чтение по графу |
+| [run_musique_variant.sh](run_musique_variant.sh) | Ответы одного варианта по общему индексу |
