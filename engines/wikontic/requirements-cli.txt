@@ -1,6 +1,6 @@
 wikontic @ git+https://github.com/XieN-N/Wikontic.git@39ca68e6dbbab1d27c3bd725419ef295fd9f8fab
 torch>=2.4.0
-# Transformers 5 rejects the GigaChat configuration used on Cascade.
+# Transformers 5 rejects the GigaChat configuration.
 transformers>=4.40,<5
 qdrant-client>=1.12.0
 pymongo>=4.8

@@ -3,7 +3,6 @@
 Single source of truth for "which benchmarks exist, where their data lives,
 and which flags they need". Used by:
 
-* ``scripts/validate_repo.py`` — checks every registered benchmark loads;
 * ``python -m natural_rag.benchmarks`` — prints the registry as a table;
 * run scripts — dataset names map to ``datasets/<name>`` paths and answer
   file patterns.

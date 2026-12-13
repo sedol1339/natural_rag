@@ -1,7 +1,7 @@
-# Local-only artifacts: run outputs, index snapshots, papers, cluster archives.
+# Local-only artifacts: run outputs, index snapshots, and papers.
 # Everything here stays on the machine that produced it. `generated/` is a
 # junction (Windows) / symlink (Linux) into local/generated, so the paths baked
-# into the run scripts and the sbatch files keep working.
+# into the run scripts keep working.
 /local/
 
 # Research notes and run reports. They describe one particular set of runs and
@@ -238,6 +238,4 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Cluster credentials (MongoDB password archive) — never commit
-MongoDB_on_cluster/
 .mimosa/

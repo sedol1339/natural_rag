@@ -21,4 +21,4 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["natural_rag*", "natural_rag_evals*"]
-exclude = ["engines*", "logs*", "runs*", "runs_cluster*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
+exclude = ["engines*", "logs*", "runs*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]

@@ -12,10 +12,8 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
 | `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты |
-| `cascade/` | Общие Slurm-сценарии и пресеты в `cascade/<engine>/` |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
-| `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
 | `notebooks/` | Ноутбуки подготовки BL-корпуса |
 | `legacy/` | Исходные вопросы BL до чистки |
@@ -25,8 +23,7 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 README. Инструкции по датасетам, оценке и отчётам находятся в
 `natural_rag_evals/README.md`. Запуск и параметры движка описаны в
 `engines/<engine>/README.md`, полные списки CLI-флагов доступны через
-`--help`. Инструкции Slurm и восстановления находятся в
-`cascade/README.md`, локальные процедуры — в `engines/<engine>/local/`.
+`--help`. Локальные процедуры находятся в `engines/<engine>/local/`.
 `plan.md` служит планом миграции. Рабочие команды поддерживайте в README
 и запускаемых примерах.
 
@@ -69,18 +66,16 @@ from natural_rag_evals.endpoint_guard import assert_http_url
 сохранены с явным назначением:
 
 - LightRAG, FastGraphRAG, HippoRAG и NanoGraphRAG открывают индексы без
-  HTTP-манифеста; CLI LightRAG и FastGraphRAG также вызывают их пресеты
-  `cascade/<engine>/run_cli.sh` с отдельной оценкой судьёй.
-- RAGU и Wikontic используют CLI в действующих пресетах Каскада, для старых
-  индексов и связанных replay/export-процедур.
+  HTTP-манифеста.
+- RAGU и Wikontic используют CLI для старых индексов и повторной генерации
+  ответов.
 - Baseline открывает через CLI доверенные `entries.pkl`, которые HTTP-сервер
   не загружает.
 
 Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
 OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
 Указывайте датасет явно через `--dataset-path` или `DATASET_PATH`.
-Кластерные обёртки только поднимают vLLM/Qdrant и вызывают канонические
-раннеры с env. Не создавайте копий раннеров под конкретный датасет/модель —
+Не создавайте копий раннеров под конкретный датасет/модель —
 параметризуйте существующие.
 
 Для смоука любого бенчмарка: `--limit-docs N --limit-questions N`.
@@ -107,29 +102,16 @@ RAGU разные пины openai/tiktoken.
 
 ## Нормы работы
 
-- **Кластер**: только через sbatch; партиции a100/a800; Docker запрещён;
-  на вычислительных узлах нет интернета (модели/кэши локальные); сетевая ФС
-  медленная (`--qdrant-timeout 120`).
-- **Рабочая копия на кластере** `/userspace/sse/natural_rag` — не трогать и
-  ничего в ней не удалять: там живые прогоны и индексы. Проверки — в
-  отдельной новой папке.
 - **Перед длинным прогоном**: назвать цену в GPU-часах и риск; смоук на
-  bl_tiny (~20 мин, 1 GPU) обязателен. Для Wikontic —
-  `cascade/wikontic/smoke_index.sh`.
+  bl_tiny обязателен.
 - **Preflight до платных ответов**: сначала проверить бандл/индекс и префиксы
   без API, затем подобрать безопасный hop depth, затем запускать генерацию.
   Порядок и команды — в `engines/wikontic/local/README.md`.
-- **CRLF**: `.gitattributes` держит LF для `*.sh` — не отменять; sbatch
-  отвергает DOS line breaks.
+- **CRLF**: `.gitattributes` держит LF для `*.sh`.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
   судья — другой (gemini-3-flash-preview): так изолируется качество
   построения графа.
-- **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
-  проверяет синтаксис Python и shell, локальные ссылки в README и
-  буквальные пути к исходникам в Bash-блоках README и shell-примерах;
-  `python -m unittest discover -s tests/smoke` проверяет общий HTTP-клиент,
-  тестовый сервер и статические правила Каскада. Полный
-  `python scripts/validate_repo.py` дополнительно загружает доступные бенчмарки.
+- **Проверки кода без счёта**: `python -m unittest discover -s tests/smoke`.
 
 ## Типичные ошибки
 
@@ -138,8 +120,7 @@ RAGU разные пины openai/tiktoken.
   `openai>=2.21.0,<3` для CLI задан в `engines/ragu/requirements-cli.txt`.
 - **vLLM/transformers**: transformers ≥5 ломает конфиг GigaChat
   (пин `>=4.40,<5` в `engines/wikontic/requirements-cli.txt`);
-  `VLLM_USE_FLASHINFER_SAMPLER=0` при CUDA 11. На кластере ставьте vLLM
-  перед зависимостями CLI.
+  `VLLM_USE_FLASHINFER_SAMPLER=0` при CUDA 11.
 - **Несовместимые окружения**: ошибки openai/tiktoken после установки второго
   движка обычно означают, что FastGraphRAG или HippoRAG поставлены в общее
   окружение. Пересоберите отдельные окружения по `pyproject.toml`.

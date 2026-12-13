@@ -61,7 +61,7 @@ engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/serve.py \
 python -m unittest discover -s tests/integration -p test_fast_graphrag_api.py
 ```
 
-## CLI для существующих индексов и Каскада
+## CLI для существующих индексов
 
 FastGraphRAG требует отдельного окружения: его пины openai/tiktoken конфликтуют
 с RAGU и HippoRAG. Lock-файл движка также фиксирует совместимый sentencepiece.
@@ -82,12 +82,4 @@ engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/fast_graphrag_run.p
 Для сборки `hnswlib` на Ubuntu/Debian могут понадобиться
 `python3-dev build-essential`.
 
-Кластерный запуск CLI с оценкой ответов судьёй выполняется из корня проекта.
-
-```bash
-sbatch --export=ALL,DATASET_NAME=bl_tiny \
-  cascade/fast_graphrag/run_cli.sh
-```
-
-Перед длинным GPU-прогоном оцените стоимость и выполните smoke. См.
-[общую кластерную инструкцию](../../cascade/README.md).
+Перед длинным GPU-прогоном оцените стоимость и выполните smoke.

@@ -334,10 +334,8 @@ def main() -> None:
                 extra={
                     "mode": args.mode,
                     "scope": "corpus",
-                    # The pipeline's, not ours: it is sanitized to match the
-                    # collections that actually exist, and this value is what
-                    # export_index.sh puts in the bundle manifest and what the
-                    # preflight on the laptop looks for.
+                    # The pipeline's sanitized prefix matches the collections
+                    # that bundle preflight checks.
                     "collection_prefix": pipeline.collection_prefix,
                     "backend": args.backend_type,
                 },

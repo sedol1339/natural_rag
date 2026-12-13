@@ -19,7 +19,7 @@ def run_answers(
     """Answer ``questions`` into ``answers_dir``/<i>.txt.
 
     Shared by ``wikontic_run.py`` and by ``local/answer_from_index.py``, which
-    answers from an index exported off the cluster. Both must skip, retry and
+    answers from a saved index. Both must skip, retry and
     count identically or the two sets of numbers stop being comparable.
     """
     answers_dir.mkdir(parents=True, exist_ok=True)

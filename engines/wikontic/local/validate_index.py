@@ -1,8 +1,7 @@
 """Refuse to trust a Wikontic index that is only partly there.
 
-Exits non-zero when the graph is unusable, so a job script can stop before
-spending a day answering questions against it, and ``export_index.sh`` can
-refuse to ship it.
+Exits non-zero when the graph is unusable, so a caller can stop before
+generating answers against it.
 
 The check exists because "the run finished" says nothing about the index.
 Wikontic swallows exceptions raised while a triplet is processed and files the

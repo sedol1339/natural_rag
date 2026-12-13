@@ -176,5 +176,3 @@ Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv
 [`python -m natural_rag_evals evaluate`](../../natural_rag_evals/README.md).
 Для разбора рубрик в дашборде запустите
 `python engines/ragu/ragu_dash.py --dataset-path datasets/bl_medium --run-dir generated/ragu_bl_medium/bl_medium`.
-
-Для запуска на Slurm см. [RAGU на Каскаде](../../cascade/README.md#ragu).

@@ -91,6 +91,4 @@ uv run --locked bash examples/demo.sh
   Для судьи и ноутбуков используйте `uv sync --locked --extra NAME` с `judge`
   или `notebooks`.
 - Дашборд рубрик запускается через `uv run --locked --extra dashboard python engines/ragu/ragu_dash.py`.
-- [Каскад](cascade/README.md) описывает запуск через Slurm без Docker.
-- Для проверки без моделей запустите `uv run --locked python scripts/validate_repo.py --skip-loaders`
-  и `uv run --locked python -m unittest discover -s tests/smoke`.
+- Для проверки без моделей запустите `uv run --locked python -m unittest discover -s tests/smoke`.

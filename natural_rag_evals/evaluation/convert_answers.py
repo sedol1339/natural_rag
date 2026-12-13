@@ -11,8 +11,7 @@ Usage::
         --answers-dir generated/lightrag_bl_tiny/bl_tiny/answers
 
 Environment fallbacks: DATASET_NAME, ANSWERS_DIR, ANSWERS_JSON_FILE
-(and RAG_ENGINE for the default answers dir), so sbatch scripts that only
-export env vars keep working.
+(and RAG_ENGINE for the default answers dir).
 """
 from __future__ import annotations
 

@@ -95,7 +95,3 @@ engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
 
 Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.json`,
 `kv_store_*.json` и показывает сохранённую размерность эмбеддинга.
-
-## Кластер
-
-[Пресеты LightRAG с оценкой](../../cascade/README.md#cli-lightrag-и-fastgraphrag-с-оценкой).

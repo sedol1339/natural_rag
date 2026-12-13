@@ -2,7 +2,7 @@
 
 Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префиксы Qdrant
 `wikontic_prefix.py`, проверка покрытия `graph_health.py`, канонический раннер
-`wikontic_run.py`, локальные ответы по экспортированному индексу и SLURM-пресеты.
+`wikontic_run.py` и локальные ответы по сохранённому индексу.
 
 Все команды запускаются из корня репозитория.
 
@@ -36,7 +36,7 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Образ фиксирует Python 3.12, CPU-сборку PyTorch и ревизию `facebook/contriever`.
 Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
-Порядок подготовки описан ниже и в [кластерном README](../../cascade/README.md#wikontic).
+Порядок подготовки описан в разделе [CLI и постоянное хранилище](#cli-и-постоянное-хранилище).
 
 ### Запуск без Docker
 
@@ -77,7 +77,7 @@ api=(--url http://127.0.0.1:8080)
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
 `empty`, после сборки и рестарта с тем же томом — `ready` и прежний ID.
 
-Для экспортированных кластерных бандлов используйте [проверку и локальный
+Для сохранённых бандлов используйте [проверку и локальный
 раннер](local/README.md).
 
 ## CLI и постоянное хранилище
@@ -168,6 +168,4 @@ docker volume create qdrant_restored
 docker run --rm -i -v qdrant_restored:/target alpine tar xzf - -C /target < qdrant_backup.tar.gz
 ```
 
-Для HTTP сохраните также каталог манифеста. Для кластерного CLI используйте
-[экспорт на Каскаде](../../cascade/README.md#экспорт-wikontic) и
-[проверку бандла](local/README.md).
+Для HTTP сохраните также каталог манифеста.

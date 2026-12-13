@@ -1,7 +1,7 @@
-# Ответы по вывезенному индексу Wikontic
+# Ответы по сохранённому индексу Wikontic
 
-Начните с [экспорта на Каскаде](../../../cascade/README.md#экспорт-wikontic).
-Команды выполняйте из корня проекта в Bash на Ubuntu. Для каждого бандла
+Подготовьте бандл с манифестом и хранилищем Qdrant. Команды выполняйте из
+корня проекта в Bash на Ubuntu. Для каждого бандла
 повторяйте все три проверки до первого платного запроса.
 
 ## Подготовка
@@ -22,15 +22,10 @@ chmod +x "$QDRANT_BIN"
 ```
 
 Скрипты сами запускают и останавливают Qdrant. Не открывайте одно хранилище
-двумя процессами. Для повторной распаковки используйте новый каталог.
+двумя процессами. Если бандл упакован, распакуйте его в отдельный каталог.
 
 ```bash
-: "${RUN_ID:?Укажите ID выгруженного прогона}"
-run="$RUN_ID"
-dest=$(mktemp -d "$HOME/wikontic.XXXXXXXX")
-scp "sse@${CLUSTER_HOST:?Укажите адрес Каскада}:${EXPORT_DIR:?Укажите путь экспорта на Каскаде}/$run.tar.gz" "$dest/"
-tar xzf "$dest/$run.tar.gz" -C "$dest"
-bundle="$dest/$run"
+bundle="${BUNDLE_DIR:?Укажите путь к распакованному бандлу}"
 local_dir=engines/wikontic/local
 ```
 
@@ -105,7 +100,7 @@ python "$local_dir/answer_from_index.py" "${args[@]}"
 ```bash
 : "${DATASET_PATH:?Укажите путь к датасету из вывода preflight}"
 dataset="$DATASET_PATH"
-data=(--dataset-path "$dataset" --output-dir "generated/${run}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
+data=(--dataset-path "$dataset" --output-dir "generated/${RUN_ID:?Укажите ID прогона из манифеста}__gpt-4o-mini" --index-model gigachat-3.1-lightning)
 python -m natural_rag_evals evaluate "${data[@]}"
 python natural_rag_evals/report_results.py "${data[@]}" --hop-depth "$HOP_DEPTH"
 ```

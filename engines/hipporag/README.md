@@ -64,7 +64,7 @@ engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
 python -m unittest discover -s tests/integration -p test_hipporag_api.py
 ```
 
-## CLI для существующих индексов и Каскада
+## CLI для существующих индексов
 
 HippoRAG требует отдельного окружения: его пины openai/tiktoken несовместимы с
 RAGU и FastGraphRAG. Установка включает большой torch/transformers/vLLM stack и
@@ -88,5 +88,4 @@ python engines/hipporag/run_hippo.py \
 короткий Thought перед финальным Answer.
 
 Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом
-срезе. Общие требования кластера — в
-[инструкции Каскада](../../cascade/README.md#настройка-кластера).
+срезе.

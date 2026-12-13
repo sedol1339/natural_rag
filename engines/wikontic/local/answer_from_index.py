@@ -1,8 +1,4 @@
-"""Generate Wikontic answers on a workstation from an index exported off the cluster.
-
-The cluster only builds graphs; answers are produced separately, by a different
-model through an OpenAI-compatible API, and scored there too. This script is the
-laptop half of that split.
+"""Generate Wikontic answers from a saved index using an OpenAI-compatible API.
 
 Everything that must match the index -- graph mode, scope, collection prefix,
 the label of the model that built the graph -- is read from the bundle's
@@ -15,7 +11,7 @@ a full dataset of API calls to discover. Hence the preflight in
         --bundle ~/wikontic_bundles/wikontic_bl_tiny_dynamic \\
         --model gpt-4o-mini
 
-Bundle layout (produced by ``cascade/wikontic/export_index.sh``)::
+Bundle layout::
 
     <bundle>/manifest.json
     <bundle>/qdrant_storage/<RUN_ID>/

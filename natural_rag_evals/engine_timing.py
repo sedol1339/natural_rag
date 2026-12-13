@@ -6,8 +6,8 @@ to the run's ``index/`` and ``answers/`` folders:
 
 ``index_timing.jsonl``
     One record per document: ``doc_id``, ``chars``, ``seconds``, ``ok``,
-    ``cumulative_seconds``. Appended as the run progresses, so a job killed by
-    the SLURM time limit still leaves usable data.
+    ``cumulative_seconds``. Appended as the run progresses to preserve data
+    if the process is interrupted.
 
 ``index_summary.json``
     Totals: wall time, docs/min, chars/sec, LLM calls and token counts.

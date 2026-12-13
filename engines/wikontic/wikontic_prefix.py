@@ -173,7 +173,7 @@ class PrefixedBackend:
         payloads back, **deletes the collection**, recreates it empty and
         re-upserts everything in a single request. ``create_triplets_database``
         runs from the ``WikonticPipeline`` constructor, so this fires on
-        answer-only runs too: a graph exported off the cluster is destroyed and
+        answer-only runs too: a saved graph is destroyed and
         rebuilt merely to ask questions of it. On ``property_aliases`` (3540 x
         768 floats, ~115 MB) the re-upsert exceeds Qdrant's request limit and
         the collection is left empty -- which is how one was lost here.
