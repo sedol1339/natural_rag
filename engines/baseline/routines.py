@@ -1,19 +1,21 @@
 from __future__ import annotations
 import logging
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from collections import defaultdict
 from itertools import chain, islice
 
 import numpy as np
 import pandas as pd
-from ragu.models.llm import LLM
+
+if TYPE_CHECKING:
+    from model_client import LLM
 
 from tree import TreeKnowledgeBase, Excerpt
 from prompts import (
     CLARIFY_PROMPT, INSERT_PROMPT, BUILD_PROMPT, OPTIMIZE_PROMPT, SPLITTING_PROMPT # , KEYWORDS_PROMPT
 )
-from struct import (
+from entry_models import (
     Change, Changes, EntriesList, Entry, Names, SplitDocument #, Keywords
 )
 from utils import redirect_to_stdout
@@ -38,7 +40,10 @@ async def split_large_document(llm: LLM, doc: str) -> list[tuple[str, str]]:
     if split_rules.parts is None:
         return [('', doc)]
 
-    for part in split_rules.parts or []:
+    starts = [part.starting_section_id for part in split_rules.parts]
+    if not starts or starts[0] != 0 or starts != sorted(set(starts)) or starts[-1] >= len(sections):
+        raise ValueError("model returned invalid document split boundaries")
+    for part in split_rules.parts:
         routines_logger.info(f'Extracted part: {part}')
     
     results: list[tuple[str, str]] = []

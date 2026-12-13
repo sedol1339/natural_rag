@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Iterable, Literal
 
 from vector_index import VectorIndex
-from struct import Entry
+from entry_models import Entry
 
 
 class TreeKnowledgeBase:
@@ -20,6 +20,17 @@ class TreeKnowledgeBase:
     def __init__(self) -> None:
         self._entries: dict[str, Entry] = {}
         self._vector_index = VectorIndex()
+
+    @classmethod
+    def from_entries(cls, entries: Iterable[Entry]) -> TreeKnowledgeBase:
+        base = cls()
+        for entry in entries:
+            base.add_or_replace_entry(entry)
+        base.check_if_entry_tree_valid()
+        return base
+
+    def entries(self) -> dict[str, Entry]:
+        return self._entries.copy()
     
     def get_entry(self, name: str) -> Entry:
         return self._entries[name]
@@ -60,14 +71,10 @@ class TreeKnowledgeBase:
             chain = [entry.name]
             while entry.parent:
                 parent = self._entries.get(entry.parent, None)
-                assert parent, (
-                    'Entry tree is invalid:'
-                    f' parent {entry.parent} of {entry.name} is not present'
-                )
-                assert parent.name not in chain, (
-                    'Entry tree is invalid:'
-                    f' circular denendency of {chain + [parent.name]}'
-                )
+                if parent is None:
+                    raise ValueError(f'Parent {entry.parent!r} of {entry.name!r} is missing')
+                if parent.name in chain:
+                    raise ValueError(f'Cycle in entry tree: {chain + [parent.name]}')
                 chain.append(parent.name)
                 entry = parent
 

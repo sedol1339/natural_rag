@@ -1,0 +1,208 @@
+"""Exercise the shared CLI with Baseline, real MiniLM and fixed completions."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from uuid import uuid4
+
+from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ENGINE = ROOT / "engines/baseline"
+DATASET = ROOT / "tests/fixtures/demo"
+ENGINE_PYTHON = os.environ.get("NATURAL_RAG_BASELINE_PYTHON", str(ENGINE / ".venv/bin/python"))
+IMAGE = os.environ.get("NATURAL_RAG_BASELINE_IMAGE")
+ANSWERS = {
+    "When does the observatory open?": "The observatory opens at dusk.",
+    "When does the garden close?": "The garden closes at sunset.",
+}
+
+
+def model_output(request):
+    prompt = request["messages"][-1]["content"]
+    schema = request.get("response_format", {}).get("json_schema", {}).get("name")
+    if schema == "EntriesList":
+        if "The document:\n\n" in prompt:
+            text = prompt.split("The document:\n\n", 1)[1].split("<document end>", 1)[0].strip()
+            name = text.split()[1]
+            return json.dumps({"entries": [
+                {"name": name, "summary": text, "text": text, "keywords": [name], "parent": None},
+            ]})
+        new_entries = prompt.split("New entries:\n\n", 1)[1].split("\n\nThe database excerpt:", 1)[0]
+        return json.dumps({"entries": [json.loads(line) for line in new_entries.splitlines()]})
+    if schema == "Names":
+        return '{"names":[]}'
+    if schema == "Changes":
+        return '{"changes":[]}'
+    if schema is not None:
+        raise ValueError(f"Unknown schema {schema}")
+    query = json.loads(prompt)
+    if set(query) != {"question", "entries"}:
+        raise ValueError("Unexpected answer request fields")
+    answer = ANSWERS[query["question"]]
+    if [entry["text"] for entry in query["entries"]] != [answer]:
+        raise ValueError(f"No matching top entry for {query['question']}")
+    return answer
+
+
+class Provider(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append(request["model"])
+        try:
+            output = model_output(request)
+        except (ValueError, KeyError) as exc:
+            self.server.errors.append(str(exc))
+            self.send_error(400, str(exc))
+            return
+        result = {
+            "id": "fixture",
+            "object": "chat.completion",
+            "created": 0,
+            "model": request["model"],
+            "choices": [{
+                "index": 0, "finish_reason": "stop",
+                "message": {"role": "assistant", "content": output},
+            }],
+        }
+        data = json.dumps(result).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@contextmanager
+def provider():
+    with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
+        server.calls = []
+        server.errors = []
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def run(command, env):
+    result = subprocess.run(command, env=env, cwd=ROOT, text=True, capture_output=True, timeout=90)
+    if result.returncode:
+        raise AssertionError(f"{command} exited {result.returncode}\n{result.stdout}\n{result.stderr}")
+    return result
+
+
+@contextmanager
+def engine(index, env):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    container = None
+    flags = ["--host", "127.0.0.1", "--port", str(port)]
+    if IMAGE:
+        container = f"baseline-test-{uuid4().hex[:12]}"
+        docker_env = [
+            item for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "ANSWER_MODEL")
+            for item in ("--env", key)
+        ]
+        security = run(["docker", "info", "--format", "{{json .SecurityOptions}}"], env).stdout
+        user = [] if "rootless" in security else ["--user", f"{os.getuid()}:{os.getgid()}"]
+        command = [
+            "docker", "run", "--rm", "--name", container, "--network", "host", *user,
+            *docker_env, "--mount", f"type=bind,src={index},dst=/index", IMAGE, *flags,
+        ]
+    else:
+        command = [ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index), *flags]
+    with TemporaryDirectory() as logs:
+        log = Path(logs) / "engine.log"
+        with log.open("w") as stream:
+            process = subprocess.Popen(command, env=env, cwd=ROOT, stdout=stream, stderr=stream)
+            try:
+                url = f"http://127.0.0.1:{port}"
+                client = EngineClient(url)
+                client.wait_for_health(startup_timeout=45)
+                yield client, url
+            except Exception:
+                print(log.read_text(), file=sys.stderr)
+                raise
+            finally:
+                if process.poll() is None:
+                    if container:
+                        run(["docker", "stop", container], env)
+                    else:
+                        process.terminate()
+                process.wait(timeout=20)
+        if process.returncode:
+            raise AssertionError(log.read_text())
+
+
+class BaselineAPITest(unittest.TestCase):
+    def test_build_reopen_infer_and_evaluate(self):
+        with TemporaryDirectory(prefix="baseline-api-") as directory, provider() as stub:
+            out = Path(directory)
+            index = out / "index"
+            index.mkdir()
+            env = {
+                **os.environ,
+                "OPENAI_BASE_URL": f"http://127.0.0.1:{stub.server_port}/v1",
+                "OPENAI_API_KEY": "fixture",
+                "LLM_MODEL": "fixture-build",
+                "ANSWER_MODEL": "fixture-answer",
+                "HF_HUB_OFFLINE": "1",
+                "OMP_NUM_THREADS": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+            }
+            cli = [sys.executable, "-m", "natural_rag_evals"]
+            data = ["--dataset-path", str(DATASET), "--output-dir", str(out / "results")]
+            with engine(index, env) as (client, url):
+                self.assertEqual(client.health()["state"], "empty")
+                with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: top_k"):
+                    client.build([], {"top_k": 1})
+                run([*cli, "index", *data, "--url", url], env)
+                health = client.health()
+                self.assertEqual(health["state"], "ready")
+                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
+                    client.build([], {})
+                self.assertTrue(stub.calls)
+                self.assertEqual(set(stub.calls), {"fixture-build"})
+            calls_before_restart = len(stub.calls)
+            before = (index / "index.json").read_bytes()
+            with engine(index, env) as (client, url):
+                self.assertEqual(client.health(), health)
+                with self.assertRaisesRegex(EngineHTTPError, "index_id does not match"):
+                    client.answer("wrong", next(iter(ANSWERS)), {})
+                with self.assertRaisesRegex(EngineHTTPError, "top_k must be a positive integer"):
+                    client.answer(health["index_id"], next(iter(ANSWERS)), {"top_k": True})
+                run([*cli, "infer", *data, "--url", url, "--params", '{"top_k":1}'], env)
+            self.assertEqual(stub.calls[calls_before_restart:], ["fixture-answer", "fixture-answer"])
+            self.assertFalse(stub.errors, stub.errors)
+            self.assertEqual((index / "index.json").read_bytes(), before)
+            results = out / "results" / DATASET.name
+            for idx, answer in enumerate(ANSWERS.values()):
+                self.assertEqual((results / "answers" / f"{idx}.txt").read_text(), answer)
+                context = json.loads((results / "answers" / f"{idx}.context.json").read_text())
+                self.assertEqual([entry["text"] for entry in context["context"]], [answer])
+            run([*cli, "evaluate", *data, "--no-judge"], env)
+            summary = json.loads((results / "eval_results.json").read_text())["summary"]
+            self.assertEqual((summary["em"], summary["f1"]), (1.0, 1.0))
+
+
+if __name__ == "__main__":
+    unittest.main()

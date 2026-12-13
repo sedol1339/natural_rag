@@ -2,17 +2,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import pickle
+import json
 import os
+import pickle
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from diskcache import Index
-from ragu.models.llm import LLMOpenAI
-from ragu.models.openai import CachedAsyncOpenAI
-
+from answer import generate_answer
 from tree import TreeKnowledgeBase
-from build import build_base_from_docs
-from natural_rag.dataset import RAGDataset
+from trusted_index import load_trusted_index
 
 
 def parse_args() -> argparse.Namespace:
@@ -33,6 +31,7 @@ def parse_args() -> argparse.Namespace:
         "--build-index",
         action=argparse.BooleanOptionalAction,
         default=True,
+        help="Build a new index. With --no-build-index, only open a trusted local entries.pkl.",
     )
     parser.add_argument(
         "--answer",
@@ -77,20 +76,22 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    args = parse_args()
-    
+async def run(args: argparse.Namespace) -> None:
+    if not (args.build_index or args.answer):
+        return
     if not args.openai_api_key:
         raise ValueError("OPENAI_API_KEY is required")
 
+    from ragu.models.llm import LLMOpenAI
+    from ragu.models.openai import CachedAsyncOpenAI
+    from natural_rag.dataset import RAGDataset
+
     dataset = RAGDataset.load_from_dir(args.dataset_path)
     dataset_name = args.dataset_path.stem if args.dataset_path.is_file() else args.dataset_path.name
-    
+
     index_dir = args.output_dir / dataset_name / "index"
     answers_dir = args.output_dir / dataset_name / "answers"
-    dump_stages_dir = args.output_dir / dataset_name / "answers"
-    index_dir.mkdir(parents=True, exist_ok=True)
-    answers_dir.mkdir(parents=True, exist_ok=True)
+    index_path = index_dir / "entries.pkl"
 
     client = CachedAsyncOpenAI(
         base_url=args.openai_base_url,
@@ -103,14 +104,38 @@ def main() -> None:
         max_completion_tokens=args.max_completion_tokens,
     )
 
-    base = TreeKnowledgeBase()
     llm = LLMOpenAI(client=client, model_name=args.llm_model)
 
     if args.build_index:
-        asyncio.run(build_base_from_docs(
-            llm, base, list(dataset.documents.values()), dump_stages_dir=dump_stages_dir,
-        ))
-        (index_dir / 'entries.pkl').write_bytes(pickle.dumps(base._entries))
+        from build import build_base_from_docs
+
+        base = TreeKnowledgeBase()
+        await build_base_from_docs(llm, base, list(dataset.documents.values()), dump_stages_dir=answers_dir)
+        base.check_if_entry_tree_valid()
+        index_dir.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=index_dir, delete=False) as file:
+            temporary_path = Path(file.name)
+        try:
+            with temporary_path.open("wb") as file:
+                pickle.dump(base.entries(), file)
+            temporary_path.replace(index_path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+    else:
+        base = load_trusted_index(index_path)
+
+    if args.answer:
+        answers_dir.mkdir(parents=True, exist_ok=True)
+        for index, question in enumerate(dataset.questions):
+            answer, context = await generate_answer(llm, base, question.text)
+            (answers_dir / f"{index}.context.json").write_text(
+                json.dumps(context, ensure_ascii=False, indent=2), encoding="utf-8",
+            )
+            (answers_dir / f"{index}.txt").write_text(answer, encoding="utf-8")
+
+
+def main() -> None:
+    asyncio.run(run(parse_args()))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,10 @@
 from __future__ import annotations
+from contextlib import nullcontext
 from pathlib import Path
+from typing import TYPE_CHECKING, Iterable, Protocol
 
-from ragu.models.llm import LLM
+if TYPE_CHECKING:
+    from model_client import LLM
 
 from tree import TreeKnowledgeBase
 from routines import (
@@ -10,7 +13,17 @@ from routines import (
     propose_optimizations, refine_entries, select_entries_of_interest, split_large_document
 )
 from utils import log_to_file
-from natural_rag.data import Document
+
+
+class Document(Protocol):
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def title(self) -> str | None: ...
+
+    @property
+    def text(self) -> str | None: ...
 
 async def add_document_to_base(
     llm: LLM, base: TreeKnowledgeBase, doc: str, seed: int = 0, doc_header: str = ''
@@ -22,6 +35,8 @@ async def add_document_to_base(
 
     print(f'---------------- BUILDING ----------------')
     new_entries = await extract_entries(llm, doc, doc_header)
+    if not new_entries:
+        raise ValueError("model extracted no entries from a document part")
     top_relevant_entry_names = find_similar_entries(base, new_entries)
 
     if len(top_relevant_entry_names):
@@ -29,6 +44,8 @@ async def add_document_to_base(
         excerpt = base.get_excerpt(top_relevant_entry_names)
         entries_of_interest = await select_entries_of_interest(llm, new_entries, excerpt)
         new_entries = await refine_entries(llm, base, new_entries, excerpt, entries_of_interest)
+        if not new_entries:
+            raise ValueError("model discarded all entries from a document part")
     
     insert_entries_inplace(base, new_entries)
 
@@ -36,18 +53,21 @@ async def add_document_to_base(
     excerpt = get_random_excerpt(base, seed=seed, n_seed_entries=5, max_siblings=20)
     proposed_changes = await propose_optimizations(llm, base, excerpt)
     apply_optimizations_inplace(base, proposed_changes)
+    base.check_if_entry_tree_valid()
 
 
 async def build_base_from_docs(
-    llm: LLM, base: TreeKnowledgeBase, docs: list[Document], dump_stages_dir: Path
+    llm: LLM, base: TreeKnowledgeBase, docs: Iterable[Document], dump_stages_dir: Path | None = None,
 ):
-    dump_stages_dir.mkdir(exist_ok=True, parents=True)
+    if dump_stages_dir is not None:
+        dump_stages_dir.mkdir(exist_ok=True, parents=True)
 
     for doc_idx, doc in enumerate(docs):
-        base_repr_file = dump_stages_dir / f'step_{doc_idx:04d}.txt'
-        log_file = dump_stages_dir / f'step_{doc_idx:04d}.log'
-
-        with log_to_file(routines_logger, log_file):
+        log_context = (
+            log_to_file(routines_logger, dump_stages_dir / f'step_{doc_idx:04d}.log')
+            if dump_stages_dir is not None else nullcontext()
+        )
+        with log_context:
             print(f'Doc {doc_idx}: id={doc.id} title={doc.title}')
 
             if doc.text is None or len(doc.text) == 0:
@@ -62,4 +82,6 @@ async def build_base_from_docs(
             else:
                 await add_document_to_base(llm, base, doc.text, seed=doc_idx)
 
-            base_repr_file.write_text('\n'.join(base.get_excerpt().to_lines()))
+            if dump_stages_dir is not None:
+                base_repr_file = dump_stages_dir / f'step_{doc_idx:04d}.txt'
+                base_repr_file.write_text('\n'.join(base.get_excerpt().to_lines()), encoding="utf-8")

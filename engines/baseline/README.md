@@ -20,5 +20,60 @@ Baseline зависит от внешнего пакета `ragu.models.llm.LLM`
 импортирует адаптер RAGU из соседнего каталога движков. Построение дерева,
 vector index, routines и prompts находятся рядом с раннером.
 
+По умолчанию CLI строит индекс и отвечает на вопросы. `--no-answer`
+выполняет только сборку. `--no-build-index --answer` открывает
+`<output-dir>/<dataset>/index/entries.pkl` и восстанавливает векторный
+поиск из сохранённых записей. Загружайте только доверенные файлы pickle,
+поскольку их десериализация может выполнять код. Ответ и использованные записи
+сохраняются в `answers/<номер>.txt` и `answers/<номер>.context.json`.
+
 Общие флаги, раскладка ответов и оценка описаны в
 [natural_rag_evals/README.md](../../natural_rag_evals/README.md).
+
+## HTTP-сервер
+
+Для сервера зафиксированы Python 3.12 и CPU-окружение Linux x86_64.
+Запуск из корня репозитория после задания `OPENAI_API_KEY`:
+
+```bash
+uv sync --project engines/baseline --locked --no-dev --python 3.12
+engines/baseline/.venv/bin/python engines/baseline/serve.py \
+  --index-dir generated/baseline-http/bl_tiny/index
+```
+
+Для первого локального запуска нужен доступ к Hugging Face или кэш
+зафиксированной ревизии `sentence-transformers/all-MiniLM-L6-v2`. После
+загрузки модели можно задать `HF_HUB_OFFLINE=1`. В Docker модель скачивается
+при сборке образа.
+
+```bash
+docker build -t natural-rag-baseline engines/baseline
+index="$PWD/generated/baseline-http/bl_tiny/index"
+mkdir -p "$index"
+docker run --rm --env-file .env.baseline -p 127.0.0.1:8080:8080 \
+  -v "$index:/index" natural-rag-baseline
+```
+
+Сервер принимает `OPENAI_BASE_URL` и `OPENAI_API_KEY`, `LLM_MODEL` для
+сборки дерева (по умолчанию `mistralai/mistral-medium-3`),
+`ANSWER_MODEL` для ответов (по умолчанию `gpt-4o-mini`) и
+`MAX_COMPLETION_TOKENS` для обоих вызовов. Модель сборки должна
+поддерживать структурированные ответы по JSON Schema.
+
+Во втором терминале:
+
+```bash
+data=(--dataset-path datasets/bl_tiny --output-dir generated/baseline-http)
+api=(--url http://127.0.0.1:8080)
+python -m natural_rag_evals index "${data[@]}" "${api[@]}"
+python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --params '{"top_k":5}'
+python -m natural_rag_evals evaluate "${data[@]}" --no-judge
+```
+
+Для `index` передаётся пустой объект параметров. `infer` принимает
+целый положительный `top_k` (по умолчанию 5) и сохраняет контекст с
+записями дерева и скорами совпадений. При перезапуске с тем же каталогом
+сервер читает `index.json`, сохраняет ID и заново вычисляет эмбеддинги
+записей. Для доверенных `entries.pkl` используйте CLI с
+`--no-build-index`. Если сборка прервалась и остался `index.json.tmp`,
+для повторного прогона укажите новый пустой каталог.

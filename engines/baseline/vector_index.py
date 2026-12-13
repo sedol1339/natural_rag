@@ -1,14 +1,16 @@
 from typing import Any, cast
 
-from sentence_transformers import SentenceTransformer, util
-import torch
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+EMBEDDING_REVISION = "c9745ed1d9f207416be6d2e6f8de32d1f16199bf"
 
 
 class VectorIndex:
     """Handles embedding generation, storage, and similarity search."""
     
-    def __init__(self, model_name: str = 'all-MiniLM-L6-v2'):
-        self._model = SentenceTransformer(model_name)
+    def __init__(self):
+        from sentence_transformers import SentenceTransformer
+
+        self._model = SentenceTransformer(EMBEDDING_MODEL, revision=EMBEDDING_REVISION)
         self._items: list[tuple[str, Any]] = []
 
     def add(self, key: str, texts: list[str]):
@@ -31,6 +33,9 @@ class VectorIndex:
         """
         if not self._items:
             return []
+
+        import torch
+        from sentence_transformers import util
 
         query_emb = self._model.encode(query, convert_to_tensor=True, show_progress_bar=False) # pyright: ignore[reportUnknownMemberType]
         doc_vecs = [item[1] for item in self._items]
