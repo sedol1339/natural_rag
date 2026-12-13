@@ -112,43 +112,9 @@ echo "GPU config: NUM_GPUS=${NUM_GPUS}" | tee -a "${log_file}"
 
 cascade_activate "${conda_env}" || exit 1
 
-# Функция ожидания vLLM. Таймаут обязателен: без него умерший при старте
-# сервер (например, OOM) оставляет джобу навсегда в "Waiting for ...".
-wait_for_vllm() {
-    local log_path="$1"
-    local name="$2"
-    local pid="${3:-}"
-    local waited=0
-    local timeout="${VLLM_WAIT_TIMEOUT:-2700}"   # 45 минут по умолчанию
-    echo "=== Waiting for ${name} to start ===" | tee -a "${log_file}"
-    while ! grep -q "Starting vLLM API server" "${log_path}" 2>/dev/null; do
-        if [ -n "${pid}" ] && ! kill -0 "${pid}" 2>/dev/null; then
-            echo "=== ${name} process died before starting — see ${log_path} ===" | tee -a "${log_file}"
-            return 1
-        fi
-        if [ "${waited}" -ge "${timeout}" ]; then
-            echo "=== TIMEOUT (${timeout}s) waiting for ${name} — see ${log_path} ===" | tee -a "${log_file}"
-            return 1
-        fi
-        sleep 5
-        waited=$((waited + 5))
-    done
-    echo "=== ${name} started ===" | tee -a "${log_file}"
-    return 0
-}
+source "$project_root/cascade/services.sh" || exit 1
+trap stop_services EXIT
 
-cleanup() {
-    kill %1 %2 2>/dev/null || true
-    [ -n "${JUDGE_PID}" ] && kill "${JUDGE_PID}" 2>/dev/null || true
-    wait 2>/dev/null
-}
-trap cleanup EXIT
-
-# Очистка процессов
-echo "=== Killing leftover vllm/torch processes ===" | tee -a "${log_file}"
-pkill -u "$(whoami)" -f vllm 2>/dev/null || true
-pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
-sleep 10
 nvidia-smi >> "${log_file}"
 
 # Переменные окружения для кэша
@@ -161,30 +127,26 @@ export OUTPUT_DIR="${project_root}/generated/${RUN_ID}"
 
 # ---------- ЭТАП 1: Запуск LLM и эмбеддера ----------
 echo "=== Starting vLLM for LLM (${BIG_LLM_NAME}) ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${LLM_GPUS} vllm serve "${BIG_LLM_MODEL}" \
+CUDA_VISIBLE_DEVICES=${LLM_GPUS} start_vllm "${BIG_LLM_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${BIG_LLM_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization ${LLM_MEM_UTIL} \
     --max-model-len 32768 \
     --served-model-name "${BIG_LLM_NAME}" \
     --port "${BIG_LLM_PORT}" \
-    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} \
-    > "${BIG_LLM_LOG}" 2>&1 &
-
-wait_for_vllm "${BIG_LLM_LOG}" "LLM" "$!" || exit 1
+    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} || exit 1
 
 echo "=== Starting vLLM for embeddings (${EMBED_MODEL_NAME}) ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${EMBED_GPUS} vllm serve "${EMBED_MODEL}" \
+CUDA_VISIBLE_DEVICES=${EMBED_GPUS} start_vllm "${EMBED_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${EMBED_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization ${EMBED_MEM_UTIL} \
     --served-model-name "${EMBED_MODEL_NAME}" \
     --port "${EMBED_PORT}" \
     --hf-overrides '{"architectures": ["GteNewModel"]}' \
-    --trust_remote_code \
-    > "${EMBED_LOG}" 2>&1 &
-
-wait_for_vllm "${EMBED_LOG}" "Embedder" "$!" || exit 1
+    --trust_remote_code || exit 1
 
 # Экспорт переменных для канонических python-раннеров
 export OPENAI_BASE_URL="http://localhost:${BIG_LLM_PORT}/v1"
@@ -219,8 +181,7 @@ echo "Convert exit: $?" | tee -a "${log_file}"
 
 # ---------- ЭТАП 4: Остановка LLM и эмбеддера ----------
 echo "=== Stopping LLM and Embedder ===" | tee -a "${log_file}"
-kill %1 %2 2>/dev/null || true
-wait 2>/dev/null
+stop_services
 sleep 5
 
 # ========== ПЕРЕКЛЮЧЕНИЕ НА lightrag ДЛЯ ОЦЕНКИ ==========
@@ -230,18 +191,14 @@ cascade_activate "${eval_conda_env}" || exit 1
 
 # ---------- ЭТАП 5: Запуск судьи и оценка ----------
 echo "=== Starting vLLM judge server (${JUDGE_MODEL_NAME}) ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} vllm serve "${JUDGE_MODEL}" \
+CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} start_vllm "${JUDGE_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${JUDGE_MODEL}" \
     --download-dir "${eval_cache_dir}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization 0.8 \
     --max-model-len 8192 \
     --served-model-name "${JUDGE_MODEL_NAME}" \
-    --port "${JUDGE_PORT}" \
-    > "${JUDGE_LOG}" 2>&1 &
-
-JUDGE_PID=$!
-
-wait_for_vllm "${JUDGE_LOG}" "Judge" "${JUDGE_PID}" || exit 1
+    --port "${JUDGE_PORT}" || exit 1
 
 echo "=== Starting evaluation ===" | tee -a "${log_file}"
 OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1" \

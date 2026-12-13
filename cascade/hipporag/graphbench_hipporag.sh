@@ -84,35 +84,9 @@ echo "RUN_ID: ${RUN_ID}  engine=${ENGINE} phase=${PHASE} subset=${SUBSET}" | tee
 
 cascade_activate "${conda_env}" || exit 1
 
-wait_for_vllm() {
-    echo "=== Waiting for vLLM ===" | tee -a "${log_file}"
-    local waited=0
-    while ! grep -q "Starting vLLM API server" "${BIG_LLM_LOG}" 2>/dev/null; do
-        if ! kill -0 "${LLM_PID}" 2>/dev/null; then
-            echo "ERROR: vLLM умер на старте, см. ${BIG_LLM_LOG}" | tee -a "${log_file}"
-            exit 1
-        fi
-        sleep 5
-        waited=$((waited + 5))
-        if [ ${waited} -gt 3600 ]; then
-            echo "ERROR: vLLM не поднялся за час, см. ${BIG_LLM_LOG}" | tee -a "${log_file}"
-            exit 1
-        fi
-    done
-    echo "=== vLLM started ===" | tee -a "${log_file}"
-}
+source "$project_root/cascade/services.sh" || exit 1
+trap stop_services EXIT
 
-cleanup() {
-    echo "=== Cleanup ===" | tee -a "${log_file}"
-    [ -n "${LLM_PID}" ] && kill "${LLM_PID}" 2>/dev/null
-    wait 2>/dev/null
-}
-trap cleanup EXIT
-
-echo "=== Killing leftover vllm processes ===" | tee -a "${log_file}"
-pkill -u "$(whoami)" -f vllm 2>/dev/null || true
-pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
-sleep 10
 nvidia-smi >> "${log_file}"
 
 cascade_cache "$cache_root"
@@ -130,7 +104,8 @@ fi
 
 # ---------- vLLM ----------
 echo "=== Starting vLLM (${BIG_LLM_NAME}) on port ${BIG_LLM_PORT} ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=0 vllm serve "${BIG_LLM_MODEL}" \
+CUDA_VISIBLE_DEVICES=0 start_vllm "${BIG_LLM_LOG}" 3600 log \
+    vllm "${BIG_LLM_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization 0.80 \
@@ -138,10 +113,7 @@ CUDA_VISIBLE_DEVICES=0 vllm serve "${BIG_LLM_MODEL}" \
     --served-model-name "${BIG_LLM_NAME}" \
     --port "${BIG_LLM_PORT}" \
     --tensor-parallel-size 1 \
-    --trust_remote_code \
-    > "${BIG_LLM_LOG}" 2>&1 &
-LLM_PID=$!
-wait_for_vllm
+    --trust_remote_code || exit 1
 
 export LLM_API_KEY="${VLLM_SERVE_TOKEN}"
 export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"

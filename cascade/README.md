@@ -51,10 +51,23 @@ export TIKTOKEN_CACHE_DIR="/userspace/$USER/cache/tiktoken"
 engines/lightrag/.venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o-mini")'
 ```
 
-[Пресет LightRAG](lightrag/run.sh) запускается через `job.sh`. Он ожидает,
-что в этом же задании уже работают Qwen2.5-14B-Instruct на 127.0.0.1:8000
-и gte-multilingual-base на 127.0.0.1:8002 с ключом `local-vllm-placeholder`.
-Сам пресет пока не поднимает vLLM.
+[Пресет LightRAG](lightrag/run.sh) запускает Qwen2.5-14B-Instruct и
+gte-multilingual-base из `/userspace/kms/models` через заранее установленный
+`$HOME/.conda/envs/lightrag/bin/vllm`. На одной GPU отводится 65% памяти
+под LLM и 20% под эмбеддер. Для 14B в bf16 выбирайте GPU с 80 ГБ памяти.
+Порты на localhost выбираются автоматически. Логи обоих vLLM лежат в
+каталоге прогона.
+
+```bash
+bash cascade/submit.sh light --partition=a100 --gres=gpu:1 -- bash cascade/lightrag/run.sh
+```
+
+[services.sh](services.sh) проверяет PID и готовность каждого vLLM.
+LightRAG HTTP ждёт ответа `/health`, oracle — `/v1/models` (30 минут),
+остальные пресеты проверяют строку запуска в свежем логе. Таймаут по
+умолчанию 45 минут, для GraphRAG-Bench — час. При выходе задание посылает
+SIGTERM только запущенным им сервисам и ждёт их завершения. Для старых
+пресетов на одном узле по-прежнему нужны разные порты и каталоги логов.
 
 Клиент использует `.venv/bin/python` из корня проекта, HTTP-сервер —
 `engines/lightrag/.venv/bin/python`. Пресет фиксирует `bl_tiny`, модели и

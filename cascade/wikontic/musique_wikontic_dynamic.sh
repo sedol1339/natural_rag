@@ -101,56 +101,9 @@ echo "RUN_ID=${RUN_ID} mode=${WIKONTIC_MODE} scope=${WIKONTIC_SCOPE} workers=${W
 
 cascade_activate "${conda_env}" || exit 1
 
-wait_for_vllm() {
-    echo "=== Waiting for vLLM to start ===" | tee -a "${log_file}"
-    while ! grep -q "Starting vLLM API server" "${BIG_LLM_LOG}" 2>/dev/null; do
-        if ! kill -0 "${LLM_PID}" 2>/dev/null; then
-            echo "ERROR: vLLM died on startup, see ${BIG_LLM_LOG}" | tee -a "${log_file}"
-            exit 1
-        fi
-        sleep 5
-    done
-    echo "=== vLLM started ===" | tee -a "${log_file}"
-}
+source "$project_root/cascade/services.sh" || exit 1
+source "$project_root/cascade/wikontic/cleanup.sh" || exit 1
 
-find_free_port() {
-    "$phase_python" - "$1" <<'PY'
-import socket, sys
-start = int(sys.argv[1])
-for port in range(start, start + 500):
-    with socket.socket() as s:
-        try:
-            s.bind(("127.0.0.1", port))
-        except OSError:
-            continue
-        print(port)
-        break
-else:
-    sys.exit("no free port found")
-PY
-}
-
-cleanup() {
-    echo "=== Cleanup ===" | tee -a "${log_file}"
-    [ -n "${LLM_PID}" ] && kill "${LLM_PID}" 2>/dev/null
-    if [ -n "${QDRANT_PID}" ]; then
-        # даём Qdrant дописать сегменты, прежде чем job исчезнет
-        kill "${QDRANT_PID}" 2>/dev/null
-        for _ in $(seq 30); do
-            kill -0 "${QDRANT_PID}" 2>/dev/null || break
-            sleep 1
-        done
-    fi
-    [ -n "${OWNER_FILE}" ] && rm -f "${OWNER_FILE}"
-    wait 2>/dev/null
-}
-trap cleanup EXIT
-
-# Убираем ТОЛЬКО свои остатки на этом порту. Веерный `pkill -f vllm` убил бы
-# vLLM параллельного прогона, если SLURM положил нас на одну ноду.
-echo "=== Killing leftover vLLM on port ${BIG_LLM_PORT} ===" | tee -a "${log_file}"
-pkill -u "$(whoami)" -f "vllm serve.*--port ${BIG_LLM_PORT}" 2>/dev/null || true
-sleep 5
 nvidia-smi >> "${log_file}"
 
 # Кэши — свои на прогон
@@ -182,8 +135,8 @@ fi
 mkdir -p "${QDRANT_STORAGE}"
 echo "${SLURM_JOB_ID:-$$}" > "${OWNER_FILE}"
 
-QDRANT_PORT=$(find_free_port 16333)
-QDRANT_GRPC_PORT=$(find_free_port $((QDRANT_PORT + 10000)))
+QDRANT_PORT=$(find_free_port "$phase_python" 16333) || exit 1
+QDRANT_GRPC_PORT=$(find_free_port "$phase_python" $((QDRANT_PORT + 10000))) || exit 1
 echo "=== Starting Qdrant on port ${QDRANT_PORT} (storage ${QDRANT_STORAGE}) ===" | tee -a "${log_file}"
 QDRANT__SERVICE__HTTP_PORT=${QDRANT_PORT} \
 QDRANT__SERVICE__GRPC_PORT=${QDRANT_GRPC_PORT} \
@@ -194,6 +147,7 @@ QDRANT__STORAGE__WAL__WAL_CAPACITY_MB=1 \
 QDRANT__SERVICE__MAX_REQUEST_SIZE_MB=256 \
 "${QDRANT_BIN}" > "${QDRANT_LOG}" 2>&1 &
 QDRANT_PID=$!
+cascade_pids+=("$QDRANT_PID")
 until curl -sf "http://127.0.0.1:${QDRANT_PORT}/healthz" >/dev/null; do
     if ! kill -0 ${QDRANT_PID} 2>/dev/null; then
         echo "ERROR: Qdrant died on startup, see ${QDRANT_LOG}" | tee -a "${log_file}"
@@ -205,17 +159,15 @@ echo "=== Qdrant ready ===" | tee -a "${log_file}"
 
 # ---------- ЭТАП 2: vLLM ----------
 echo "=== Starting vLLM (${BIG_LLM_NAME}) on port ${BIG_LLM_PORT} ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${LLM_GPUS} vllm serve "${BIG_LLM_MODEL}" \
+CUDA_VISIBLE_DEVICES=${LLM_GPUS} start_vllm "${BIG_LLM_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${BIG_LLM_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization ${LLM_MEM_UTIL} \
     --max-model-len 32768 \
     --served-model-name "${BIG_LLM_NAME}" \
     --port "${BIG_LLM_PORT}" \
-    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} \
-    > "${BIG_LLM_LOG}" 2>&1 &
-LLM_PID=$!
-wait_for_vllm
+    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} || exit 1
 
 export OPENAI_BASE_URL="http://localhost:${BIG_LLM_PORT}/v1"
 export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"

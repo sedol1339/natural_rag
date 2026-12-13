@@ -41,22 +41,18 @@ mkdir -p "$HF_HOME" "$XDG_CACHE_HOME" "$VLLM_CACHE_ROOT" "$W/logs"
 hostname
 nvidia-smi --query-gpu=index,name,memory.total,memory.used --format=csv,noheader
 
-"$SERVE_ENV/bin/vllm" serve "$MODEL" --served-model-name meno-lite-0.1 \
-  --host 127.0.0.1 --port "$PORT" --max-model-len 32768 --gpu-memory-utilization 0.85 \
-  --enable-prefix-caching --dtype bfloat16 --max-logprobs 20 \
-  > "$W/logs/vllm_${SLURM_JOB_ID}.log" 2>&1 &
-VLLM_PID=$!
-trap 'kill "$VLLM_PID" 2>/dev/null' EXIT
-
-up=0
-for _ in $(seq 1 180); do
-  if curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/v1/models" | grep -q 200; then up=1; break; fi
-  kill -0 "$VLLM_PID" 2>/dev/null || break
-  sleep 10
-done
-if [ "$up" != 1 ]; then
-  echo "vLLM did not come up"; tail -30 "$W/logs/vllm_${SLURM_JOB_ID}.log"; exit 1
-fi
+source "$project_root/cascade/services.sh" || exit 1
+trap stop_services EXIT
+# Не принять ответ чужого сервера на фиксированном порту за готовность своего.
+find_free_port "$RUN_ENV/bin/python" "$PORT" 1 >/dev/null || exit 1
+oracle_log="$W/logs/vllm_${SLURM_JOB_ID}.log"
+start_vllm "$oracle_log" 1800 "http://127.0.0.1:$PORT/v1/models" \
+  "$SERVE_ENV/bin/vllm" "$MODEL" --served-model-name meno-lite-0.1 \
+  --port "$PORT" --max-model-len 32768 --gpu-memory-utilization 0.85 \
+  --enable-prefix-caching --dtype bfloat16 --max-logprobs 20 || {
+    tail -30 "$oracle_log"
+    exit 1
+}
 echo "vLLM up: $(date '+%F %T')"
 
 # The decision model reads first-token logprobs: stop now if the server does not return them.

@@ -45,35 +45,8 @@ echo "=== Job started at $(date) ===" | tee -a "${log_file}"
 
 cascade_activate "${conda_env}" || exit 1
 
-find_free_port() {
-    "$phase_python" - "$1" <<'PY'
-import socket, sys
-start = int(sys.argv[1])
-for port in range(start, start + 500):
-    with socket.socket() as s:
-        try:
-            s.bind(("127.0.0.1", port))
-        except OSError:
-            continue
-        print(port)
-        break
-else:
-    sys.exit("no free port found")
-PY
-}
-
-cleanup() {
-    echo "=== Cleanup ===" | tee -a "${log_file}"
-    if [ -n "${QDRANT_PID}" ]; then
-        kill "${QDRANT_PID}" 2>/dev/null
-        for _ in $(seq 30); do
-            kill -0 "${QDRANT_PID}" 2>/dev/null || break
-            sleep 1
-        done
-    fi
-    wait 2>/dev/null
-}
-trap cleanup EXIT
+source "$project_root/cascade/services.sh" || exit 1
+source "$project_root/cascade/wikontic/cleanup.sh" || exit 1
 
 cascade_cache "$cache_root"
 mkdir -p "${TORCH_HOME}" "${XDG_CACHE_HOME}" "${PIP_CACHE_DIR}"
@@ -93,8 +66,8 @@ fi
 mkdir -p "${QDRANT_STORAGE}"
 
 # ---------- Qdrant ----------
-QDRANT_PORT=$(find_free_port 16333)
-QDRANT_GRPC_PORT=$(find_free_port $((QDRANT_PORT + 10000)))
+QDRANT_PORT=$(find_free_port "$phase_python" 16333) || exit 1
+QDRANT_GRPC_PORT=$(find_free_port "$phase_python" $((QDRANT_PORT + 10000))) || exit 1
 echo "=== Starting Qdrant on port ${QDRANT_PORT} (storage ${QDRANT_STORAGE}) ===" | tee -a "${log_file}"
 QDRANT__SERVICE__HTTP_PORT=${QDRANT_PORT} \
 QDRANT__SERVICE__GRPC_PORT=${QDRANT_GRPC_PORT} \
@@ -104,6 +77,7 @@ QDRANT__TELEMETRY_DISABLED=true \
 QDRANT__STORAGE__WAL__WAL_CAPACITY_MB=1 \
 "${QDRANT_BIN}" > "${QDRANT_LOG}" 2>&1 &
 QDRANT_PID=$!
+cascade_pids+=("$QDRANT_PID")
 until curl -sf "http://127.0.0.1:${QDRANT_PORT}/healthz" >/dev/null; do
     if ! kill -0 ${QDRANT_PID} 2>/dev/null; then
         echo "ERROR: Qdrant died on startup, see ${QDRANT_LOG}" | tee -a "${log_file}"

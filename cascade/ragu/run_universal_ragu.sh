@@ -104,41 +104,9 @@ echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 
 cascade_activate "${conda_env}" || exit 1
 
-wait_for_vllm() {
-    local log_path="$1"
-    local name="$2"
-    local pid="${3:-}"
-    local waited=0
-    local timeout="${VLLM_WAIT_TIMEOUT:-2700}"   # 45 минут по умолчанию
-    echo "=== Waiting for ${name} to start ===" | tee -a "${log_file}"
-    while ! grep -q "Starting vLLM API server" "${log_path}" 2>/dev/null; do
-        if [ -n "${pid}" ] && ! kill -0 "${pid}" 2>/dev/null; then
-            echo "=== ${name} process died before starting — see ${log_path} ===" | tee -a "${log_file}"
-            return 1
-        fi
-        if [ "${waited}" -ge "${timeout}" ]; then
-            echo "=== TIMEOUT (${timeout}s) waiting for ${name} — see ${log_path} ===" | tee -a "${log_file}"
-            return 1
-        fi
-        sleep 5
-        waited=$((waited + 5))
-    done
-    echo "=== ${name} started ===" | tee -a "${log_file}"
-    return 0
-}
+source "$project_root/cascade/services.sh" || exit 1
+trap stop_services EXIT
 
-cleanup() {
-    echo "=== Cleanup ===" | tee -a "${log_file}"
-    [ -n "${LLM_PID}" ]   && kill "${LLM_PID}"   2>/dev/null
-    [ -n "${EMBED_PID}" ] && kill "${EMBED_PID}" 2>/dev/null
-    wait 2>/dev/null
-}
-trap cleanup EXIT
-
-echo "=== Killing leftover vllm/torch processes ===" | tee -a "${log_file}"
-pkill -u "$(whoami)" -f vllm 2>/dev/null || true
-pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
-sleep 10
 nvidia-smi >> "${log_file}"
 
 cascade_cache "$cache_root"
@@ -150,32 +118,28 @@ OUTPUT_DIR="${OUTPUT_DIR:-${project_root}/generated/ragu_${DATASET_NAME}}"
 
 # ---------- ЭТАП 1: Запуск LLM и эмбеддера ----------
 echo "=== Starting vLLM for LLM (${BIG_LLM_NAME}) ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${LLM_GPUS} vllm serve "${BIG_LLM_MODEL}" \
+CUDA_VISIBLE_DEVICES=${LLM_GPUS} start_vllm "${BIG_LLM_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${BIG_LLM_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization ${LLM_MEM_UTIL} \
     --max-model-len 32768 \
     --served-model-name "${BIG_LLM_NAME}" \
     --port "${BIG_LLM_PORT}" \
-    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} \
-    > "${BIG_LLM_LOG}" 2>&1 &
-LLM_PID=$!
-wait_for_vllm "${BIG_LLM_LOG}" "LLM" "$!" || exit 1
+    --tensor-parallel-size ${LLM_TENSOR_PARALLEL} || exit 1
 
 echo "=== Starting vLLM for embeddings (${EMBED_MODEL_NAME}) ===" | tee -a "${log_file}"
 EMBED_EXTRA=()
 [ -n "${EMBED_HF_OVERRIDES}" ] && EMBED_EXTRA+=(--hf-overrides "${EMBED_HF_OVERRIDES}")
-CUDA_VISIBLE_DEVICES=${EMBED_GPUS} vllm serve "${EMBED_MODEL}" \
+CUDA_VISIBLE_DEVICES=${EMBED_GPUS} start_vllm "${EMBED_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${EMBED_MODEL}" \
     --download-dir "${cache_root}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization ${EMBED_MEM_UTIL} \
     --served-model-name "${EMBED_MODEL_NAME}" \
     --port "${EMBED_PORT}" \
     "${EMBED_EXTRA[@]}" \
-    --trust_remote_code \
-    > "${EMBED_LOG}" 2>&1 &
-EMBED_PID=$!
-wait_for_vllm "${EMBED_LOG}" "Embedder" "$!" || exit 1
+    --trust_remote_code || exit 1
 
 export OPENAI_BASE_URL="http://localhost:${BIG_LLM_PORT}/v1"
 export EMBED_BASE_URL="http://localhost:${EMBED_PORT}/v1"

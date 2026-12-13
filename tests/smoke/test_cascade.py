@@ -18,7 +18,7 @@ class CascadeTest(unittest.TestCase):
         self.root = self.work / "project with spaces"
         self.scripts = self.root / "cascade"
         self.scripts.mkdir(parents=True)
-        for script in ("submit.sh", "job.sh"):
+        for script in ("submit.sh", "job.sh", "services.sh"):
             shutil.copy(CASCADE / script, self.scripts)
         sbatch = self.work / "sbatch"
         sbatch.write_text("""#!/usr/bin/env bash
@@ -85,30 +85,111 @@ exit "${STUB_STATUS:-0}"
             "1", "1", "1", "1", "1", "0", str(self.root), str(self.root / ".venv/bin/python"),
         ])
 
+    def service_stubs(self):
+        # Ускоряем только паузу в цикле ожидания сервисов.
+        pause = self.work / "sleep"
+        pause.write_text("#!/bin/sh\nexec /bin/sleep 0.05\n")
+        pause.chmod(0o755)
+        vllm = self.work / "vllm"
+        vllm.write_text(f"#!{sys.executable}\n" + """
+import os, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+assert sys.argv[1] == "serve"
+assert sys.argv[3:5] == ["--host", "127.0.0.1"]
+model = Path(sys.argv[2]).name
+if model == "broken":
+    sys.exit(12)
+if model == "model with spaces":
+    assert os.environ["CUDA_VISIBLE_DEVICES"] == "2,3"
+    assert sys.argv[5:] == ["--json", '{"a": "b c"}']
+    print("Starting vLLM API server", flush=True)
+    import time
+    time.sleep(20)
+else:
+    class Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/health" else 404)
+            self.end_headers()
+
+    port = int(sys.argv[sys.argv.index("--port") + 1])
+    Path(model).write_text(f"{port} {os.getpid()}")
+    HTTPServer(("127.0.0.1", port), Health).serve_forever()
+""")
+        vllm.chmod(0o755)
+        return {**os.environ, "PATH": f"{self.work}:{os.environ['PATH']}"}
+
+    def test_service_startup_failure(self):
+        env = self.service_stubs()
+        (self.root / "failed.log").write_text("Starting vLLM API server")
+        with subprocess.Popen(["/bin/sleep", "15"]) as neighbor:
+            try:
+                result = subprocess.run(["bash", "-c", r"""
+set -eu
+source cascade/services.sh
+trap stop_services EXIT
+CUDA_VISIBLE_DEVICES=2,3 start_vllm good.log 3 log vllm "model with spaces" --json '{"a": "b c"}'
+echo "${cascade_pids[0]}" > first
+start_vllm failed.log 3 log vllm broken
+exit 99
+"""], cwd=self.root, env={**env, "JUDGE_PID": str(neighbor.pid)},
+                    capture_output=True, text=True, timeout=8)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("exited during startup, see failed.log", result.stderr)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(int((self.root / "first").read_text()), 0)
+                self.assertIsNone(neighbor.poll())
+            finally:
+                neighbor.terminate()
+
+    def test_wikontic_cleanup_and_timeout(self):
+        (self.scripts / "wikontic").mkdir()
+        shutil.copy(CASCADE / "wikontic/cleanup.sh", self.scripts / "wikontic")
+        for owner in ("123", "456"):
+            with self.subTest(owner=owner):
+                marker = self.root / ".owner"
+                marker.write_text(owner)
+                result = subprocess.run(["bash", "-c", """
+source cascade/services.sh
+source cascade/wikontic/cleanup.sh
+OWNER_FILE=.owner
+/bin/sleep 10 &
+cascade_pids+=("$!")
+wait_for_vllm "$!" .owner 0 log || exit 29
+"""], cwd=self.root, env={**os.environ, "SLURM_JOB_ID": "123"},
+                    capture_output=True, text=True, timeout=3)
+                self.assertEqual(result.returncode, 29)
+                self.assertIn("timed out", result.stderr)
+                self.assertEqual(marker.exists(), owner != "123")
+
     def test_lightrag_preset(self):
-        # Record the two interpreters independently, without a model or a socket.
+        env = self.service_stubs()
+        preset = self.root / "run.sh"
+        preset.write_text((CASCADE / "lightrag/run.sh").read_text().replace(
+            "$HOME/.conda/envs/lightrag/bin/vllm", str(self.work / "vllm")))
         client = self.root / ".venv/bin/python"
         server = self.root / "engines/lightrag/.venv/bin/python"
         for path in (client, server):
             path.parent.mkdir(parents=True)
         client.write_text("""#!/usr/bin/env bash
-if [[ $1 == -c ]]; then echo 12345; exit; fi
+if [[ $1 == - ]]; then exec "$TEST_PYTHON" "$@"; fi
 for i in {1..100}; do [[ -f server ]] && break; sleep 0.01; done
 echo "$@" >> client
 """)
         server.write_text("""#!/usr/bin/env bash
 echo "$LLM_MODEL $EMBED_MODEL $EMBEDDING_DIM $OPENAI_BASE_URL $EMBED_BASE_URL" > server
 echo "$@" >> server
-exec sleep 10
+exec /bin/sleep 10
 """)
         for path in (client, server):
             path.chmod(0o755)
-        env = {**os.environ, **dict.fromkeys(
+        env = {**env, "TEST_PYTHON": sys.executable, **dict.fromkeys(
             ["CLIENT_PYTHON", "SERVER_PYTHON", "PROJECT_ROOT", "DATASET_PATH",
              "DATASET_NAME", "OUTPUT_DIR", "LLM_MODEL", "EMBED_MODEL", "EMBEDDING_DIM",
              "OPENAI_BASE_URL", "EMBED_BASE_URL", "QUERY_MODE"], "wrong")}
-        subprocess.run(["bash", self.scripts / "job.sh", "bash", CASCADE / "lightrag/run.sh"],
-                       cwd=self.root, env=env, check=True, capture_output=True, timeout=5)
+        subprocess.run(["bash", self.scripts / "job.sh", "bash", preset],
+                       cwd=self.root, env=env, check=True, capture_output=True, timeout=10)
         calls = (self.root / "client").read_text().splitlines()
         self.assertEqual([line.split()[2] for line in calls], ["index", "infer", "evaluate"])
         for call in calls:
@@ -116,9 +197,16 @@ exec sleep 10
         self.assertIn('--params {"query_mode":"hybrid"}', calls[1])
         self.assertIn("--no-judge", calls[2])
         model, args = (self.root / "server").read_text().splitlines()
-        self.assertEqual(model, "Qwen2.5-14B-Instruct gte-multilingual-base 768 "
-                                "http://127.0.0.1:8000/v1 http://127.0.0.1:8002/v1")
-        self.assertIn("engines/lightrag/serve.py --host 127.0.0.1 --port 12345", args)
+        urls = []
+        for name in ("Qwen2.5-14B-Instruct", "gte-multilingual-base"):
+            port, pid = (self.root / name).read_text().split()
+            urls.append(f"http://127.0.0.1:{port}/v1")
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid), 0)
+        self.assertEqual(model, "Qwen2.5-14B-Instruct gte-multilingual-base 768 " + " ".join(urls))
+        port = args.split("--port ")[1].split()[0]
+        self.assertIn(f"--url http://127.0.0.1:{port}", calls[0])
+        self.assertIn("engines/lightrag/serve.py --host 127.0.0.1", args)
         self.assertTrue(args.endswith("/bl_tiny/index"))
 
     def test_wikontic_presets_and_smoke(self):

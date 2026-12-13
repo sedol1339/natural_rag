@@ -8,8 +8,7 @@
 # Всё, что определяет прогон — датасет, режим, модель, нода — зашито ниже
 # (почему это важно — см. комментарий в launch_wikontic_gpt.sh).
 #
-# Модель: Qwen2.5-7B-Instruct, нода: ngpu06. Ноды разведены из-за
-# фиксированного BIG_LLM_PORT и fan-out pkill в базовом скрипте.
+# Модель: Qwen2.5-7B-Instruct, нода: ngpu06. Ноды разведены из-за фиксированного BIG_LLM_PORT.
 #
 # Полный набор настроек — в cascade/wikontic/run_universal_wikontic.sh.
 

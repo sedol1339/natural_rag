@@ -57,26 +57,9 @@ echo "RUN_ID: ${RUN_ID}" | tee -a "${log_file}"
 
 cascade_activate "${eval_conda_env}" || exit 1
 
-wait_for_vllm() {
-    local log_path="$1"
-    local name="$2"
-    echo "=== Waiting for ${name} to start ===" | tee -a "${log_file}"
-    while ! grep -q "Starting vLLM API server" "${log_path}" 2>/dev/null; do
-        sleep 5
-    done
-    echo "=== ${name} started ===" | tee -a "${log_file}"
-}
+source "$project_root/cascade/services.sh" || exit 1
+trap stop_services EXIT
 
-cleanup() {
-    [ -n "${JUDGE_PID}" ] && kill "${JUDGE_PID}" 2>/dev/null
-    wait 2>/dev/null
-}
-trap cleanup EXIT
-
-echo "=== Killing leftover vllm/torch processes ===" | tee -a "${log_file}"
-pkill -u "$(whoami)" -f vllm 2>/dev/null || true
-pkill -u "$(whoami)" -f "EngineCore" 2>/dev/null || true
-sleep 5
 nvidia-smi >> "${log_file}"
 
 cascade_cache "$cache_root"
@@ -96,16 +79,14 @@ fi
 
 # ---------- ЭТАП 2: Судья ----------
 echo "=== Starting vLLM judge server (${JUDGE_MODEL_NAME}) ===" | tee -a "${log_file}"
-CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} vllm serve "${JUDGE_MODEL}" \
+CUDA_VISIBLE_DEVICES=${JUDGE_GPUS} start_vllm "${JUDGE_LOG}" "${VLLM_WAIT_TIMEOUT:-2700}" log \
+    vllm "${JUDGE_MODEL}" \
     --download-dir "${eval_cache_dir}" \
     --api-key "${VLLM_SERVE_TOKEN}" \
     --gpu-memory-utilization 0.8 \
     --max-model-len 8192 \
     --served-model-name "${JUDGE_MODEL_NAME}" \
-    --port "${JUDGE_PORT}" \
-    > "${JUDGE_LOG}" 2>&1 &
-JUDGE_PID=$!
-wait_for_vllm "${JUDGE_LOG}" "Judge"
+    --port "${JUDGE_PORT}" || exit 1
 
 export OPENAI_BASE_URL="http://localhost:${JUDGE_PORT}/v1"
 export OPENAI_API_KEY="${VLLM_SERVE_TOKEN}"

@@ -208,9 +208,12 @@ Musl build статический, root не нужен. Конфиг не тр�
 cd /tmp
 QDRANT__SERVICE__HTTP_PORT=16999 QDRANT__STORAGE__STORAGE_PATH=/tmp/qtest \
   /userspace/sse/qdrant/qdrant > /tmp/qdrant_test.log 2>&1 &
+qdrant_pid=$!
+trap 'kill "$qdrant_pid" 2>/dev/null || true' EXIT
 sleep 8
 curl -sf http://127.0.0.1:16999/healthz
-pkill -f "qdrant/qdrant"
+kill "$qdrant_pid"
+trap - EXIT
 ```
 
 ### 7. Статические проверки
@@ -415,8 +418,9 @@ Qdrant хранит индекс на диске и журналирует оп�
    на NFS могут повредить данные из-за ненадёжных блокировок.
 
 `.owner` содержит `SLURM_JOB_ID`: job не стартует поверх живого владельца, stale
-owner перехватывается автоматически. Порт выбирается свободным, cleanup даёт
-Qdrant до 30 секунд на завершение, остановка vLLM ограничена его портом.
+owner перехватывается автоматически. Порт выбирается свободным, при выходе скрипт
+останавливает свои процессы по PID и ждёт завершения Qdrant перед удалением
+своего файла `.owner`.
 
 ## Scope графа
 
