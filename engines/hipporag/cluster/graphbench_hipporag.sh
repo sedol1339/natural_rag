@@ -11,7 +11,7 @@
 #
 # Запускать голым sbatch, ничего не экспортируя:
 #
-#   sbatch runs_cluster/graphbench_hipporag.sh
+#   sbatch engines/hipporag/cluster/graphbench_hipporag.sh
 #
 # Установка окружения и клонирование форков — GRAPHBENCH_ENGINES.md.
 # ============================================================
@@ -176,7 +176,7 @@ RUN_ARGS=(
 [ "${SAMPLE}" != "0" ] && RUN_ARGS+=(--sample "${SAMPLE}")
 
 echo "=== Starting HippoRAG 2 (${PHASE}) ===" | tee -a "${log_file}"
-python "${project_root}/runs_cluster/time_phase.py" \
+python "${project_root}/natural_rag_evals/cluster/time_phase.py" \
     --out-dir "${TIMING_DIR}" \
     --engine "${ENGINE}" \
     --dataset "graphrag_bench_${SUBSET}" \

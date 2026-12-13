@@ -11,7 +11,7 @@
 # окружения, не трогая файл:
 #
 #   sbatch --export=ALL,RAG_ENGINE=lightrag,DATASET_NAME=chegeka \
-#       runs_cluster/run_universal.sh
+#       natural_rag_evals/cluster/run_universal.sh
 #
 # (SLURM по умолчанию пробрасывает окружение: --export=ALL.)
 # Готовые комбинации «датасет × движок × модель» — таблицей примеров

@@ -10,7 +10,7 @@ Deliberately **no LLM call counter**: what is wanted here is how long indexing
 takes, not what it costs. ``calls/doc`` and ``prompt_tok`` stay empty in the
 table, which is honest — nothing counted them.
 
-    python runs_cluster/time_phase.py \\
+    python natural_rag_evals/cluster/time_phase.py \\
         --out-dir /userspace/sse/natural_rag/generated/graphbench_ragu_gpt-oss-20b \\
         --engine ragu --dataset graphrag_bench_medical --model gpt-oss-20b \\
         --corpus ./Datasets/Corpus/medical.parquet \\
@@ -27,11 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from natural_rag_evals.engine_timing import IndexTimer  # noqa: E402
+from natural_rag_evals.engine_timing import IndexTimer
 
 
 def parse_args() -> tuple[argparse.Namespace, list[str]]:

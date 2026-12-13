@@ -13,7 +13,7 @@
 # ПЕРЕД запуском должна быть собрана онтология:
 #   sbatch engines/wikontic/cluster/build_ontology.sh
 #
-# Прогресс: runs_cluster/show_progress.sh (работает на незавершённых
+# Прогресс: natural_rag_evals/cluster/show_progress.sh (работает на незавершённых
 # прогонах — index_summary.json пишется сразу со статусом running).
 # Упал по таймауту — просто поставьте этот же скрипт снова, --resume
 # пропустит уже проиндексированные документы.
