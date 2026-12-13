@@ -176,7 +176,7 @@ export HF_MODEL_PATH="${CONTRIEVER_PATH}"
 export WIKONTIC_DEVICE="cuda"
 if [ ! -d "${HF_MODEL_PATH}" ]; then
     echo "ERROR: contriever not found at ${HF_MODEL_PATH}" | tee -a "${log_file}"
-    echo "Скачайте его на login-ноде, см. runs_cluster/README.md" | tee -a "${log_file}"
+    echo "Скачайте его на login-ноде, см. engines/wikontic/cluster/README.md" | tee -a "${log_file}"
     exit 1
 fi
 

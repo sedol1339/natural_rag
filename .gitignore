@@ -2,7 +2,7 @@
 # Everything here stays on the machine that produced it. `generated/` is a
 # junction (Windows) / symlink (Linux) into local/generated, so the paths baked
 # into the run scripts and the sbatch files keep working.
-local/
+/local/
 
 # Research notes and run reports. They describe one particular set of runs and
 # stay with the machine that produced them; the numbers in them are only

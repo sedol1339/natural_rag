@@ -1,6 +1,6 @@
 #!/bin/bash
 # Пресет: переиндексация graphrag_bench_medical на gpt-oss-20b (dynamic, без
-# ответов — ответы считаются локально, см. runs_local/README.md).
+# ответов — ответы считаются локально, см. engines/wikontic/local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
 #   sbatch engines/wikontic/cluster/launch_wikontic_gpt.sh

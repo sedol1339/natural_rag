@@ -276,4 +276,4 @@ done
 echo
 echo "Готово. Забирать отсюда:"
 echo "  scp 'sse@<кластер>:${EXPORT_DIR}/*.tar.gz' ~/wikontic_bundles/"
-echo "Дальше — runs_local/README.md"
+echo "Дальше — engines/wikontic/local/README.md"

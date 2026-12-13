@@ -6,101 +6,140 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 
 Личный исследовательский журнал (контекст сравнения RAGU vs Wikontic,
 найденные баги, история решений) — `docs/research_journal.md`. Историю
-«почему так» ищите там; этот файл описывает «как устроено сейчас».
+«почему так» ищите там; этот файл описывает «как устроено сейчас». Старые
+пути в журнале относятся к прежней раскладке и не являются командами для
+текущей версии.
+
+Все команды запускаются из корня репозитория.
 
 ## Карта репозитория
 
 | Путь | Назначение |
 |---|---|
-| `natural_rag/` | Пакет: загрузка датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), обёртки движков (`pipelines/`), чек-лист-оценка, дашборд |
-| `natural_rag_evals/` | Общая инфраструктура оценки: базовый интерфейс (`rag_pipeline.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`) |
-| `engines/` | Перенесённые адаптеры, раннеры и утилиты конкретных движков; организационный каталог, не Python-пакет |
-| `runs/` | **Канонические раннеры и оценка** — по одному python-скрипту на движок + скрипты оценки/утилиты (см. `runs/README.md`) |
-| `runs_cluster/` | SLURM-обёртки для кластера НГУ: sbatch-скрипты, smoke, экспорт индексов, прогресс (см. `runs_cluster/README.md`) |
-| `runs_local/` | Локальные отчёты и утилиты (см. `runs_local/README.md`) |
+| `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
+| `natural_rag_evals/` | Общая инфраструктура: базовый интерфейс (`rag_pipeline.py`), пути вывода (`run_layout.py`), тайминг (`engine_timing.py`), URL guard (`endpoint_guard.py`), оценка (`evaluation/`), отчёты и общие SLURM-сценарии (`cluster/`) |
+| `engines/` | Адаптеры, канонические раннеры, локальные утилиты и кластерные сценарии конкретных движков; организационный каталог, не Python-пакет |
 | `scripts/` | Самопроверка репозитория (`validate_repo.py`) |
-| `datasets/` | BL-бенчмарки: `bl_tiny`, `bl_medium`, `bl`; только YAML-формат |
-| `notebooks/` | Ноутбуки подготовки BL-корпуса (bl, bl_medium, bl_tiny) |
-| `legacy/` | `bl_orig_questions.yaml` — исходные вопросы BL до чистки |
-| `generated/` | Выводы прогонов (gitignored): `generated/<engine>_<dataset>/<dataset>/[<index-model>/]{index,answers}` |
+| `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
+| `notebooks/` | Ноутбуки подготовки BL-корпуса |
+| `legacy/` | Исходные вопросы BL до чистки |
+| `docs/` | Справка по бенчмаркам и исторический исследовательский журнал |
+| `generated/` | Выводы прогонов (gitignored): `generated/<run>/<dataset>/[<index-model>/]{index,answers}` |
+
+Подробные инструкции лежат рядом с кодом: общие — в
+`natural_rag_evals/README.md`, движковые — в `engines/<engine>/README.md`,
+локальные и кластерные процедуры — в соответствующих `local/` и `cluster/`.
+
+## Импорты и запуск
+
+`engines/` не является Python-пакетом: не создавайте `engines/__init__.py`, не
+используйте импорты `engines.<engine>...` и не добавляйте его в setuptools.
+Запускайте файлы по пути, например `python engines/ragu/ragu_run.py`. Внутри
+сценария соседние модули движка импортируются обычным именем (`from
+ragu_pipelines import RAGUPipeline`), без относительных импортов.
+
+Общие модули импортируются абсолютно:
+
+```python
+from natural_rag_evals.rag_pipeline import RAGPipeline
+from natural_rag_evals.run_layout import resolve_run_dirs
+from natural_rag_evals.engine_timing import IndexTimer
+from natural_rag_evals.endpoint_guard import assert_http_url
+```
+
+Направление зависимостей: `natural_rag` ← `natural_rag_evals` ← адаптеры и
+сценарии движков. Общий код не импортирует конкретные движки.
 
 ## Канонические раннеры (правило «один движок — один скрипт»)
 
 | Движок/задача | Скрипт | Примечание |
 |---|---|---|
-| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--short-answers`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; движки decision и query_plan_decision (нужна RAGU из ветки `feature/decision-model`): `--decision-model-name`, `--decision-*`, `--select-*` |
-| LightRAG | `engines/lightrag/lightrag_run.py` | |
-| FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | |
+| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-model`, `--short-answers`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
+| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-model`, `--short-answers` |
+| FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | Отдельное окружение |
 | NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
-| HippoRAG | `engines/hipporag/run_hippo.py` | |
-| Baseline (без графа) | `runs/baseline_run.py` | |
-| Wikontic | `engines/wikontic/wikontic_run.py` | режимы dynamic/structured, scope corpus/per_sample |
-| .txt → JSON ответов | `runs/convert_answers.py` | |
-| LLM-судья | `runs/jsonl_llm_judge_evaluate.py` | не зависит от движка (чистый OpenAI-клиент) |
-| Чек-лист-оценка BL | `runs/ragu_evaluate.py` | |
-| Судья + EM/F1 по индексу | `runs/judge_answers.py` | зовётся из `runs_cluster/eval_universal.sh` |
+| HippoRAG | `engines/hipporag/run_hippo.py` | Отдельное окружение |
+| Baseline (без графа) | `engines/baseline/baseline_run.py` | Использует внешний `ragu.models.llm.LLM` |
+| Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured, scope corpus/per_sample |
+| .txt → JSON ответов | `natural_rag_evals/evaluation/convert_answers.py` | |
+| LLM-судья | `natural_rag_evals/evaluation/jsonl_llm_judge_evaluate.py` | Чистый OpenAI-клиент, не зависит от движка |
+| Чек-лист-оценка BL | `engines/ragu/evaluate_bl.py` | |
+| Судья + EM/F1 по индексу | `natural_rag_evals/evaluation/judge_answers.py` | Вызывается из `natural_rag_evals/cluster/eval_universal.sh` |
 
 Все раннеры конфигурируются argparse-флагами с env-fallback (DATASET_PATH,
 OUTPUT_DIR, OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
-Кластерные обёртки НЕ дублируют логику — только поднимают vLLM/Qdrant и
-вызывают канонические раннеры с env. **Не создавайте копий раннеров под
-конкретный датасет/модель — параметризуйте существующие.** (Исторически
-появились ~30 копий в runs_universal/ — удалены в cleanup-reproducibility.)
+Кластерные обёртки только поднимают vLLM/Qdrant и вызывают канонические
+раннеры с env. Не создавайте копий раннеров под конкретный датасет/модель —
+параметризуйте существующие.
 
 Для смоука любого бенчмарка: `--limit-docs N --limit-questions N`.
 
 ## Бенчмарки
 
-Реестр — `natural_rag/benchmarks.py` (имя → путь, формат, язык, кол-ва,
+Реестр — `natural_rag/benchmarks.py` (имя → путь, формат, язык, количества,
 флаги). Таблица для людей — `docs/benchmarks.md` (обновляется
-`python -m natural_rag.benchmarks`). Загрузка любого датасета:
-`RAGDataset.load_from_dir(path)` — загрузка YAML-каталога с `corpus_info.yaml`,
+`python -m natural_rag.benchmarks`). Загрузка датасета:
+`RAGDataset.load_from_dir(path)` — YAML-каталог с `corpus_info.yaml`,
 `questions.yaml` и `docs/`.
 
 ## Установка
 
 Python ≥3.12, uv или pip. База: `uv pip install -e .`. Движки — extras:
-`.[ragu]` (рекомендуется), `.[lightrag]`, `.[nano-graphrag]`,
-`.[fast-graphrag]`, `.[hipporag]`, `.[wikontic]`, `.[baseline]`, `.[all]`.
+`.[ragu]`, `.[lightrag]`, `.[nano-graphrag]`, `.[fast-graphrag]`,
+`.[hipporag]`, `.[wikontic]`, `.[baseline]`, `.[all]`.
 
-**Релиз и dev-сборка RAGU взаимоисключающие** — оба ставят пакет `ragu`
-(dev-ветка принимает EngineParams в a_search/a_query; обёртка понимает оба,
-но ставить что-то одно). Релиз — extra `.[ragu]`; dev-ветка — ручная команда
-из runs/README.md (git-URL-extra ломал бы uv lock: два URL на один пакет).
+FastGraphRAG и HippoRAG несовместимы с RAGU и друг с другом по пинам
+openai/tiktoken: каждому нужно отдельное окружение. Не объединяйте их extras
+и не меняйте `[tool.uv].conflicts` ради одного окружения.
+
+**Релиз и dev-сборка RAGU взаимоисключающие** — оба ставят пакет `ragu`.
+Команды установки dev-ветки и decision-model форка — в
+`engines/ragu/README.md`.
 
 ## Нормы работы (из журнала, проверенные практикой)
 
 - **Кластер**: только через sbatch; партиции a100/a800; Docker запрещён;
   на вычислительных узлах нет интернета (модели/кэши локальные); сетевая ФС
   медленная (`--qdrant-timeout 120`).
-- **Рабочая копия на кластере** `/userspace/sse/natural_rag` — НЕ трогать и
+- **Рабочая копия на кластере** `/userspace/sse/natural_rag` — не трогать и
   ничего в ней не удалять: там живые прогоны и индексы. Проверки — в
   отдельной новой папке.
 - **Перед длинным прогоном**: назвать цену в GPU-часах и риск; смоук на
-  bl_tiny (~20 мин, 1 GPU) обязателен. `engines/wikontic/cluster/smoke_index.sh`.
+  bl_tiny (~20 мин, 1 GPU) обязателен. Для Wikontic —
+  `engines/wikontic/cluster/smoke_index.sh`.
+- **Preflight до платных ответов**: сначала проверить бандл/индекс и префиксы
+  без API, затем подобрать безопасный hop depth, затем запускать генерацию.
+  Порядок и команды — в `engines/wikontic/local/README.md`.
 - **CRLF**: `.gitattributes` держит LF для `*.sh` — не отменять; sbatch
   отвергает DOS line breaks.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
   судья — другой (gemini-3-flash-preview): так изолируется качество
   построения графа. Короткие ответы (`--short-answers`) для бенчмарков с
-  короткими эталонами, но НЕ для GraphRAG-Bench.
-- **Проверки кода без счёта**: `python scripts/validate_repo.py` — все
-  бенчмарки грузятся, весь python/bash парсится; `runs/test_all.py --dry-run`
-  печатает команды всех пайплайнов.
+  короткими эталонами, но не для GraphRAG-Bench.
+- **Проверки кода без счёта**: `python scripts/validate_repo.py --skip-loaders`
+  парсит Python и shell во всех новых каталогах;
+  `python natural_rag_evals/test_all.py --dry-run` печатает команды всех
+  пайплайнов. Полный `python scripts/validate_repo.py` дополнительно загружает
+  доступные бенчмарки.
 
 ## Типичные ошибки (подробнее — журнал)
 
 - **openai ≥3 ломает любой RAGU** (0.0.3 и dev): у RAGU в logger.py хак
-  `openai._utils._logs.httpx_logger`, удалённый в openai 3. В базовых
-  зависимостях пин `openai>=2.21.0,<3` — не поднимать. Проверено
-  2026-10-14: 0.0.3 + openai 2.21–2.54 работают, 3.x — нет.
-- vLLM/transformers пины: transformers ≥5 ломает конфиг GigaChat
+  `openai._utils._logs.httpx_logger`, удалённый в openai 3. В extra RAGU пин
+  `openai>=2.21.0,<3` — не поднимать.
+- **vLLM/transformers**: transformers ≥5 ломает конфиг GigaChat
   (пин `>=4.40,<5` в extra wikontic); `VLLM_USE_FLASHINFER_SAMPLER=0` при
-  CUDA 11.
-- Точка в имени модели → имя qdrant-коллекции: см. `sanitize_prefix`
+  CUDA 11. Порядок установки на кластере: сначала vLLM, затем пакет с extra.
+- **Несовместимые окружения**: ошибки openai/tiktoken после установки второго
+  движка обычно означают, что FastGraphRAG или HippoRAG поставлены в общее
+  окружение. Пересоберите отдельные окружения по `pyproject.toml`.
+- **Точка в имени модели → имя Qdrant-коллекции**: см. `sanitize_prefix`
   (`engines/wikontic/wikontic_prefix.py`).
-- Молчаливая потеря документов: следить за `NO TRIPLETS STORED`/`empty_docs`
-  (`engines/wikontic/graph_health.py`).
-- Забытый `export` в сессии до sbatch когда-то молча подменил датасет —
-  поэтому пресеты `runs_cluster/launch_*.sh` зашивают конфиг и запускаются
-  голым `sbatch`.
+- **Молчаливая потеря документов**: следить за `NO TRIPLETS STORED` и
+  `empty_docs` (`engines/wikontic/graph_health.py`).
+- **Пустые ответы по вывезенному Wikontic-индексу**: до API запустить
+  `validate_index.py`, `measure_hop_depth.py` и `answer_from_index.py
+  --preflight-only`; неверный префикс коллекции сам не падает.
+- **Случайный export до sbatch** может подменить датасет. Пресеты
+  `engines/wikontic/cluster/launch_wikontic_*.sh` зашивают конфиг и
+  запускаются голым `sbatch`.

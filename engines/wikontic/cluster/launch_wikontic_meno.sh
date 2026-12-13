@@ -1,6 +1,6 @@
 #!/bin/bash
 # Пресет: переиндексация graphrag_bench_medical на meno-lite-0.1 (dynamic, без
-# ответов — ответы считаются локально, см. runs_local/README.md).
+# ответов — ответы считаются локально, см. engines/wikontic/local/README.md).
 #
 # Запускать голым sbatch, ничего не экспортируя:
 #   sbatch engines/wikontic/cluster/launch_wikontic_meno.sh

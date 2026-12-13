@@ -8,7 +8,7 @@
 # generated/ragu_<dataset>/<dataset>/<index-model>/index. Questions already
 # answered are skipped, so re-running with a larger limit resumes.
 #
-# Examples (decision-model experiments, see runs_local/README.md):
+# Examples (decision-model experiments, see engines/ragu/local/README.md):
 #   engines/ragu/local/run_musique_variant.sh base 498
 #   engines/ragu/local/run_musique_variant.sh dm_h2p30_na 498 --always-answer \
 #       --query-engine decision --decision-model-name gpt-4o-mini \
