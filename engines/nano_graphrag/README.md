@@ -1,5 +1,70 @@
 # NanoGraphRAG
 
+## HTTP-сервер
+
+В env-файле задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
+`EMBED_MODEL` и `EMBEDDING_DIM`. Для отдельного адреса эмбеддера задайте
+`EMBED_BASE_URL`. Адреса провайдеров должны быть доступны из контейнера.
+Из корня репозитория запустите сервер с пустым каталогом индекса.
+
+```bash
+docker build -t natural-rag-nano-graphrag engines/nano_graphrag
+run=generated/nano-http-01
+index="$PWD/$run/bl_tiny/index"
+mkdir -p "$index"
+docker run --rm --name natural-rag-nano-graphrag \
+  --env-file "$HOME/.config/natural-rag/nano-graphrag.env" \
+  -p 127.0.0.1:8083:8080 -v "$index:/index" natural-rag-nano-graphrag
+```
+
+В другом терминале запустите общий клиент.
+
+```bash
+client=(python -m natural_rag_evals)
+data=(--dataset-path datasets/bl_tiny --output-dir generated/nano-http-01)
+api=(--url http://127.0.0.1:8083)
+"${client[@]}" index "${data[@]}" "${api[@]}"
+"${client[@]}" infer "${data[@]}" "${api[@]}" --params '{"query_mode":"naive"}'
+"${client[@]}" evaluate "${data[@]}" --no-judge
+```
+
+- `GET /v1/health` возвращает `empty` или `ready`. В состоянии `ready` ответ
+  включает ID, версию движка и отпечаток корпуса.
+- `POST /v1/index` принимает один запрос до 16 МиБ с `params: {}`.
+- `POST /v1/answer` принимает ID, вопрос и необязательный
+  `params.query_mode` со значением `naive` (по умолчанию), `local` или
+  `global`. Все три режима используют один серверный индекс.
+
+Для повторного использования индекса запустите сервер с тем же томом,
+версией движка и настройками моделей, затем выполните `infer`.
+Незавершённая сборка оставляет `manifest.json.tmp`. Для новой сборки
+выделите пустой каталог. Существующие индексы без манифеста открываются
+через CLI с `--no-build-index`.
+
+Для запуска без Docker используйте изолированное окружение Python 3.12
+и экспортируйте переменные провайдера.
+
+```bash
+UV_PROJECT_ENVIRONMENT="$PWD/.venv/nano-graphrag" \
+  uv sync --project engines/nano_graphrag --python 3.12 --locked
+.venv/nano-graphrag/bin/python engines/nano_graphrag/serve.py \
+  --index-dir "$PWD/generated/nano-http-01/bl_tiny/index" --port 8083
+```
+
+При первом локальном индексировании `tiktoken` скачивает словарь
+`o200k_base`. В Docker словарь загружается при сборке образа.
+Для установки `hnswlib` из исходников нужны компилятор C++ и заголовки Python.
+
+Сквозной тест использует общий клиент и локальный OpenAI-совместимый
+провайдер с фиксированными ответами. Для Docker задайте
+`NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag`.
+
+```bash
+python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
+```
+
+## CLI для существующих индексов
+
 ```bash
 uv pip install -e ".[nano-graphrag]"
 
@@ -13,7 +78,6 @@ python engines/nano_graphrag/nano_graphrag_run.py \
 ```
 
 Адаптер `nano_graphrag_pipelines.py` и канонический раннер находятся в этом
-каталоге. Датасеты, модели и smoke-limits задаются флагами, отдельные копии
-раннера не нужны.
+каталоге. Датасет и модели задаются флагами.
 
 Общие аргументы и оценка: [natural_rag_evals/README.md](../../natural_rag_evals/README.md).

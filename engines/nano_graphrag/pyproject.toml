@@ -1,0 +1,13 @@
+[project]
+name = "natural-rag-nano-graphrag"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "nano-graphrag==0.0.8.2",
+    "numpy>=1.26,<2",
+    "openai>=1.109.1,<2",
+    "tiktoken>=0.8,<1",
+]
+
+[tool.uv]
+package = false

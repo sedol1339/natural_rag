@@ -1,15 +1,15 @@
 import asyncio
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Callable
-
-from nano_graphrag import GraphRAG, QueryParam
-from nano_graphrag._utils import wrap_embedding_func_with_attrs
-
-from natural_rag_evals.rag_pipeline import RAGPipeline
-from natural_rag.data import Document
+from typing import Any, Callable, Protocol
 
 
-class NanoGraphRAGPipeline(RAGPipeline):
+class Document(Protocol):
+    @property
+    def text(self) -> str | None: ...
+
+
+class NanoGraphRAGPipeline:
     def __init__(
         self,
         working_dir: str | Path,
@@ -19,9 +19,15 @@ class NanoGraphRAGPipeline(RAGPipeline):
         embedding_dim: int | None = None,
         max_token_size: int = 8192,
         query_mode: str = "local",
+        *,
+        loop: asyncio.Runner,
         **graphrag_kwargs,
     ):
+        from nano_graphrag import GraphRAG
+        from nano_graphrag._utils import wrap_embedding_func_with_attrs
+
         self.query_mode = query_mode
+        self._loop = loop
 
         kwargs: dict[str, Any] = {
             "working_dir": str(working_dir),
@@ -51,18 +57,21 @@ class NanoGraphRAGPipeline(RAGPipeline):
 
         self._rag = GraphRAG(**kwargs)
 
-    def build_index(self, documents: list[Document]):
+    def build_index(self, documents: Iterable[Document]) -> None:
         for doc in documents:
             if doc.text:
-                self._rag.insert(doc.text)
+                self._loop.run(self._rag.ainsert(doc.text))
 
-    def generate_answer(self, question: str) -> tuple[str, Any]:
-        context = self._rag.query(
-            question,
-            param=QueryParam(mode=self.query_mode, only_need_context=True),
-        )
-        answer = self._rag.query(
-            question,
-            param=QueryParam(mode=self.query_mode),
-        )
+    def generate_answer(
+        self, question: str, *, query_mode: str | None = None, include_context: bool = True,
+    ) -> tuple[str, Any]:
+        from nano_graphrag import QueryParam
+
+        mode = query_mode or self.query_mode
+        context = None
+        if include_context:
+            context = self._loop.run(
+                self._rag.aquery(question, param=QueryParam(mode=mode, only_need_context=True))
+            )
+        answer = self._loop.run(self._rag.aquery(question, param=QueryParam(mode=mode)))
         return answer, context
