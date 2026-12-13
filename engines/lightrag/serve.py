@@ -137,7 +137,9 @@ class LightRAGServer(HTTPServer):
 
     def build_index(self, documents):
         self.open_pipeline()
+        started = perf_counter()
         self.pipeline.build_index(documents)
+        return perf_counter() - started
 
     def close_pipeline(self):
         if self.pipeline is not None:
@@ -218,14 +220,17 @@ class LightRAGServer(HTTPServer):
         try:
             with self.staging_path.open("xb") as file:
                 file.write(json_bytes(manifest))
-            self.worker.submit(self.build_index, input_documents).result()
+            index_seconds = self.worker.submit(self.build_index, input_documents).result()
             saved_manifest = self.read_manifest(self.staging_path)
             self.staging_path.replace(self.manifest_path)
         except Exception as exc:
             LOG.exception("LightRAG index build failed")
             raise APIError(500, "LightRAG index build failed; see server logs") from exc
         self.manifest = saved_manifest
-        return {"index_id": manifest["index_id"], "count": len(input_documents)}
+        return {
+            "index_id": manifest["index_id"], "count": len(input_documents),
+            "index_seconds": index_seconds,
+        }
 
     def answer(self, request):
         params = request.get("params")

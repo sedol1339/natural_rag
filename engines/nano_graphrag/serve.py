@@ -231,7 +231,9 @@ class NanoGraphRAGServer(HTTPServer):
         try:
             self.staging_path.touch(exist_ok=False)
             with self.open_pipeline() as pipeline:
+                started = perf_counter()
                 pipeline.build_index(input_documents)
+                index_seconds = perf_counter() - started
             del pipeline  # Release the in-memory index before reopening from disk.
             manifest["files"] = self.index_checksums()
             self.check_corpus(input_documents)
@@ -245,7 +247,10 @@ class NanoGraphRAGServer(HTTPServer):
             LOG.exception("NanoGraphRAG index build failed")
             raise APIError(500, "NanoGraphRAG index build failed; see server logs") from exc
         self.manifest = manifest
-        return {"index_id": manifest["index_id"], "count": len(input_documents)}
+        return {
+            "index_id": manifest["index_id"], "count": len(input_documents),
+            "index_seconds": index_seconds,
+        }
 
     def answer(self, request):
         validate_params(request.get("params"), "answer")

@@ -121,12 +121,14 @@ class DemoServer(HTTPServer):
         }
         # A leftover staging file makes an interrupted build visible at startup.
         staging_path = self.index_dir / "index.json.tmp"
+        started = perf_counter()
         with staging_path.open("xb") as file:
             file.write(json_bytes({"manifest": manifest, "documents": documents}))
+        index_seconds = perf_counter() - started
         saved = read_index(staging_path)
         staging_path.replace(self.index_path)
         self.index = saved
-        return {"index_id": index_id, "count": len(documents)}
+        return {"index_id": index_id, "count": len(documents), "index_seconds": index_seconds}
 
     def answer(self, request):
         validate_params(request.get("params"), "answer")

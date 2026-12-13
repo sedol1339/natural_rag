@@ -1,8 +1,7 @@
-"""Uniform indexing-cost measurement shared by all engines.
+"""Wikontic indexing timings and LLM usage.
 
-Front #1 of the Wikontic comparison is *indexing speed*, so the number has to be
-produced the same way for every engine. :class:`IndexTimer` writes two files next
-to the run's ``index/`` and ``answers/`` folders:
+Wikontic's CLI uses :class:`IndexTimer` to write two files next to the run's
+``index/`` and ``answers/`` folders:
 
 ``index_timing.jsonl``
     One record per document: ``doc_id``, ``chars``, ``seconds``, ``ok``,
@@ -13,9 +12,8 @@ to the run's ``index/`` and ``answers/`` folders:
     Totals: wall time, docs/min, chars/sec, LLM calls and token counts.
 
 LLM calls are counted by patching the OpenAI client instance in place
-(:func:`count_openai_calls`), which works for both the synchronous client
-Wikontic uses (``LLMTripletExtractor.client``) and RAGU's async
-``CachedAsyncOpenAI``.
+(:func:`count_openai_calls`), including the synchronous client Wikontic uses
+(``LLMTripletExtractor.client``).
 """
 from __future__ import annotations
 
@@ -138,16 +136,30 @@ def count_openai_calls(client: Any, counter: LLMCallCounter) -> bool:
     return True
 
 
-def attach_counter(obj: Any, counter: LLMCallCounter) -> bool:
-    """Patch ``obj`` or a nested client attribute, whichever exposes chat.completions.
+class DocumentTimings:
+    """Collect per-document timing rows for a single HTTP build."""
 
-    Wrappers such as RAGU's ``CachedAsyncOpenAI`` may hold the real client in an
-    attribute rather than exposing ``chat`` themselves.
-    """
-    for candidate in (obj, getattr(obj, "client", None), getattr(obj, "_client", None)):
-        if candidate is not None and count_openai_calls(candidate, counter):
-            return True
-    return False
+    def __init__(self) -> None:
+        self.rows: list[dict[str, Any]] = []
+
+    def record_skipped(self) -> None:
+        # HTTP builds always start from an empty index.
+        pass
+
+    @contextmanager
+    def measure(self, doc_id: str, chars: int) -> Iterator[None]:
+        started = time.perf_counter()
+        ok = False
+        try:
+            yield
+            ok = True
+        finally:
+            self.rows.append({
+                "doc_id": doc_id,
+                "chars": chars,
+                "seconds": time.perf_counter() - started,
+                "ok": ok,
+            })
 
 
 class IndexTimer:

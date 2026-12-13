@@ -15,7 +15,7 @@ from answers import run_answers
 from graph_health import collect_from_backend
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs, sanitize_model_name
-from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
+from engine_timing import IndexTimer, LLMCallCounter, count_openai_calls
 from wikontic_pipeline import WikonticPipeline
 
 

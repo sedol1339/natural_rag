@@ -4,10 +4,10 @@ import argparse
 import asyncio
 import os
 from pathlib import Path
+from time import perf_counter
 
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.run_layout import dataset_name_from_path, resolve_run_dirs
-from natural_rag_evals.engine_timing import IndexTimer, LLMCallCounter, attach_counter
+from natural_rag_evals.run_layout import resolve_run_dirs
 from context import write_context
 from ragu_pipelines import RAGUPipeline
 from ragu_runtime import add_model_arguments, open_models
@@ -271,7 +271,7 @@ def main() -> None:
             questions = questions[: args.limit_questions]
         dataset = RAGDataset(documents=documents, questions=questions)
 
-    index_dir, answers_dir, base_dir = resolve_run_dirs(
+    index_dir, answers_dir, _ = resolve_run_dirs(
         args.output_dir, args.dataset_path, args.index_model
     )
     if args.index_dir is not None:
@@ -279,10 +279,7 @@ def main() -> None:
     index_dir.mkdir(parents=True, exist_ok=True)
     answers_dir.mkdir(parents=True, exist_ok=True)
 
-    llm_counter = LLMCallCounter()
-
     models = open_models(args)
-    attach_counter(models.llm_client, llm_counter)
 
     decision_stub = None
     if args.decision_stub == "cosine":
@@ -348,20 +345,10 @@ def main() -> None:
         # Keep the shared provider clients and rate limiters on one event loop.
         if args.build_index:
             documents = list(dataset.documents.values())
-            # RAGU indexes the whole corpus in one call, so the timer records a
-            # single step covering every document rather than per-document rows.
-            with IndexTimer(
-                base_dir,
-                engine="ragu",
-                dataset=dataset_name_from_path(args.dataset_path),
-                model=args.index_model or args.builder_model_name,
-                counter=llm_counter,
-                total_units=len(documents),
-                extra={"query_engine": args.query_engine, "chunker": args.chunker},
-            ) as timer:
-                total_chars = sum(len(doc.text) for doc in documents if doc.text)
-                with timer.measure("<corpus>", total_chars, count=len(documents)):
-                    await pipeline.a_build_index(documents)
+            started = perf_counter()
+            await pipeline.a_build_index(documents)
+            seconds = perf_counter() - started
+            print(f"Indexed {len(documents)} documents in {seconds:.6f} seconds", flush=True)
         if args.answer:
             for q_idx, question in enumerate(dataset.questions):
                 if q_idx < args.first_question:

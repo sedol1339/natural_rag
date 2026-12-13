@@ -303,7 +303,7 @@ def main() -> int:
         # Imported late: constructing the pipeline loads contriever, and there is
         # no reason to pay for that before the graph has been verified.
         from answers import run_answers
-        from natural_rag_evals.engine_timing import LLMCallCounter, count_openai_calls
+        from engine_timing import LLMCallCounter, count_openai_calls
         from natural_rag_evals.run_layout import resolve_run_dirs
         from wikontic_pipeline import WikonticPipeline
 

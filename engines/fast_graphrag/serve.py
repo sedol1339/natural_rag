@@ -208,7 +208,9 @@ class FastGraphRAGServer(HTTPServer):
         try:
             self.staging_path.touch(exist_ok=False)
             self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
+            started = perf_counter()
             self.pipeline.build_index(input_documents)
+            index_seconds = perf_counter() - started
             manifest["files"] = self.index_checksums()
             self.pipeline.check_index(input_documents)
             with self.staging_path.open("wb") as file:
@@ -220,7 +222,10 @@ class FastGraphRAGServer(HTTPServer):
             LOG.exception("FastGraphRAG index build failed")
             raise APIError(500, "FastGraphRAG index build failed; see server logs") from exc
         self.manifest = manifest
-        return {"index_id": manifest["index_id"], "count": len(input_documents)}
+        return {
+            "index_id": manifest["index_id"], "count": len(input_documents),
+            "index_seconds": index_seconds,
+        }
 
     def answer(self, request):
         validate_params(request.get("params"), "answer")

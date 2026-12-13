@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import httpx
 
+from engine_timing import DocumentTimings
 from graph_health import assert_http_url, collect
 from wikontic_prefix import (
     CONTRIEVER_DIM, ONTOLOGY_VECTOR_COLLECTIONS, SEPARATOR, index_vector_collections,
@@ -276,7 +277,14 @@ class WikonticServer(HTTPServer):
             raise APIError(409, "index directory already contains data")
         documents = validate_documents(request["documents"])
         document_ids = [doc.id for doc in documents]
-        params = build_params(request["params"])
+        if not isinstance(request["params"], dict):
+            raise ValueError("params must be an object")
+        requested_params = request["params"].copy()
+        include_timings = requested_params.pop("document_timings", False)
+        if type(include_timings) is not bool:
+            raise ValueError("invalid type for document_timings")
+        params = build_params(requested_params)
+        timings = DocumentTimings() if include_timings else None
         index_id = uuid4().hex
         manifest = {
             "index_id": index_id,
@@ -288,7 +296,6 @@ class WikonticServer(HTTPServer):
             "document_ids": document_ids,
             "build_settings": self.build_settings,
         }
-        started = perf_counter()
         try:
             with self.qdrant_client() as client:
                 if params["mode"] == "structured":
@@ -305,7 +312,9 @@ class WikonticServer(HTTPServer):
                 os.fsync(file.fileno())
             os.fsync(self.index_fd)
             with closing(self.pipeline_factory(self.settings, manifest, building=True)) as pipeline:
-                pipeline.build_index(documents=documents)
+                started = perf_counter()
+                pipeline.build_index(documents=documents, timer=timings)
+                index_seconds = perf_counter() - started
             self.preflight(manifest)
             self.staging_path.replace(self.manifest_path)
             os.fsync(self.index_fd)
@@ -314,7 +323,10 @@ class WikonticServer(HTTPServer):
             detail = str(exc) if isinstance(exc, ValueError) else "see server logs"
             raise APIError(500, f"Wikontic index build failed: {detail}") from exc
         self.manifest = manifest
-        return {"index_id": index_id, "count": len(documents), "index_seconds": perf_counter() - started}
+        result = {"index_id": index_id, "count": len(documents), "index_seconds": index_seconds}
+        if timings is not None:
+            result["document_timings"] = timings.rows
+        return result
 
     def answer(self, request):
         if request.keys() != {"index_id", "question", "params"}:

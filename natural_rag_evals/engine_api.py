@@ -144,6 +144,10 @@ class EngineClient:
         count = result.get("count")
         if not isinstance(index_id, str) or not index_id or type(count) is not int or count < 0:
             raise EngineAPIError("invalid index response: expected an index_id and a document count")
+        if "index_seconds" in result:
+            seconds = result["index_seconds"]
+            if type(seconds) not in (int, float) or not 0 <= seconds < math.inf:
+                raise EngineAPIError("invalid index response: index_seconds must be finite and non-negative")
         return result
 
     def answer(self, index_id: str, question: str, params: dict[str, Any]) -> dict[str, Any]:

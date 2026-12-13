@@ -198,11 +198,12 @@ class BaselineServer(HTTPServer):
         try:
             from build import build_base_from_docs
 
-            started = perf_counter()
             self.staging_path.touch(exist_ok=False)
             base = TreeKnowledgeBase()
             llm = self.llm(self.settings.llm_model)
+            started = perf_counter()
             self.runner.run(build_base_from_docs(llm, base, documents))
+            index_seconds = perf_counter() - started
             entries = [entry.model_dump(mode="json") for entry in base.entries().values()]
             manifest = {
                 "index_id": uuid4().hex,
@@ -228,7 +229,7 @@ class BaselineServer(HTTPServer):
         return {
             "index_id": manifest["index_id"],
             "count": len(documents),
-            "index_seconds": perf_counter() - started,
+            "index_seconds": index_seconds,
         }
 
     def answer(self, request):

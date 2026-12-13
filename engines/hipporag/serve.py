@@ -211,7 +211,9 @@ class HippoRAGServer(HTTPServer):
         try:
             self.staging_path.touch(exist_ok=False)
             pipeline = self.open_index()
+            started = perf_counter()
             pipeline.build_index(input_documents)
+            index_seconds = perf_counter() - started
             del pipeline
             manifest["files"] = self.index_checksums()
             self.pipeline = self.open_index()
@@ -225,7 +227,10 @@ class HippoRAGServer(HTTPServer):
             LOG.exception("HippoRAG index build failed")
             raise APIError(500, "HippoRAG index build failed; see server logs") from exc
         self.manifest = manifest
-        return {"index_id": manifest["index_id"], "count": len(input_documents)}
+        return {
+            "index_id": manifest["index_id"], "count": len(input_documents),
+            "index_seconds": index_seconds,
+        }
 
     def answer(self, request):
         validate_params(request.get("params"), "answer")

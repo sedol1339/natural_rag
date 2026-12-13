@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import runpy
@@ -86,11 +87,16 @@ class WikonticAPITest(unittest.TestCase):
             close=lambda: self.events.append(("close", building)),
         )
 
-        def build_index(documents):
+        def build_index(documents, timer=None):
             self.events.append(("build", [doc.id for doc in documents]))
-            rows = [{"sample_id": doc.id, "source_text_id": "full_text",
-                     "subject": "Ada", "relation": "studied", "object": "Mathematics"}
-                    for doc in documents]
+            rows = []
+            for doc in documents:
+                measure = timer.measure(doc.id, len(doc.text)) if timer else nullcontext()
+                with measure:
+                    rows.append({
+                        "sample_id": doc.id, "source_text_id": "full_text",
+                        "subject": "Ada", "relation": "studied", "object": "Mathematics",
+                    })
             if self.incomplete:
                 rows.pop()
             prefix = manifest["collection_prefix"] + "__"
@@ -141,6 +147,8 @@ class WikonticAPITest(unittest.TestCase):
             built = client.build(DOCUMENTS, {})
             self.assertEqual(client.health()["index_id"], built["index_id"])
             self.assertEqual(built["count"], 2)
+            self.assertGreater(built["index_seconds"], 0)
+            self.assertNotIn("document_timings", built)
         finally:
             self.stop_server(server, thread)
 
@@ -172,6 +180,24 @@ class WikonticAPITest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "lacks the entity_aliases Contriever vector"):
             with self.create_server():
                 pass
+
+    def test_build_can_return_document_timings(self):
+        server, thread, client = self.start_server()
+        try:
+            with self.assertRaisesRegex(EngineHTTPError, "400.*document_timings"):
+                client.build(DOCUMENTS, {"document_timings": "true"})
+            built = client.build(DOCUMENTS, {"document_timings": True})
+            self.assertNotIn("document_timings", client.health()["params"])
+        finally:
+            self.stop_server(server, thread)
+
+        timings = built["document_timings"]
+        self.assertEqual([row["doc_id"] for row in timings], ["a", "b"])
+        for row, doc in zip(timings, DOCUMENTS, strict=True):
+            self.assertEqual(row["chars"], len(doc["text"]))
+            self.assertTrue(row["ok"])
+            self.assertGreaterEqual(row["seconds"], 0)
+        self.assertGreaterEqual(built["index_seconds"], sum(row["seconds"] for row in timings))
 
     def test_incomplete_build_cannot_publish_or_overwrite(self):
         self.incomplete = True

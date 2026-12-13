@@ -305,21 +305,17 @@ class RAGUAPITest(unittest.TestCase):
                  if request.get("response_format", {}).get("json_schema", {}).get("name", "").endswith("ExtractionModel")]
             )
 
-            # The legacy pipeline produces the same answers and retains the
-            # indexing measurements when it builds and answers in one process.
+            # The legacy pipeline logs build time and produces the same answers.
             legacy = cwd / "legacy"
             legacy_options = [
                 "--query-engine", "decision", "--always-answer", "--reason-first",
                 "--save-context", "--select-hops", "1", "--select-pool-chunks", "30", "--select-threshold", "0.1",
             ]
-            run([
+            legacy_result = run([
                 ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,
                 "--output-dir", str(legacy), *legacy_options,
             ], env, cwd)
-            timing = json.loads((legacy / DATASET.name / "index_timing.jsonl").read_text())
-            self.assertTrue(timing["ok"])
-            self.assertEqual(timing["n_docs"], 2)
-            self.assertGreater(timing["seconds"], 0)
+            self.assertRegex(legacy_result.stdout, r"Indexed 2 documents in \d+\.\d+ seconds")
             reopened = cwd / "legacy-reopened"
             run([
                 ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,

@@ -40,15 +40,14 @@ python -m natural_rag_evals evaluate \
 
 ## Стоимость индексации
 
-Раннеры с общим `IndexTimer` пишут:
+CLI Wikontic с `IndexTimer` пишет:
 
 - `index_timing.jsonl`: `doc_id`, `chars`, `seconds`, `cumulative_seconds`;
 - `index_summary.json`: `wall_seconds`, `docs_per_min`, `chars_per_sec`,
   `llm_calls`, `llm_calls_per_doc`, `prompt_tokens`, `completion_tokens`,
   `failures`.
 
-RAGU индексирует корпус одним вызовом и обычно пишет одну timing-строку;
-Wikontic пишет строку на документ.
+CLI RAGU измеряет время сборки всего корпуса и выводит его в лог.
 После `--resume` файл `index_summary.json` описывает последнюю сессию,
 а `index_timing.jsonl` содержит записи по всем сессиям.
 

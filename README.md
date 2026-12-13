@@ -72,8 +72,18 @@ uv run --locked bash examples/demo.sh
 | Запрос | Тело запроса | Успешный ответ |
 |---|---|---|
 | `GET /v1/health` | — | `engine`, `state` (`empty` или `ready`). Для `ready` также `index_id`, `engine_version`, `params` индексации и `corpus_fingerprint` |
-| `POST /v1/index` | `documents` (массив объектов с `id`, `title`, `text`, `metadata`) и объект `params` | Строка `index_id` и число документов `count` |
+| `POST /v1/index` | `documents` (массив объектов с `id`, `title`, `text`, `metadata`) и объект `params` | Строка `index_id`, число документов `count` и время сборки корпуса `index_seconds` |
 | `POST /v1/answer` | `index_id`, текст `question` без эталонов и объект `params` | Строка `answer`, опционально список фрагментов `context` и объект `debug` |
+
+`index_seconds` измеряется на сервере вокруг вызова сборки индекса. Транспорт,
+инициализация движка, отдельные проверки и публикация готового индекса
+выполняются за границами этого замера. Клиент также принимает ответы старых
+серверов без поля `index_seconds`.
+
+Wikontic принимает `--params '{"document_timings": true}'` в команде `index`.
+В ответ добавляется массив `document_timings` с полями `doc_id`, `chars`,
+`seconds` и `ok` для каждой попытки индексации документа. `ok` означает, что
+вызов индексации документа завершился без исключения.
 
 При сборке сохраните уникальный ID и SHA-256 массива документов в исходном
 порядке (см. [fingerprint](natural_rag_evals/__main__.py)). После рестарта

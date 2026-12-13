@@ -117,6 +117,7 @@ class DemoAPITest(unittest.TestCase):
                 )
                 built = client.build(self.documents, {})
                 self.assertEqual(built["count"], 2)
+                self.assertGreater(built["index_seconds"], 0)
                 ready = self.request(port, "GET", "/v1/health")
                 self.assertEqual(ready["state"], "ready")
                 self.assertEqual(ready["index_id"], built["index_id"])
