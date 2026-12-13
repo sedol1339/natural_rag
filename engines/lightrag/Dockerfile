@@ -1,0 +1,13 @@
+FROM ghcr.io/astral-sh/uv:0.12.9 AS uv
+FROM python:3.13.15-slim
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never \
+    PYTHONUNBUFFERED=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-cache \
+    && .venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o-mini")'
+COPY serve.py lightrag_runtime.py lightrag_pipelines.py ./
+EXPOSE 8080
+ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

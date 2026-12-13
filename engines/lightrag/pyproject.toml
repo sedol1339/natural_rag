@@ -1,0 +1,12 @@
+[project]
+name = "natural-rag-lightrag"
+version = "0.1.0"
+requires-python = "==3.13.*"
+dependencies = [
+    "lightrag-hku==1.5.7",
+    "numpy>=1.26",
+    "openai>=2,<3",
+]
+
+[tool.uv]
+package = false

@@ -1,14 +1,22 @@
+from __future__ import annotations
+
 import asyncio
 import dataclasses
 import inspect
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable, Protocol, TYPE_CHECKING
 
-from lightrag import LightRAG, QueryParam
-from lightrag.utils import EmbeddingFunc
+if TYPE_CHECKING:
+    from lightrag import QueryParam
+    from lightrag.utils import EmbeddingFunc
 
-from natural_rag_evals.rag_pipeline import RAGPipeline
-from natural_rag.data import Document
+
+class IndexDocument(Protocol):
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def text(self) -> str | None: ...
 
 
 # Brief-answer settings used when reference answers are short (bioasq, musique,
@@ -65,12 +73,14 @@ def apply_short_answer_prompts() -> None:
 
 def _supported_query_param(**kwargs: Any) -> QueryParam:
     """Build a QueryParam passing only fields the installed version supports."""
+    from lightrag import QueryParam
+
     valid = {f.name for f in dataclasses.fields(QueryParam)}
     filtered = {k: v for k, v in kwargs.items() if k in valid and v is not None}
     return QueryParam(**filtered)
 
 
-class LightRAGPipeline(RAGPipeline):
+class LightRAGPipeline:
     def __init__(
         self,
         working_dir: str | Path,
@@ -85,7 +95,10 @@ class LightRAGPipeline(RAGPipeline):
         user_prompt: str | None = None,
         enable_llm_cache: bool = True,
         enable_rerank: bool = False,
+        workspace: str | None = None,
     ):
+        from lightrag import LightRAG
+
         self.query_mode = query_mode
         self.enable_rerank = enable_rerank
         # Brief-answer controls. Explicit args win; otherwise `short_answers`
@@ -99,14 +112,6 @@ class LightRAGPipeline(RAGPipeline):
         if short_answers:
             apply_short_answer_prompts()
 
-        self._loop = asyncio.new_event_loop()
-        try:
-            self._previous_loop = asyncio.get_event_loop()
-        except Exception:
-            self._previous_loop = None
-
-        asyncio.set_event_loop(self._loop)
-
         rag_kwargs: dict[str, Any] = {
             'working_dir': str(working_dir),
             'llm_model_func': llm_model_func,
@@ -114,6 +119,8 @@ class LightRAGPipeline(RAGPipeline):
             'tokenizer': tokenizer,
         }
         lightrag_parameters = inspect.signature(LightRAG).parameters
+        if workspace is not None:
+            rag_kwargs['workspace'] = workspace
         if addon_params is not None and 'addon_params' in lightrag_parameters:
             rag_kwargs['addon_params'] = addon_params
         if (
@@ -128,15 +135,28 @@ class LightRAGPipeline(RAGPipeline):
         if 'enable_llm_cache' in lightrag_parameters:
             rag_kwargs['enable_llm_cache'] = enable_llm_cache
 
-        self._rag = LightRAG(**rag_kwargs)
-
-        self._run(self._rag.initialize_storages())
-
         try:
-            from lightrag.kg.shared_storage import initialize_pipeline_status
-            self._run(initialize_pipeline_status())
-        except ImportError:
-            pass
+            self._previous_loop = asyncio.get_event_loop()
+        except RuntimeError:
+            self._previous_loop = None
+        self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
+        self._rag = None
+        try:
+            self._rag = LightRAG(**rag_kwargs)
+            self._run(self._rag.initialize_storages())
+            try:
+                from lightrag.kg.shared_storage import initialize_pipeline_status
+            except ImportError:
+                pass
+            else:
+                self._run(initialize_pipeline_status())
+        except BaseException:
+            try:
+                self.close()
+            except Exception:
+                pass
+            raise
 
     def _run(self, coro):
         asyncio.set_event_loop(self._loop)
@@ -155,67 +175,51 @@ class LightRAGPipeline(RAGPipeline):
             task.cancel()
         await asyncio.gather(*pending_tasks, return_exceptions=True)
 
-    # def build_index(self, documents: list[Document]):
-    #     for doc in documents:
-    #         if doc.text:
-    #             self._run(self._rag.ainsert(doc.text))
-
-    def build_index(self, documents: list[Document]):
+    def build_index(self, documents: Iterable[IndexDocument]) -> None:
         docs = [doc for doc in documents if doc.text]
         texts = [doc.text for doc in docs]
         ids = [doc.id for doc in docs]
-
         self._run(self._rag.ainsert(texts, ids=ids))
 
-    def generate_answer(self, question: str) -> tuple[str, Any]:
-        context_param = _supported_query_param(
-            mode=self.query_mode,
-            only_need_context=True,
-            enable_rerank=self.enable_rerank,
-        )
-        context = self._run(self._rag.aquery(question, param=context_param))
+    def generate_answer(
+        self, question: str, *, query_mode: str | None = None, include_context: bool = True
+    ) -> tuple[str, Any]:
+        mode = query_mode if query_mode is not None else self.query_mode
+        context = None
+        if include_context:
+            context_param = _supported_query_param(
+                mode=mode,
+                only_need_context=True,
+                enable_rerank=self.enable_rerank,
+            )
+            context = self._run(self._rag.aquery(question, param=context_param))
 
         answer_param = _supported_query_param(
-            mode=self.query_mode,
+            mode=mode,
             response_type=self.response_type,
             user_prompt=self.user_prompt,
             enable_rerank=self.enable_rerank,
         )
         answer = self._run(self._rag.aquery(question, param=answer_param))
-
         return answer, context
 
     def close(self):
+        if self._loop.is_closed():
+            return
         try:
-            self._run(self._rag.finalize_storages())
-        except Exception:
-            pass
+            if self._rag is not None:
+                self._run(self._rag.finalize_storages())
         finally:
-            if hasattr(self, "_loop") and not self._loop.is_closed():
-                try:
-                    self._run(self._cancel_pending_tasks())
-                    self._run(self._loop.shutdown_asyncgens())
-                except Exception:
-                    pass
-                self._loop.close()
-
             try:
+                self._run(self._cancel_pending_tasks())
+                self._run(self._loop.shutdown_asyncgens())
+                self._run(self._loop.shutdown_default_executor())
+            finally:
+                self._loop.close()
                 asyncio.set_event_loop(self._previous_loop)
-            except Exception:
-                try:
-                    asyncio.set_event_loop(None)
-                except Exception:
-                    pass
 
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
         self.close()
-
-    def __del__(self):
-        try:
-            if hasattr(self, "_loop") and not self._loop.is_closed():
-                self.close()
-        except Exception:
-            pass
