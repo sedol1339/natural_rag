@@ -30,7 +30,7 @@ export LLM_API_KEY="$(cat "$W/secrets/yandex_api_key")"
 export GRAPHRAG_BENCH_ROOT="$W/GraphRAG-Benchmark" EVAL_PYTHON="$W/env_eval/bin/python"
 export PYTHON=/userspace/sse/.conda/envs/ragu_dev/bin/python PYTHONUTF8=1 HOME=/userspace/sse
 export PYTHONPATH="$W/natural_rag:$W/RAGU"
-export PASS=yandex JUDGE_WRAPPER=runs_local/judge_yandex.py JUDGE_CONCURRENCY=8
+export PASS=yandex JUDGE_WRAPPER=natural_rag_evals/evaluation/judge_yandex.py JUDGE_CONCURRENCY=8
 export JUDGE_BASE_URL=https://llm.api.cloud.yandex.net/v1
 export JUDGE_MODEL="gpt://$FOLDER/yandexgpt-5.1/latest"
 export JUDGE_EMBEDDING_MODEL="emb://$FOLDER/text-search-query/latest"
@@ -38,7 +38,7 @@ export DATASET=musique INDEX_MODEL=gpt-oss-20b
 
 for kind in $KINDS; do
   log "judge ${PREFIX}_$kind"
-  bash runs_local/eval_graphrag_bench.sh "${PREFIX}_$kind" "${IDS%-*}" "${IDS#*-}" >> "$W/logs/judge_${PREFIX}_$kind.log" 2>&1
+  bash engines/ragu/local/eval_graphrag_bench.sh "${PREFIX}_$kind" "${IDS%-*}" "${IDS#*-}" >> "$W/logs/judge_${PREFIX}_$kind.log" 2>&1
   log "judged ${PREFIX}_$kind rc=$?"
 done
 touch "$W/logs/judge_${PREFIX}_${IDS}.done"

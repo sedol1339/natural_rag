@@ -7,7 +7,7 @@ arrays in base64. This wrapper replaces ``langchain_openai.OpenAIEmbeddings``
 with a compatible client before running the module, so the benchmark's code is
 used as is. Run it from the GraphRAG-Benchmark checkout with the module's flags:
 
-    cd $GRAPHRAG_BENCH_ROOT && LLM_API_KEY=<key> python <natural_rag>/runs_local/judge_yandex.py \
+    cd $GRAPHRAG_BENCH_ROOT && LLM_API_KEY=<key> python <natural_rag>/natural_rag_evals/evaluation/judge_yandex.py \
         --mode API --model gpt://<folder>/yandexgpt-5.1/latest --base_url https://llm.api.cloud.yandex.net/v1 \
         --embedding_model emb://<folder>/text-search-query/latest --data_file in.json --output_file out.json
 """

@@ -1,18 +1,18 @@
 #!/bin/bash
 # Judge a variant's answers with the GraphRAG-Benchmark protocol, only where needed.
 #
-#   runs_local/eval_graphrag_bench.sh <variant> [first_question] [last_question]
+#   engines/ragu/local/eval_graphrag_bench.sh <variant> [first_question] [last_question]
 #
 # Builds graphrag_bench_input.json for generated/ragu_<dataset>__<variant>, then
 # judges only the questions in [first, last] that no eval_results*.json of the
 # variant covers yet, writing eval_results_<timestamp>.json. Up to three rounds,
 # so questions lost to connection errors are judged again instead of silently
 # dropped. Re-running never re-judges (and never re-pays for) covered questions.
-# runs_local/compare_runs.py averages all eval_results*.json of a variant.
+# engines/ragu/local/compare_runs.py averages all eval_results*.json of a variant.
 #
 # A second, independent judge pass: PASS=pass2 counts only eval_results_pass2*.json
 # as done and writes eval_results_pass2_<timestamp>.json. A different judge works
-# the same way, e.g. PASS=yandex with JUDGE_WRAPPER=runs_local/judge_yandex.py;
+# the same way, e.g. PASS=yandex with JUDGE_WRAPPER=natural_rag_evals/evaluation/judge_yandex.py;
 # the default pass ignores eval_results_yandex*.json, so judges never mix.
 #
 # Environment (defaults in brackets):
@@ -25,7 +25,7 @@
 #   PYTHON               [python]   interpreter for natural_rag scripts
 #   PASS                 []         judge pass tag, see above
 #   JUDGE_WRAPPER        []         script run instead of "-m Evaluation.generation_eval"
-#                                   (same flags), e.g. runs_local/judge_yandex.py
+#                                   (same flags), e.g. natural_rag_evals/evaluation/judge_yandex.py
 #   JUDGE_CONCURRENCY    [6]        --max_concurrent of the judge
 #   DATASET_PATH         [datasets/<DATASET>]  e.g. datasets/2wikimultihopqa/2wikimultihopqa.json
 set -euo pipefail
@@ -33,7 +33,7 @@ set -euo pipefail
 VARIANT="${1:?variant name}"
 FROM="${2:-0}"
 TO="${3:-1000000}"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DATASET="${DATASET:-musique}"
 INDEX_MODEL="${INDEX_MODEL:-gpt-oss-20b}"
 : "${LLM_API_KEY:?set LLM_API_KEY}"

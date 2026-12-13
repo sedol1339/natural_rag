@@ -6,7 +6,7 @@ The numbers of a finished run end up spread over four files -- GraphRAG-Bench's
 shapes. Retyping them into a report is how a digit goes wrong silently, so this
 reads them instead.
 
-    python runs_local/report_results.py \\
+    python natural_rag_evals/report_results.py \\
         --output-dir generated/<RUN_ID>__gpt-4o-mini \\
         --dataset-path <dataset> --index-model gpt-oss-20b
 """
@@ -15,15 +15,12 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import sys
 from datetime import date
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+from natural_rag_evals.run_layout import resolve_run_dirs
 
-from natural_rag_evals.run_layout import resolve_run_dirs  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Order metrics the way GraphRAG-Bench's metric_config defines them per type,
 # so the table reads like the benchmark's own reporting.

@@ -2,14 +2,14 @@
 
 Each variant lives in ``generated/ragu_<dataset>__<variant>/<dataset>/<index-model>/``
 (as written by ``engines/ragu/local/run_musique_variant.sh``) with ``eval_results*.json``
-from ``runs_local/eval_graphrag_bench.sh``. Answer correctness is averaged over
+from ``engines/ragu/local/eval_graphrag_bench.sh``. Answer correctness is averaged over
 all judge passes of a variant. Every variant is compared with the first one:
 mean paired difference, 95% paired bootstrap interval, two-sided bootstrap
 p-value with Holm correction, and how many questions got better or worse.
 A second table reports latency per stage and generation cost per question,
 read from ``answers/<i>.context.json`` (``--save-context``).
 
-    python runs_local/compare_runs.py base base_na dm_h2p30_na --ids 100-497
+    python engines/ragu/local/compare_runs.py base base_na dm_h2p30_na --ids 100-497
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import string
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def parse_args() -> argparse.Namespace:

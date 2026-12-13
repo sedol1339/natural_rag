@@ -6,7 +6,7 @@
 # Defaults: questions 100-497, kinds docs facts noisy. A smoke on the first ten
 # questions runs first and stops the job if they are not answered. Answered
 # questions are skipped, so resubmitting resumes. Judge afterwards, outside the
-# compute nodes (they have no internet), with runs_local/eval_graphrag_bench.sh.
+# compute nodes (they have no internet), with engines/ragu/local/eval_graphrag_bench.sh.
 #
 #SBATCH --job-name=dm_oracle
 #SBATCH --partition=a100
