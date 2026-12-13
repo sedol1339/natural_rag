@@ -56,7 +56,6 @@ from natural_rag_evals.utils import assert_http_url, atomic_write
 | HippoRAG | `engines/hipporag/run_hippo.py` | Отдельное окружение |
 | Baseline (без графа) | `engines/baseline/baseline_run.py` | Использует внешний `ragu.models.llm.LLM` |
 | Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured |
-| .txt → JSON ответов | `natural_rag_evals/evaluation/convert_answers.py` | |
 | Оценка ответов | `python -m natural_rag_evals evaluate` | LLM-судья проверяет рубрики или сравнивает ответ с эталоном |
 
 Для новых экспериментов вместо CLI движков используйте
