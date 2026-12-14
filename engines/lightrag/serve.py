@@ -8,12 +8,17 @@ from importlib.metadata import version
 import logging
 import os
 from pathlib import Path
-import re
 import signal
 from time import perf_counter
-from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.index_manifest import (
+    create_manifest,
+    ensure_index_empty,
+    index_health,
+    validate_manifest_identifiers,
+    write_staging_json,
+)
+from natural_rag_evals.rest_api_rag.protocol import validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
@@ -123,10 +128,7 @@ class LightRAGServer(EngineServer):
         ):
             raise ValueError("LightRAG index was created with different model or answer settings")
         validate_params(manifest.get("params"), "index")
-        for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):
-            value = manifest.get(field)
-            if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{size}}}", value):
-                raise ValueError(f"invalid index manifest field: {field}")
+        validate_manifest_identifiers(manifest)
         ids = manifest.get("document_ids")
         if not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids):
             raise ValueError("invalid index manifest document IDs")
@@ -146,36 +148,23 @@ class LightRAGServer(EngineServer):
         return manifest
 
     def health(self):
-        if self.manifest is None:
-            if self.staging_path.exists():
-                raise APIError(409, "LightRAG index build is incomplete")
-            return {"engine": "lightrag", "state": "empty"}
-        public_fields = ("index_id", "engine_version", "params", "corpus_fingerprint")
-        return {
-            "engine": "lightrag",
-            "state": "ready",
-            **{name: self.manifest[name] for name in public_fields},
-        }
+        return index_health(
+            "lightrag", self.manifest, self.staging_path, display_name="LightRAG",
+        )
 
     def build(self, request):
-        if self.manifest is not None or any(self.index_dir.iterdir()):
-            raise APIError(409, "index directory already contains data")
+        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
-        manifest = {
-            "index_id": uuid4().hex,
-            "engine_version": self.engine_version,
-            "params": params,
-            "build_settings": self.build_settings,
-            "corpus_fingerprint": fingerprint(documents),
-            "document_ids": [doc.id for doc in input_documents],
-        }
+        manifest = create_manifest(
+            self.engine_version, params, documents,
+            build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
+        )
         # The staging file also marks an interrupted build across restarts.
         try:
-            with self.staging_path.open("xb") as file:
-                file.write(json_bytes(manifest))
+            write_staging_json(self.staging_path, manifest, mode="xb", sync=False)
             index_seconds = self.worker.submit(self.build_index, input_documents).result()
             saved_manifest = self.read_manifest(self.staging_path)
             self.staging_path.replace(self.manifest_path)

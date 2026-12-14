@@ -8,14 +8,20 @@ from hashlib import file_digest
 import logging
 import os
 from pathlib import Path
-import re
 import signal
 from time import perf_counter
-from uuid import uuid4
 
 import httpx
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.index_manifest import (
+    create_manifest,
+    ensure_index_empty,
+    index_health,
+    validate_manifest_document_ids,
+    validate_manifest_identifiers,
+    write_staging_json,
+)
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.engine_timing import DocumentTimings
@@ -27,7 +33,6 @@ from components.wikontic_prefix import (
 
 LOG = logging.getLogger(__name__)
 ENGINE_VERSION = "0.1.0"
-PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
 BUILD_DEFAULTS = {"mode": "dynamic", "language": "en", "normalize_llm_replies": True}
 ANSWER_DEFAULTS = {
     "hop_depth": 1,
@@ -165,17 +170,12 @@ class WikonticServer(EngineServer):
         if manifest.get("build_settings") != self.build_settings:
             raise ValueError("Wikontic index was created with different build settings")
         params = manifest.get("params")
-        for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):
-            value = manifest.get(field)
-            if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{size}}}", value):
-                raise ValueError(f"invalid index manifest field: {field}")
+        validate_manifest_identifiers(manifest)
         if manifest.get("collection_prefix") != f"wikontic_{manifest['index_id']}":
             raise ValueError("collection prefix does not match the Wikontic index ID")
-        document_ids = manifest.get("document_ids")
-        if (not isinstance(document_ids, list) or not document_ids
-                or any(not isinstance(doc_id, str) or not doc_id.strip() for doc_id in document_ids)
-                or len(set(document_ids)) != len(document_ids)):
-            raise ValueError("invalid document IDs in the Wikontic index manifest")
+        validate_manifest_document_ids(
+            manifest.get("document_ids"), error="invalid document IDs in the Wikontic index manifest",
+        )
         if build_params(params) != params or manifest.get("scope") != "corpus":
             raise ValueError("incomplete Wikontic build parameters")
         return manifest
@@ -222,20 +222,14 @@ class WikonticServer(EngineServer):
             raise ValueError("Wikontic graph preflight failed: " + "; ".join(problems))
 
     def health(self):
-        if self.manifest is None:
-            if self.staging_path.exists():
-                raise APIError(409, "Wikontic index build is incomplete")
-            return {"engine": "wikontic", "state": "empty"}
-        return {
-            "engine": "wikontic", "state": "ready",
-            **{name: self.manifest[name] for name in PUBLIC_FIELDS},
-        }
+        return index_health(
+            "wikontic", self.manifest, self.staging_path, display_name="Wikontic",
+        )
 
     def build(self, request):
         if request.keys() != {"documents", "params"}:
             raise ValueError("index request requires documents and params")
-        if self.manifest is not None or any(self.index_dir.iterdir()):
-            raise APIError(409, "index directory already contains data")
+        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         raw_documents = validate_documents(request["documents"])
         documents = [Document(doc["id"], doc["text"]) for doc in raw_documents]
         document_ids = [doc.id for doc in documents]
@@ -247,17 +241,12 @@ class WikonticServer(EngineServer):
             raise ValueError("invalid type for document_timings")
         params = build_params(requested_params)
         timings = DocumentTimings() if include_timings else None
-        index_id = uuid4().hex
-        manifest = {
-            "index_id": index_id,
-            "engine_version": ENGINE_VERSION,
-            "scope": "corpus",
-            "params": params,
-            "collection_prefix": f"wikontic_{index_id}",
-            "corpus_fingerprint": fingerprint(raw_documents),
-            "document_ids": document_ids,
-            "build_settings": self.build_settings,
-        }
+        manifest = create_manifest(
+            ENGINE_VERSION, params, raw_documents, scope="corpus",
+            document_ids=document_ids, build_settings=self.build_settings,
+        )
+        index_id = manifest["index_id"]
+        manifest["collection_prefix"] = f"wikontic_{index_id}"
         try:
             with self.qdrant_client() as client:
                 if params["mode"] == "structured":
@@ -268,10 +257,7 @@ class WikonticServer(EngineServer):
                 if any(row["name"].startswith(namespace) for row in response.json()["result"]["collections"]):
                     raise ValueError("Qdrant already contains this Wikontic namespace")
             # Keep the intended namespace even if the build stops after writing to Qdrant.
-            with self.staging_path.open("xb") as file:
-                file.write(json_bytes(manifest))
-                file.flush()
-                os.fsync(file.fileno())
+            write_staging_json(self.staging_path, manifest, mode="xb")
             os.fsync(self.index_fd)
             with closing(self.pipeline_factory(self.settings, manifest, building=True)) as pipeline:
                 started = perf_counter()

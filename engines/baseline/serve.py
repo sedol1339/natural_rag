@@ -7,12 +7,17 @@ import fcntl
 import logging
 import os
 from pathlib import Path
-import re
 import signal
 from time import perf_counter
-from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.index_manifest import (
+    create_manifest,
+    ensure_index_empty,
+    index_health,
+    validate_manifest_identifiers,
+    write_staging_json,
+)
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.answer import generate_answer
@@ -24,7 +29,6 @@ from components.vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
 
 LOG = logging.getLogger(__name__)
 ENGINE_VERSION = "0.1.0"
-PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
 
 
 @dataclass(frozen=True)
@@ -118,10 +122,7 @@ class BaselineServer(EngineServer):
         if manifest.get("build_settings") != self.build_settings:
             raise ValueError("Baseline index was created with different build settings")
         validate_params(manifest.get("params"), "index")
-        for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):
-            value = manifest.get(field)
-            if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{size}}}", value):
-                raise ValueError(f"invalid index manifest field: {field}")
+        validate_manifest_identifiers(manifest)
         rows = saved.get("entries")
         if not isinstance(rows, list) or not rows or fingerprint(rows) != manifest.get("entries_sha256"):
             raise ValueError("Baseline entries do not match the manifest")
@@ -131,19 +132,12 @@ class BaselineServer(EngineServer):
         return manifest, entries
 
     def health(self):
-        if self.manifest is None:
-            if self.staging_path.exists():
-                raise APIError(409, "Baseline index build is incomplete")
-            return {"engine": "baseline", "state": "empty"}
-        return {
-            "engine": "baseline",
-            "state": "ready",
-            **{name: self.manifest[name] for name in PUBLIC_FIELDS},
-        }
+        return index_health(
+            "baseline", self.manifest, self.staging_path, display_name="Baseline",
+        )
 
     def build(self, request):
-        if self.manifest is not None or any(self.index_dir.iterdir()):
-            raise APIError(409, "index directory already contains data")
+        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         validate_params(params, "index")
         raw_documents = validate_documents(request.get("documents"))
@@ -159,18 +153,11 @@ class BaselineServer(EngineServer):
             self.runner.run(build_base_from_docs(llm, base, documents))
             index_seconds = perf_counter() - started
             entries = [entry.model_dump(mode="json") for entry in base.entries().values()]
-            manifest = {
-                "index_id": uuid4().hex,
-                "engine_version": ENGINE_VERSION,
-                "params": params,
-                "corpus_fingerprint": fingerprint(raw_documents),
-                "build_settings": self.build_settings,
-                "entries_sha256": fingerprint(entries),
-            }
-            with self.staging_path.open("wb") as file:
-                file.write(json_bytes({"manifest": manifest, "entries": entries}))
-                file.flush()
-                os.fsync(file.fileno())
+            manifest = create_manifest(
+                ENGINE_VERSION, params, raw_documents,
+                build_settings=self.build_settings, entries_sha256=fingerprint(entries),
+            )
+            write_staging_json(self.staging_path, {"manifest": manifest, "entries": entries})
             _, saved_entries = self.read_index(self.staging_path)
             if saved_entries != list(base.entries().values()):
                 raise ValueError("Baseline entries changed during serialization")

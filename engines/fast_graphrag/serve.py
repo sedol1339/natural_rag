@@ -3,17 +3,23 @@
 import argparse
 from dataclasses import dataclass
 import fcntl
-from hashlib import file_digest
 from importlib.metadata import version
 import logging
 import os
 from pathlib import Path
-import re
 import signal
 from time import perf_counter
-from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.index_manifest import (
+    create_manifest,
+    ensure_index_empty,
+    index_file_checksums,
+    index_health,
+    validate_manifest_document_ids,
+    validate_manifest_identifiers,
+    write_staging_json,
+)
+from natural_rag_evals.rest_api_rag.protocol import validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.fast_graphrag_runtime import ModelSettings, add_model_arguments, open_pipeline
@@ -102,14 +108,10 @@ class FastGraphRAGServer(EngineServer):
         }
         if {path.name for path in self.storage_dir.iterdir()} != expected:
             raise ValueError("FastGraphRAG storage files differ from the expected layout")
-        checksums = {}
-        for name in sorted(expected):
-            path = self.storage_dir / name
-            if not path.is_file() or path.stat().st_size == 0:
-                raise ValueError(f"invalid FastGraphRAG storage file: {name}")
-            with path.open("rb") as file:
-                checksums[name] = file_digest(file, "sha256").hexdigest()
-        return checksums
+        return index_file_checksums(
+            self.storage_dir, sorted(expected),
+            invalid_file="invalid FastGraphRAG storage file",
+        )
 
     def read_manifest(self):
         manifest = parse_json(self.manifest_path.read_bytes())
@@ -120,48 +122,27 @@ class FastGraphRAGServer(EngineServer):
         if manifest.get("build_settings") != self.build_settings:
             raise ValueError("FastGraphRAG index was created with different model settings")
         validate_params(manifest.get("params"), "index")
-        for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):
-            value = manifest.get(field)
-            if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{size}}}", value):
-                raise ValueError(f"invalid index manifest field: {field}")
-        ids = manifest.get("document_ids")
-        if (
-            not isinstance(ids, list) or not ids
-            or any(not isinstance(doc_id, str) or not doc_id.strip() for doc_id in ids)
-            or len(set(ids)) != len(ids)
-        ):
-            raise ValueError("invalid index manifest document IDs")
+        validate_manifest_identifiers(manifest)
+        validate_manifest_document_ids(manifest.get("document_ids"))
         if manifest.get("files") != self.index_checksums():
             raise ValueError("FastGraphRAG index files do not match the manifest")
         return manifest
 
     def health(self):
-        if self.manifest is None:
-            if self.staging_path.exists():
-                raise APIError(409, "FastGraphRAG index build is incomplete")
-            return {"engine": "fast_graphrag", "state": "empty"}
-        public_fields = ("index_id", "engine_version", "params", "corpus_fingerprint")
-        return {
-            "engine": "fast_graphrag",
-            "state": "ready",
-            **{name: self.manifest[name] for name in public_fields},
-        }
+        return index_health(
+            "fast_graphrag", self.manifest, self.staging_path, display_name="FastGraphRAG",
+        )
 
     def build(self, request):
-        if self.manifest is not None or any(self.index_dir.iterdir()):
-            raise APIError(409, "index directory already contains data")
+        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
-        manifest = {
-            "index_id": uuid4().hex,
-            "engine_version": self.engine_version,
-            "params": params,
-            "build_settings": self.build_settings,
-            "corpus_fingerprint": fingerprint(documents),
-            "document_ids": [doc.id for doc in input_documents],
-        }
+        manifest = create_manifest(
+            self.engine_version, params, documents,
+            build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
+        )
         try:
             self.staging_path.touch(exist_ok=False)
             self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
@@ -170,10 +151,7 @@ class FastGraphRAGServer(EngineServer):
             index_seconds = perf_counter() - started
             manifest["files"] = self.index_checksums()
             self.pipeline.check_index(input_documents)
-            with self.staging_path.open("wb") as file:
-                file.write(json_bytes(manifest))
-                file.flush()
-                os.fsync(file.fileno())
+            write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
         except Exception as exc:
             LOG.exception("FastGraphRAG index build failed")

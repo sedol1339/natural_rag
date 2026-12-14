@@ -4,9 +4,14 @@ import argparse
 import logging
 from pathlib import Path
 from time import perf_counter
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.index_manifest import (
+    create_manifest,
+    ensure_index_empty,
+    write_staging_json,
+)
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 
@@ -64,25 +69,17 @@ class DemoServer(EngineServer):
         return {"engine": "demo", "state": "ready", **self.index["manifest"]}
 
     def build(self, request):
-        if self.index is not None or any(self.index_dir.iterdir()):
-            raise APIError(409, "index directory already contains data")
+        ensure_index_empty(self.index_dir, has_index=self.index is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
         validate_documents(documents, check_fields_first=False)
-        index_id = uuid4().hex
-        manifest = {
-            "index_id": index_id,
-            "engine_version": ENGINE_VERSION,
-            "params": params,
-            "corpus_fingerprint": fingerprint(documents),
-        }
+        manifest = create_manifest(ENGINE_VERSION, params, documents)
         # A leftover staging file makes an interrupted build visible at startup.
         staging_path = self.index_dir / "index.json.tmp"
         try:
             started = perf_counter()
-            with staging_path.open("xb") as file:
-                file.write(json_bytes({"manifest": manifest, "documents": documents}))
+            write_staging_json(staging_path, {"manifest": manifest, "documents": documents}, mode="xb", sync=False)
             index_seconds = perf_counter() - started
             saved = read_index(staging_path)
             staging_path.replace(self.index_path)
@@ -90,7 +87,7 @@ class DemoServer(EngineServer):
             logging.getLogger(__name__).exception("index I/O failed")
             raise APIError(500, "index I/O failed") from exc
         self.index = saved
-        return {"index_id": index_id, "count": len(documents), "index_seconds": index_seconds}
+        return {"index_id": manifest["index_id"], "count": len(documents), "index_seconds": index_seconds}
 
     def answer(self, request):
         validate_params(request.get("params"), "answer")
