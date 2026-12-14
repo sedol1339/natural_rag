@@ -3,9 +3,10 @@ FROM python:3.12.14-slim AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
-COPY pyproject.toml uv.lock prepare_online.py ./
+COPY pyproject.toml uv.lock ./
+COPY components/prepare_online.py ./components/
 RUN uv sync --locked --no-dev --no-cache \
-    && .venv/bin/python prepare_online.py
+    && .venv/bin/python components/prepare_online.py
 
 FROM python:3.12.14-slim
 ENV PYTHONUNBUFFERED=1 \
@@ -13,7 +14,8 @@ ENV PYTHONUNBUFFERED=1 \
     OPENBLAS_NUM_THREADS=1
 WORKDIR /app
 COPY --from=build /app/.venv .venv
-COPY serve.py hipporag_pipelines.py ./
+COPY serve.py ./
+COPY components/hipporag_pipelines.py ./components/
 COPY --from=rest_api_rag /__init__.py /client.py /server.py ./natural_rag_evals/rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

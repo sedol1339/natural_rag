@@ -16,7 +16,7 @@ dependencies = [
 [tool.uv]
 package = false
 environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
-# The server uses online OpenIE and remote embeddings. See prepare_online.py.
+# The server uses online OpenIE and remote embeddings. See components/prepare_online.py.
 exclude-dependencies = ["gritlm", "vllm"]
 
 [tool.uv.sources]

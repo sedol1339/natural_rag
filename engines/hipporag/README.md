@@ -50,7 +50,7 @@ api=(--url http://127.0.0.1:8082)
 
 ```bash
 uv sync --project engines/hipporag --python 3.12 --locked
-engines/hipporag/.venv/bin/python engines/hipporag/prepare_online.py
+engines/hipporag/.venv/bin/python engines/hipporag/components/prepare_online.py
 PYTHONPATH=. engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
   --index-dir "$PWD/generated/hippo-http-01/bl_tiny/index" --port 8082
 ```

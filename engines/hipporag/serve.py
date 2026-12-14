@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
-from hipporag_pipelines import HippoRAGPipeline
+from components.hipporag_pipelines import HippoRAGPipeline
 
 
 LOG = logging.getLogger(__name__)

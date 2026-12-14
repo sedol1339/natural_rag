@@ -2,6 +2,8 @@
 !Dockerfile
 !pyproject.toml
 !uv.lock
-!prepare_online.py
 !serve.py
-!hipporag_pipelines.py
+!components/
+components/*
+!components/hipporag_pipelines.py
+!components/prepare_online.py
