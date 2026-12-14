@@ -3,5 +3,7 @@
 !pyproject.toml
 !uv.lock
 !serve.py
-!nano_graphrag_runtime.py
-!nano_graphrag_pipelines.py
+!components/
+components/*
+!components/nano_graphrag_runtime.py
+!components/nano_graphrag_pipelines.py

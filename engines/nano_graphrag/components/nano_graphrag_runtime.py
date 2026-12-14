@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from nano_graphrag_pipelines import NanoGraphRAGPipeline
+from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 
 
 QUERY_MODES = ("local", "global", "naive")
