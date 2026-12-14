@@ -75,7 +75,7 @@ api=(--url http://127.0.0.1:8080)
 python -m venv .venv_embed
 .venv_embed/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 .venv_embed/Scripts/python -m pip install "sentence-transformers>=3,<6" "transformers>=4.40,<5"
-.venv_embed/Scripts/python engines/ragu/components/serve_embedder.py --port 8002
+.venv_embed/Scripts/python utils/serve_embedder.py --port 8002
 ```
 
 Первый запуск скачивает около 600 МБ и код модели (`trust_remote_code`).
