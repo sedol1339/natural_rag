@@ -145,4 +145,4 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 ## Оценка ответов
 
 Для BL и других датасетов используйте общую команду
-[`python -m natural_rag_evals evaluate`](../../natural_rag_evals/README.md).
+[`python -m natural_rag_evals evaluate`](../../README.md#оценка-llm-судьёй).
