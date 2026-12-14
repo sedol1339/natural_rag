@@ -175,5 +175,3 @@ Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv
 
 Для BL и других датасетов используйте общую команду
 [`python -m natural_rag_evals evaluate`](../../natural_rag_evals/README.md).
-Для разбора рубрик в дашборде запустите
-`python engines/ragu/ragu_dash.py --dataset-path datasets/bl_medium --report generated/ragu_bl_medium/bl_medium/eval_results.json`.

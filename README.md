@@ -103,5 +103,4 @@ Wikontic принимает `--params '{"document_timings": true}'` в кома�
 - [Оценка, отчёты и подготовка данных](natural_rag_evals/README.md).
   Для судьи и ноутбуков используйте `uv sync --locked --extra NAME` с `judge`
   или `notebooks`.
-- Дашборд рубрик запускается через `uv run --locked --extra dashboard python engines/ragu/ragu_dash.py --dataset-path datasets/bl --report generated/ragu_bl/metrics/eval_results.json`.
 - Для проверки без моделей запустите `uv run --locked python -m unittest discover -s tests/smoke`.
