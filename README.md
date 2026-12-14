@@ -13,7 +13,7 @@ Natural RAG сравнивает GraphRAG-движки и безграфовый
 
 ```bash
 uv sync --locked
-uv run --locked python engines/demo/serve.py --index-dir generated/demo-01/demo/index
+PYTHONPATH=. uv run --locked python engines/demo/serve.py --index-dir generated/demo-01/demo/index
 ```
 
 Во втором терминале запустите [пример](examples/demo.sh). Он вызывает
@@ -66,8 +66,11 @@ ANSWERS_DIR=generated/demo-01/demo/answers uv run --locked bash examples/demo.sh
 
 ## Как подключить свой сервер
 
-Укажите базовый адрес без `/v1` в `--url`. [Клиент](natural_rag_evals/engine_api.py)
+Укажите базовый адрес без `/v1` в `--url`. [Клиент](rest_api_rag/client.py)
 ожидает три операции с JSON. Один сервер обслуживает один индекс.
+Для адаптера на Python можно унаследовать [EngineServer](rest_api_rag/server.py)
+и реализовать `health()`, `build(request)` и `answer(request)`.
+Пример адаптера есть в [демо](engines/demo/serve.py).
 
 | Запрос | Тело запроса | Успешный ответ |
 |---|---|---|

@@ -9,7 +9,7 @@
 провайдеров должны быть доступны из контейнера.
 
 ```bash
-docker build -t natural-rag-fast-graphrag engines/fast_graphrag
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
 run=generated/fast-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -50,7 +50,7 @@ FastGraphRAG загружает файлы pickle, поэтому монтиру
 
 ```bash
 uv sync --project engines/fast_graphrag --python 3.12 --locked
-engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/serve.py \
+PYTHONPATH=. engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/serve.py \
   --index-dir "$PWD/generated/fast-http-01/bl_tiny/index" --port 8081
 ```
 

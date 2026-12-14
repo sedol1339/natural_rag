@@ -5,7 +5,6 @@ import asyncio
 from dataclasses import dataclass, fields
 import fcntl
 from hashlib import file_digest, sha256
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib.metadata import distribution
 import json
 import logging
@@ -16,37 +15,20 @@ import signal
 from time import perf_counter
 from uuid import uuid4
 
+from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+
 from context import context_payload
 from ragu_runtime import add_model_arguments, open_models
 
 
 LOG = logging.getLogger(__name__)
-MAX_REQUEST_BYTES = 16 * 1024 * 1024
 DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
-
-
-class APIError(ValueError):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
 
 
 @dataclass(frozen=True)
 class Document:
     id: str
     text: str
-
-
-def json_bytes(value):
-    return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode("utf-8")
-
-
-def parse_json(data):
-    value = json.loads(data.decode("utf-8"))
-    json_bytes(value)  # Reject non-finite numbers, including overflowing exponents.
-    return value
 
 
 def validate_documents(documents):
@@ -71,59 +53,6 @@ def validate_documents(documents):
         result.append(Document(doc_id, text))
         seen.add(doc_id)
     return result
-
-
-class RequestHandler(BaseHTTPRequestHandler):
-    def setup(self):
-        self.request.settimeout(30)
-        super().setup()
-
-    def respond(self, status, response):
-        body = json_bytes(response)
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path != "/v1/health":
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            health = self.server.health()
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        else:
-            self.respond(200, health)
-
-    def do_POST(self):
-        if self.path == "/v1/index":
-            operation = self.server.build
-        elif self.path == "/v1/answer":
-            operation = self.server.answer
-        else:
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_REQUEST_BYTES:
-                raise APIError(413, f"request exceeds {MAX_REQUEST_BYTES} bytes")
-            if length <= 0:
-                raise ValueError("expected a JSON request body")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                raise ValueError("incomplete request body")
-            request = parse_json(body)
-            if not isinstance(request, dict):
-                raise ValueError("request must be an object")
-            response = operation(request)
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        except (ValueError, RecursionError) as exc:
-            self.respond(400, {"error": str(exc)})
-        else:
-            self.respond(200, response)
 
 
 BUILD_DEFAULTS = {
@@ -235,7 +164,7 @@ def installed_version():
     return f"{package.version}+{revision}"
 
 
-class RAGUServer(HTTPServer):
+class RAGUServer(EngineServer):
     # Every handler runs on the server thread. The runner keeps all RAGU model
     # calls, provider connections and rate limiters on the same event loop.
     timeout = 0.25
@@ -258,7 +187,7 @@ class RAGUServer(HTTPServer):
         self.models = None
         self.pipeline = None
         self.variant = None
-        super().__init__(address, RequestHandler, bind_and_activate=False)
+        super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)

@@ -13,7 +13,7 @@ from threading import Thread
 import unittest
 from uuid import uuid4
 
-from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
+from rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -161,6 +161,7 @@ class BaselineAPITest(unittest.TestCase):
             index.mkdir()
             env = {
                 **os.environ,
+                "PYTHONPATH": str(ROOT),
                 "OPENAI_BASE_URL": f"http://127.0.0.1:{stub.server_port}/v1",
                 "OPENAI_API_KEY": "fixture",
                 "LLM_MODEL": "fixture-build",

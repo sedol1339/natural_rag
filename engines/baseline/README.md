@@ -41,7 +41,7 @@ vector index, routines и prompts находятся рядом с раннер�
 
 ```bash
 uv sync --project engines/baseline --locked --no-dev --python 3.12
-engines/baseline/.venv/bin/python engines/baseline/serve.py \
+PYTHONPATH=. engines/baseline/.venv/bin/python engines/baseline/serve.py \
   --index-dir generated/baseline-http/bl_tiny/index
 ```
 
@@ -51,7 +51,7 @@ engines/baseline/.venv/bin/python engines/baseline/serve.py \
 при сборке образа.
 
 ```bash
-docker build -t natural-rag-baseline engines/baseline
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-baseline engines/baseline
 index="$PWD/generated/baseline-http/bl_tiny/index"
 mkdir -p "$index"
 docker run --rm --env-file .env.baseline -p 127.0.0.1:8080:8080 \

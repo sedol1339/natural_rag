@@ -5,9 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import fcntl
 from hashlib import sha256
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib.metadata import version
-import json
 import logging
 import os
 from pathlib import Path
@@ -16,11 +14,12 @@ import signal
 from time import perf_counter
 from uuid import uuid4
 
+from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+
 from lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
 
 
 LOG = logging.getLogger(__name__)
-MAX_REQUEST_BYTES = 16 * 1024 * 1024
 DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
 INDEX_FILES = {
     "graph_chunk_entity_relation.graphml",
@@ -33,28 +32,10 @@ INDEX_FILES = {
 }
 
 
-class APIError(ValueError):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
-
-
 @dataclass(frozen=True)
 class Document:
     id: str
     text: str
-
-
-def json_bytes(value):
-    return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode("utf-8")
-
-
-def parse_json(data):
-    value = json.loads(data.decode("utf-8"))
-    json_bytes(value)  # Reject non-finite numbers, including overflowing exponents.
-    return value
 
 
 def validate_documents(documents):
@@ -91,7 +72,7 @@ def validate_params(params, operation, allowed=()):
         raise ValueError("debug must be a boolean")
 
 
-class LightRAGServer(HTTPServer):
+class LightRAGServer(EngineServer):
     timeout = 0.25
 
     def __init__(self, address, index_dir, settings, engine_version, pipeline_factory=open_pipeline):
@@ -113,7 +94,7 @@ class LightRAGServer(HTTPServer):
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lightrag")
         self.index_fd = None
         try:
-            super().__init__(address, RequestHandler, bind_and_activate=False)
+            super().__init__(address, bind_and_activate=False)
         except BaseException:
             self.worker.shutdown()
             raise
@@ -262,59 +243,6 @@ class LightRAGServer(HTTPServer):
             if retrieval is not None:
                 result["debug"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
         return result
-
-
-class RequestHandler(BaseHTTPRequestHandler):
-    def setup(self):
-        self.request.settimeout(30)
-        super().setup()
-
-    def respond(self, status, response):
-        body = json_bytes(response)
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path != "/v1/health":
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            health = self.server.health()
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        else:
-            self.respond(200, health)
-
-    def do_POST(self):
-        if self.path == "/v1/index":
-            operation = self.server.build
-        elif self.path == "/v1/answer":
-            operation = self.server.answer
-        else:
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_REQUEST_BYTES:
-                raise APIError(413, f"request exceeds {MAX_REQUEST_BYTES} bytes")
-            if length <= 0:
-                raise ValueError("expected a JSON request body")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                raise ValueError("incomplete request body")
-            request = parse_json(body)
-            if not isinstance(request, dict):
-                raise ValueError("request must be an object")
-            response = operation(request)
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        except (ValueError, RecursionError) as exc:
-            self.respond(400, {"error": str(exc)})
-        else:
-            self.respond(200, response)
 
 
 def main():

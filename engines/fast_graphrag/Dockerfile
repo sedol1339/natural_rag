@@ -17,5 +17,6 @@ WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY --from=build /opt/tiktoken-cache /opt/tiktoken-cache
 COPY serve.py fast_graphrag_runtime.py fast_graphrag_pipelines.py ./
+COPY --from=rest_api_rag /__init__.py /client.py /server.py ./rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

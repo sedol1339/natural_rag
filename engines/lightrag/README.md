@@ -6,7 +6,7 @@
 Для клиента используется окружение корневого проекта.
 
 ```bash
-docker build -t natural-rag-lightrag engines/lightrag
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-lightrag engines/lightrag
 DATASET_PATH=datasets/bl_tiny INDEX_DIR=generated/light-01/bl_tiny/index \
   ANSWERS_DIR=generated/light-01/bl_tiny/answers bash examples/lightrag.sh
 ```
@@ -47,7 +47,7 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 
 ```bash
 uv sync --project engines/lightrag --locked
-engines/lightrag/.venv/bin/python engines/lightrag/serve.py --index-dir /path/to/index
+PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/serve.py --index-dir /path/to/index
 ```
 
 Проверка CLI и HTTP с фиксированными ответами моделей выполняется из корня.

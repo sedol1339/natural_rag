@@ -15,7 +15,7 @@ import time
 import unittest
 from urllib.request import urlopen
 
-from natural_rag_evals.engine_api import EngineClient
+from rest_api_rag.client import EngineClient
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -187,7 +187,7 @@ def engine(index, env):
         def stop():
             run(["docker", "stop", name], env)
     else:
-        command = [ENGINE_PYTHON, "-E", str(ENGINE / "serve.py"), "--index-dir", str(index), *flags]
+        command = [ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index), *flags]
     with process(command, env, stop=stop, cwd=index.parent):
         client = EngineClient(url)
         client.wait_for_health(startup_timeout=120)

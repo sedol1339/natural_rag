@@ -5,8 +5,6 @@ from contextlib import closing
 from dataclasses import dataclass
 import fcntl
 from hashlib import file_digest, sha256
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
 import logging
 import os
 from pathlib import Path
@@ -17,6 +15,8 @@ from uuid import uuid4
 
 import httpx
 
+from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+
 from engine_timing import DocumentTimings
 from graph_health import assert_http_url, collect
 from wikontic_prefix import (
@@ -26,7 +26,6 @@ from wikontic_prefix import (
 
 LOG = logging.getLogger(__name__)
 ENGINE_VERSION = "0.1.0"
-MAX_REQUEST_BYTES = 16 * 1024 * 1024
 PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
 BUILD_DEFAULTS = {"mode": "dynamic", "language": "en", "normalize_llm_replies": True}
 ANSWER_DEFAULTS = {
@@ -39,26 +38,10 @@ ANSWER_DEFAULTS = {
 ONTOLOGY_COLLECTIONS = ("entity_types", "entity_type_aliases", "properties", "property_aliases")
 
 
-class APIError(ValueError):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
-
-
 @dataclass(frozen=True)
 class Document:
     id: str
     text: str
-
-
-def json_bytes(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-
-
-def parse_json(data):
-    value = json.loads(data.decode("utf-8"))
-    json_bytes(value)
-    return value
 
 
 def validate_documents(documents):
@@ -147,7 +130,8 @@ def open_pipeline(settings, manifest, *, building):
     )
 
 
-class WikonticServer(HTTPServer):
+class WikonticServer(EngineServer):
+    request_timeout = None
     timeout = 0.25
 
     def __init__(self, address, index_dir, settings, *, pipeline_factory=open_pipeline):
@@ -163,7 +147,7 @@ class WikonticServer(HTTPServer):
         self.manifest = None
         self.pipeline = None
         self.index_fd = None
-        super().__init__(address, RequestHandler, bind_and_activate=False)
+        super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
@@ -370,54 +354,6 @@ class WikonticServer(HTTPServer):
         except Exception as exc:
             LOG.exception("Wikontic answer failed")
             raise APIError(500, "Wikontic answer failed; see server logs") from exc
-
-
-class RequestHandler(BaseHTTPRequestHandler):
-    def respond(self, status, response):
-        body = json_bytes(response)
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        try:
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            LOG.info("Client disconnected before receiving the response")
-
-    def do_GET(self):
-        if self.path != "/v1/health":
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            self.respond(200, self.server.health())
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-
-    def do_POST(self):
-        operations = {"/v1/index": self.server.build, "/v1/answer": self.server.answer}
-        operation = operations.get(self.path)
-        if operation is None:
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_REQUEST_BYTES:
-                raise APIError(413, f"request exceeds {MAX_REQUEST_BYTES} bytes")
-            if length <= 0:
-                raise ValueError("expected a JSON request body")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                raise ValueError("incomplete request body")
-            request = parse_json(body)
-            if not isinstance(request, dict):
-                raise ValueError("request must be an object")
-            response = operation(request)
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        except (ValueError, RecursionError) as exc:
-            self.respond(400, {"error": str(exc)})
-        else:
-            self.respond(200, response)
 
 
 def main():

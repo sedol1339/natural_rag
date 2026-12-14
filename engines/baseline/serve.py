@@ -5,8 +5,6 @@ import asyncio
 from dataclasses import dataclass
 import fcntl
 from hashlib import sha256
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
 import logging
 import os
 from pathlib import Path
@@ -14,6 +12,8 @@ import re
 import signal
 from time import perf_counter
 from uuid import uuid4
+
+from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
 from answer import generate_answer
 from entry_models import Entry
@@ -24,15 +24,8 @@ from vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
 
 LOG = logging.getLogger(__name__)
 ENGINE_VERSION = "0.1.0"
-MAX_REQUEST_BYTES = 16 * 1024 * 1024
 DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
 PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
-
-
-class APIError(ValueError):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
 
 
 @dataclass(frozen=True)
@@ -40,18 +33,6 @@ class Document:
     id: str
     title: str | None
     text: str
-
-
-def json_bytes(value):
-    return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False,
-    ).encode("utf-8")
-
-
-def parse_json(data):
-    value = json.loads(data.decode("utf-8"))
-    json_bytes(value)
-    return value
 
 
 def fingerprint(value):
@@ -97,7 +78,8 @@ def validate_params(params, operation):
     return top_k
 
 
-class BaselineServer(HTTPServer):
+class BaselineServer(EngineServer):
+    request_timeout = None
     timeout = 0.25
 
     def __init__(self, address, index_dir, settings):
@@ -116,7 +98,7 @@ class BaselineServer(HTTPServer):
         self.client = None
         self.index_fd = None
         self.runner = asyncio.Runner()
-        super().__init__(address, RequestHandler, bind_and_activate=False)
+        super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
@@ -256,53 +238,6 @@ class BaselineServer(HTTPServer):
                 "matches": context["matches"],
             }
         return result
-
-
-class RequestHandler(BaseHTTPRequestHandler):
-    def respond(self, status, response):
-        body = json_bytes(response)
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path != "/v1/health":
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            response = self.server.health()
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        else:
-            self.respond(200, response)
-
-    def do_POST(self):
-        operations = {"/v1/index": self.server.build, "/v1/answer": self.server.answer}
-        operation = operations.get(self.path)
-        if operation is None:
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_REQUEST_BYTES:
-                raise APIError(413, f"request exceeds {MAX_REQUEST_BYTES} bytes")
-            if length <= 0:
-                raise ValueError("expected a JSON request body")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                raise ValueError("incomplete request body")
-            request = parse_json(body)
-            if not isinstance(request, dict):
-                raise ValueError("request must be an object")
-            response = operation(request)
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        except (ValueError, RecursionError) as exc:
-            self.respond(400, {"error": str(exc)})
-        else:
-            self.respond(200, response)
 
 
 def main():

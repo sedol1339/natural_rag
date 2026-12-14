@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
+from rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ENGINE = Path(__file__).resolve().parents[2] / "engines/lightrag"

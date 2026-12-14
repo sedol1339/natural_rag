@@ -13,7 +13,7 @@ from threading import Thread
 import unittest
 from uuid import uuid4
 
-from natural_rag_evals.engine_api import EngineClient, EngineHTTPError
+from rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]

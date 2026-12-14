@@ -4,6 +4,7 @@
 !uv.lock
 !serve.py
 !answers.py
+!engine_timing.py
 !graph_health.py
 !wikontic_prefix.py
 !wikontic_pipeline.py

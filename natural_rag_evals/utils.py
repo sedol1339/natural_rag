@@ -3,19 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.parse import urlparse
 
-_ALLOWED_SCHEMES = ("http", "https")
-
-
-def assert_http_url(url: str, *, what: str = "endpoint URL") -> str:
-    """Return *url* unchanged if its scheme is http/https, else raise."""
-    scheme = urlparse(url).scheme
-    if scheme not in _ALLOWED_SCHEMES:
-        raise ValueError(
-            f"Refusing {what} {url!r}: only {'/'.join(_ALLOWED_SCHEMES)} is allowed"
-        )
-    return url
+from rest_api_rag.client import assert_http_url as assert_http_url
 
 
 def atomic_write(path: Path, text: str) -> None:

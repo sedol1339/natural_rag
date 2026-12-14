@@ -9,5 +9,6 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache \
     && .venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o-mini")'
 COPY serve.py lightrag_runtime.py lightrag_pipelines.py ./
+COPY --from=rest_api_rag /__init__.py /client.py /server.py ./rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

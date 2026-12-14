@@ -13,7 +13,7 @@ GraphRAG-движок с HTTP-сервером и CLI для работы с г�
 и требует поддержки `logprobs` у провайдера. Адреса должны быть доступны из контейнера.
 
 ```bash
-docker build -t natural-rag-ragu engines/ragu
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-ragu engines/ragu
 mkdir -p "$PWD/generated/ragu-http-index"
 docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
   -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
@@ -25,7 +25,7 @@ docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
 
 ```bash
 uv sync --project engines/ragu --locked --no-dev
-engines/ragu/.venv/bin/python engines/ragu/serve.py --index-dir generated/ragu-http-index
+PYTHONPATH=. engines/ragu/.venv/bin/python engines/ragu/serve.py --index-dir generated/ragu-http-index
 ```
 
 ```bash

@@ -2,36 +2,16 @@
 
 import argparse
 from hashlib import sha256
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
+import logging
 from pathlib import Path
 from time import perf_counter
 from uuid import UUID, uuid4
 
+from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+
 
 ENGINE_VERSION = "1"
-MAX_REQUEST_BYTES = 1024 * 1024
 DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
-
-
-class APIError(ValueError):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
-
-
-def json_bytes(value):
-    """Canonical JSON for fingerprints. Array order is preserved."""
-    return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode("utf-8")
-
-
-def parse_json(data):
-    value = json.loads(data.decode("utf-8"))
-    # Reject non-finite numbers, including overflowing exponent notation.
-    json_bytes(value)
-    return value
 
 
 def validate_documents(documents):
@@ -86,7 +66,10 @@ def read_index(path):
     return index
 
 
-class DemoServer(HTTPServer):
+class DemoServer(EngineServer):
+    request_timeout = None
+    max_request_bytes = 1024 * 1024
+
     def __init__(self, address, index_dir):
         self.index_dir = index_dir
         self.index_path = index_dir / "index.json"
@@ -98,7 +81,7 @@ class DemoServer(HTTPServer):
             raise ValueError("incomplete or unrecognized demo index directory")
         else:
             self.index = None
-        super().__init__(address, RequestHandler)
+        super().__init__(address)
 
     def health(self):
         if self.index is None:
@@ -121,12 +104,16 @@ class DemoServer(HTTPServer):
         }
         # A leftover staging file makes an interrupted build visible at startup.
         staging_path = self.index_dir / "index.json.tmp"
-        started = perf_counter()
-        with staging_path.open("xb") as file:
-            file.write(json_bytes({"manifest": manifest, "documents": documents}))
-        index_seconds = perf_counter() - started
-        saved = read_index(staging_path)
-        staging_path.replace(self.index_path)
+        try:
+            started = perf_counter()
+            with staging_path.open("xb") as file:
+                file.write(json_bytes({"manifest": manifest, "documents": documents}))
+            index_seconds = perf_counter() - started
+            saved = read_index(staging_path)
+            staging_path.replace(self.index_path)
+        except OSError as exc:
+            logging.getLogger(__name__).exception("index I/O failed")
+            raise APIError(500, "index I/O failed") from exc
         self.index = saved
         return {"index_id": index_id, "count": len(documents), "index_seconds": index_seconds}
 
@@ -156,53 +143,6 @@ class DemoServer(HTTPServer):
         if "debug" in result:
             result["debug"]["answer_seconds"] = perf_counter() - started
         return result
-
-
-class RequestHandler(BaseHTTPRequestHandler):
-    def respond(self, status, response):
-        body = json_bytes(response)
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def do_GET(self):
-        if self.path == "/v1/health":
-            self.respond(200, self.server.health())
-        else:
-            self.respond(404, {"error": "unknown endpoint"})
-
-    def do_POST(self):
-        if self.path == "/v1/index":
-            operation = self.server.build
-        elif self.path == "/v1/answer":
-            operation = self.server.answer
-        else:
-            self.respond(404, {"error": "unknown endpoint"})
-            return
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length > MAX_REQUEST_BYTES:
-                raise APIError(413, f"request exceeds {MAX_REQUEST_BYTES} bytes")
-            if length <= 0:
-                raise ValueError("expected a JSON request body")
-            body = self.rfile.read(length)
-            if len(body) != length:
-                raise ValueError("incomplete request body")
-            request = parse_json(body)
-            if not isinstance(request, dict):
-                raise ValueError("request must be an object")
-            response = operation(request)
-        except APIError as exc:
-            self.respond(exc.status, {"error": str(exc)})
-        except (ValueError, RecursionError) as exc:
-            self.respond(400, {"error": str(exc)})
-        except OSError as exc:
-            self.log_error("index I/O failed: %s", exc)
-            self.respond(500, {"error": "index I/O failed"})
-        else:
-            self.respond(200, response)
 
 
 def main():

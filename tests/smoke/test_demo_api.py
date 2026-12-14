@@ -16,7 +16,8 @@ import unittest
 from unittest.mock import patch
 
 from natural_rag_evals.__main__ import main
-from natural_rag_evals.engine_api import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
+from rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
+from rest_api_rag.server import APIError, RequestHandler
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "demo"
@@ -27,9 +28,9 @@ class DemoAPITest(unittest.TestCase):
     def setUpClass(cls):
         demo = runpy.run_path(str(ROOT / "engines/demo/serve.py"))
         cls.server_class = demo["DemoServer"]
-        cls.handler_class = demo["RequestHandler"]
-        cls.api_error_class = demo["APIError"]
-        cls.max_request_bytes = demo["MAX_REQUEST_BYTES"]
+        cls.handler_class = RequestHandler
+        cls.api_error_class = APIError
+        cls.max_request_bytes = cls.server_class.max_request_bytes
         # The YAML fixture uses the JSON subset so the HTTP test needs only stdlib.
         corpus = json.loads((FIXTURE / "corpus_info.yaml").read_text(encoding="utf-8"))
         cls.questions = json.loads((FIXTURE / "questions.yaml").read_text(encoding="utf-8"))

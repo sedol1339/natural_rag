@@ -8,7 +8,7 @@
 Из корня репозитория запустите сервер с пустым каталогом индекса.
 
 ```bash
-docker build -t natural-rag-nano-graphrag engines/nano_graphrag
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-nano-graphrag engines/nano_graphrag
 run=generated/nano-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -50,7 +50,7 @@ api=(--url http://127.0.0.1:8083)
 ```bash
 UV_PROJECT_ENVIRONMENT="$PWD/.venv/nano-graphrag" \
   uv sync --project engines/nano_graphrag --python 3.12 --locked
-.venv/nano-graphrag/bin/python engines/nano_graphrag/serve.py \
+PYTHONPATH=. .venv/nano-graphrag/bin/python engines/nano_graphrag/serve.py \
   --index-dir "$PWD/generated/nano-http-01/bl_tiny/index" --port 8083
 ```
 

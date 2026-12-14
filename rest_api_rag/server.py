@@ -1,0 +1,92 @@
+"""HTTP server for a single Natural RAG engine index."""
+
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+
+
+class APIError(ValueError):
+    """Report an engine error with a specific HTTP status."""
+
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def json_bytes(value):
+    """Encode canonical JSON for the API and persisted index fingerprints."""
+    return json.dumps(
+        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+
+
+def parse_json(data):
+    value = json.loads(data.decode("utf-8"))
+    json_bytes(value)  # Reject non-finite numbers, including overflowing exponents.
+    return value
+
+
+class RequestHandler(BaseHTTPRequestHandler):
+    def setup(self):
+        self.timeout = self.server.request_timeout
+        super().setup()
+
+    def respond(self, status, response):
+        body = json_bytes(response)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            self.log_message("Client disconnected before receiving the response")
+
+    def do_GET(self):
+        if self.path != "/v1/health":
+            self.respond(404, {"error": "unknown endpoint"})
+            return
+        try:
+            health = self.server.health()
+        except APIError as exc:
+            self.respond(exc.status, {"error": str(exc)})
+        else:
+            self.respond(200, health)
+
+    def do_POST(self):
+        if self.path == "/v1/index":
+            operation = self.server.build
+        elif self.path == "/v1/answer":
+            operation = self.server.answer
+        else:
+            self.respond(404, {"error": "unknown endpoint"})
+            return
+        try:
+            limit = self.server.max_request_bytes
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > limit:
+                raise APIError(413, f"request exceeds {limit} bytes")
+            if length <= 0:
+                raise ValueError("expected a JSON request body")
+            body = self.rfile.read(length)
+            if len(body) != length:
+                raise ValueError("incomplete request body")
+            request = parse_json(body)
+            if not isinstance(request, dict):
+                raise ValueError("request must be an object")
+            response = operation(request)
+        except APIError as exc:
+            self.respond(exc.status, {"error": str(exc)})
+        except (ValueError, RecursionError) as exc:
+            self.respond(400, {"error": str(exc)})
+        else:
+            self.respond(200, response)
+
+
+class EngineServer(HTTPServer):
+    """Single-threaded HTTP server whose adapter defines health, build and answer."""
+
+    max_request_bytes = 16 * 1024 * 1024
+    request_timeout = 30
+
+    def __init__(self, address, *, bind_and_activate=True):
+        super().__init__(address, RequestHandler, bind_and_activate=bind_and_activate)

@@ -14,5 +14,6 @@ COPY vector_index.py ./
 RUN .venv/bin/python -c 'from vector_index import VectorIndex; VectorIndex()'
 ENV HF_HUB_OFFLINE=1
 COPY answer.py build.py entry_models.py model_client.py prompts.py routines.py serve.py tree.py utils.py ./
+COPY --from=rest_api_rag /__init__.py /client.py /server.py ./rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

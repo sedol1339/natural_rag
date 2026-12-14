@@ -14,7 +14,7 @@
 Из корня репозитория:
 
 ```bash
-docker build -t natural-rag-hipporag engines/hipporag
+docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-hipporag engines/hipporag
 run=generated/hippo-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -49,7 +49,7 @@ api=(--url http://127.0.0.1:8082)
 ```bash
 uv sync --project engines/hipporag --python 3.12 --locked
 engines/hipporag/.venv/bin/python engines/hipporag/prepare_online.py
-engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
+PYTHONPATH=. engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
   --index-dir "$PWD/generated/hippo-http-01/bl_tiny/index" --port 8082
 ```
 

@@ -11,7 +11,8 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `natural_rag_evals/` | HTTP-клиент (`engine_api.py`), проверка URL и атомарная запись артефактов (`utils.py`), оценка (`judge_answers.py`), отчёты |
+| `rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
+| `natural_rag_evals/` | CLI для индексации и инференса, атомарная запись артефактов, оценка и отчёты |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
@@ -38,12 +39,14 @@ ragu_pipelines import RAGUPipeline`), без относительных импо
 Общие модули импортируются абсолютно:
 
 ```python
-from natural_rag_evals.engine_api import EngineClient
-from natural_rag_evals.utils import assert_http_url, atomic_write
+from rest_api_rag.client import EngineClient
+from rest_api_rag.server import APIError, EngineServer
+from natural_rag_evals.utils import atomic_write
 ```
 
-Направление зависимостей: `natural_rag` ← `natural_rag_evals` ← адаптеры и
-сценарии движков. Общий код не импортирует конкретные движки.
+CLI оценки использует `natural_rag` и `rest_api_rag`. Серверные адаптеры
+наследуют `EngineServer` и реализуют `health()`, `build(request)` и
+`answer(request)`. Общий код не импортирует конкретные движки.
 
 ## Канонические раннеры (правило «один движок — один скрипт»)
 
@@ -90,8 +93,10 @@ Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиен
 датасетами. Extras `judge`, `dashboard` и `notebooks` устанавливаются по задаче.
 
 Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
-инструкции для старых CLI лежат в README движков. У FastGraphRAG, HippoRAG и
-RAGU разные пины openai/tiktoken.
+инструкции для старых CLI лежат в README движков. При прямом запуске
+`serve.py` в отдельном окружении добавьте корень репозитория в `PYTHONPATH`.
+Для Docker передавайте `--build-context rest_api_rag=./rest_api_rag`.
+У FastGraphRAG, HippoRAG и RAGU разные пины openai/tiktoken.
 
 **Релиз и dev-сборка RAGU взаимоисключающие** — оба ставят пакет `ragu`.
 Команды установки dev-ветки и decision-model форка — в
