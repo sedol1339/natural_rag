@@ -10,10 +10,11 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=from=ghcr.io/astral-sh/uv:0.12.9,source=/uv,target=/usr/local/bin/uv \
     uv sync --locked --no-dev --no-cache
-COPY vector_index.py ./
-RUN .venv/bin/python -c 'from vector_index import VectorIndex; VectorIndex()'
+COPY components/vector_index.py ./components/
+RUN .venv/bin/python -c 'from components.vector_index import VectorIndex; VectorIndex()'
 ENV HF_HUB_OFFLINE=1
-COPY answer.py build.py entry_models.py model_client.py prompts.py routines.py serve.py tree.py utils.py ./
+COPY serve.py ./
+COPY components/ ./components/
 COPY --from=rest_api_rag /__init__.py /client.py /server.py ./natural_rag_evals/rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

@@ -9,6 +9,7 @@ and which flags they need". Used by:
 
 Datasets flagged ``in_repo=False`` require manual installation at their
 registered paths. See the ``source`` and ``notes`` fields for each dataset.
+Each dataset is a directory of YAML files.
 """
 from __future__ import annotations
 
@@ -19,7 +20,6 @@ from dataclasses import dataclass
 class Benchmark:
     name: str
     path: str                    # relative to the repo root
-    fmt: str                     # yaml-dir | jsonl | single-json
     language: str                # ISO code, for prompts/notes
     docs: int                    # documents in the corpus
     questions: int               # questions with reference answers
@@ -39,7 +39,6 @@ BENCHMARKS: dict[str, Benchmark] = {
         Benchmark(
             name="bl_tiny",
             path="datasets/bl_tiny",
-            fmt="yaml-dir",
             language="en",
             docs=9,
             questions=12,
@@ -52,7 +51,6 @@ BENCHMARKS: dict[str, Benchmark] = {
         Benchmark(
             name="bl_medium",
             path="datasets/bl_medium",
-            fmt="yaml-dir",
             language="en",
             docs=114,
             questions=38,
@@ -62,7 +60,6 @@ BENCHMARKS: dict[str, Benchmark] = {
         Benchmark(
             name="bl",
             path="datasets/bl",
-            fmt="yaml-dir",
             language="en",
             docs=752,
             questions=109,
@@ -87,16 +84,16 @@ def get_benchmark(name: str) -> Benchmark:
 def _main() -> None:
     """Print the registry as a Markdown table."""
     header = (
-        "| Бенчмарк | Формат | Язык | Документов | Вопросов | "
+        "| Бенчмарк | Язык | Документов | Вопросов | "
         "В репо | Источник |"
     )
     print(header)
-    print("|---|---|---|---|---|---|---|")
+    print("|---|---|---|---|---|---|")
     for b in BENCHMARKS.values():
         docs = str(b.docs) if b.in_repo else "—"
         questions = str(b.questions) if b.in_repo else "—"
         print(
-            f"| `{b.name}` | {b.fmt} | {b.language} | {docs} | {questions} | "
+            f"| `{b.name}` | {b.language} | {docs} | {questions} | "
             f"{'да' if b.in_repo else 'вручную'} | {b.source} |"
         )
 

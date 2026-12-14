@@ -9,16 +9,16 @@ import numpy as np
 import pandas as pd
 
 if TYPE_CHECKING:
-    from model_client import LLM
+    from components.model_client import LLM
 
-from tree import TreeKnowledgeBase, Excerpt
-from prompts import (
+from components.tree import TreeKnowledgeBase, Excerpt
+from components.prompts import (
     CLARIFY_PROMPT, INSERT_PROMPT, BUILD_PROMPT, OPTIMIZE_PROMPT, SPLITTING_PROMPT # , KEYWORDS_PROMPT
 )
-from entry_models import (
+from components.entry_models import (
     Change, Changes, EntriesList, Entry, Names, SplitDocument #, Keywords
 )
-from utils import redirect_to_stdout
+from components.utils import redirect_to_stdout
 
 routines_logger = logging.getLogger("routines")
 routines_logger.propagate = False

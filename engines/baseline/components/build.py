@@ -4,15 +4,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Protocol
 
 if TYPE_CHECKING:
-    from model_client import LLM
+    from components.model_client import LLM
 
-from tree import TreeKnowledgeBase
-from routines import (
+from components.tree import TreeKnowledgeBase
+from components.routines import (
     apply_optimizations_inplace, extract_entries, routines_logger,  # extract_keywords, find_entries_by_keywords,
     find_similar_entries, get_random_excerpt, insert_entries_inplace,
     propose_optimizations, refine_entries, select_entries_of_interest, split_large_document
 )
-from utils import log_to_file
+from components.utils import log_to_file
 
 
 class Document(Protocol):

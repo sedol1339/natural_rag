@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from tree import TreeKnowledgeBase
+from components.tree import TreeKnowledgeBase
 
 if TYPE_CHECKING:
-    from model_client import LLM
+    from components.model_client import LLM
 
 
 async def generate_answer(

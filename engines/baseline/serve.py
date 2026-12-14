@@ -15,11 +15,11 @@ from uuid import uuid4
 
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
-from answer import generate_answer
-from entry_models import Entry
-from model_client import OpenAILLM
-from tree import TreeKnowledgeBase
-from vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
+from components.answer import generate_answer
+from components.entry_models import Entry
+from components.model_client import OpenAILLM
+from components.tree import TreeKnowledgeBase
+from components.vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
 
 
 LOG = logging.getLogger(__name__)
@@ -178,7 +178,7 @@ class BaselineServer(EngineServer):
         documents = validate_documents(request.get("documents"))
 
         try:
-            from build import build_base_from_docs
+            from components.build import build_base_from_docs
 
             self.staging_path.touch(exist_ok=False)
             base = TreeKnowledgeBase()

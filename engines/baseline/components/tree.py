@@ -2,8 +2,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Literal
 
-from vector_index import VectorIndex
-from entry_models import Entry
+from components.vector_index import VectorIndex
+from components.entry_models import Entry
 
 
 class TreeKnowledgeBase:
