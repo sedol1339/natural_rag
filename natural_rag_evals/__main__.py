@@ -12,7 +12,7 @@ import re
 import sys
 from typing import Any
 
-from rest_api_rag.client import EngineAPIError, EngineClient
+from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag_evals.utils import atomic_write
 

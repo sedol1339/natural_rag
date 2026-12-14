@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import UUID, uuid4
 
-from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
 
 ENGINE_VERSION = "1"

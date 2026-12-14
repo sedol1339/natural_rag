@@ -15,7 +15,7 @@ import signal
 from time import perf_counter
 from uuid import uuid4
 
-from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
 from nano_graphrag_runtime import (
     DEFAULT_QUERY_MODE, QUERY_MODES, ModelSettings, add_model_arguments, open_pipeline,

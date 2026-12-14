@@ -19,7 +19,7 @@ PYTHONPATH=. engines/baseline/.venv/bin/python engines/baseline/serve.py \
 при сборке образа.
 
 ```bash
-docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-baseline engines/baseline
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-baseline engines/baseline
 index="$PWD/generated/baseline-http/bl_tiny/index"
 mkdir -p "$index"
 docker run --rm --env-file .env.baseline -p 127.0.0.1:8080:8080 \

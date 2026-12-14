@@ -21,7 +21,7 @@ Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префикс
 `LLM_MODEL` для извлечения триплетов и `ANSWER_MODEL` для ответов.
 
 ```bash
-docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-wikontic engines/wikontic
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-wikontic engines/wikontic
 docker network create natural-rag-wikontic
 docker volume create wikontic_qdrant
 docker run -d --name wikontic-qdrant --network natural-rag-wikontic \

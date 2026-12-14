@@ -15,7 +15,7 @@ import time
 import unittest
 from urllib.request import urlopen
 
-from rest_api_rag.client import EngineClient
+from natural_rag_evals.rest_api_rag.client import EngineClient
 
 
 ROOT = Path(__file__).resolve().parents[2]

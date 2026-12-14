@@ -8,7 +8,7 @@
 Из корня репозитория запустите сервер с пустым каталогом индекса.
 
 ```bash
-docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-nano-graphrag engines/nano_graphrag
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-nano-graphrag engines/nano_graphrag
 run=generated/nano-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"

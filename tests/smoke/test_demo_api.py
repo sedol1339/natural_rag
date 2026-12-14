@@ -16,8 +16,8 @@ import unittest
 from unittest.mock import patch
 
 from natural_rag_evals.__main__ import main
-from rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
-from rest_api_rag.server import APIError, RequestHandler
+from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
+from natural_rag_evals.rest_api_rag.server import APIError, RequestHandler
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "demo"

@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import httpx
 
-from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
 from engine_timing import DocumentTimings
 from graph_health import assert_http_url, collect

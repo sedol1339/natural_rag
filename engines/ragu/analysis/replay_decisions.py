@@ -9,7 +9,7 @@ word. Prompts come from ``engines/ragu/analysis/harvest_decisions.py`` output (f
 
 The check goes through ``RAGUPipeline`` and ``write_context`` of
 ``engines/ragu/components/context.py``, only the decision model and the answering LLM are stubs.
-Query vectors still need the embedder of the index (``utils/serve_embedder.py``).
+Query vectors still need the embedder of the index (``natural_rag_evals/serve_local_models/serve_embedder.py``).
 
     python engines/ragu/analysis/replay_decisions.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" \
         --reference-dir "$REFERENCE_DIR" --calib decisions.jsonl --ids 0-19

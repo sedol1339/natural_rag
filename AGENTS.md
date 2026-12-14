@@ -11,8 +11,9 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 | Путь | Назначение |
 |---|---|
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`), дашборд |
-| `rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
+| `natural_rag_evals/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
 | `natural_rag_evals/` | CLI для индексации и инференса, атомарная запись артефактов, оценка и отчёты |
+| `natural_rag_evals/serve_local_models/` | Серверы локальных моделей для прогонов |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
 | `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
@@ -39,12 +40,12 @@ README. Инструкции по датасетам, оценке и отчёт
 Общие модули импортируются абсолютно:
 
 ```python
-from rest_api_rag.client import EngineClient
-from rest_api_rag.server import APIError, EngineServer
+from natural_rag_evals.rest_api_rag.client import EngineClient
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer
 from natural_rag_evals.utils import atomic_write
 ```
 
-CLI оценки использует `natural_rag` и `rest_api_rag`. Серверные адаптеры
+CLI оценки использует `natural_rag` и `natural_rag_evals.rest_api_rag`. Серверные адаптеры
 наследуют `EngineServer` и реализуют `health()`, `build(request)` и
 `answer(request)`. Общий код не импортирует конкретные движки.
 
@@ -72,7 +73,7 @@ Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиен
 Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
 инструкции по запуску лежат в README движков. При прямом запуске
 `serve.py` в отдельном окружении добавьте корень репозитория в `PYTHONPATH`.
-Для Docker передавайте `--build-context rest_api_rag=./rest_api_rag`.
+Для Docker передавайте `--build-context rest_api_rag=./natural_rag_evals/rest_api_rag`.
 У FastGraphRAG, HippoRAG и RAGU разные пины openai/tiktoken.
 
 HTTP-сервер RAGU использует ревизию decision-model форка из

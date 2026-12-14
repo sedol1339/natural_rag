@@ -14,7 +14,7 @@
 Из корня репозитория:
 
 ```bash
-docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-hipporag engines/hipporag
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-hipporag engines/hipporag
 run=generated/hippo-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from rest_api_rag.client import assert_http_url as assert_http_url
+from natural_rag_evals.rest_api_rag.client import assert_http_url as assert_http_url
 
 
 def atomic_write(path: Path, text: str) -> None:

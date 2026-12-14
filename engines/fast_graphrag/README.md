@@ -9,7 +9,7 @@
 провайдеров должны быть доступны из контейнера.
 
 ```bash
-docker build --build-context rest_api_rag=./rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
 run=generated/fast-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"

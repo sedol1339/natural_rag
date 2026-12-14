@@ -66,9 +66,9 @@ ANSWERS_DIR=generated/demo-01/demo/answers uv run --locked bash examples/demo.sh
 
 ## Как подключить свой сервер
 
-Укажите базовый адрес без `/v1` в `--url`. [Клиент](rest_api_rag/client.py)
+Укажите базовый адрес без `/v1` в `--url`. [Клиент](natural_rag_evals/rest_api_rag/client.py)
 ожидает три операции с JSON. Один сервер обслуживает один индекс.
-Для адаптера на Python можно унаследовать [EngineServer](rest_api_rag/server.py)
+Для адаптера на Python можно унаследовать [EngineServer](natural_rag_evals/rest_api_rag/server.py)
 и реализовать `health()`, `build(request)` и `answer(request)`.
 Пример адаптера есть в [демо](engines/demo/serve.py).
 
