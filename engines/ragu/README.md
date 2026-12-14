@@ -138,54 +138,9 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 
 ## Прогоны BL
 
-| Скрипт | Источник | Построение графа и ответы | Эмбеддер |
-|---|---|---|---|
-| [local.sh](../../examples/ragu/local.sh) | `main:runs/test_all.py`, smoke на `bl_tiny` | `qwen/qwen3-vl-8b-instruct` | `/data`, 768 |
-| [query_plan.sh](../../examples/ragu/query_plan.sh) | `main:README.md`, ответы на `bl_tiny` по готовому индексу | `qwen/qwen3-vl-8b-instruct` | `/data`, 768 |
-| [gigachat_query_plan.sh](../../examples/ragu/gigachat_query_plan.sh) | `4f45f65:cascade/README.md`, команда Slurm для `bl_tiny` | `gigachat-3.1-lightning` | `gte-multilingual-base`, 768 |
-
-Имя `/data` взято из запроса к локальному эмбеддеру. В исходных командах
-нет названия checkpoint, который обслуживал этот endpoint. Профиль Slurm
-использует два vLLM с путями `/userspace/kms/models/gigachat-3.1-lightning`
-и `/userspace/kms/models/gte-multilingual-base`. Slurm передавал генеративной
-модели `--max-model-len 32768`, а эмбеддеру
-`--hf-overrides '{"architectures":["GteNewModel"]}'`.
-
-Установите два окружения из корня репозитория.
-
-```bash
-uv sync --locked --extra judge
-uv sync --project engines/ragu --locked --no-dev
-```
-
-Каждый скрипт запускает свой HTTP-сервер RAGU на свободном локальном порту,
-прогоняет нужные этапы и останавливает сервер. OpenAI-совместимые сервисы
-моделей должны быть доступны к запуску.
-
-```bash
-bash examples/ragu/local.sh
-bash examples/ragu/query_plan.sh
-bash examples/ragu/gigachat_query_plan.sh
-```
-
-Параметры находятся в [run.sh](../../examples/ragu/run.sh). Qwen использует
-`https://api.vsellm.ru/v1` для LLM и `http://127.0.0.1:8080/v1` для
-эмбеддера. Профиль GigaChat использует локальные vLLM на портах 8000 и 8002
-с ключом `local-vllm-placeholder`, как в Slurm. Судья
-`gemini-3-flash-preview` использует vsellm. Скрипт запрашивает ключ vsellm
-без отображения при вводе.
-
-Скрипты выполняют индексацию простым чанкером (2048 символов, overlap 0,
-LLM-суммаризация включена), инференс с `qa_top_k=20` и оценку. Батч
-эмбеддера — 32. Если индекс уже готов, клиент сверяет его параметры и
-отпечаток корпуса. Можно выбрать этап `index`, `infer` или `evaluate`.
-Например, `bash examples/ragu/query_plan.sh infer` использует готовый индекс.
-Чтобы сменить датасет или ограничить смоук, измените `DATASET_PATH`,
-`LIMIT_DOCS` и `LIMIT_QUESTIONS` в `run.sh`.
-
-Индекс хранится в `generated/ragu-experiments/<датасет>/<профиль>/index`.
-Ответы и оценка лежат в соседних каталогах по режимам. Оценка использует
-текущий CLI с BL-рубриками. Сервер использует ревизию RAGU из `engines/ragu/uv.lock`.
+Для инференса GigaChat с `query_plan` используйте `bash examples/ragu/run.sh infer`.
+Команды установки, сборка индекса и настройки всех трёх конфигураций описаны
+в [README примера RAGU](../../examples/ragu/README.md).
 
 ## Формат ответа
 
