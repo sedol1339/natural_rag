@@ -3,6 +3,8 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 
+from natural_rag_evals.rest_api_rag.protocol import json_bytes
+
 
 class APIError(ValueError):
     """Report an engine error with a specific HTTP status."""
@@ -10,13 +12,6 @@ class APIError(ValueError):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
-
-
-def json_bytes(value):
-    """Encode canonical JSON for the API and persisted index fingerprints."""
-    return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode("utf-8")
 
 
 def parse_json(data):

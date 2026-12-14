@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -13,17 +12,9 @@ import sys
 from typing import Any
 
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
+from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag_evals.utils import atomic_write
-
-
-def canonical_json(value: Any) -> str:
-    # The corpus digest uses the same canonical JSON as the engine manifest.
-    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
-
-
-def fingerprint(value: Any) -> str:
-    return sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
 def validate_public_params(value: Any) -> None:

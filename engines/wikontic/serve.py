@@ -4,7 +4,7 @@ import argparse
 from contextlib import closing
 from dataclasses import dataclass
 import fcntl
-from hashlib import file_digest, sha256
+from hashlib import file_digest
 import logging
 import os
 from pathlib import Path
@@ -15,7 +15,8 @@ from uuid import uuid4
 
 import httpx
 
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.engine_timing import DocumentTimings
 from components.graph_health import assert_http_url, collect
@@ -42,30 +43,6 @@ ONTOLOGY_COLLECTIONS = ("entity_types", "entity_type_aliases", "properties", "pr
 class Document:
     id: str
     text: str
-
-
-def validate_documents(documents):
-    if not isinstance(documents, list) or not documents:
-        raise ValueError("documents must be a non-empty array")
-    seen = set()
-    result = []
-    for doc in documents:
-        if not isinstance(doc, dict) or doc.keys() != {"id", "title", "text", "metadata"}:
-            raise ValueError("each document requires id, title, text and metadata")
-        doc_id, text = doc["id"], doc["text"]
-        if not isinstance(doc_id, str) or not doc_id.strip():
-            raise ValueError("document id must be a non-empty string")
-        if doc_id in seen:
-            raise ValueError(f"duplicate document id: {doc_id}")
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError(f"document {doc_id} has no text")
-        if doc["title"] is not None and not isinstance(doc["title"], str):
-            raise ValueError(f"document {doc_id} title must be a string or null")
-        if not isinstance(doc["metadata"], dict):
-            raise ValueError(f"document {doc_id} metadata must be an object")
-        seen.add(doc_id)
-        result.append(Document(doc_id, text))
-    return result
 
 
 def validate_params(params, defaults):
@@ -110,7 +87,7 @@ def model_fingerprint(path):
     for item in files:
         with item.open("rb") as file:
             digests[item.name] = file_digest(file, "sha256").hexdigest()
-    return sha256(json_bytes(digests)).hexdigest()
+    return fingerprint(digests)
 
 
 def open_pipeline(settings, manifest, *, building):
@@ -259,7 +236,8 @@ class WikonticServer(EngineServer):
             raise ValueError("index request requires documents and params")
         if self.manifest is not None or any(self.index_dir.iterdir()):
             raise APIError(409, "index directory already contains data")
-        documents = validate_documents(request["documents"])
+        raw_documents = validate_documents(request["documents"])
+        documents = [Document(doc["id"], doc["text"]) for doc in raw_documents]
         document_ids = [doc.id for doc in documents]
         if not isinstance(request["params"], dict):
             raise ValueError("params must be an object")
@@ -276,7 +254,7 @@ class WikonticServer(EngineServer):
             "scope": "corpus",
             "params": params,
             "collection_prefix": f"wikontic_{index_id}",
-            "corpus_fingerprint": sha256(json_bytes(request["documents"])).hexdigest(),
+            "corpus_fingerprint": fingerprint(raw_documents),
             "document_ids": document_ids,
             "build_settings": self.build_settings,
         }

@@ -4,7 +4,6 @@ import argparse
 import asyncio
 from dataclasses import dataclass
 import fcntl
-from hashlib import sha256
 import logging
 import os
 from pathlib import Path
@@ -13,7 +12,8 @@ import signal
 from time import perf_counter
 from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.answer import generate_answer
 from components.entry_models import Entry
@@ -24,7 +24,6 @@ from components.vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
 
 LOG = logging.getLogger(__name__)
 ENGINE_VERSION = "0.1.0"
-DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
 PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
 
 
@@ -33,34 +32,6 @@ class Document:
     id: str
     title: str | None
     text: str
-
-
-def fingerprint(value):
-    return sha256(json_bytes(value)).hexdigest()
-
-
-def validate_documents(documents):
-    if not isinstance(documents, list) or not documents:
-        raise ValueError("documents must be a non-empty array")
-    seen = set()
-    result = []
-    for doc in documents:
-        if not isinstance(doc, dict) or doc.keys() != DOCUMENT_FIELDS:
-            raise ValueError("each document requires id, title, text and metadata")
-        doc_id, title, text = doc["id"], doc["title"], doc["text"]
-        if not isinstance(doc_id, str) or not doc_id.strip():
-            raise ValueError("document id must be a non-empty string")
-        if doc_id in seen:
-            raise ValueError(f"duplicate document id: {doc_id}")
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError(f"document {doc_id} has no text")
-        if title is not None and not isinstance(title, str):
-            raise ValueError(f"document {doc_id} title must be a string or null")
-        if not isinstance(doc["metadata"], dict):
-            raise ValueError(f"document {doc_id} metadata must be an object")
-        seen.add(doc_id)
-        result.append(Document(doc_id, title, text))
-    return result
 
 
 def validate_params(params, operation):
@@ -175,7 +146,8 @@ class BaselineServer(EngineServer):
             raise APIError(409, "index directory already contains data")
         params = request.get("params")
         validate_params(params, "index")
-        documents = validate_documents(request.get("documents"))
+        raw_documents = validate_documents(request.get("documents"))
+        documents = [Document(doc["id"], doc["title"], doc["text"]) for doc in raw_documents]
 
         try:
             from components.build import build_base_from_docs
@@ -191,7 +163,7 @@ class BaselineServer(EngineServer):
                 "index_id": uuid4().hex,
                 "engine_version": ENGINE_VERSION,
                 "params": params,
-                "corpus_fingerprint": fingerprint(request["documents"]),
+                "corpus_fingerprint": fingerprint(raw_documents),
                 "build_settings": self.build_settings,
                 "entries_sha256": fingerprint(entries),
             }

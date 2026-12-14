@@ -16,6 +16,6 @@ WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY serve.py ./
 COPY components/hipporag_pipelines.py ./components/
-COPY --from=rest_api_rag /__init__.py /client.py /server.py ./natural_rag_evals/rest_api_rag/
+COPY --from=rest_api_rag /__init__.py /client.py /protocol.py /server.py ./natural_rag_evals/rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

@@ -1,0 +1,56 @@
+"""Document validation and canonical JSON for the Natural RAG API."""
+
+from hashlib import sha256
+import json
+from typing import Any
+
+
+DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
+DOCUMENT_FIELDS_ERROR = "each document requires id, title, text and metadata"
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(
+        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+
+
+def json_bytes(value: Any) -> bytes:
+    return canonical_json(value).encode("utf-8")
+
+
+def fingerprint(value: Any) -> str:
+    return sha256(json_bytes(value)).hexdigest()
+
+
+def validate_documents(
+    documents: object, *, check_fields_first: bool = True
+) -> list[dict[str, Any]]:
+    """Validate API documents and return the original list for hashing or conversion."""
+    if not isinstance(documents, list) or not documents:
+        raise ValueError("documents must be a non-empty array")
+    seen = set()
+    for document in documents:
+        if not isinstance(document, dict):
+            raise ValueError(
+                DOCUMENT_FIELDS_ERROR if check_fields_first else "each document must be an object"
+            )
+        fields_match = document.keys() == DOCUMENT_FIELDS
+        if check_fields_first and not fields_match:
+            raise ValueError(DOCUMENT_FIELDS_ERROR)
+        doc_id = document.get("id")
+        if not isinstance(doc_id, str) or not doc_id.strip():
+            raise ValueError("document id must be a non-empty string")
+        if doc_id in seen:
+            raise ValueError(f"duplicate document id: {doc_id}")
+        text = document.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"document {doc_id} has no text")
+        if not fields_match:
+            raise ValueError(DOCUMENT_FIELDS_ERROR)
+        if document["title"] is not None and not isinstance(document["title"], str):
+            raise ValueError(f"document {doc_id} title must be a string or null")
+        if not isinstance(document["metadata"], dict):
+            raise ValueError(f"document {doc_id} metadata must be an object")
+        seen.add(doc_id)
+    return documents

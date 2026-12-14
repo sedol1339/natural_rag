@@ -3,7 +3,7 @@
 import argparse
 from dataclasses import dataclass
 import fcntl
-from hashlib import file_digest, sha256
+from hashlib import file_digest
 from importlib.metadata import version
 import logging
 import os
@@ -13,13 +13,13 @@ import signal
 from time import perf_counter
 from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 from components.hipporag_pipelines import HippoRAGPipeline
 
 
 LOG = logging.getLogger(__name__)
-DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
 
 
 @dataclass(frozen=True)
@@ -27,30 +27,6 @@ class Document:
     id: str
     text: str
     title: str | None
-
-
-def validate_documents(documents):
-    if not isinstance(documents, list) or not documents:
-        raise ValueError("documents must be a non-empty array")
-    result = []
-    seen = set()
-    for document in documents:
-        if not isinstance(document, dict) or document.keys() != DOCUMENT_FIELDS:
-            raise ValueError("each document requires id, title, text and metadata")
-        doc_id, text = document["id"], document["text"]
-        if not isinstance(doc_id, str) or not doc_id.strip():
-            raise ValueError("document id must be a non-empty string")
-        if doc_id in seen:
-            raise ValueError(f"duplicate document id: {doc_id}")
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError(f"document {doc_id} has no text")
-        if document["title"] is not None and not isinstance(document["title"], str):
-            raise ValueError(f"document {doc_id} title must be a string or null")
-        if not isinstance(document["metadata"], dict):
-            raise ValueError(f"document {doc_id} metadata must be an object")
-        result.append(Document(doc_id, text, document["title"]))
-        seen.add(doc_id)
-    return result
 
 
 def validate_params(params, operation):
@@ -180,13 +156,13 @@ class HippoRAGServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
-        input_documents = validate_documents(documents)
+        input_documents = [Document(doc["id"], doc["text"], doc["title"]) for doc in validate_documents(documents)]
         manifest = {
             "index_id": uuid4().hex,
             "engine_version": self.engine_version,
             "params": params,
             "build_settings": self.build_settings,
-            "corpus_fingerprint": sha256(json_bytes(documents)).hexdigest(),
+            "corpus_fingerprint": fingerprint(documents),
             "document_ids": [doc.id for doc in input_documents],
         }
         try:

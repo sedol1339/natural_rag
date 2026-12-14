@@ -1,41 +1,16 @@
 """Minimal reference engine for the Natural RAG HTTP contract."""
 
 import argparse
-from hashlib import sha256
 import logging
 from pathlib import Path
 from time import perf_counter
 from uuid import UUID, uuid4
 
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 
 ENGINE_VERSION = "1"
-DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
-
-
-def validate_documents(documents):
-    if not isinstance(documents, list) or not documents:
-        raise ValueError("documents must be a non-empty array")
-    seen = set()
-    for document in documents:
-        if not isinstance(document, dict):
-            raise ValueError("each document must be an object")
-        doc_id = document.get("id")
-        if not isinstance(doc_id, str) or not doc_id.strip():
-            raise ValueError("document id must be a non-empty string")
-        if doc_id in seen:
-            raise ValueError(f"duplicate document id: {doc_id}")
-        seen.add(doc_id)
-        text = document.get("text")
-        if not isinstance(text, str) or not text.strip():
-            raise ValueError(f"document {doc_id} has no text")
-        if document.keys() != DOCUMENT_FIELDS:
-            raise ValueError("each document requires id, title, text and metadata")
-        if document["title"] is not None and not isinstance(document["title"], str):
-            raise ValueError(f"document {doc_id} title must be a string or null")
-        if not isinstance(document["metadata"], dict):
-            raise ValueError(f"document {doc_id} metadata must be an object")
 
 
 def validate_params(params, operation):
@@ -60,8 +35,8 @@ def read_index(path):
         raise ValueError("invalid index ID")
     validate_params(manifest.get("params"), "index")
     documents = index.get("documents")
-    validate_documents(documents)
-    if manifest.get("corpus_fingerprint") != sha256(json_bytes(documents)).hexdigest():
+    validate_documents(documents, check_fields_first=False)
+    if manifest.get("corpus_fingerprint") != fingerprint(documents):
         raise ValueError("index corpus fingerprint mismatch")
     return index
 
@@ -94,13 +69,13 @@ class DemoServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
-        validate_documents(documents)
+        validate_documents(documents, check_fields_first=False)
         index_id = uuid4().hex
         manifest = {
             "index_id": index_id,
             "engine_version": ENGINE_VERSION,
             "params": params,
-            "corpus_fingerprint": sha256(json_bytes(documents)).hexdigest(),
+            "corpus_fingerprint": fingerprint(documents),
         }
         # A leftover staging file makes an interrupted build visible at startup.
         staging_path = self.index_dir / "index.json.tmp"
