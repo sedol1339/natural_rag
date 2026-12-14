@@ -1,7 +1,9 @@
-**
+*
 !Dockerfile
 !pyproject.toml
 !uv.lock
 !serve.py
-!lightrag_runtime.py
-!lightrag_pipelines.py
+!components/
+components/*
+!components/lightrag_runtime.py
+!components/lightrag_pipelines.py

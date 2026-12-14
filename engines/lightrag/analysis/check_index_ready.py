@@ -7,10 +7,10 @@ embedder and LLM.
 
 Examples
 --------
-    python engines/lightrag/check_index_ready.py \
+    PYTHONPATH=. python engines/lightrag/analysis/check_index_ready.py \
         --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index
 
-    python engines/lightrag/check_index_ready.py \
+    PYTHONPATH=. python engines/lightrag/analysis/check_index_ready.py \
         --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
         --probe
 """
@@ -22,6 +22,9 @@ import sys
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
+
+LIGHTRAG_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(LIGHTRAG_DIR))
 
 LIGHTRAG_EXPECTED = [
     "graph_chunk_entity_relation.graphml",
@@ -92,7 +95,7 @@ def probe(args: argparse.Namespace, index_dir: Path) -> bool:
     from openai import AsyncOpenAI
     from lightrag.llm.openai import openai_complete_if_cache
     from lightrag.utils import EmbeddingFunc
-    from lightrag_pipelines import LightRAGPipeline
+    from components.lightrag_pipelines import LightRAGPipeline
 
     async def embed(texts):
         client = AsyncOpenAI(base_url=args.embed_base_url, api_key=args.openai_api_key)

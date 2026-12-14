@@ -62,17 +62,17 @@ engines/lightrag/.venv/bin/python -m unittest discover -s tests/integration -p t
 ## Проверка перенесённого индекса
 
 ```bash
-engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
+PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
   --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
   --make-dirs
 
 # Полный probe требует живой embedder и LLM
-engines/lightrag/.venv/bin/python engines/lightrag/check_index_ready.py \
+PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
   --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
   --probe
 ```
 
-Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_*.json`,
-`kv_store_*.json` и показывает сохранённую размерность эмбеддинга.
+Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_entities.json`,
+`vdb_relationships.json` и `vdb_chunks.json`.

@@ -4,7 +4,7 @@ import os
 from argparse import BooleanOptionalAction
 from dataclasses import dataclass, field
 
-from lightrag_pipelines import LightRAGPipeline
+from components.lightrag_pipelines import LightRAGPipeline
 
 
 QUERY_MODES = ("naive", "local", "global", "hybrid", "mix")
