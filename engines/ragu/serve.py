@@ -365,6 +365,7 @@ class RAGUServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--port-file", type=Path, help="Write the bound port once the server is ready")
     parser.add_argument("--decision-model-name", default=os.environ.get("DECISION_MODEL_NAME"))
     add_model_arguments(parser, llm_cache=None, debug_cache=None)
     args = parser.parse_args()
@@ -377,8 +378,19 @@ def main():
         if cache and Path(cache).resolve().is_relative_to(args.index_dir):
             parser.error("model caches must be outside the index directory")
 
+    def create_server():
+        server = RAGUServer((args.host, args.port), args.index_dir, args)
+        if args.port_file is not None:
+            try:
+                with args.port_file.open("x", encoding="utf-8") as file:
+                    file.write(f"{server.server_port}\n")
+            except BaseException:
+                server.server_close()
+                raise
+        return server
+
     try:
-        run_server(lambda: RAGUServer((args.host, args.port), args.index_dir, args))
+        run_server(create_server)
     except Exception as exc:
         parser.exit(1, f"RAGU server failed: {exc}\n")
 
