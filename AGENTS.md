@@ -33,8 +33,8 @@ README. Инструкции по датасетам, оценке и отчёт
 `engines/` не является Python-пакетом: не создавайте `engines/__init__.py`, не
 используйте импорты `engines.<engine>...` и не добавляйте его в setuptools.
 Запускайте файлы по пути, например `python engines/ragu/serve.py`. Внутри
-сценария соседние модули движка импортируются обычным именем (`from
-ragu_pipelines import RAGUPipeline`), без относительных импортов.
+сценария модули движка импортируются без относительных импортов
+(`from components.ragu_pipelines import RAGUPipeline` для RAGU).
 
 Общие модули импортируются абсолютно:
 

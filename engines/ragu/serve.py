@@ -17,8 +17,8 @@ from uuid import uuid4
 
 from rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
-from context import context_payload
-from ragu_runtime import add_model_arguments, open_models
+from components.context import context_payload
+from components.ragu_runtime import add_model_arguments, open_models
 
 
 LOG = logging.getLogger(__name__)
@@ -269,13 +269,13 @@ class RAGUServer(EngineServer):
         }
 
     def make_pipeline(self, params, options, graph=None):
-        from ragu_pipelines import RAGUPipeline
+        from components.ragu_pipelines import RAGUPipeline
 
         decision_llm = None
         decision_model = None
         if options["query_engine"] in DECISION_ENGINES:
             if options["decision_stub"] == "cosine":
-                from cosine_decision_model import CosineDecisionModel
+                from components.cosine_decision_model import CosineDecisionModel
 
                 decision_model = CosineDecisionModel(self.models.embedder)
             else:

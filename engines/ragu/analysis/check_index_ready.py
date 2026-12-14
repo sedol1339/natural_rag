@@ -119,7 +119,7 @@ def probe(args: argparse.Namespace, index_dir: Path) -> bool:
 
     from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
     from ragu.models.embedder import EmbedderOpenAI
-    from ragu_pipelines import RAGUPipeline
+    from components.ragu_pipelines import RAGUPipeline
 
     llm_client = CachedAsyncOpenAI(base_url=args.openai_base_url, api_key=args.openai_api_key)
     embed_client = CachedAsyncOpenAI(base_url=args.embed_base_url, api_key=args.openai_api_key)

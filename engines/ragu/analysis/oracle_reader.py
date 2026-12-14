@@ -38,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RAGU_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAGU_DIR))
 
-from ragu_pipelines import (
+from components.ragu_pipelines import (
     custom_answer_prompt,
     extract_final_answer,
 )

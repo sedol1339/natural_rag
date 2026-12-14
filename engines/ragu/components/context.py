@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ragu_pipelines import RAGUPipeline
+    from components.ragu_pipelines import RAGUPipeline
 
 
 def context_payload(pipeline: RAGUPipeline, context: Any, seconds: float | None) -> dict[str, Any]:

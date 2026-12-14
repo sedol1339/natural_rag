@@ -4,7 +4,7 @@ On the cluster the embedder of RAGU indexes (gte-multilingual-base) is served by
 vLLM. On Windows, this script provides the same embeddings endpoint for the
 RAGU HTTP server and index analysis tools:
 
-    python engines/ragu/serve_embedder.py --port 8002
+    python engines/ragu/components/serve_embedder.py --port 8002
 
 Set ``EMBED_BASE_URL`` for the RAGU server to the reachable address of this
 endpoint, with ``EMBEDDING_MODEL_NAME=gte-multilingual-base`` and ``EMBEDDING_DIM=768``.

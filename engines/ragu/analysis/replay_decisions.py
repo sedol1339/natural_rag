@@ -8,8 +8,8 @@ word. Prompts come from ``engines/ragu/analysis/harvest_decisions.py`` output (f
 ``.tar.gz``.
 
 The check goes through ``RAGUPipeline`` and ``write_context`` of
-``engines/ragu/context.py``, only the decision model and the answering LLM are stubs.
-Query vectors still need the embedder of the index (``engines/ragu/serve_embedder.py``).
+``engines/ragu/components/context.py``, only the decision model and the answering LLM are stubs.
+Query vectors still need the embedder of the index (``engines/ragu/components/serve_embedder.py``).
 
     python engines/ragu/analysis/replay_decisions.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" \
         --reference-dir "$REFERENCE_DIR" --calib decisions.jsonl --ids 0-19
@@ -53,8 +53,8 @@ from ragu.models.llm import CachedAsyncOpenAI, LLMOpenAI
 from ragu.search_engine.decision_search import _format_chunk, _format_entity, _format_relation
 
 from natural_rag.dataset import RAGDataset
-from ragu_pipelines import RAGUPipeline
-from context import write_context
+from components.context import write_context
+from components.ragu_pipelines import RAGUPipeline
 
 T = TypeVar("T")
 
