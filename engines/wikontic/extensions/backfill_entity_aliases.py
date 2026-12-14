@@ -7,7 +7,7 @@ pulls entity mentions out of the question and
 unreachable no matter how deep the hop expansion goes.
 
 Wikontic's Qdrant adapter previously deleted and rebuilt this collection whenever an alias document arrived without a vector -- see
-``_VectorSafeCollection`` in ``engines/wikontic/wikontic_prefix.py`` for the full
+``_VectorSafeCollection`` in ``engines/wikontic/components/wikontic_prefix.py`` for the full
 chain. Three of those rebuilds exceeded Qdrant's request limit and left the
 collection empty; the exception was swallowed and the indexing job still
 reported ``failures: 0``.
@@ -21,7 +21,7 @@ The entries it writes are identity aliases (``alias == label``). The original
 surface-form-to-canonical mapping is gone and cannot be reconstructed; say so
 wherever these numbers are reported.
 
-    python engines/wikontic/local/backfill_entity_aliases.py \\
+    python engines/wikontic/extensions/backfill_entity_aliases.py \\
         --bundle ~/wikontic_bundles/<RUN_ID> --dry-run
 """
 from __future__ import annotations
@@ -40,7 +40,7 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from bundle import (  # noqa: E402
+from analysis.bundle import (  # noqa: E402
     free_port,
     load_manifest,
     resolve_storage,
@@ -135,7 +135,7 @@ def main() -> int:
         from wikontic.db.factory import create_backend
         from wikontic.utils.dynamic_aligner import Aligner
 
-        from wikontic_prefix import PrefixedBackend
+        from components.wikontic_prefix import PrefixedBackend
 
         backend = PrefixedBackend(
             create_backend(backend_type="qdrant", qdrant_url=url), prefix

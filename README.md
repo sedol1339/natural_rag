@@ -48,7 +48,7 @@ ANSWERS_DIR=generated/demo-01/demo/answers uv run --locked bash examples/demo.sh
 | [NanoGraphRAG](engines/nano_graphrag/README.md) | Размерность эмбеддингов задаёт `EMBEDDING_DIM` |
 | [RAGU](engines/ragu/README.md) | [Эксперименты с decision model](engines/ragu/README.md#эксперименты-с-decision-model) |
 | [Baseline](engines/baseline/README.md) | Поиск по дереву, число записей задаёт `top_k` |
-| [Wikontic](engines/wikontic/README.md) | HTTP для графа на весь корпус, [проверка вывезенного индекса](engines/wikontic/local/README.md) |
+| [Wikontic](engines/wikontic/README.md) | HTTP для графа на весь корпус, [проверка вывезенного индекса](engines/wikontic/analysis/README.md) |
 
 При сборке нативных зависимостей из исходников на Ubuntu/Debian могут
 понадобиться `build-essential` и `python3-dev`, для GPU-сборок PyTorch — CUDA toolkit.

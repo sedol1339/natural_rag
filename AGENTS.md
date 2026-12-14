@@ -24,7 +24,8 @@ HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарка
 Начало работы, датасеты, оценка и отчёты, HTTP-контракт и подключение своего
 сервера описаны в корневом README. Запуск и параметры движка описаны в
 `engines/<engine>/README.md`, полные списки CLI-флагов доступны через
-`--help`. Локальные процедуры находятся в `engines/<engine>/local/`.
+`--help`. Диагностика прогонов описана в `engines/<engine>/analysis/README.md`,
+если у движка есть отдельная инструкция.
 `plan.md` служит планом миграции. Рабочие команды поддерживайте в README
 и запускаемых примерах.
 
@@ -97,7 +98,7 @@ HTTP-сервер RAGU использует ревизию decision-model фор
   bl_tiny обязателен.
 - **Preflight до платных ответов**: сначала проверить бандл/индекс и префиксы
   без API, затем подобрать безопасный hop depth, затем запускать генерацию.
-  Порядок и команды — в `engines/wikontic/local/README.md`.
+  Порядок и команды — в `engines/wikontic/analysis/README.md`.
 - **CRLF**: `.gitattributes` держит LF для `*.sh`.
 - **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
   судья — другой (gemini-3-flash-preview): так изолируется качество
@@ -116,9 +117,9 @@ HTTP-сервер RAGU использует ревизию decision-model фор
   движка обычно означают, что FastGraphRAG или HippoRAG поставлены в общее
   окружение. Пересоберите отдельные окружения по `pyproject.toml`.
 - **Точка в имени модели → имя Qdrant-коллекции**: см. `sanitize_prefix`
-  (`engines/wikontic/wikontic_prefix.py`).
+  (`engines/wikontic/components/wikontic_prefix.py`).
 - **Молчаливая потеря документов**: следить за `NO TRIPLETS STORED` и
-  `empty_docs` (`engines/wikontic/graph_health.py`).
+  `empty_docs` (`engines/wikontic/components/graph_health.py`).
 - **Пустые ответы по вывезенному Wikontic-индексу**: до API запустить
   `validate_index.py` и `measure_hop_depth.py`, затем проверьте состояние
   `ready` в `GET /v1/health`.

@@ -17,9 +17,9 @@ import httpx
 
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
-from engine_timing import DocumentTimings
-from graph_health import assert_http_url, collect
-from wikontic_prefix import (
+from components.engine_timing import DocumentTimings
+from components.graph_health import assert_http_url, collect
+from components.wikontic_prefix import (
     CONTRIEVER_DIM, ONTOLOGY_VECTOR_COLLECTIONS, SEPARATOR, index_vector_collections,
 )
 
@@ -114,7 +114,7 @@ def model_fingerprint(path):
 
 
 def open_pipeline(settings, manifest, *, building):
-    from wikontic_pipeline import WikonticPipeline
+    from components.wikontic_pipeline import WikonticPipeline
 
     return WikonticPipeline(
         **{key: manifest["params"][key] for key in BUILD_DEFAULTS},
@@ -324,7 +324,7 @@ class WikonticServer(EngineServer):
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
         try:
-            from wikontic_pipeline import FAILED_ANSWER
+            from components.wikontic_pipeline import FAILED_ANSWER
 
             if self.pipeline is None:
                 self.pipeline = self.pipeline_factory(self.settings, self.manifest, building=False)

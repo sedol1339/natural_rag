@@ -234,7 +234,7 @@ class WikonticStackTest(unittest.TestCase):
                 "run_id": "corpus", "collection_prefix": prefix, "mode": "dynamic", "scope": "corpus",
             }))
             run([
-                sys.executable, str(ENGINE / "local/validate_index.py"), "--bundle", str(out),
+                sys.executable, str(ENGINE / "analysis/validate_index.py"), "--bundle", str(out),
                 "--qdrant-bin", QDRANT,
             ], env, cwd=out)
             self.assertEqual(len(stub.calls), before)

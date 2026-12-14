@@ -77,7 +77,7 @@ api=(--url http://127.0.0.1:8080)
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
 `empty`, после сборки и рестарта с тем же томом — `ready` и прежний ID.
 
-Для сохранённых бандлов используйте [диагностику Qdrant](local/README.md).
+Для сохранённых бандлов используйте [диагностику Qdrant](analysis/README.md).
 Для повторного прогона задайте новый `--answers-dir` в `infer`.
 
 ### Общая онтология
@@ -86,7 +86,7 @@ api=(--url http://127.0.0.1:8080)
 В примере Qdrant доступен из окружения Python по `WIKONTIC_QDRANT_URL`.
 
 ```bash
-PYTHONPATH=. engines/wikontic/.venv/bin/python engines/wikontic/setup_ontology.py \
+PYTHONPATH=. engines/wikontic/.venv/bin/python engines/wikontic/extensions/setup_ontology.py \
   --backend qdrant --qdrant-url "$WIKONTIC_QDRANT_URL" --language ru
 
 python -m natural_rag_evals index --dataset-path datasets/bl_tiny \

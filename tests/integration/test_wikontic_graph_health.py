@@ -14,7 +14,7 @@ class WikonticGraphHealthTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with patch.object(sys, "path", [str(ENGINE), *sys.path]):
-            import graph_health
+            from components import graph_health
 
         cls.graph_health = graph_health
 

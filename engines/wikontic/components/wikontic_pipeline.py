@@ -22,7 +22,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, Sequence
 
-from wikontic_prefix import (
+from components.wikontic_prefix import (
     ONTOLOGY_VECTOR_COLLECTIONS, PrefixedBackend, bind_qdrant_vector, index_vector_collections,
 )
 
@@ -264,7 +264,7 @@ class WikonticPipeline:
             if not hasattr(self, "ontology_db") or self.ontology_db is None:
                 raise ValueError(
                     "Structured mode requires a pre-built ontology database. "
-                    "Run: python engines/wikontic/setup_ontology.py"
+                    "Run: python engines/wikontic/extensions/setup_ontology.py"
                 )
             logger.info("Initializing structured aligner")
             self.aligner = StructuredAligner(

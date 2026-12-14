@@ -23,7 +23,8 @@ ENV HF_MODEL_PATH=/opt/contriever \
 WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY --from=build /opt/contriever /opt/contriever
-COPY serve.py answers.py engine_timing.py graph_health.py wikontic_prefix.py wikontic_pipeline.py ./
+COPY serve.py ./
+COPY components/ ./components/
 COPY --from=rest_api_rag /__init__.py /client.py /server.py ./natural_rag_evals/rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

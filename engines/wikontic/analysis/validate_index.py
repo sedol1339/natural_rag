@@ -7,14 +7,14 @@ The check exists because "the run finished" says nothing about the index.
 Wikontic swallows exceptions raised while a triplet is processed and files the
 triplet under ``filtered_triplets`` with an ``exception_text``; a destroyed
 entity index is therefore reported as ``failures: 0, status: done``. See
-``engines/wikontic/graph_health.py`` for what is measured and why.
+``engines/wikontic/components/graph_health.py`` for what is measured and why.
 
     # after indexing, against the live server
-    python engines/wikontic/local/validate_index.py \\
+    python engines/wikontic/analysis/validate_index.py \\
         --qdrant-url http://127.0.0.1:6333 --collection-prefix <RUN_ID>
 
     # after export, against an unpacked bundle
-    python engines/wikontic/local/validate_index.py --bundle ~/wikontic_bundles/<RUN_ID>
+    python engines/wikontic/analysis/validate_index.py --bundle ~/wikontic_bundles/<RUN_ID>
 """
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from bundle import free_port, load_manifest, resolve_storage, start_qdrant  # noqa: E402
-from graph_health import collect  # noqa: E402
+from analysis.bundle import free_port, load_manifest, resolve_storage, start_qdrant  # noqa: E402
+from components.graph_health import collect  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -110,7 +110,7 @@ def main() -> int:
             for problem in problems:
                 print(f"  - {problem}")
             print("\nСправочник сущностей чинится локально: "
-                  "engines/wikontic/local/backfill_entity_aliases.py --bundle <...>")
+                  "engines/wikontic/extensions/backfill_entity_aliases.py --bundle <...>")
             return 1
 
         print("\nИндекс пригоден.")

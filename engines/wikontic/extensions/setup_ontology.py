@@ -2,8 +2,8 @@
 One-time setup script for the Wikidata ontology used by Wikontic.
 
 Usage:
-    python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url http://127.0.0.1:6333
-    python engines/wikontic/setup_ontology.py --backend mongo --mongo-uri "mongodb://localhost:27018/"
+    python engines/wikontic/extensions/setup_ontology.py --backend qdrant --qdrant-url http://127.0.0.1:6333
+    python engines/wikontic/extensions/setup_ontology.py --backend mongo --mongo-uri "mongodb://localhost:27018/"
 
 Creates:
     1. Wikidata ontology DB (entity_types, entity_type_aliases, properties, property_aliases)
@@ -15,12 +15,16 @@ Installation instructions are in engines/wikontic/README.md.
 
 import argparse
 import sys
+from pathlib import Path
+
+WIKONTIC_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WIKONTIC_DIR))
 
 
 def _qdrant_backend_with_timeout(url, api_key, timeout):
     """A Qdrant backend whose client waits long enough for a networked FS."""
     try:
-        from wikontic_pipeline import WikonticPipeline
+        from components.wikontic_pipeline import WikonticPipeline
     except ImportError:
         return None
     try:

@@ -12,7 +12,7 @@ risk.** Most entities are peripheral, so a random-seed distribution looks
 comfortable while real questions land on hubs. So the hub row below,
 not the percentiles, is what should decide the depth.
 
-    python engines/wikontic/local/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
+    python engines/wikontic/analysis/measure_hop_depth.py --bundle ~/wikontic_bundles/<RUN_ID>
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from bundle import (  # noqa: E402
+from analysis.bundle import (  # noqa: E402
     free_port,
     load_manifest,
     resolve_storage,

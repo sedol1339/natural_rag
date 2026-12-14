@@ -11,7 +11,7 @@ Contriever, что использовалась для индексации. Д�
 поиск без видимой ошибки. Пример предполагает копию весов в `models/contriever`.
 
 ```bash
-python -m pip install -e . -r engines/wikontic/local/requirements.txt tiktoken
+python -m pip install -e . -r engines/wikontic/analysis/requirements.txt tiktoken
 export HF_MODEL_PATH="$PWD/models/contriever"
 export WIKONTIC_DEVICE=cuda  # или cpu
 export QDRANT_BIN="$PWD/qdrant"
@@ -26,13 +26,13 @@ chmod +x "$QDRANT_BIN"
 
 ```bash
 bundle="${BUNDLE_DIR:?Укажите путь к распакованному бандлу}"
-local_dir=engines/wikontic/local
+analysis_dir=engines/wikontic/analysis
 ```
 
 ## 1. Проверить граф
 
 ```bash
-python "$local_dir/validate_index.py" --bundle "$bundle"
+python "$analysis_dir/validate_index.py" --bundle "$bundle"
 ```
 
 При ненулевом коде остановитесь. Проверьте `manifest.json`, каталог
@@ -42,7 +42,7 @@ python "$local_dir/validate_index.py" --bundle "$bundle"
 Если потеряны именно алиасы, оцените объём восстановления на копии бандла.
 
 ```bash
-python "$local_dir/backfill_entity_aliases.py" --bundle "$bundle" --dry-run
+python engines/wikontic/extensions/backfill_entity_aliases.py --bundle "$bundle" --dry-run
 ```
 
 Без `--dry-run` скрипт изменяет индекс. Он добавляет имена сущностей из триплетов
@@ -52,7 +52,7 @@ python "$local_dir/backfill_entity_aliases.py" --bundle "$bundle" --dry-run
 ## 2. Подобрать глубину обхода
 
 ```bash
-python "$local_dir/measure_hop_depth.py" --bundle "$bundle"
+python "$analysis_dir/measure_hop_depth.py" --bundle "$bundle"
 ```
 
 Обычный режим включает в промпт все достигнутые триплеты. Увеличение глубины на общем графе может исчерпать окно модели. Проверьте

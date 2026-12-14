@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from wikontic_prefix import SEPARATOR, sanitize_prefix
+from components.wikontic_prefix import SEPARATOR, sanitize_prefix
 
 SCROLL_PAGE = 1000
 

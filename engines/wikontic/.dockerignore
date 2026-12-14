@@ -1,10 +1,11 @@
-**
+*
 !Dockerfile
 !pyproject.toml
 !uv.lock
 !serve.py
-!answers.py
-!engine_timing.py
-!graph_health.py
-!wikontic_prefix.py
-!wikontic_pipeline.py
+!components/
+components/*
+!components/engine_timing.py
+!components/graph_health.py
+!components/wikontic_prefix.py
+!components/wikontic_pipeline.py
