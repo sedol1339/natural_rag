@@ -239,20 +239,6 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
             self.assertEqual(answers, list(ANSWERS.values()))
 
-            if not os.environ.get("NATURAL_RAG_NANO_GRAPHRAG_IMAGE"):
-                legacy_dir = cwd / "legacy"
-                command = [
-                    ENGINE_PYTHON, str(ENGINE / "nano_graphrag_run.py"),
-                    "--dataset-path", str(DATASET), "--output-dir", str(legacy_dir),
-                ]
-                run([*command, "--no-answer"], env, cwd)
-                run([*command, "--no-build-index"], env, cwd)
-                legacy_answers = legacy_dir / DATASET.name / "answers"
-                self.assertEqual(
-                    [(legacy_answers / f"{i}.txt").read_text() for i in range(len(ANSWERS))],
-                    answers,
-                )
-
             incomplete = cwd / "incomplete"
             incomplete.mkdir()
             stub.empty_extraction = True

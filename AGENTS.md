@@ -32,7 +32,7 @@ README. Инструкции по датасетам, оценке и отчёт
 
 `engines/` не является Python-пакетом: не создавайте `engines/__init__.py`, не
 используйте импорты `engines.<engine>...` и не добавляйте его в setuptools.
-Запускайте файлы по пути, например `python engines/ragu/ragu_run.py`. Внутри
+Запускайте файлы по пути, например `python engines/ragu/serve.py`. Внутри
 сценария соседние модули движка импортируются обычным именем (`from
 ragu_pipelines import RAGUPipeline`), без относительных импортов.
 
@@ -48,37 +48,14 @@ CLI оценки использует `natural_rag` и `rest_api_rag`. Серв�
 наследуют `EngineServer` и реализуют `health()`, `build(request)` и
 `answer(request)`. Общий код не импортирует конкретные движки.
 
-## Канонические раннеры (правило «один движок — один скрипт»)
+## Запуск движков и прогон датасетов
 
-| Движок/задача | Скрипт | Примечание |
-|---|---|---|
-| RAGU | `engines/ragu/ragu_run.py` | query engines: local / query_plan / naive / decision / query_plan_decision; `--index-dir`, `--answers-dir`, `--always-answer`, `--reason-first`, `--limit-docs/questions`; decision engines: `--decision-model-name`, `--decision-*`, `--select-*` |
-| LightRAG | `engines/lightrag/lightrag_run.py` | `--query-mode`, `--index-dir`, `--answers-dir` |
-| FastGraphRAG | `engines/fast_graphrag/fast_graphrag_run.py` | Отдельное окружение |
-| NanoGraphRAG | `engines/nano_graphrag/nano_graphrag_run.py` | |
-| HippoRAG | `engines/hipporag/run_hippo.py` | Отдельное окружение |
-| Baseline (без графа) | `engines/baseline/baseline_run.py` | Использует внешний `ragu.models.llm.LLM` |
-| Wikontic | `engines/wikontic/wikontic_run.py` | Режимы dynamic/structured |
-| Оценка ответов | `python -m natural_rag_evals evaluate` | LLM-судья проверяет рубрики или сравнивает ответ с эталоном |
+Запускайте движок через `engines/<engine>/serve.py`. Для прогона используйте
+`python -m natural_rag_evals index` и `infer` с явным `--dataset-path`.
+Команда `evaluate` проверяет ответы LLM-судьёй по рубрикам или эталонам.
 
-Для новых экспериментов вместо CLI движков используйте
-`engines/<engine>/serve.py` и `python -m natural_rag_evals`. Старые CLI
-сохранены с явным назначением:
-
-- LightRAG, FastGraphRAG, HippoRAG и NanoGraphRAG открывают индексы без
-  HTTP-манифеста.
-- RAGU и Wikontic используют CLI для старых индексов и повторной генерации
-  ответов.
-- Baseline открывает через CLI доверенные `entries.pkl`, которые HTTP-сервер
-  не загружает.
-
-Все раннеры конфигурируются argparse-флагами с env-fallback там, где он предусмотрен (DATASET_PATH,
-OPENAI_BASE_URL, LLM_MODEL, EMBED_MODEL, EMBEDDING_DIM, …).
-Указывайте датасет явно через `--dataset-path` или `DATASET_PATH`.
-Не создавайте копий раннеров под конкретный датасет/модель —
-параметризуйте существующие.
-
-Для смоука любого бенчмарка: `--limit-docs N --limit-questions N`.
+Для смоука передайте одинаковый `--limit-docs N` в `index` и `infer`,
+а для ограничения числа ответов — `--limit-questions N` в `infer`.
 
 ## Бенчмарки
 
@@ -93,14 +70,13 @@ Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиен
 датасетами. Extras `judge`, `dashboard` и `notebooks` устанавливаются по задаче.
 
 Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
-инструкции для старых CLI лежат в README движков. При прямом запуске
+инструкции по запуску лежат в README движков. При прямом запуске
 `serve.py` в отдельном окружении добавьте корень репозитория в `PYTHONPATH`.
 Для Docker передавайте `--build-context rest_api_rag=./rest_api_rag`.
 У FastGraphRAG, HippoRAG и RAGU разные пины openai/tiktoken.
 
-**Релиз и dev-сборка RAGU взаимоисключающие** — оба ставят пакет `ragu`.
-Команды установки dev-ветки и decision-model форка — в
-`engines/ragu/README.md`.
+HTTP-сервер RAGU использует ревизию decision-model форка из
+`engines/ragu/uv.lock`. Команды установки — в `engines/ragu/README.md`.
 
 ## Нормы работы
 
@@ -119,9 +95,9 @@ Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиен
 
 - **openai ≥3 ломает любой RAGU** (0.0.3 и dev): у RAGU в logger.py хак
   `openai._utils._logs.httpx_logger`, удалённый в openai 3. Пин
-  `openai>=2.21.0,<3` для CLI задан в `engines/ragu/requirements-cli.txt`.
+  `openai>=2.32,<3` для сервера задан в `engines/ragu/pyproject.toml`.
 - **vLLM/transformers**: transformers ≥5 ломает конфиг GigaChat
-  (пин `>=4.40,<5` в `engines/wikontic/requirements-cli.txt`);
+  (пин `>=4.40,<5` в `engines/wikontic/pyproject.toml`);
   `VLLM_USE_FLASHINFER_SAMPLER=0` при CUDA 11.
 - **Несовместимые окружения**: ошибки openai/tiktoken после установки второго
   движка обычно означают, что FastGraphRAG или HippoRAG поставлены в общее
@@ -131,5 +107,5 @@ Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиен
 - **Молчаливая потеря документов**: следить за `NO TRIPLETS STORED` и
   `empty_docs` (`engines/wikontic/graph_health.py`).
 - **Пустые ответы по вывезенному Wikontic-индексу**: до API запустить
-  `validate_index.py`, `measure_hop_depth.py` и `answer_from_index.py
-  --preflight-only`; неверный префикс коллекции сам не падает.
+  `validate_index.py` и `measure_hop_depth.py`, затем проверьте состояние
+  `ready` в `GET /v1/health`.

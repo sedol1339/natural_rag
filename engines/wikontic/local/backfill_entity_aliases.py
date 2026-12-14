@@ -26,15 +26,13 @@ wherever these numbers are reported.
 """
 from __future__ import annotations
 
-import httpx
-
-from natural_rag_evals.utils import assert_http_url
-
 import argparse
 import json
 import sys
 import urllib.request
 from pathlib import Path
+
+import httpx
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WIKONTIC_DIR = Path(__file__).resolve().parent.parent
@@ -42,12 +40,13 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from answer_from_index import (  # noqa: E402
+from bundle import (  # noqa: E402
     free_port,
     load_manifest,
     resolve_storage,
     start_qdrant,
 )
+from natural_rag_evals.utils import assert_http_url  # noqa: E402
 
 EMBEDDING_DIMENSIONS = 768
 

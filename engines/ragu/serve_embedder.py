@@ -1,13 +1,13 @@
 """Serve a sentence-transformers embedder behind an OpenAI-compatible ``/v1/embeddings``.
 
 On the cluster the embedder of RAGU indexes (gte-multilingual-base) is served by
-vLLM. vLLM does not run natively on Windows, but answering over an exported
-index only needs the *query* side, so a small local server is enough. RAGU
-talks to it through ``EmbedderOpenAI`` exactly as it talks to vLLM:
+vLLM. On Windows, this script provides the same embeddings endpoint for the
+RAGU HTTP server and index analysis tools:
 
     python engines/ragu/serve_embedder.py --port 8002
-    python engines/ragu/ragu_run.py ... --embed-base-url http://127.0.0.1:8002/v1 \\
-        --embedding-model-name gte-multilingual-base --embedding-dim 768
+
+Set ``EMBED_BASE_URL`` for the RAGU server to the reachable address of this
+endpoint, with ``EMBEDDING_MODEL_NAME=gte-multilingual-base`` and ``EMBEDDING_DIM=768``.
 
 Queries must be embedded by the same model that embedded the index, otherwise
 vector search returns noise without any error. ``engines/ragu/analysis/check_embedder.py``

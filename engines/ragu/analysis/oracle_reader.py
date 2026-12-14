@@ -59,7 +59,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--concurrency", type=int, default=16)
     parser.add_argument("--out-variant", default=None, help="Write here instead of <prefix>_<kind> (one kind only)")
     parser.add_argument("--allow-abstain", action="store_true", help="Allow the model to say I don't know")
-    parser.add_argument("--reason-first", action="store_true", help="Short reasoning before the answer, as --reason-first of ragu_run.py")
+    parser.add_argument("--reason-first", action="store_true", help="Include short reasoning before the answer")
     parser.add_argument("--dry-run", action="store_true", help="Write contexts only, without calling the model")
     return parser.parse_args()
 

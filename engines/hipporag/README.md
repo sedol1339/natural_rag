@@ -42,6 +42,8 @@ api=(--url http://127.0.0.1:8082)
 после проверки графа, эмбеддингов и OpenIE. При рестарте с тем же томом и
 настройками повторяйте `infer` по сохранённому индексу. Для новой сборки
 выделите пустой каталог. На незавершённую сборку указывает `manifest.json.tmp`.
+Индексы без HTTP-манифеста пересоберите в новом каталоге через
+`python -m natural_rag_evals index`.
 Монтируйте доверенные индексы, поскольку HippoRAG загружает граф из pickle.
 
 Для запуска без Docker экспортируйте переменные провайдера и выполните:
@@ -64,29 +66,3 @@ PYTHONPATH=. engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
 ```bash
 python -m unittest discover -s tests/integration -p test_hipporag_api.py
 ```
-
-## CLI для существующих индексов
-
-HippoRAG требует отдельного окружения: его пины openai/tiktoken несовместимы с
-RAGU и FastGraphRAG. Установка включает большой torch/transformers/vLLM stack и
-требует значительного места на диске.
-
-```bash
-uv pip install -e . "hipporag==2.0.0a3" "numpy>=1.26,<2" \
-  "pandas>=2,<3" "pyarrow==20.0.0" "httpx[socks]"
-
-python engines/hipporag/run_hippo.py \
-  --dataset-path datasets/bl_tiny \
-  --openai-base-url "$OPENAI_BASE_URL" \
-  --openai-api-key "$OPENAI_API_KEY" \
-  --builder-model-name gpt-4o-mini \
-  --embedding-model-name text-embedding-3-small \
-  --retrieval-top-k 200 \
-  --qa-top-k 5
-```
-
-`--reason-first` в RAGU повторяет формат HippoRAG 2:
-короткий Thought перед финальным Answer.
-
-Перед длинным GPU-прогоном оцените стоимость и риск и выполните smoke на малом
-срезе.

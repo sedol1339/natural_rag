@@ -41,8 +41,8 @@ api=(--url http://127.0.0.1:8083)
 Для повторного использования индекса запустите сервер с тем же томом,
 версией движка и настройками моделей, затем выполните `infer`.
 Незавершённая сборка оставляет `manifest.json.tmp`. Для новой сборки
-выделите пустой каталог. Существующие индексы без манифеста открываются
-через CLI с `--no-build-index`.
+выделите пустой каталог. Индексы без HTTP-манифеста пересоберите в новом каталоге через
+`python -m natural_rag_evals index`.
 
 Для запуска без Docker используйте изолированное окружение Python 3.12
 и экспортируйте переменные провайдера.
@@ -65,23 +65,3 @@ PYTHONPATH=. .venv/nano-graphrag/bin/python engines/nano_graphrag/serve.py \
 ```bash
 python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
 ```
-
-## CLI для существующих индексов
-
-```bash
-uv sync --project engines/nano_graphrag --python 3.12 --locked
-uv pip install --python engines/nano_graphrag/.venv/bin/python -e . "httpx[socks]"
-
-engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/nano_graphrag_run.py \
-  --dataset-path datasets/bl_medium \
-  --openai-base-url "$OPENAI_BASE_URL" \
-  --openai-api-key "$OPENAI_API_KEY" \
-  --llm-model openai/gpt-4o-mini \
-  --embed-model emb-openai/text-embedding-3-small \
-  --embedding-dim 1536
-```
-
-Адаптер `nano_graphrag_pipelines.py` и канонический раннер находятся в этом
-каталоге. Датасет и модели задаются флагами.
-
-Общие аргументы и оценка: [natural_rag_evals/README.md](../../natural_rag_evals/README.md).

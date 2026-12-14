@@ -1,6 +1,6 @@
 # RAGU
 
-GraphRAG-движок с HTTP-сервером и CLI для работы с готовыми индексами.
+GraphRAG-движок с HTTP-сервером. Датасеты прогоняются через `python -m natural_rag_evals`.
 
 Все команды запускаются из корня репозитория.
 
@@ -33,11 +33,11 @@ curl -fsS http://127.0.0.1:8080/v1/health
 ```
 
 `GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
-после сборки. При перезапуске с тем же каталогом ID сохраняется. Существующий
-CLI-индекс можно проверить через `analysis/check_index_ready.py --probe` и открывать
-через `ragu_run.py --no-build-index`. Для HTTP создайте новый каталог с манифестом.
-Файлы индекса HTTP хранятся в его подкаталоге `storage/`, который можно передать
-через `--index-dir` в старый CLI или в `analysis/replay_decisions.py`.
+после сборки. При перезапуске с тем же каталогом ID сохраняется. Если индекс
+был создан старым CLI без HTTP-манифеста, соберите его заново командой
+`natural_rag_evals index` на сервере с новым пустым каталогом. Файлы индекса
+HTTP хранятся в подкаталоге `storage/`. Этот путь можно передать в
+`analysis/replay_decisions.py` через `--index-dir`.
 
 ```bash
 client=(python -m natural_rag_evals)
@@ -65,86 +65,6 @@ api=(--url http://127.0.0.1:8080)
 сквозной проверки с фиксированным провайдером есть в
 [тесте RAGU HTTP](../../tests/integration/test_ragu_api.py).
 
-## Installing RAGU
-
-Установите CLI в отдельное активированное окружение:
-
-```bash
-pip install -e . -r engines/ragu/requirements-cli.txt
-```
-
-Dev-ветка и релиз предоставляют один пакет `ragu` и взаимоисключающие:
-устанавливайте только один вариант в окружение.
-
-```bash
-# Dev-ветка RaguTeam/RAGU вместо релиза
-pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
-  "graph-ragu @ git+https://github.com/RaguTeam/RAGU.git@dev"
-```
-
-Если в логе есть предупреждение `no EngineParams subclass was found`,
-движок использует свои параметры поиска по умолчанию. Проверьте версию RAGU,
-если `--retrieval-top-k` или `--qa-top-k` не применяются.
-
-Decision engines и флаги `--decision-*`/`--select-*` требуют `ragu.decision` и
-`DecisionSearchEngine` из ветки форка:
-
-```bash
-pip install -e . "openai>=2.21.0,<3" "httpx[socks]" \
-  "graph-ragu @ git+https://github.com/XieN-N/RAGU.git@feature/decision-model"
-```
-
-Без decision-флагов эта сборка отвечает как dev RAGU. На сборке без нужной
-функции адаптер останавливается с ошибкой, а не запускает полный контекст.
-
-`openai>=3` несовместим с релизным и dev RAGU из-за обращения к удалённому
-`openai._utils._logs.httpx_logger`; сохраняйте пин `openai>=2.21.0,<3`.
-
-## CLI для существующего индекса
-
-```bash
-export OPENAI_BASE_URL="https://api.vsellm.ru/v1"
-export EMBED_BASE_URL="http://127.0.0.1:8080/v1"
-export OPENAI_API_KEY="your-key"
-export LLM_MODEL="qwen/qwen3-vl-8b-instruct"
-export EMBED_MODEL="/data"
-export EMBEDDING_DIM="768"
-
-python engines/ragu/ragu_run.py \
-  --dataset-path datasets/bl_tiny \
-  --index-dir generated/ragu_bl_tiny/bl_tiny/index \
-  --answers-dir generated/ragu_bl_tiny/bl_tiny/answers \
-  --no-build-index --answer --force \
-  --query-engine query_plan \
-  --embed-batch-size 32
-```
-
-Общие аргументы CLI: `--dataset-path`, `--index-dir`, `--answers-dir`,
-`--build-index`,
-`--answer`, `--force`, limits и
-endpoint-настройки. Полный список выводит `ragu_run.py --help`.
-
-## Параметры CLI
-
-| Задача | Пример флагов |
-|---|---|
-| Ответ по графу | `--query-engine local --qa-top-k 20` |
-| Декомпозиция вопроса | `--query-engine query_plan` |
-| Векторный поиск по чанкам индекса | `--query-engine naive` |
-| Однотокеновый отбор контекста | `--query-engine decision --decision-model-name gpt-4o-mini --select-hops 2 --select-pool-chunks 30` |
-| Отбор для каждого подзапроса | `--query-engine query_plan_decision --decision-model-name gpt-4o-mini` |
-| Ограничение контекста и сохранение контекстов | `--context-budget 800 --save-context` |
-| Сборка с простым чанкером | `--chunker simple --simple-chunk-size 2048 --simple-chunk-overlap 0` |
-
-Флаги `--decision-*` и `--select-*` требуют decision engine. Бюджеты
-`--decision-max-context-tokens`, `--decision-max-decisions` и
-`--decision-min-probability` пока не реализованы.
-[Диагностика индекса и анализ прогонов](analysis/README.md).
-
-```bash
-python engines/ragu/ragu_run.py --help
-```
-
 ## OpenAI-совместимый эмбеддер на своей машине
 
 Для готового индекса нужен совместимый эмбеддер. Если при сборке
@@ -162,7 +82,7 @@ python -m venv .venv_embed
 Для RTX 50xx используйте PyTorch из `whl/cu128`. Перед прогоном проверьте,
 что эмбеддер воспроизводит [векторы индекса](analysis/README.md#проверка-эмбеддера).
 
-После проверки передайте раннеру параметры эмбеддера.
+После проверки передайте серверу параметры эмбеддера.
 
 ```text
 --embed-base-url http://127.0.0.1:8002/v1
@@ -172,78 +92,54 @@ python -m venv .venv_embed
 
 ## Эксперименты с decision model
 
-Для экспериментов нужны готовый индекс, RAGU из ветки
-`feature/decision-model` (установка в [Installing RAGU](#installing-ragu))
-и сервер эмбеддера.
-
-Варианты используют общий `--index-dir`, отдельные каталоги ответов
-`generated/ragu_${DATASET}__<variant>/` и отдельные кэши.
+Запустите сервер с `DECISION_MODEL_NAME=gpt-4o-mini` и проиндексируйте датасет
+по инструкции выше. Варианты используют один HTTP-индекс и отдельные каталоги
+ответов.
 
 ```bash
-: "${OPENAI_API_KEY:?Задайте ключ vsellm}"
-: "${DATASET:?Укажите имя датасета}"
-ragu_python="${PYTHON:-python}"
-index_model="${INDEX_MODEL:-gpt-oss-20b}"
-answer_model="${ANSWER_MODEL:-gpt-4o-mini}"
+dataset=datasets/bl_tiny
+api=(--url http://127.0.0.1:8080)
+output=generated/ragu-http-run/bl_tiny
+common=(--dataset-path "$dataset" "${api[@]}" --limit-questions 109)
 
-common=(
-  --dataset-path "datasets/$DATASET"
-  --index-dir "generated/ragu_${DATASET}/$DATASET/$index_model/index"
-  --no-build-index --answer --save-context --limit-questions 109
-  --openai-base-url "${OPENAI_BASE_URL:-https://api.vsellm.ru/v1}"
-  --embed-base-url "${EMBED_BASE_URL:-http://127.0.0.1:8002/v1}"
-  --builder-model-name "$answer_model" --assistant-model-name "$answer_model"
-  --embedding-model-name "${EMBED_MODEL_NAME:-gte-multilingual-base}"
-  --embedding-dim "${EMBEDDING_DIM:-768}"
-  --openai-rate-min-delay 0 --openai-rate-max-simultaneous 16
-)
+python -m natural_rag_evals infer "${common[@]}" \
+  --answers-dir "$output/base/answers" \
+  --params '{"query_engine":"local"}'
 
-PYTHONPATH=. "$ragu_python" engines/ragu/ragu_run.py "${common[@]}" \
-  --answers-dir "generated/ragu_${DATASET}__base/$DATASET/$index_model/answers" \
-  --llm-cache "${LLM_CACHE_ROOT:-tmp/llm_cache}_base" --query-engine local
+python -m natural_rag_evals infer "${common[@]}" \
+  --answers-dir "$output/dm_h2p30_na/answers" \
+  --params '{"always_answer":true,"query_engine":"decision","decision_options":{"select_hops":2,"select_pool_chunks":30}}'
 
-PYTHONPATH=. "$ragu_python" engines/ragu/ragu_run.py "${common[@]}" \
-  --answers-dir "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/answers" \
-  --llm-cache "${LLM_CACHE_ROOT:-tmp/llm_cache}_dm_h2p30_na" \
-  --always-answer --query-engine decision \
-  --decision-model-name gpt-4o-mini \
-  --select-hops 2 --select-pool-chunks 30
+python -m natural_rag_evals evaluate --dataset-path "$dataset" \
+  --answers-dir "$output/dm_h2p30_na/answers" \
+  --out "$output/dm_h2p30_na/eval_results.json"
 ```
 
-| Вариант | Дополнительные флаги |
+| Вариант | Параметры запроса |
 |---|---|
-| `base` | —, исходный LocalSearch |
-| `base_na` | `--always-answer` |
-| `base800` | `--context-budget 800` |
-| `dm` | `--query-engine decision --decision-model-name gpt-4o-mini` |
-| `dm_h2p30` | `dm` + `--select-hops 2 --select-pool-chunks 30` |
-| `dm_h2p30_na` | `dm_h2p30` + `--always-answer` |
-| `aug_h2` | `dm_h2p30` + `--select-keep-seed-context` |
-| `*_r` | Тот же вариант + `--reason-first` |
+| `base` | `query_engine: local` |
+| `base_na` | `base` с `always_answer: true` |
+| `base800` | `base` с `context_budget: 800` |
+| `dm` | `query_engine: decision` |
+| `dm_h2p30` | `dm` с `select_hops: 2` и `select_pool_chunks: 30` в `decision_options` |
+| `dm_h2p30_na` | `dm_h2p30` с `always_answer: true` |
+| `aug_h2` | `dm_h2p30` с `select_keep_seed_context: true` в `decision_options` |
+| `*_r` | Тот же вариант с `reason_first: true` |
 
-Повторный запуск пропускает готовые ответы. Увеличение `--limit-questions` продолжает прогон.
-`--force` канонического раннера перегенерирует ответы.
+Повторный `infer` пропускает готовые ответы. Для повторной генерации задайте
+новый `--answers-dir`.
 
 Варианты `cosine` (`--selector cosine`) и `ppr_dm`/`ppr_nodm`
 (`--ppr-chunks 5`) относятся к старым флагам `LocalSearchEngine`. Для их
 воспроизведения нужны коммит `14bbcd8` этого репозитория и `7662b7e` форка RAGU.
-
-### Оценка
-
-```bash
-python -m natural_rag_evals evaluate \
-  --dataset-path "datasets/$DATASET" \
-  --answers-dir "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/answers" \
-  --out "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/eval_results.json"
-```
 
 [Проверка переноса решений и диагностика retrieval](analysis/README.md).
 [Калибровка decision model через Brier](extensions/README.md).
 
 ## Формат ответа
 
-`--always-answer` убирает разрешение на отказ; `--reason-first` добавляет Thought,
-но в `<i>.txt` сохраняется только финальный Answer, а полный текст попадает в
+`always_answer: true` убирает разрешение на отказ. При `reason_first: true`
+в `<i>.txt` сохраняется финальный Answer, а полный текст с Thought попадает в
 `raw_answer` в `<i>.context.json`.
 
 ## Оценка ответов

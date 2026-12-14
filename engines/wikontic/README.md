@@ -1,8 +1,7 @@
 # Wikontic
 
 Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префиксы Qdrant
-`wikontic_prefix.py`, проверка покрытия `graph_health.py`, канонический раннер
-`wikontic_run.py` и локальные ответы по сохранённому индексу.
+`wikontic_prefix.py`, проверка покрытия `graph_health.py` и HTTP-сервер `serve.py`.
 
 Все команды запускаются из корня репозитория.
 
@@ -36,7 +35,7 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Образ фиксирует Python 3.12, CPU-сборку PyTorch и ревизию `facebook/contriever`.
 Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
-Порядок подготовки описан в разделе [CLI и постоянное хранилище](#cli-и-постоянное-хранилище).
+Порядок подготовки описан в разделе [Общая онтология](#общая-онтология).
 
 ### Запуск без Docker
 
@@ -78,68 +77,21 @@ api=(--url http://127.0.0.1:8080)
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
 `empty`, после сборки и рестарта с тем же томом — `ready` и прежний ID.
 
-Для сохранённых бандлов используйте [проверку и локальный
-раннер](local/README.md).
+Для сохранённых бандлов используйте [диагностику Qdrant](local/README.md).
+Для повторного прогона задайте новый `--answers-dir` в `infer`.
 
-## CLI и постоянное хранилище
+### Общая онтология
 
-Для CLI подготовьте отдельное окружение с подходящей сборкой torch.
-Все флаги доступны через `python engines/wikontic/wikontic_run.py --help`.
-
-```bash
-uv pip install -e . -r engines/wikontic/requirements-cli.txt
-docker volume create qdrant_storage
-docker run -d --name qdrant -p 127.0.0.1:6333:6333 \
-  -v qdrant_storage:/qdrant/storage qdrant/qdrant:v1.18.3
-export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
-curl -fsS "$WIKONTIC_QDRANT_URL/healthz"
-```
-
-LLM задают переменные в порядке приоритета ниже. Для офлайн-режима нужен
-`HF_MODEL_PATH` с теми же весами Contriever, что при индексации.
-
-- Ключ берётся из `WIKONTIC_API_KEY`, `OPENAI_API_KEY`, `KEY` или `OPENROUTER_KEY`.
-- Адрес берётся из `WIKONTIC_BASE_URL`, `OPENAI_BASE_URL` или `OPENROUTER_BASE_URL`
-  (по умолчанию `https://api.openai.com/v1`).
-- Модель задают `WIKONTIC_MODEL` или `LLM_MODEL` (по умолчанию `gpt-4o`).
-
-### Индексация и повторные ответы
+Для `structured` один раз подготовьте онтологию в том же постоянном Qdrant.
+В примере Qdrant доступен из окружения Python по `WIKONTIC_QDRANT_URL`.
 
 ```bash
-runner=(python engines/wikontic/wikontic_run.py --dataset-path datasets/bl_tiny)
-data=(--mode dynamic --collection-prefix bl_tiny__gpt-4o__dynamic__corpus)
-"${runner[@]}" "${data[@]}" --build-index --no-answer --metrics-dir generated/wikontic_bl_tiny/metrics
-"${runner[@]}" "${data[@]}" --no-build-index --answer --hop-depth 1 \
-  --answers-dir generated/wikontic_bl_tiny/answers
+PYTHONPATH=. engines/wikontic/.venv/bin/python engines/wikontic/setup_ontology.py \
+  --backend qdrant --qdrant-url "$WIKONTIC_QDRANT_URL" --language ru
+
+python -m natural_rag_evals index --dataset-path datasets/bl_tiny \
+  --url http://127.0.0.1:8080 --params '{"mode":"structured","language":"ru"}'
 ```
-
-Для существующего графа укажите его `--collection-prefix`.
-Для другого набора ответов задайте новый `--answers-dir`.
-`--resume` включён по умолчанию. При `NO TRIPLETS STORED` или `empty_docs > 0`
-повторите индексацию. Документы целиком попадают в LLM, длинные тексты
-разбейте заранее.
-
-Для `structured` один раз подготовьте общую онтологию в том же постоянном
-Qdrant. В режиме `:memory:` данные исчезнут при выходе из процесса.
-
-```bash
-python engines/wikontic/setup_ontology.py --backend qdrant --qdrant-url "$WIKONTIC_QDRANT_URL"
-"${runner[@]}" --mode structured --collection-prefix bl_tiny__structured__corpus --hop-depth 1 \
-  --answers-dir generated/wikontic_structured/answers --metrics-dir generated/wikontic_structured/metrics
-```
-
-| Задача | Параметры CLI |
-|---|---|
-| Параллелизм | `--workers 1` соответствует последовательному апстриму. Используйте `--workers` для настройки параллелизма |
-| Нормализация | `--no-normalize-llm-replies` отключает коррекцию формы. Сверяйте `triplet_shape_fixes` в сводке и `entity_shape_fixes` в логе ответов |
-| Другие хранилища | `--qdrant-local-path` для каталога без сервера. Для `--backend-type mongo` нужен Atlas Vector Search |
-
-Префикс CLI по умолчанию включает датасет, метку модели (если указана),
-режим и scope. Для независимого повторного построения задайте уникальный
-`--collection-prefix` и сохраните его для ответов. Физические имена проверяйте
-через [sanitize_prefix](wikontic_prefix.py). Например, `meno-lite-0.1`
-превратится в `meno-lite-0_1`. Онтология общая. При необходимости выделите
-отдельный контейнер, том и порт для каждого индекса.
 
 ### Резервная копия и перенос
 
@@ -171,4 +123,5 @@ docker volume create qdrant_restored
 docker run --rm -i -v qdrant_restored:/target alpine tar xzf - -C /target < qdrant_backup.tar.gz
 ```
 
-Для HTTP сохраните также каталог манифеста.
+Сохраните также каталог HTTP-манифеста. Если сохранилось только старое
+хранилище Qdrant, соберите HTTP-индекс из датасета в новом каталоге манифеста.

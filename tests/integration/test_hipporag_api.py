@@ -203,7 +203,7 @@ class HippoRAGAPITest(unittest.TestCase):
                 question, expected = next(iter(ANSWERS.items()))
                 response = client.answer(ready["index_id"], question, {"debug": True})
                 self.assertEqual(response["answer"], expected)
-                self.assertIn(expected, response["debug"]["fragments"])
+                self.assertTrue(any(expected in fragment for fragment in response["debug"]["fragments"]))
                 self.assertEqual(len(response["debug"]["scores"]), len(response["debug"]["fragments"]))
                 self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)

@@ -30,6 +30,7 @@ for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
+from bundle import free_port, load_manifest, resolve_storage, start_qdrant  # noqa: E402
 from graph_health import collect  # noqa: E402
 
 
@@ -60,9 +61,6 @@ def main() -> int:
     process = None
     try:
         if args.bundle:
-            from answer_from_index import (
-                free_port, load_manifest, resolve_storage, start_qdrant,
-            )
             bundle = args.bundle.expanduser().resolve()
             manifest = load_manifest(bundle)
             prefix = args.collection_prefix or manifest["collection_prefix"]

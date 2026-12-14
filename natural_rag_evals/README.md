@@ -39,19 +39,10 @@ python -m natural_rag_evals evaluate \
 
 ## Стоимость индексации
 
-CLI Wikontic пишет в явно заданный `--metrics-dir`:
+RAGU и Wikontic возвращают время сборки корпуса в поле `index_seconds`.
+Для Wikontic параметр `--params '{"document_timings":true}'` команды `index`
+добавляет в ответ время обработки каждого документа, его ID, размер в
+символах и признак успешной обработки.
 
-- `index_timing.jsonl`: `doc_id`, `chars`, `seconds`, `cumulative_seconds`;
-- `index_summary.json`: `wall_seconds`, `docs_per_min`, `chars_per_sec`,
-  `llm_calls`, `llm_calls_per_doc`, `prompt_tokens`, `completion_tokens`,
-  `failures`.
-
-CLI RAGU измеряет время сборки всего корпуса и выводит его в лог.
-После `--resume` файл `index_summary.json` описывает последнюю сессию,
-а `index_timing.jsonl` содержит записи по всем сессиям.
-
-При сравнении последовательной и асинхронной индексации указывайте
-параллелизм рядом с wall-clock временем и приводите LLM-вызовы и токены на
-документ при сопоставимом покрытии. Счётчик RAGU подключается к клиенту по
-возможности. Если при LLM-индексации `llm_calls` равен нулю, проверьте
-подключение счётчика на коротком прогоне перед сравнением.
+При сравнении времени индексации указывайте параллелизм и долю
+проиндексированных документов.

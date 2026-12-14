@@ -1,38 +1,6 @@
 # Baseline
 
-Безграфовый tree-structured RAG. Для новых прогонов используйте HTTP-сервер
-и общий клиент. CLI сохранён для существующих доверенных `entries.pkl` и
-исследовательских запусков:
-
-## CLI для существующих индексов
-
-```bash
-python engines/baseline/baseline_run.py \
-  --dataset-path datasets/bl_medium \
-  --openai-base-url "$OPENAI_BASE_URL" \
-  --openai-api-key "$OPENAI_API_KEY" \
-  --llm-model mistralai/mistral-medium-3
-```
-
-Установка CLI в отдельном активированном окружении:
-
-```bash
-uv pip install -e . -r engines/baseline/requirements-cli.txt
-```
-
-Baseline зависит от внешнего пакета `ragu.models.llm.LLM` и `diskcache`, но не
-импортирует адаптер RAGU из соседнего каталога движков. Построение дерева,
-vector index, routines и prompts находятся рядом с раннером.
-
-По умолчанию CLI строит индекс и отвечает на вопросы. `--no-answer`
-выполняет только сборку. `--no-build-index --answer` открывает созданный
-текущим CLI файл `<output-dir>/<dataset>/index/entries.pkl` и восстанавливает
-векторный поиск из сохранённых записей. Загружайте только доверенные файлы pickle,
-поскольку их десериализация может выполнять код. Ответ и использованные записи
-сохраняются в `answers/<номер>.txt` и `answers/<номер>.context.json`.
-
-Общие флаги, раскладка ответов и оценка описаны в
-[natural_rag_evals/README.md](../../natural_rag_evals/README.md).
+Безграфовый tree-structured RAG.
 
 ## HTTP-сервер
 
@@ -88,6 +56,6 @@ python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out
 при `debug=true` те же записи, скоры и длительность также попадают в
 `answers/<i>.debug.json`. При перезапуске с тем же каталогом
 сервер читает `index.json`, сохраняет ID и заново вычисляет эмбеддинги
-записей. Для доверенных `entries.pkl` используйте CLI с
-`--no-build-index`. Если сборка прервалась и остался `index.json.tmp`,
+записей. Если у вас сохранился только `entries.pkl`, пересоберите индекс
+из датасета через `natural_rag_evals index`. Если сборка прервалась и остался `index.json.tmp`,
 для повторного прогона укажите новый пустой каталог.

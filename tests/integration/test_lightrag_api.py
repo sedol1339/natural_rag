@@ -1,4 +1,4 @@
-"""Compare the CLI and HTTP LightRAG paths with a fixed OpenAI-compatible provider."""
+"""Exercise LightRAG over HTTP with a fixed OpenAI-compatible provider."""
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -155,9 +155,9 @@ def index_calls(calls):
     )
 
 
-class LightRAGParityTest(unittest.TestCase):
-    def test_build_restart_and_compare_cli_with_http(self):
-        with TemporaryDirectory(prefix="lightrag-parity-") as directory, provider() as stub:
+class LightRAGAPITest(unittest.TestCase):
+    def test_build_restart_and_answer(self):
+        with TemporaryDirectory(prefix="lightrag-api-") as directory, provider() as stub:
             cwd = Path(directory)
             url = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
@@ -175,18 +175,9 @@ class LightRAGParityTest(unittest.TestCase):
                 "LLM_CACHE": "false",
                 "WORKSPACE": "",
             }
-            cli = cwd / "cli"
             http = cwd / "http"
             client_cmd = [sys.executable, "-m", "natural_rag_evals"]
             data = ["--dataset-path", str(DATASET)]
-            run([ENGINE_PYTHON, str(ENGINE / "lightrag_run.py"),
-                 *data, "--index-dir", str(cli / DATASET.name / "index"),
-                 "--answers-dir", str(cli / DATASET.name / "answers")], env, cwd)
-            cli_model_calls = model_calls(stub.calls)
-            cli_index_calls = index_calls(stub.calls)
-            self.assertEqual(len(cli_model_calls), len(EXPECTED))
-            stub.calls.clear()
-
             index = http / DATASET.name / "index"
             index.mkdir(parents=True)
             with api_server(index, env, cwd) as client:
@@ -194,8 +185,9 @@ class LightRAGParityTest(unittest.TestCase):
                 run([*client_cmd, "index", *data,
                      "--url", f"http://127.0.0.1:{client.port}"], env, cwd)
                 ready = client.health()
-            self.assertTrue(cli_index_calls)
-            self.assertEqual(index_calls(stub.calls), cli_index_calls)
+            self.assertEqual(ready["state"], "ready")
+            build_calls = index_calls(stub.calls)
+            self.assertTrue(build_calls)
             manifest = (index / "manifest.json").read_bytes()
             with api_server(index, env, cwd) as client:
                 self.assertEqual(client.health(), ready)
@@ -212,18 +204,14 @@ class LightRAGParityTest(unittest.TestCase):
             debug = json.loads((http / DATASET.name / "answers/0.debug.json").read_bytes())
             self.assertTrue(debug["fragments"])
             self.assertGreaterEqual(debug["answer_seconds"], 0)
-            self.assertEqual(model_calls(stub.calls), cli_model_calls)
+            self.assertEqual(len(model_calls(stub.calls)), len(EXPECTED))
+            self.assertEqual(index_calls(stub.calls), build_calls)
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
-            cli_index = cli / DATASET.name / "index"
-            self.assertEqual({p.name for p in index.iterdir()} - {"manifest.json"},
-                             {p.name for p in cli_index.iterdir()})
-            for index_dir in (cli_index, index):
-                contents = json.loads((index_dir / "kv_store_full_docs.json").read_bytes())
-                self.assertEqual(set(contents), {"observatory", "garden"})
-            for result in (cli, http):
-                base = result / DATASET.name
-                answers = (base / "answers" / f"{i}.txt" for i in range(len(EXPECTED)))
-                self.assertEqual([p.read_text() for p in answers], list(EXPECTED.values()))
+            contents = json.loads((index / "kv_store_full_docs.json").read_bytes())
+            self.assertEqual(set(contents), {"observatory", "garden"})
+            answers_dir = http / DATASET.name / "answers"
+            answers = [(answers_dir / f"{i}.txt").read_text() for i in range(len(EXPECTED))]
+            self.assertEqual(answers, list(EXPECTED.values()))
 
 
 if __name__ == "__main__":

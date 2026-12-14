@@ -41,7 +41,8 @@ api=(--url http://127.0.0.1:8081)
 Для повторного использования индекса запустите сервер с тем же томом,
 версиями и настройками моделей. Выполните `infer` без `index`.
 Незавершённая сборка оставляет `manifest.json.tmp`. Для новой сборки выделите
-другой пустой каталог. Старые индексы открываются через CLI ниже.
+другой пустой каталог. Индексы без HTTP-манифеста пересоберите в новом каталоге через
+`python -m natural_rag_evals index`.
 FastGraphRAG загружает файлы pickle, поэтому монтируйте только доверенные
 индексы.
 
@@ -62,25 +63,5 @@ PYTHONPATH=. engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/serve.
 python -m unittest discover -s tests/integration -p test_fast_graphrag_api.py
 ```
 
-## CLI для существующих индексов
-
-FastGraphRAG требует отдельного окружения: его пины openai/tiktoken конфликтуют
-с RAGU и HippoRAG. Lock-файл движка также фиксирует совместимый sentencepiece.
-
-```bash
-uv sync --project engines/fast_graphrag --python 3.12 --locked
-uv pip install --python engines/fast_graphrag/.venv/bin/python -e . "httpx[socks]"
-
-engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/fast_graphrag_run.py \
-  --dataset-path datasets/bl_tiny \
-  --openai-base-url "$OPENAI_BASE_URL" \
-  --openai-api-key "$OPENAI_API_KEY" \
-  --llm-model Qwen2.5-14B-Instruct \
-  --embed-model gte-multilingual-base \
-  --embedding-dim 768
-```
-
 Для сборки `hnswlib` на Ubuntu/Debian могут понадобиться
 `python3-dev build-essential`.
-
-Перед длинным GPU-прогоном оцените стоимость и выполните smoke.

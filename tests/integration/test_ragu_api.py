@@ -286,7 +286,7 @@ class RAGUAPITest(unittest.TestCase):
             }) + "\n" for request in decisions))
             verdict = cwd / "replay.json"
             run([
-                ENGINE_PYTHON, str(ENGINE / "local/replay_decisions.py"),
+                ENGINE_PYTHON, str(ENGINE / "analysis/replay_decisions.py"),
                 *data, "--calib", str(calib), "--reference-dir", str(answers),
                 "--index-dir", str(index / "storage"), "--ids", "0-1",
                 "--select-hops", "1", "--embed-base-url", endpoint, "--embedding-model-name", "fixed-embedder",
@@ -304,31 +304,6 @@ class RAGUAPITest(unittest.TestCase):
                 [request for _, request in stub.calls[calls_before_restart:]
                  if request.get("response_format", {}).get("json_schema", {}).get("name", "").endswith("ExtractionModel")]
             )
-
-            # The legacy pipeline logs build time and produces the same answers.
-            legacy = cwd / "legacy"
-            legacy_options = [
-                "--query-engine", "decision", "--always-answer", "--reason-first",
-                "--save-context", "--select-hops", "1", "--select-pool-chunks", "30", "--select-threshold", "0.1",
-            ]
-            legacy_result = run([
-                ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,
-                "--index-dir", str(legacy / "index"), "--answers-dir", str(legacy / "answers"), *legacy_options,
-            ], env, cwd)
-            self.assertRegex(legacy_result.stdout, r"Indexed 2 documents in \d+\.\d+ seconds")
-            reopened = cwd / "legacy-reopened"
-            run([
-                ENGINE_PYTHON, str(ENGINE / "ragu_run.py"), *data,
-                "--answers-dir", str(reopened / "answers"), "--index-dir", str(index / "storage"), "--no-build-index",
-                *legacy_options,
-            ], env, cwd)
-            for i, expected in enumerate(ANSWERS.values()):
-                http_payload = json.loads((answers / f"{i}.context.json").read_text())
-                for directory in (legacy, reopened):
-                    saved = directory / "answers"
-                    self.assertEqual((saved / f"{i}.txt").read_text().strip(), expected)
-                    legacy_payload = json.loads((saved / f"{i}.context.json").read_text())
-                    self.assertEqual(legacy_payload["context"], http_payload["context"])
 
             # Missing upstream files can be treated as empty stores. HTTP catches
             # them at startup using the persisted manifest.

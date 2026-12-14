@@ -101,8 +101,8 @@ def provider():
             thread.join()
 
 
-def run(command, env, *, check=True):
-    result = subprocess.run(command, env=env, cwd=ROOT, text=True, capture_output=True, timeout=120)
+def run(command, env, *, check=True, cwd=ROOT):
+    result = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=120)
     if check and result.returncode:
         raise AssertionError(f"{command} exited {result.returncode}\n{result.stdout}\n{result.stderr}")
     return result
@@ -233,13 +233,13 @@ class WikonticStackTest(unittest.TestCase):
             (out / "manifest.json").write_text(json.dumps({
                 "run_id": "corpus", "collection_prefix": prefix, "mode": "dynamic", "scope": "corpus",
             }))
+            run([
+                sys.executable, str(ENGINE / "local/validate_index.py"), "--bundle", str(out),
+                "--qdrant-bin", QDRANT,
+            ], env, cwd=out)
+            self.assertEqual(len(stub.calls), before)
             with qdrant(storage) as qdrant_url:
                 env["WIKONTIC_QDRANT_URL"] = qdrant_url
-                run([
-                    sys.executable, str(ENGINE / "local/answer_from_index.py"), "--bundle", str(out),
-                    "--dataset-path", str(DATASET), "--qdrant-url", qdrant_url, "--preflight-only",
-                ], env)
-                self.assertEqual(len(stub.calls), before)
                 with engine(index, env) as (client, url):
                     self.assertEqual(client.health(), health)
                     self.assertEqual(len(stub.calls), before)

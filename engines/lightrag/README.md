@@ -40,8 +40,8 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 Вызовите `python -m natural_rag_evals infer` с URL сервера, тем же датасетом
 и нужным `--params`. Для нового набора параметров укажите новый
 `--answers-dir`. Незавершённая сборка оставляет `manifest.json.tmp`.
-Для новой сборки выделите другой пустой каталог. Уже существующий индекс
-без HTTP-манифеста можно проверять и открывать через старый CLI ниже.
+Для новой сборки выделите другой пустой каталог. Индексы без HTTP-манифеста пересоберите в новом каталоге через
+`python -m natural_rag_evals index`.
 
 Ту же точку входа можно запустить без Docker на Linux.
 
@@ -50,36 +50,14 @@ uv sync --project engines/lightrag --locked
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/serve.py --index-dir /path/to/index
 ```
 
-Проверка CLI и HTTP с фиксированными ответами моделей выполняется из корня.
-С `NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag` HTTP-часть теста работает
+Сквозной HTTP-тест с фиксированными ответами моделей запускается из корня.
+С `NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag` тест работает
 в собранном образе на Linux. Без этой переменной тест запускает сервер
 в окружении движка.
 
 ```bash
-engines/lightrag/.venv/bin/python -m unittest discover -s tests/integration -p test_lightrag_parity.py
+engines/lightrag/.venv/bin/python -m unittest discover -s tests/integration -p test_lightrag_api.py
 ```
-
-## CLI с локальным индексом
-
-```bash
-uv sync --project engines/lightrag --locked
-uv pip install --python engines/lightrag/.venv/bin/python -e . "httpx[socks]"
-
-engines/lightrag/.venv/bin/python engines/lightrag/lightrag_run.py \
-  --dataset-path datasets/bl_tiny \
-  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
-  --answers-dir generated/lightrag_bl_tiny/bl_tiny/answers \
-  --openai-base-url "$OPENAI_BASE_URL" \
-  --openai-api-key "$OPENAI_API_KEY" \
-  --llm-model openai/gpt-4o-mini \
-  --embed-model emb-openai/text-embedding-3-small \
-  --embedding-dim 1536 \
-  --query-mode naive
-```
-
-`--query-mode`: `naive`, `local`, `global`, `hybrid`, `mix`.
-Для разных графов укажите разные `--index-dir`. `--no-llm-cache` заставляет заново генерировать ответы, если
-в перенесённом индексе оказался старый response cache.
 
 ## Проверка перенесённого индекса
 

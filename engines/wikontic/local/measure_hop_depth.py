@@ -16,10 +16,6 @@ not the percentiles, is what should decide the depth.
 """
 from __future__ import annotations
 
-import httpx
-
-from natural_rag_evals.utils import assert_http_url
-
 import argparse
 import json
 import os
@@ -29,18 +25,21 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+import httpx
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 WIKONTIC_DIR = Path(__file__).resolve().parent.parent
 for path in (REPO_ROOT, WIKONTIC_DIR):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from answer_from_index import (  # noqa: E402
+from bundle import (  # noqa: E402
     free_port,
     load_manifest,
     resolve_storage,
     start_qdrant,
 )
+from natural_rag_evals.utils import assert_http_url  # noqa: E402
 
 # gpt-4o-mini: 128k context, but the API reserves room for the completion, so
 # the usable input budget is materially smaller than the headline number.
@@ -117,7 +116,7 @@ def main() -> int:
 
         def as_sent(index: int) -> dict:
             # The exact shape answer_question_with_llm builds with
-            # use_qualifiers=True, which is answer_from_index.py's default.
+            # use_qualifiers=True, the HTTP server default.
             t = triplets[index]
             return {"subject": t.get("subject"), "relation": t.get("relation"),
                     "object": t.get("object"), "qualifiers": t.get("qualifiers"),
