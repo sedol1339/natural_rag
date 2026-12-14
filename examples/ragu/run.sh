@@ -25,7 +25,7 @@ QUERY_ENGINE=query_plan
 QUERY_PARAMS="{\"query_engine\":\"$QUERY_ENGINE\",\"qa_top_k\":20,\"use_chunks\":true,\"use_summary\":false}"
 JUDGE_BASE_URL=https://openrouter.ai/api/v1
 JUDGE_MODEL=google/gemini-3-flash-preview
-JUDGE_CONCURRENCY=8
+JUDGE_CONCURRENCY=1
 
 # Пути артефактов относительно корня репозитория
 OUTPUT_DIR="generated/ragu-experiments/$(basename -- "$DATASET_PATH")/gigachat"
