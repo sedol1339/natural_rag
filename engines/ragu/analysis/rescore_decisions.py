@@ -1,12 +1,12 @@
 """Re-score harvested decision prompts with another model, the same way RAGU reads them.
 
-Sends every prompt of ``engines/ragu/local/harvest_decisions.py`` output through
+Sends every prompt of ``engines/ragu/analysis/harvest_decisions.py`` output through
 ``CachedAsyncOpenAI.option_probabilities`` (one greedy token, top-20 logprobs,
 "Y" and " Y" summed), so the probabilities equal what a DecisionSearch run with
 that model would see. The result keeps all input columns and adds ``p_score``
-for ``engines/ragu/local/calibration_report.py --score p_score``.
+for ``engines/ragu/analysis/calibration_report.py --score p_score``.
 
-    python engines/ragu/local/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
+    python engines/ragu/analysis/rescore_decisions.py --base-url http://127.0.0.1:8711/v1 --model meno-brier \
         --ids 100-497 decisions_test.jsonl --out rescored_test.jsonl
 """
 from __future__ import annotations

@@ -3,15 +3,15 @@
 ``ReplayDecisionModel`` answers from the probabilities saved by a past run instead
 of calling a model, so a change to the engine can be checked without a GPU: with
 the same prompts and the same masses the old run's context must come out word for
-word. Prompts come from ``engines/ragu/local/harvest_decisions.py`` output (fields
+word. Prompts come from ``engines/ragu/analysis/harvest_decisions.py`` output (fields
 ``messages``, ``mass_y``, ``mass_n``), read from a ``.jsonl`` or from a member of a
 ``.tar.gz``.
 
 The check goes through ``RAGUPipeline`` and ``write_context`` of
 ``engines/ragu/context.py``, only the decision model and the answering LLM are stubs.
-Query vectors still need the embedder of the index (``engines/ragu/local/serve_embedder.py``).
+Query vectors still need the embedder of the index (``engines/ragu/serve_embedder.py``).
 
-    python engines/ragu/local/replay_decisions.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" \
+    python engines/ragu/analysis/replay_decisions.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" \
         --reference-dir "$REFERENCE_DIR" --calib decisions.jsonl --ids 0-19
 
 The saved data has a gap at the seed hop: ``harvest_decisions.py`` keeps one row per

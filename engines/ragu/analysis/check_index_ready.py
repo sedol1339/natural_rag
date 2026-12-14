@@ -7,10 +7,10 @@ disabled and answers the first question using the live embedder and LLM.
 
 Examples
 --------
-    python engines/ragu/check_index_ready.py \
+    python engines/ragu/analysis/check_index_ready.py \
         --dataset-path datasets/bl_tiny --index-dir generated/ragu_bl_tiny/bl_tiny/index
 
-    python engines/ragu/check_index_ready.py \
+    python engines/ragu/analysis/check_index_ready.py \
         --dataset-path datasets/bl_tiny \
         --index-dir generated/ragu_bl_tiny/bl_tiny/index \
         --probe
@@ -24,6 +24,9 @@ import sys
 from pathlib import Path
 
 from natural_rag.dataset import RAGDataset
+
+RAGU_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAGU_DIR))
 
 RAGU_REQUIRED = [
     "knowledge_graph.gml",

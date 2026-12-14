@@ -8,11 +8,11 @@ the gold documents, in the graph facts extracted from them, in the context, and 
 the generated answer.
 
 Seeds come from the variant's saved ``metrics["entities"]``, decisions from the
-jsonl written by ``engines/ragu/local/harvest_decisions.py``. The harvest deduplicates
+jsonl written by ``engines/ragu/analysis/harvest_decisions.py``. The harvest deduplicates
 prompts across variants, so its pools are a union over the harvested runs and the
 second-hop numbers are an upper bound for any single run.
 
-    python engines/ragu/local/retrieval_funnel.py --dataset "$DATASET_NAME" meno_t01 --ids 100-497 \
+    python engines/ragu/analysis/retrieval_funnel.py --dataset "$DATASET_NAME" meno_t01 --ids 100-497 \
         --decisions ../itmo_results/calib.tar.gz --decisions-member calib/decisions.jsonl
 """
 from __future__ import annotations

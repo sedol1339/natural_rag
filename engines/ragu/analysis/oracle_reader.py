@@ -15,7 +15,7 @@ costs, and ``docs`` minus the real run is what retrieval loses.
 Output uses the regular answer layout (``answers/<i>.txt``, ``<i>.context.json``).
 Answered questions are skipped.
 
-    python engines/ragu/local/oracle_reader.py --dataset "$DATASET_NAME" docs facts noisy --ids 100-497 --prefix meno_oracle \
+    python engines/ragu/analysis/oracle_reader.py --dataset "$DATASET_NAME" docs facts noisy --ids 100-497 --prefix meno_oracle \
         --noise-variant meno_base_na --base-url http://127.0.0.1:8711/v1 --model meno-lite-0.1
 """
 from __future__ import annotations

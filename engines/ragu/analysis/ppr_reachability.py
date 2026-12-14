@@ -11,7 +11,7 @@ Reports gold-chunk recall in the top-k chunks by PageRank score, by plain query
 cosine, and for "seed-entity chunks + top-k new chunks" (what an augmenting
 variant would hand to the reader). No LLM calls; needs the embedder only:
 
-    python engines/ragu/local/ppr_reachability.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" --ids 0-99
+    python engines/ragu/analysis/ppr_reachability.py --dataset-path "$DATASET_PATH" --index-dir "$INDEX_DIR" --ids 0-99
 """
 from __future__ import annotations
 

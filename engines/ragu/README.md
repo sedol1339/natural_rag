@@ -34,10 +34,10 @@ curl -fsS http://127.0.0.1:8080/v1/health
 
 `GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
 после сборки. При перезапуске с тем же каталогом ID сохраняется. Существующий
-CLI-индекс можно проверить через `check_index_ready.py --probe` и открывать
+CLI-индекс можно проверить через `analysis/check_index_ready.py --probe` и открывать
 через `ragu_run.py --no-build-index`. Для HTTP создайте новый каталог с манифестом.
 Файлы индекса HTTP хранятся в его подкаталоге `storage/`, который можно передать
-через `--index-dir` в старый CLI или в `local/replay_decisions.py`.
+через `--index-dir` в старый CLI или в `analysis/replay_decisions.py`.
 
 ```bash
 client=(python -m natural_rag_evals)
@@ -139,37 +139,112 @@ endpoint-настройки. Полный список выводит `ragu_run.
 Флаги `--decision-*` и `--select-*` требуют decision engine. Бюджеты
 `--decision-max-context-tokens`, `--decision-max-decisions` и
 `--decision-min-probability` пока не реализованы.
-[Команды для локальных экспериментов](local/README.md).
+[Диагностика индекса и анализ прогонов](analysis/README.md).
 
 ```bash
 python engines/ragu/ragu_run.py --help
 ```
+
+## OpenAI-совместимый эмбеддер на своей машине
+
+Для готового индекса нужен совместимый эмбеддер. Если при сборке
+использовался gte-multilingual-base, поднимите его в отдельном окружении. Команды
+используют пути Windows.
+
+```bash
+python -m venv .venv_embed
+.venv_embed/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv_embed/Scripts/python -m pip install "sentence-transformers>=3,<6" "transformers>=4.40,<5"
+.venv_embed/Scripts/python engines/ragu/serve_embedder.py --port 8002
+```
+
+Первый запуск скачивает около 600 МБ и код модели (`trust_remote_code`).
+Для RTX 50xx используйте PyTorch из `whl/cu128`. Перед прогоном проверьте,
+что эмбеддер воспроизводит [векторы индекса](analysis/README.md#проверка-эмбеддера).
+
+После проверки передайте раннеру параметры эмбеддера.
+
+```text
+--embed-base-url http://127.0.0.1:8002/v1
+--embedding-model-name gte-multilingual-base
+--embedding-dim 768
+```
+
+## Эксперименты с decision model
+
+Для экспериментов нужны готовый индекс, RAGU из ветки
+`feature/decision-model` (установка в [Installing RAGU](#installing-ragu))
+и сервер эмбеддера.
+
+Варианты используют общий `--index-dir`, отдельные каталоги ответов
+`generated/ragu_${DATASET}__<variant>/` и отдельные кэши.
+
+```bash
+: "${OPENAI_API_KEY:?Задайте ключ vsellm}"
+: "${DATASET:?Укажите имя датасета}"
+ragu_python="${PYTHON:-python}"
+index_model="${INDEX_MODEL:-gpt-oss-20b}"
+answer_model="${ANSWER_MODEL:-gpt-4o-mini}"
+
+common=(
+  --dataset-path "datasets/$DATASET"
+  --index-dir "generated/ragu_${DATASET}/$DATASET/$index_model/index"
+  --no-build-index --answer --save-context --limit-questions 109
+  --openai-base-url "${OPENAI_BASE_URL:-https://api.vsellm.ru/v1}"
+  --embed-base-url "${EMBED_BASE_URL:-http://127.0.0.1:8002/v1}"
+  --builder-model-name "$answer_model" --assistant-model-name "$answer_model"
+  --embedding-model-name "${EMBED_MODEL_NAME:-gte-multilingual-base}"
+  --embedding-dim "${EMBEDDING_DIM:-768}"
+  --openai-rate-min-delay 0 --openai-rate-max-simultaneous 16
+)
+
+PYTHONPATH=. "$ragu_python" engines/ragu/ragu_run.py "${common[@]}" \
+  --answers-dir "generated/ragu_${DATASET}__base/$DATASET/$index_model/answers" \
+  --llm-cache "${LLM_CACHE_ROOT:-tmp/llm_cache}_base" --query-engine local
+
+PYTHONPATH=. "$ragu_python" engines/ragu/ragu_run.py "${common[@]}" \
+  --answers-dir "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/answers" \
+  --llm-cache "${LLM_CACHE_ROOT:-tmp/llm_cache}_dm_h2p30_na" \
+  --always-answer --query-engine decision \
+  --decision-model-name gpt-4o-mini \
+  --select-hops 2 --select-pool-chunks 30
+```
+
+| Вариант | Дополнительные флаги |
+|---|---|
+| `base` | —, исходный LocalSearch |
+| `base_na` | `--always-answer` |
+| `base800` | `--context-budget 800` |
+| `dm` | `--query-engine decision --decision-model-name gpt-4o-mini` |
+| `dm_h2p30` | `dm` + `--select-hops 2 --select-pool-chunks 30` |
+| `dm_h2p30_na` | `dm_h2p30` + `--always-answer` |
+| `aug_h2` | `dm_h2p30` + `--select-keep-seed-context` |
+| `*_r` | Тот же вариант + `--reason-first` |
+
+Повторный запуск пропускает готовые ответы. Увеличение `--limit-questions` продолжает прогон.
+`--force` канонического раннера перегенерирует ответы.
+
+Варианты `cosine` (`--selector cosine`) и `ppr_dm`/`ppr_nodm`
+(`--ppr-chunks 5`) относятся к старым флагам `LocalSearchEngine`. Для их
+воспроизведения нужны коммит `14bbcd8` этого репозитория и `7662b7e` форка RAGU.
+
+### Оценка
+
+```bash
+python -m natural_rag_evals evaluate \
+  --dataset-path "datasets/$DATASET" \
+  --answers-dir "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/answers" \
+  --out "generated/ragu_${DATASET}__dm_h2p30_na/$DATASET/$index_model/eval_results.json"
+```
+
+[Проверка переноса решений и диагностика retrieval](analysis/README.md).
+[Калибровка decision model через Brier](extensions/README.md).
 
 ## Формат ответа
 
 `--always-answer` убирает разрешение на отказ; `--reason-first` добавляет Thought,
 но в `<i>.txt` сохраняется только финальный Answer, а полный текст попадает в
 `raw_answer` в `<i>.context.json`.
-
-## Проверка готового индекса
-
-```bash
-# Создать model-scoped каталоги и проверить обязательные файлы
-python engines/ragu/check_index_ready.py \
-  --dataset-path datasets/bl_tiny \
-  --index-dir generated/ragu_bl_tiny/bl_tiny/gpt-oss-20b/index \
-  --make-dirs
-
-# Полный probe: загрузить индекс и ответить на вопрос 0
-python engines/ragu/check_index_ready.py \
-  --dataset-path datasets/bl_tiny \
-  --index-dir generated/ragu_bl_tiny/bl_tiny/gpt-oss-20b/index \
-  --probe
-```
-
-Offline-проверка требует `knowledge_graph.gml`, `vdb_*.json`, `kv_chunks.json` и
-сверяет сохранённый `embedding_dim` с answer-time эмбеддером. `--probe` требует
-живой embedder и LLM и подтверждает, что граф загружается без переиндексации.
 
 ## Оценка ответов
 

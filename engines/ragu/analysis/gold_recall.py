@@ -6,7 +6,7 @@ which of those documents appear in the context the answer was generated from
 retrieval-side complement to answer correctness: it shows whether the reader
 even saw what it needed.
 
-    python engines/ragu/local/gold_recall.py --dataset "$DATASET_NAME" base dm_h2p30_na --ids 100-497
+    python engines/ragu/analysis/gold_recall.py --dataset "$DATASET_NAME" base dm_h2p30_na --ids 100-497
 """
 from __future__ import annotations
 

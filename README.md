@@ -46,7 +46,7 @@ ANSWERS_DIR=generated/demo-01/demo/answers uv run --locked bash examples/demo.sh
 | [FastGraphRAG](engines/fast_graphrag/README.md) | Отдельный адрес эмбеддера через `EMBED_BASE_URL` |
 | [HippoRAG](engines/hipporag/README.md) | Имя модели эмбеддингов должно содержать `text-embedding` |
 | [NanoGraphRAG](engines/nano_graphrag/README.md) | Размерность эмбеддингов задаёт `EMBEDDING_DIM` |
-| [RAGU](engines/ragu/README.md) | [Эксперименты с decision model](engines/ragu/local/README.md) |
+| [RAGU](engines/ragu/README.md) | [Эксперименты с decision model](engines/ragu/README.md#эксперименты-с-decision-model) |
 | [Baseline](engines/baseline/README.md) | Поиск по дереву, число записей задаёт `top_k` |
 | [Wikontic](engines/wikontic/README.md) | HTTP для графа на весь корпус, [проверка вывезенного индекса](engines/wikontic/local/README.md) |
 
