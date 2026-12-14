@@ -4,6 +4,8 @@ import os
 from argparse import BooleanOptionalAction
 from dataclasses import dataclass, field
 
+from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
+
 from components.lightrag_pipelines import LightRAGPipeline
 
 
@@ -21,17 +23,12 @@ def add_model_arguments(parser):
     parser.add_argument(
         "--max-parallel-insert", type=int, default=int(os.environ.get("MAX_PARALLEL_INSERT", "16"))
     )
-    parser.add_argument(
-        "--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    )
-    parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
-    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
-    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "openai/gpt-4o-mini"))
-    parser.add_argument(
-        "--embed-model", default=os.environ.get("EMBED_MODEL", "emb-openai/text-embedding-3-small")
-    )
-    parser.add_argument(
-        "--embedding-dim", type=int, default=int(os.environ.get("EMBEDDING_DIM", "1536"))
+    add_openai_model_arguments(
+        parser,
+        llm_model="openai/gpt-4o-mini",
+        embed_model="emb-openai/text-embedding-3-small",
+        embedding_dim=1536,
+        eager_embedding_dim=True,
     )
 
 

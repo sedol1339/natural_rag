@@ -1,6 +1,5 @@
 """Serve one Wikontic index through the Natural RAG engine API."""
 
-import argparse
 from contextlib import closing
 from dataclasses import dataclass
 import fcntl
@@ -8,11 +7,11 @@ from hashlib import file_digest
 import logging
 import os
 from pathlib import Path
-import signal
 from time import perf_counter
 
 import httpx
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -22,7 +21,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.engine_timing import DocumentTimings
 from components.graph_health import assert_http_url, collect
@@ -114,7 +113,6 @@ def open_pipeline(settings, manifest, *, building):
 
 class WikonticServer(EngineServer):
     request_timeout = None
-    timeout = 0.25
 
     def __init__(self, address, index_dir, settings, *, pipeline_factory=open_pipeline):
         self.index_dir = index_dir
@@ -321,10 +319,7 @@ class WikonticServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     parser.add_argument("--qdrant-url", default=os.environ.get("WIKONTIC_QDRANT_URL"))
     parser.add_argument("--qdrant-timeout", type=int, default=os.environ.get("WIKONTIC_QDRANT_TIMEOUT", "120"))
     parser.add_argument("--hf-model-path", type=Path, default=os.environ.get("HF_MODEL_PATH"))
@@ -345,21 +340,15 @@ def main():
     args.hf_model_path = args.hf_model_path.expanduser().resolve()
     args.qdrant_url = args.qdrant_url.rstrip("/")
 
-    stopping = False
-
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
     logging.basicConfig(level=logging.INFO)
-    try:
+
+    def create_server():
         assert_http_url(args.qdrant_url, what="Qdrant URL")
         assert_http_url(args.openai_base_url, what="OpenAI base URL")
-        with WikonticServer((args.host, args.port), args.index_dir, args) as server:
-            while not stopping:
-                server.handle_request()
+        return WikonticServer((args.host, args.port), args.index_dir, args)
+
+    try:
+        run_server(create_server)
     except Exception as exc:
         parser.exit(1, f"Cannot serve Wikontic index: {exc}\n")
 

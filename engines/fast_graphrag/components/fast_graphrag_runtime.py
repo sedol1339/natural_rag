@@ -1,9 +1,10 @@
 """Model configuration and pipeline setup for the HTTP server."""
 
 import argparse
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
 
 from components.fast_graphrag_pipelines import FastGraphRAGPipeline
 
@@ -34,15 +35,13 @@ class AiohttpEmbeddingService:
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--openai-base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+    add_openai_model_arguments(
+        parser,
+        llm_model="Qwen2.5-14B-Instruct",
+        embed_model="gte-multilingual-base",
+        embedding_dim=768,
+        eager_embedding_dim=True,
     )
-    parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
-    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
-    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "Qwen2.5-14B-Instruct"))
-    parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "gte-multilingual-base"))
-    parser.add_argument("--embedding-dim", type=int, default=int(os.environ.get("EMBEDDING_DIM", "768")))
 
 
 @dataclass(frozen=True)

@@ -1,16 +1,14 @@
 """Serve one LightRAG index over the Natural RAG HTTP API."""
 
-import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import fcntl
 from importlib.metadata import version
 import logging
 import os
-from pathlib import Path
-import signal
 from time import perf_counter
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -19,7 +17,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
 
@@ -53,8 +51,6 @@ def validate_params(params, operation, allowed=()):
 
 
 class LightRAGServer(EngineServer):
-    timeout = 0.25
-
     def __init__(self, address, index_dir, settings, engine_version, pipeline_factory=open_pipeline):
         self.index_dir = index_dir
         self.manifest_path = index_dir / "manifest.json"
@@ -210,29 +206,20 @@ class LightRAGServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     add_model_arguments(parser)
     args = parser.parse_args()
-    stopping = False
 
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
-    try:
+    def create_server():
         settings = ModelSettings.from_args(args)
         if settings.query_mode not in QUERY_MODES:
             raise ValueError(f"query-mode must be one of {', '.join(QUERY_MODES)}")
-        with LightRAGServer(
+        return LightRAGServer(
             (args.host, args.port), args.index_dir, settings, version("lightrag-hku")
-        ) as server:
-            while not stopping:
-                server.handle_request()
+        )
+
+    try:
+        run_server(create_server)
     except Exception as exc:
         parser.exit(1, f"LightRAG server failed: {exc}\n")
 

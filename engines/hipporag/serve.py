@@ -1,15 +1,13 @@
 """Serve one HippoRAG index over the Natural RAG HTTP API."""
 
-import argparse
 from dataclasses import dataclass
 import fcntl
 from importlib.metadata import version
 import logging
 import os
-from pathlib import Path
-import signal
 from time import perf_counter
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -20,7 +18,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.hipporag_pipelines import HippoRAGPipeline
 
@@ -46,8 +44,6 @@ def validate_params(params, operation):
 
 
 class HippoRAGServer(EngineServer):
-    timeout = 0.25
-
     def __init__(self, address, index_dir, settings, engine_version):
         self.index_dir = index_dir
         self.storage_dir = index_dir / "storage"
@@ -197,10 +193,7 @@ class HippoRAGServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     parser.add_argument("--openai-base-url", default=os.environ.get(
         "OPENAI_BASE_URL", "https://api.openai.com/v1"
     ))
@@ -214,20 +207,11 @@ def main():
         parser.error("OPENAI_API_KEY is required")
     if min(args.retrieval_top_k, args.qa_top_k) <= 0:
         parser.error("retrieval-top-k and qa-top-k must be positive")
-    stopping = False
 
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
     try:
-        with HippoRAGServer(
-            (args.host, args.port), args.index_dir, args, version("hipporag")
-        ) as server:
-            while not stopping:
-                server.handle_request()
+        run_server(
+            lambda: HippoRAGServer((args.host, args.port), args.index_dir, args, version("hipporag"))
+        )
     except Exception as exc:
         parser.exit(1, f"HippoRAG server failed: {exc}\n")
 

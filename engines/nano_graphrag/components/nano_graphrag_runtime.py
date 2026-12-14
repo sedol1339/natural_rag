@@ -2,10 +2,11 @@
 
 import argparse
 import asyncio
-import os
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
 
 from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 
@@ -15,17 +16,12 @@ DEFAULT_QUERY_MODE = "naive"
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--openai-base-url",
-        default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+    add_openai_model_arguments(
+        parser,
+        llm_model="openai/gpt-4o-mini",
+        embed_model="emb-openai/text-embedding-3-small",
+        embedding_dim=1536,
     )
-    parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
-    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
-    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "openai/gpt-4o-mini"))
-    parser.add_argument(
-        "--embed-model", default=os.environ.get("EMBED_MODEL", "emb-openai/text-embedding-3-small"),
-    )
-    parser.add_argument("--embedding-dim", type=int, default=os.environ.get("EMBEDDING_DIM", "1536"))
 
 
 @dataclass(frozen=True)

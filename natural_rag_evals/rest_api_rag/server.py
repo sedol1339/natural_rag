@@ -2,6 +2,7 @@
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import signal
 
 from natural_rag_evals.rest_api_rag.protocol import json_bytes
 
@@ -85,3 +86,25 @@ class EngineServer(HTTPServer):
 
     def __init__(self, address, *, bind_and_activate=True):
         super().__init__(address, RequestHandler, bind_and_activate=bind_and_activate)
+
+
+def run_server(create_server):
+    """Serve on the main thread and finish the active request on SIGINT or SIGTERM."""
+    stopping = False
+
+    def stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
+    signals = (signal.SIGTERM, signal.SIGINT)
+    previous_handlers = {sig: signal.getsignal(sig) for sig in signals}
+    try:
+        for sig in signals:
+            signal.signal(sig, stop)
+        with create_server() as server:
+            server.timeout = 0.25
+            while not stopping:
+                server.handle_request()
+    finally:
+        for sig, handler in previous_handlers.items():
+            signal.signal(sig, handler)

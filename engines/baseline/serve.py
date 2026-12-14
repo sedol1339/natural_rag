@@ -1,15 +1,13 @@
 """Serve one Baseline index through the Natural RAG engine API."""
 
-import argparse
 import asyncio
 from dataclasses import dataclass
 import fcntl
 import logging
 import os
-from pathlib import Path
-import signal
 from time import perf_counter
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -18,7 +16,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.answer import generate_answer
 from components.entry_models import Entry
@@ -55,7 +53,6 @@ def validate_params(params, operation):
 
 class BaselineServer(EngineServer):
     request_timeout = None
-    timeout = 0.25
 
     def __init__(self, address, index_dir, settings):
         self.index_dir = index_dir
@@ -200,10 +197,7 @@ class BaselineServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     parser.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "mistralai/mistral-medium-3"))
@@ -217,18 +211,8 @@ def main():
     if args.max_completion_tokens < 1:
         parser.error("--max-completion-tokens must be positive")
 
-    stopping = False
-
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
     try:
-        with BaselineServer((args.host, args.port), args.index_dir, args) as server:
-            while not stopping:
-                server.handle_request()
+        run_server(lambda: BaselineServer((args.host, args.port), args.index_dir, args))
     except Exception as exc:
         parser.exit(1, f"Cannot serve Baseline index: {exc}\n")
 

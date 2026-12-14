@@ -1,6 +1,5 @@
 """Serve one RAGU index over the Natural RAG HTTP API."""
 
-import argparse
 import asyncio
 from dataclasses import dataclass, fields
 import fcntl
@@ -9,9 +8,9 @@ import json
 import logging
 import os
 from pathlib import Path
-import signal
 from time import perf_counter
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -22,7 +21,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.context import context_payload
 from components.ragu_runtime import add_model_arguments, open_models
@@ -149,7 +148,6 @@ def installed_version():
 class RAGUServer(EngineServer):
     # Every handler runs on the server thread. The runner keeps all RAGU model
     # calls, provider connections and rate limiters on the same event loop.
-    timeout = 0.25
 
     def __init__(self, address, index_dir, settings):
         self.index_dir = index_dir
@@ -366,10 +364,7 @@ class RAGUServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     parser.add_argument("--decision-model-name", default=os.environ.get("DECISION_MODEL_NAME"))
     add_model_arguments(parser, llm_cache=None, debug_cache=None)
     args = parser.parse_args()
@@ -382,18 +377,8 @@ def main():
         if cache and Path(cache).resolve().is_relative_to(args.index_dir):
             parser.error("model caches must be outside the index directory")
 
-    stopping = False
-
-    def stop(signum, frame):
-        nonlocal stopping
-        stopping = True
-
-    signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGINT, stop)
     try:
-        with RAGUServer((args.host, args.port), args.index_dir, args) as server:
-            while not stopping:
-                server.handle_request()
+        run_server(lambda: RAGUServer((args.host, args.port), args.index_dir, args))
     except Exception as exc:
         parser.exit(1, f"RAGU server failed: {exc}\n")
 

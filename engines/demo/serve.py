@@ -1,11 +1,10 @@
 """Minimal reference engine for the Natural RAG HTTP contract."""
 
-import argparse
 import logging
-from pathlib import Path
 from time import perf_counter
 from uuid import UUID
 
+from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     ensure_index_empty,
@@ -118,10 +117,7 @@ class DemoServer(EngineServer):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser = server_parser(__doc__)
     args = parser.parse_args()
     try:
         server = DemoServer((args.host, args.port), args.index_dir)
