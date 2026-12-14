@@ -3,5 +3,7 @@
 !pyproject.toml
 !uv.lock
 !serve.py
-!fast_graphrag_runtime.py
-!fast_graphrag_pipelines.py
+!components/
+components/*
+!components/fast_graphrag_runtime.py
+!components/fast_graphrag_pipelines.py

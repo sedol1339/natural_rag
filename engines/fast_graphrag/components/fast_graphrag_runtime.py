@@ -1,11 +1,11 @@
-"""Model configuration shared by the dataset runner and HTTP server."""
+"""Model configuration and pipeline setup for the HTTP server."""
 
 import argparse
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fast_graphrag_pipelines import FastGraphRAGPipeline
+from components.fast_graphrag_pipelines import FastGraphRAGPipeline
 
 
 class AiohttpEmbeddingService:

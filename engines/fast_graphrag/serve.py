@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, json_bytes, parse_json
 
-from fast_graphrag_runtime import ModelSettings, add_model_arguments, open_pipeline
+from components.fast_graphrag_runtime import ModelSettings, add_model_arguments, open_pipeline
 
 
 LOG = logging.getLogger(__name__)
