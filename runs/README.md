@@ -1,0 +1,100 @@
+# Запуск экспериментов
+
+[all_experiments.sh](all_experiments.sh) содержит один эксперимент на `bl_medium`.
+Каждый этап можно выполнить отдельно в том же сеансе Bash. Для нового
+эксперимента добавьте блок начиная с `DATASET_NAME` и подключите нужный
+конфиг. Общие функции подключаются один раз.
+
+## Подготовка
+
+Выполняйте команды из корня репозитория в Linux. Для RAGU нужны Docker,
+`curl`, `setsid`, vLLM в отдельном окружении и локальные чекпойнты моделей.
+Пересоберите образ, если он ещё не поддерживает `--index-params` и `--query-params`.
+
+```bash
+uv sync --locked --extra judge
+source .venv/bin/activate
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-ragu engines/ragu
+```
+
+Задайте `OPENROUTER_KEY` в окружении для платной оценки. Ключ проверяется
+только на этапе `evaluate`. Для полного запуска выполните
+`bash runs/all_experiments.sh`. Повторный `index` завершится ошибкой, если
+каталог индекса уже занят.
+
+## Отдельные этапы
+
+Пример с маленьким датасетом и готовым индексом. Для первого прогона
+раскомментируйте строку `index`. Список имён датасетов выводит
+`python -m natural_rag.benchmarks`. Для произвольного каталога у CLI остаётся
+`--dataset-path` вместо `--dataset`.
+
+```bash
+source runs/common.sh
+DATASET_NAME=bl_tiny
+source engines/ragu/configs/gigachat.sh
+source runs/set_paths.sh
+run_rest_api
+# python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 14400
+python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
+stop_rest_api
+```
+
+Для оценки готовых ответов достаточно первых четырёх строк и команды
+
+```bash
+OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTER_KEY} \
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+```
+
+Судья `google/gemini-3-flash-preview` через OpenRouter проверяет ответы
+последовательно. При пропущенных или пустых ответах `--require-complete`
+останавливает оценку до запроса к судье.
+
+## Пути и конфигурация
+
+[set_paths.sh](set_paths.sh) вычисляет пути относительно
+`generated/$DATASET_NAME/$CONFIG_NAME`. Для каждого варианта настроек
+задавайте уникальный `CONFIG_NAME`. Клиент сохраняет в `answers/run.json`
+только переданные клиентом параметры поиска. Изменение серверных настроек
+поиска при прежнем имени может привести к смешиванию ответов.
+
+| Переменная | Путь | Назначение |
+|---|---|---|
+| `INDEX_DIR` | `index/` | Индекс движка, в контейнере `/index` |
+| `WORK_DIR` | `work/` | Рабочие файлы движка, в контейнере `/work`. RAGU хранит здесь кэш LLM |
+| `ANSWERS_DIR` | `answers/` | Ответы и контексты |
+| `EVAL_DIR` | `eval_results.json` | Файл отчёта судьи |
+
+Для другого рабочего каталога задайте `WORK_DIR` перед подключением
+`common.sh`. Индекс и рабочий каталог должны находиться вне друг друга.
+Оба сохраняются после `stop_rest_api`. Прежние результаты из
+`generated/ragu-experiments/` остаются на месте.
+
+[common.sh](common.sh) задаёт порт движка 8080. Клиент по умолчанию
+использует `http://127.0.0.1:8080`, для другого сервера передайте `--url`.
+Функция `run_rest_api` из конфига готовит каталоги, запускает нужные
+модели и контейнер, затем ждёт готовности API. Конфиг для удалённого API
+может пропустить вызовы vLLM и передать `OPENAI_API_KEY` из окружения
+в `start_engine`. Общая функция `stop_rest_api` удаляет контейнер и
+останавливает запущенные процессы vLLM. При ошибке в `all_experiments.sh`
+срабатывает обработчик выхода. При ручном запуске вызывайте
+`stop_rest_api` и после ошибки клиента.
+
+## Локальные модели RAGU
+
+[Конфиг GigaChat](../engines/ragu/configs/gigachat.sh) использует
+`gigachat-3.1-lightning` и `gte-multilingual-base`. Параметры запуска можно
+задать в окружении перед подключением скриптов.
+
+| Переменная | Значение по умолчанию |
+|---|---|
+| `RAGU_IMAGE` | `natural-rag-ragu` |
+| `VLLM_BIN`, `VLLM_STARTUP_TIMEOUT` | `vllm`, 2700 секунд на модель |
+| `MODELS_DIR` | `/userspace/kms/models` |
+| `LLM_MODEL_PATH`, `EMBEDDING_MODEL_PATH` | Подкаталоги `MODELS_DIR` с именами моделей |
+| `LLM_PORT`, `EMBEDDING_PORT` | 8000, 8002 |
+| `LLM_GPUS`, `EMBEDDING_GPUS` | `CUDA_VISIBLE_DEVICES` или GPU 0 |
+| `LLM_GPU_MEMORY_UTILIZATION`, `EMBEDDING_GPU_MEMORY_UTILIZATION` | 0.65, 0.2 |
+| `LLM_TENSOR_PARALLEL` | 1 |
+| `INFER_TIMEOUT` | 300 секунд на ответ в `all_experiments.sh` |

@@ -80,11 +80,12 @@ def server_command(index, port):
 
 
 @contextmanager
-def api_server(index, env, cwd):
+def api_server(index, env, cwd, *server_args):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     command, container = server_command(index, port)
+    command.extend(server_args)
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as logs:
         log = Path(logs) / "server.log"
@@ -222,7 +223,8 @@ class RAGUAPITest(unittest.TestCase):
             data = ["--dataset-path", str(dataset)]
             index = cwd / "index"
             index.mkdir()
-            with api_server(index, env, cwd) as (client, url):
+            with api_server(index, env, cwd, "--index-params", '{"simple_chunk_size":1024}',
+                            "--query-params", '{"save_context":false}') as (client, url):
                 self.assertEqual(client.health()["state"], "empty")
                 with self.assertRaisesRegex(EngineHTTPError, "simple_chunk_size"):
                     client.build([], {"simple_chunk_size": False})
@@ -232,6 +234,7 @@ class RAGUAPITest(unittest.TestCase):
                     [*cli, "index", *data, "--url", url], env, cwd,
                 ).stdout)
                 self.assertEqual(built["count"], 2)
+                self.assertEqual(client.health()["params"]["simple_chunk_size"], 1024)
                 self.assertGreater(built["index_seconds"], 0)
                 with self.assertRaises(EngineHTTPError):
                     client.build([], {})
@@ -240,6 +243,9 @@ class RAGUAPITest(unittest.TestCase):
                     AGENT_DESCRIPTION,
                 )
                 response = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {})
+                self.assertNotIn("context", response)
+                override = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {"save_context": True})
+                self.assertIn("context", override)
                 self.assertIn(ANSWERS[next(iter(ANSWERS))], response["answer"])
             index_id = built["index_id"]
             decision = {

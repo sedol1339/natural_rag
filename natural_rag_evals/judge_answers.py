@@ -13,6 +13,7 @@ from typing import Any
 
 from natural_rag.data import ChecklistEvaluated
 from natural_rag.dataset import RAGDataset
+from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals.utils import atomic_write
 
 REFERENCE_PROMPT = """You are grading a question-answering system.
@@ -158,8 +159,8 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--dataset-path", type=Path, required=True)
-    p.add_argument("--answers-dir", type=Path, required=True, help="Directory with numbered answer files.")
+    add_dataset_arguments(p)
+    add_answers_argument(p)
     p.add_argument("--require-complete", action="store_true", help="Require a non-empty answer to every question.")
     p.add_argument("--judge", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))

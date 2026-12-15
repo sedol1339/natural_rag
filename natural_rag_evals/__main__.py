@@ -11,6 +11,7 @@ import re
 import sys
 from typing import Any
 
+from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
 from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
@@ -206,8 +207,9 @@ def main(argv: list[str] | None = None) -> int:
         ("infer", "Generate or resume answers for a dataset"),
     ):
         subcommand = commands.add_parser(command, help=help_text)
-        subcommand.add_argument("--dataset-path", type=Path, required=True)
-        subcommand.add_argument("--url", required=True)
+        add_dataset_arguments(subcommand)
+        subcommand.add_argument("--url", default="http://127.0.0.1:8080",
+                                help="Engine base URL (default: %(default)s)")
         subcommand.add_argument("--limit-docs", type=parse_limit, help="Use the first N documents")
         params = subcommand.add_mutually_exclusive_group()
         params.add_argument("--params", type=parse_params, default="{}",
@@ -215,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         params.add_argument("--params-file", type=Path, help="Read operation parameters from a JSON file")
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
-            subcommand.add_argument("--answers-dir", type=Path, required=True)
+            add_answers_argument(subcommand)
             subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
             subcommand.add_argument("--limit-questions", type=parse_limit)
             subcommand.add_argument("--question-params", type=Path,

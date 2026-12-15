@@ -6,6 +6,12 @@ GraphRAG-движок с HTTP-сервером. Датасеты прогоня�
 
 ## HTTP-сервер
 
+Точка входа сервера — [`engines/ragu/serve.py`](serve.py).
+Аргументы `--index-params` и `--query-params` принимают JSON-объекты с
+настройками индексации и поиска по умолчанию. Сервер проверяет их при
+старте. Параметры запроса (`--params` клиента) имеют приоритет по каждому
+ключу верхнего уровня. Готовый индекс открывается с параметрами из манифеста.
+
 Соберите образ и запустите сервер с пустым каталогом
 индекса. HTTP принимает корпус одним запросом до 16 МиБ. В `.env.ragu` задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
 `BUILDER_MODEL_NAME`, `ASSISTANT_MODEL_NAME`, `EMBEDDING_MODEL_NAME` и
@@ -144,9 +150,32 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 
 ## Прогоны BL
 
-Для инференса GigaChat с `query_plan` используйте `bash examples/ragu/run.sh infer`.
-Команды установки, сборка индекса и настройки всех трёх конфигураций описаны
-в [README примера RAGU](../../examples/ragu/README.md).
+[Сценарий экспериментов](../../runs/all_experiments.sh) подключает
+[`ragu_gigachat_local`](configs/gigachat.sh). GigaChat 3.1 Lightning строит граф
+и отвечает на вопросы. Режим `local` выполняет графовый поиск напрямую.
+Эмбеддер — `gte-multilingual-base`. Обе модели запускаются через vLLM.
+Установка и команды отдельных этапов описаны в [runs/README.md](../../runs/README.md).
+
+### Другие конфигурации из прошлых прогонов
+
+У этих вариантов пока нет отдельных скриптов в `configs/`. Режим
+`query_plan` планирует подзапросы и передаёт их графовому поиску.
+
+| Конфигурация | Поиск | LLM для графа и ответов | Эмбеддер | Источник |
+|---|---|---|---|---|
+| `gigachat_query_plan` | `query_plan` | `gigachat-3.1-lightning` на `http://127.0.0.1:8000/v1` | `gte-multilingual-base` на `http://127.0.0.1:8002/v1` | Slurm-команда для `bl_tiny` в `cascade/README.md` на ревизии `4f45f65` |
+| `local` | `local` | `qwen/qwen3-vl-8b-instruct` через `https://api.vsellm.ru/v1` | `/data` на `http://127.0.0.1:8080/v1` | Смоук на `bl_tiny` из `runs/test_all.py` в ветке `main` |
+| `query_plan` | `query_plan` | `qwen/qwen3-vl-8b-instruct` через `https://api.vsellm.ru/v1` | `/data` на `http://127.0.0.1:8080/v1` | Инференс по готовому индексу из `README.md` в ветке `main` |
+
+Оба варианта Qwen использовали индекс
+`generated/ragu-experiments/<датасет>/qwen/index` и соседние каталоги
+`local/answers` и `query_plan/answers`. Имя модели эмбеддера в запросах —
+`/data`, чекпойнт в исходных командах не указан. Для нового сценария
+эмбеддеру нужен другой порт, поскольку 8080 занят сервером движка.
+
+Во всех трёх вариантах размер чанка составлял 2048 символов, перекрытие — 0,
+LLM-суммаризация была включена. Размерность эмбеддингов — 768, батч — 32.
+При поиске использовались `qa_top_k=20`, `use_chunks=true` и `use_summary=false`.
 
 ## Формат ответа
 

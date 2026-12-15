@@ -5,6 +5,7 @@
 - [`engines/`](engines/) — RAG-движки с единым REST API.
 - [`natural_rag_evals/`](natural_rag_evals/) — вспомогательный код для запуска движков и оценки их ответов по рубрикам.
 - [`examples/`](examples/) — примеры прогонов.
+- [`runs/`](runs/README.md) — запуск экспериментов с локальными моделями и Docker.
 - [`tests/`](tests/) — тесты проекта.
 
 Natural RAG сравнивает качество ответов RAG-движков на датасетах из общего

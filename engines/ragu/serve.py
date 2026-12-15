@@ -64,16 +64,16 @@ QUERY_ENGINES = ("local", "naive", "query_plan", *DECISION_ENGINES)
 DECISION_SETTINGS = ("decision_constraint", "decision_prompt", "decision_stub", "decision_options")
 
 
-def merge_params(params, defaults, operation):
+def merge_params(params, defaults, operation, configured=None):
     if not isinstance(params, dict):
         raise ValueError(f"{operation} params must be an object")
     for name in sorted(params.keys() - defaults.keys()):
         raise ValueError(f"unknown {operation} parameter: {name}")
-    return defaults | params
+    return defaults | (configured or {}) | params
 
 
-def build_params(params):
-    options = merge_params(params, BUILD_DEFAULTS, "index")
+def build_params(params, configured=None):
+    options = merge_params(params, BUILD_DEFAULTS, "index", configured)
     size, overlap = options["simple_chunk_size"], options["simple_chunk_overlap"]
     if type(size) is not int or size < 1:
         raise ValueError("simple_chunk_size must be a positive integer")
@@ -104,8 +104,8 @@ def validate_decision_options(params):
     DecisionParams(**params)  # Upstream validates combinations of strategies.
 
 
-def answer_params(params, decision_model_name):
-    options = merge_params(params, ANSWER_DEFAULTS | {"debug": False}, "answer")
+def answer_params(params, decision_model_name, configured=None):
+    options = merge_params(params, ANSWER_DEFAULTS | {"debug": False}, "answer", configured)
     if type(options["debug"]) is not bool:
         raise ValueError("debug must be a boolean")
     engine = options["query_engine"]
@@ -308,7 +308,7 @@ class RAGUServer(EngineServer):
 
     def build(self, request):
         ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
-        params = build_params(request.get("params"))
+        params = build_params(request.get("params"), self.settings.index_params)
         agent_description = validate_agent_description(request.get("agent_description"))
         documents = request.get("documents")
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
@@ -359,7 +359,8 @@ class RAGUServer(EngineServer):
         return response
 
     def answer(self, request):
-        options = answer_params(request.get("params"), self.settings.decision_model_name)
+        options = answer_params(request.get("params"), self.settings.decision_model_name,
+                                self.settings.query_params)
         debug = options.pop("debug")
         if self.manifest is None:
             raise APIError(409, "no ready RAGU index")
@@ -379,10 +380,19 @@ class RAGUServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--index-params", type=json.loads, default="{}",
+                        help="Default index parameters as a JSON object")
+    parser.add_argument("--query-params", type=json.loads, default="{}",
+                        help="Default answer parameters as a JSON object")
     parser.add_argument("--port-file", type=Path, help="Write the bound port once the server is ready")
     parser.add_argument("--decision-model-name", default=os.environ.get("DECISION_MODEL_NAME"))
     add_model_arguments(parser, llm_cache=None, debug_cache=None)
     args = parser.parse_args()
+    try:
+        build_params(args.index_params)
+        answer_params(args.query_params, args.decision_model_name)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.index_dir = args.index_dir.resolve()
     if not args.openai_api_key:
         parser.error("OPENAI_API_KEY is required")
