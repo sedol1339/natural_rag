@@ -1,6 +1,6 @@
 # Прогоны RAGU на BL
 
-[run.sh](run.sh) запускает конфигурацию `gigachat_query_plan` на `bl_tiny`.
+[run.sh](run.sh) запускает конфигурацию `gigachat_query_plan` на выбранном датасете BL.
 Для каждого этапа `index` и `infer` скрипт запускает GigaChat и эмбеддер
 в отдельных процессах vLLM, ждёт готовности обоих API и поднимает HTTP-сервер
 RAGU на свободном локальном порту. При завершении этапа, ошибке, SIGINT или
@@ -13,10 +13,13 @@ vLLM (команда в `PATH` или путь в `VLLM_BIN`) и локальн�
 ```bash
 uv sync --locked --extra judge
 uv sync --project engines/ragu --locked --no-dev
-bash examples/ragu/run.sh index
-bash examples/ragu/run.sh infer
-bash examples/ragu/run.sh evaluate
+bash examples/ragu/run.sh index medium
+bash examples/ragu/run.sh infer medium
+bash examples/ragu/run.sh evaluate medium
 ```
+
+Второй аргумент выбирает датасет. `tiny` (по умолчанию) соответствует `bl_tiny`,
+`medium` — `bl_medium`, `full` — полному `bl`.
 
 Этап `index` строит индекс, `infer` использует готовый индекс для генерации
 ответов, а `evaluate` оценивает сохранённые ответы.
@@ -59,7 +62,6 @@ overlap 0 и LLM-суммаризацию при индексации. Разм�
 батч — 32. При инференсе использовались `qa_top_k=20`, `use_chunks=true` и
 `use_summary=false`.
 
-Датасет задаётся через `DATASET_PATH` в [run.sh](run.sh). Индекс GigaChat
-хранится в `generated/ragu-experiments/<датасет>/gigachat/index`. Ответы и
+Индекс GigaChat хранится в `generated/ragu-experiments/<датасет>/gigachat/index`. Ответы и
 `eval_results.json` лежат в `generated/ragu-experiments/<датасет>/gigachat/query_plan`,
 ответы в подкаталоге `answers/`.

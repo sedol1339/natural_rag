@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Окружения и датасет
+# Аргументы запуска
+if (( $# < 1 || $# > 2 )); then
+  printf 'bash examples/ragu/run.sh {index|infer|evaluate} [tiny|medium|full]\n' >&2
+  exit 2
+fi
+stage=$1
+[[ $stage =~ ^(index|infer|evaluate)$ ]] || { printf 'Неизвестный этап: %s\n' "$stage" >&2; exit 2; }
+dataset=${2-tiny}
+case "$dataset" in
+  tiny) DATASET_PATH=datasets/bl_tiny ;;
+  medium) DATASET_PATH=datasets/bl_medium ;;
+  full) DATASET_PATH=datasets/bl ;;
+  *) printf 'Неизвестный датасет «%s». Выберите tiny, medium или full.\n' "$dataset" >&2; exit 2 ;;
+esac
+
+# Окружения
 RAGU_PYTHON=engines/ragu/.venv/bin/python
 CLIENT_PYTHON=.venv/bin/python
-DATASET_PATH=datasets/bl_tiny
 
 # Модели и API
 LLM_MODEL=gigachat-3.1-lightning
@@ -57,13 +71,6 @@ INDEX_TIMEOUT=14400
 ERROR_LOG_LINES=40
 
 # Запуск
-if (( $# != 1 )); then
-  printf 'Укажите один этап: index, infer или evaluate.\n' >&2
-  exit 2
-fi
-stage=$1
-[[ $stage =~ ^(index|infer|evaluate)$ ]] || { printf 'Неизвестный этап: %s\n' "$stage" >&2; exit 2; }
-
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 export PYTHONPATH=.
 client=("$CLIENT_PYTHON" -m natural_rag_evals)
