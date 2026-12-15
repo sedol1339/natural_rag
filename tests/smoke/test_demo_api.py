@@ -230,6 +230,15 @@ class DemoAPITest(unittest.TestCase):
         health.assert_called()
         self.assertLessEqual(health.call_args.kwargs["timeout"], 0.02)
 
+    def test_answer_timeout_is_reported_without_changing_health_timeout(self):
+        client = EngineClient("http://127.0.0.1:8080", request_timeout=5, answer_timeout=90)
+        with patch.object(client, "connection_type") as connect:
+            connection = connect.return_value
+            connection.getresponse.side_effect = TimeoutError
+            with self.assertRaisesRegex(EngineTransportError, r"POST /v1/answer: timed out after 90 s"):
+                client.answer("index-id", "A question", {})
+        self.assertEqual([call.kwargs["timeout"] for call in connect.call_args_list], [90, 5])
+
     def test_client_checks_health_after_lost_index_response(self):
         health_checks = []
         index_responses = []

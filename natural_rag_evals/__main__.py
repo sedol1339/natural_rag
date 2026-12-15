@@ -133,7 +133,7 @@ def run_http_command(args: argparse.Namespace) -> None:
         if not doc["text"] or not doc["text"].strip():
             raise ValueError(f"Document {doc['id']!r} has no text")
 
-    client = EngineClient(args.url, index_timeout=args.index_timeout)
+    client = EngineClient(args.url, index_timeout=args.index_timeout, answer_timeout=args.answer_timeout)
     health = client.wait_for_health(startup_timeout=args.startup_timeout)
     if args.command == "index":
         print(json.dumps(client.build(
@@ -216,12 +216,14 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
             subcommand.add_argument("--answers-dir", type=Path, required=True)
+            subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
             subcommand.add_argument("--limit-questions", type=parse_limit)
             subcommand.add_argument("--question-params", type=Path,
                                     help="JSON object of parameter overrides by original question index")
             subcommand.set_defaults(index_timeout=600)
         else:
             subcommand.add_argument("--index-timeout", type=float, default=600)
+            subcommand.set_defaults(answer_timeout=None)
     evaluation = commands.add_parser("evaluate", help="Score local answers against a dataset")
     add_evaluation_arguments(evaluation)
     args = parser.parse_args(argv)

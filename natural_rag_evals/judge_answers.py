@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -127,6 +128,7 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--dataset-path", type=Path, required=True)
     p.add_argument("--answers-dir", type=Path, required=True, help="Directory with numbered answer files.")
+    p.add_argument("--require-complete", action="store_true", help="Require a non-empty answer to every question.")
     p.add_argument("--judge", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
@@ -145,11 +147,16 @@ def evaluate(args: argparse.Namespace) -> int:
     answers_dir = args.answers_dir
 
     rows: list[dict[str, Any]] = []
+    missing_indices = []
     for q_idx, question in enumerate(dataset.questions):
         answer_path = answers_dir / f"{q_idx}.txt"
         if not answer_path.exists():
+            missing_indices.append(q_idx)
             continue
         answer = answer_path.read_text(encoding="utf-8").strip()
+        if args.require_complete and not answer:
+            missing_indices.append(q_idx)
+            continue
 
         references = [str(ref) for ref in [
             *question.reference_answers, *(question.metadata.get("answer_aliases") or [])
@@ -170,10 +177,20 @@ def evaluate(args: argparse.Namespace) -> int:
             row.update(method=None, status="unscorable")
         rows.append(row)
 
+    if args.require_complete and missing_indices:
+        examples = ", ".join(str(index) for index in missing_indices[:10])
+        if len(missing_indices) > 10:
+            examples += ", …"
+        print(
+            f"evaluate: {len(rows)}/{len(dataset.questions)} non-empty answers in {answers_dir}. "
+            f"Missing or empty answer files for question indices: {examples}. Finish inference first.",
+            file=sys.stderr,
+        )
+        return 1
     if not rows:
         print(f"No answers found in {answers_dir}")
         return 1
-    missing = len(dataset.questions) - len(rows)
+    missing = len(missing_indices)
     print(f"{len(rows)} answers, {missing} missing")
 
     pending = [row for row in rows if row["status"] == "pending"]

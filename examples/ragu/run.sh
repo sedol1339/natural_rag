@@ -70,6 +70,7 @@ RAGU_PORT=0 # Свободный порт назначает ОС.
 STARTUP_TIMEOUT=60
 STARTUP_POLL_INTERVAL=0.1
 INDEX_TIMEOUT=14400
+INFER_TIMEOUT=${INFER_TIMEOUT:-300}
 ERROR_LOG_LINES=40
 
 # Запуск
@@ -90,9 +91,20 @@ if [[ $stage == evaluate ]]; then
   fi
   printf '\n' >&2
   OPENAI_API_KEY="$judge_key" "${client[@]}" evaluate "${data[@]}" --answers-dir "$ANSWERS_DIR" \
-    --base-url "$JUDGE_BASE_URL" --judge-model "$JUDGE_MODEL" --concurrency "$JUDGE_CONCURRENCY" \
+    --require-complete --base-url "$JUDGE_BASE_URL" --judge-model "$JUDGE_MODEL" --concurrency "$JUDGE_CONCURRENCY" \
     --out "$EVAL_RESULTS"
   exit 0
+fi
+
+if [[ $stage == infer ]]; then
+  if [[ -e $INDEX_DIR/manifest.json.tmp || ! -s $INDEX_DIR/manifest.json ]]; then
+    printf 'Индекс в %s не готов. Сначала завершите индексацию.\n' "$INDEX_DIR" >&2
+    exit 1
+  fi
+  if [[ ! $INFER_TIMEOUT =~ ^[1-9][0-9]{0,8}$ ]]; then
+    printf 'INFER_TIMEOUT должен задавать положительное число секунд.\n' >&2
+    exit 2
+  fi
 fi
 
 for command_name in "$VLLM_BIN" curl setsid; do
@@ -130,7 +142,7 @@ vllm_pids=()
 task_pid=
 
 cleanup() {
-  local status=$1 pid log deadline
+  local status=$1 pid log deadline infer_error=
   if [[ -n $task_pid ]]; then
     kill "$task_pid" 2>/dev/null || true
     wait "$task_pid" 2>/dev/null || true
@@ -152,8 +164,15 @@ cleanup() {
       printf '\nПоследние строки %s\n' "${log##*/}" >&2
       tail -n "$ERROR_LOG_LINES" "$log" >&2 || true
     done
+    if [[ -s $runtime_dir/infer.log ]]; then
+      infer_error=$(tail -n "$ERROR_LOG_LINES" "$runtime_dir/infer.log")
+    fi
   fi
-  cleanup_engine_runtime "$status"
+  cleanup_engine_runtime "$status" || true
+  if [[ -n $infer_error ]]; then
+    printf '\n%s\n' "$infer_error" >&2
+  fi
+  return "$status"
 }
 trap 'cleanup "$?"' EXIT
 
@@ -232,12 +251,13 @@ run_and_wait wait_for_engine_port "$STARTUP_TIMEOUT" "$STARTUP_POLL_INTERVAL" >/
 IFS= read -r port < "$port_file"
 url="http://$RAGU_HOST:$port"
 
-run_and_wait "$CLIENT_PYTHON" -m natural_rag_evals.rest_api_rag.check_health "$url" "$INDEX_PARAMS"
-
 if [[ $stage == index ]]; then
+  run_and_wait "$CLIENT_PYTHON" -m natural_rag_evals.rest_api_rag.check_health "$url" "$INDEX_PARAMS"
   run_and_wait "${client[@]}" index "${data[@]}" --url "$url" \
     --params "$INDEX_PARAMS" --index-timeout "$INDEX_TIMEOUT"
 else
+  run_and_wait "$CLIENT_PYTHON" -m natural_rag_evals.rest_api_rag.check_health "$url" "$INDEX_PARAMS" --require-ready
   run_and_wait "${client[@]}" infer "${data[@]}" --url "$url" \
-    --answers-dir "$ANSWERS_DIR" --params "$QUERY_PARAMS"
+    --answers-dir "$ANSWERS_DIR" --params "$QUERY_PARAMS" \
+    --answer-timeout "$INFER_TIMEOUT" 2>"$runtime_dir/infer.log"
 fi

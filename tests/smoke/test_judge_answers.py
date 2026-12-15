@@ -1,7 +1,7 @@
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -105,3 +105,19 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertEqual(report["rows"][0]["status"], "failed")
         self.assertEqual(report["summary"]["n_failed"], 1)
         self.assertIsNone(report["summary"]["rubric_score_ratio"])
+
+    def test_require_complete_rejects_missing_and_empty_answers_before_judging(self):
+        questions = [{"text": f"Question {i}", "reference_answers": ["Answer"]} for i in range(3)]
+        (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
+        (self.answers_dir / "0.txt").write_text("Answer", encoding="utf-8")
+        (self.answers_dir / "1.txt").write_text(" \n", encoding="utf-8")
+        stderr = StringIO()
+        with redirect_stderr(stderr), patch("natural_rag_evals.judge_answers.judge_all") as judge:
+            self.assertEqual(main([
+                "evaluate", "--require-complete", "--dataset-path", str(self.dataset),
+                "--answers-dir", str(self.answers_dir), "--out", str(self.report_path),
+            ]), 1)
+        judge.assert_not_called()
+        self.assertIn("1/3 non-empty answers", stderr.getvalue())
+        self.assertIn("question indices: 1, 2", stderr.getvalue())
+        self.assertFalse(self.report_path.exists())

@@ -44,6 +44,7 @@ class EngineClient:
         *,
         request_timeout: float = 30,
         index_timeout: float = 600,
+        answer_timeout: float | None = None,
     ):
         endpoint = urlsplit(assert_http_url(url, what="engine URL"))
         if (
@@ -53,7 +54,9 @@ class EngineClient:
             or endpoint.fragment
         ):
             raise ValueError("use an engine URL with a host and an optional base path")
-        for timeout in (request_timeout, index_timeout):
+        if answer_timeout is None:
+            answer_timeout = request_timeout
+        for timeout in (request_timeout, index_timeout, answer_timeout):
             if not math.isfinite(timeout) or timeout <= 0:
                 raise ValueError("engine timeouts must be positive and finite")
         self.host = endpoint.hostname
@@ -62,6 +65,7 @@ class EngineClient:
         self.connection_type = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
         self.request_timeout = request_timeout
         self.index_timeout = index_timeout
+        self.answer_timeout = answer_timeout
 
     def _request(
         self,
@@ -80,6 +84,8 @@ class EngineClient:
             connection.request(method, self.base_path + path, body=body, headers=headers)
             response = connection.getresponse()
             raw = response.read()
+        except TimeoutError as exc:
+            raise EngineTransportError(f"{method} {path}: timed out after {timeout:g} s") from exc
         except (OSError, HTTPException) as exc:
             raise EngineTransportError(f"{method} {path}: {exc}") from exc
         finally:
@@ -169,7 +175,7 @@ class EngineClient:
         result = self._post(
             "/v1/answer",
             {"index_id": index_id, "question": question, "params": params},
-            self.request_timeout,
+            self.answer_timeout,
         )
         if not isinstance(result.get("answer"), str):
             raise EngineAPIError("invalid answer response: expected an answer string")
