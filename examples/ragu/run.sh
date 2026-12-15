@@ -17,8 +17,7 @@ case "$dataset" in
 esac
 DATASET_PATH=${DATASET_PATH:-$default_dataset_path}
 
-# Окружения
-RAGU_PYTHON=engines/ragu/.venv/bin/python
+# Окружение клиента
 CLIENT_PYTHON=.venv/bin/python
 
 # Модели и API
@@ -65,6 +64,7 @@ ANSWERS_DIR=${ANSWERS_DIR:-$RUN_DIR/answers}
 EVAL_RESULTS=${EVAL_RESULTS:-$RUN_DIR/eval_results.json}
 
 # Локальный сервер RAGU
+RAGU_IMAGE=${RAGU_IMAGE:-natural-rag-ragu}
 RAGU_HOST=127.0.0.1
 RAGU_PORT=0 # Свободный порт назначает ОС.
 STARTUP_TIMEOUT=60
@@ -79,8 +79,8 @@ export PYTHONPATH=.
 client=("$CLIENT_PYTHON" -m natural_rag_evals)
 data=(--dataset-path "$DATASET_PATH")
 
-if [[ ! -x $CLIENT_PYTHON || ( $stage != evaluate && ! -x $RAGU_PYTHON ) ]]; then
-  printf 'Создайте окружения из инструкции engines/ragu/README.md.\n' >&2
+if [[ ! -x $CLIENT_PYTHON ]]; then
+  printf 'Создайте окружение клиента по инструкции examples/ragu/README.md.\n' >&2
   exit 1
 fi
 
@@ -110,7 +110,7 @@ if [[ $stage == infer ]]; then
   fi
 fi
 
-for command_name in "$VLLM_BIN" curl setsid; do
+for command_name in docker "$VLLM_BIN" curl setsid; do
   if ! command -v "$command_name" >/dev/null; then
     printf 'Команда %s не найдена. См. examples/ragu/README.md.\n' "$command_name" >&2
     exit 1
@@ -137,18 +137,42 @@ if [[ $LLM_PORT == "$EMBEDDING_PORT" ]]; then
   exit 2
 fi
 
+if ! docker image inspect "$RAGU_IMAGE" >/dev/null; then
+  printf 'Образ %s недоступен. См. examples/ragu/README.md.\n' "$RAGU_IMAGE" >&2
+  exit 1
+fi
+docker_security_options=$(docker info --format '{{json .SecurityOptions}}')
+docker_user_args=()
+# В rootless Docker UID 0 контейнера соответствует пользователю хоста.
+if [[ $docker_security_options != *name=rootless* ]]; then
+  docker_user_args=(--user "$(id -u):$(id -g)")
+fi
+
+index_dir=$(realpath -m -- "$INDEX_DIR")
+llm_cache_dir=$(realpath -m -- "$LLM_CACHE_DIR")
+if [[ $llm_cache_dir == "$index_dir" || $llm_cache_dir == "${index_dir%/}/"* ]]; then
+  printf 'LLM_CACHE_DIR должен находиться за пределами INDEX_DIR.\n' >&2
+  exit 1
+fi
+mkdir -p -- "$index_dir" "$llm_cache_dir"
+
 RAGU_API_KEY=$("$CLIENT_PYTHON" -c 'import secrets; print(secrets.token_hex(16))')
 source natural_rag_evals/bash_scripts/engine_server.sh
 init_engine_runtime "$ERROR_LOG_LINES"
 
 vllm_pids=()
 task_pid=
+ragu_container=
 
 cleanup() {
   local status=$1 pid log deadline infer_error=
   if [[ -n $task_pid ]]; then
     kill "$task_pid" 2>/dev/null || true
     wait "$task_pid" 2>/dev/null || true
+  fi
+  if [[ -n $ragu_container ]]; then
+    docker stop --time 2 "$ragu_container" >/dev/null 2>&1 || true
+    docker rm -f "$ragu_container" >/dev/null 2>&1 || true
   fi
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
@@ -221,11 +245,19 @@ start_vllm "$EMBEDDING_MODEL" "$EMBEDDING_MODEL_PATH" "$EMBEDDING_PORT" "$EMBEDD
   --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code
 
 start_ragu() {
-  OPENAI_API_KEY="$RAGU_API_KEY" "$RAGU_PYTHON" engines/ragu/serve.py \
+  local runtime_mount
+  runtime_mount=$(realpath -- "$runtime_dir")
+  ragu_container="natural-rag-ragu-${runtime_dir##*/}"
+  # Сеть хоста даёт контейнеру доступ к API vLLM на 127.0.0.1.
+  OPENAI_API_KEY="$RAGU_API_KEY" docker create --name "$ragu_container" \
+    --network host "${docker_user_args[@]}" --env OPENAI_API_KEY \
+    --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
+    --mount "type=bind,\"src=${llm_cache_dir//\"/\"\"}\",dst=/llm-cache" \
+    --mount "type=bind,\"src=${runtime_mount//\"/\"\"}\",dst=/runtime" \
+    "$RAGU_IMAGE" \
     --host "$RAGU_HOST" \
     --port "$RAGU_PORT" \
-    --port-file "$port_file" \
-    --index-dir "$INDEX_DIR" \
+    --port-file /runtime/port \
     --openai-base-url "$LLM_BASE_URL" \
     --embed-base-url "$EMBEDDING_BASE_URL" \
     --builder-model-name "$LLM_MODEL" \
@@ -237,9 +269,10 @@ start_ragu() {
     --openai-rate-min-delay "$OPENAI_RATE_MIN_DELAY" \
     --openai-rate-max-simultaneous "$OPENAI_RATE_MAX_SIMULTANEOUS" \
     --max-completion-tokens "$MAX_COMPLETION_TOKENS" \
-    --llm-cache "$LLM_CACHE_DIR" \
+    --llm-cache /llm-cache \
     --llm-debug-cache "$LLM_DEBUG_CACHE" \
-    >>"$server_log" &
+    >/dev/null
+  docker start -a "$ragu_container" >>"$server_log" &
   server_pid=$!
 }
 
