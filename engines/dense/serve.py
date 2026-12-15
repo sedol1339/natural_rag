@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import fcntl
 import logging
 import os
+from pathlib import Path
 import shutil
 from time import perf_counter
 
@@ -136,6 +137,7 @@ class DenseServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--port-file", type=Path, help="Write the bound port once the server is ready")
     parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL", OPENAI_URL))
     parser.add_argument("--embed-api-key", default=os.environ.get("EMBED_API_KEY"))
     parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "text-embedding-3-small"))
@@ -158,8 +160,19 @@ def main():
     if not 0 <= args.chunk_overlap < args.chunk_size or args.chunk_size < 8:
         parser.error("require chunk size >= 8 and 0 <= chunk overlap < chunk size")
 
+    def create_server():
+        server = DenseServer((args.host, args.port), args.index_dir, args)
+        if args.port_file is not None:
+            try:
+                with args.port_file.open("x", encoding="utf-8") as file:
+                    file.write(f"{server.server_port}\n")
+            except BaseException:
+                server.server_close()
+                raise
+        return server
+
     try:
-        run_server(lambda: DenseServer((args.host, args.port), args.index_dir, args))
+        run_server(create_server)
     except Exception as exc:
         parser.exit(1, f"Cannot serve Dense index: {exc}\n")
 
