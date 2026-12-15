@@ -19,6 +19,10 @@ docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
   -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
 ```
 
+Сервер использует `graph-ragu` **0.1.0** из
+форка [`XieN-N/RAGU`](https://github.com/XieN-N/RAGU); точная ревизия указана в
+[`pyproject.toml`](pyproject.toml). Она отличается от тега `v0.1.0` основного
+репозитория `RaguTeam/RAGU`, в частности содержит decision model.
 `LLM_CACHE` и `LLM_DEBUG_CACHE`, если заданы, должны указывать за пределы каталога
 индекса.
 
