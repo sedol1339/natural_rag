@@ -92,7 +92,7 @@ start_vllm() {
 start_engine() {
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
-    --env OPENAI_API_KEY \
+    --env OPENAI_API_KEY --env EMBED_API_KEY \
     --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
     --mount "type=bind,\"src=${work_dir//\"/\"\"}\",dst=/work" \
     "$engine_image" --host 127.0.0.1 --port "$ENGINE_PORT" "$@" >/dev/null || {

@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!serve.py
+!components/
+components/*
+!components/models.py
+!components/retrieval.py
