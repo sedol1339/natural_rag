@@ -82,7 +82,14 @@ class JudgeAnswersTest(unittest.TestCase):
 
         # Independent questions may reach the judge in either order.
         answers = {0: "Answer to check", 1: "Alternate", 2: "Unscorable answer"}
-        report, _ = self.evaluate(questions, answers, [reply, reply])
+        stderr = StringIO()
+        with redirect_stderr(stderr):
+            report, _ = self.evaluate(questions, answers, [reply, reply])
+        self.assertEqual(stderr.getvalue().splitlines(), [
+            "Judge 0/2 (judged: 0, failed: 0)",
+            "Judge 1/2 (judged: 1, failed: 0)",
+            "Judge 2/2 (judged: 2, failed: 0)",
+        ])
         rubric, reference, unscorable = report["rows"]
         self.assertEqual(rubric["checks"], verdict["checks"])
         self.assertEqual((rubric["actual_score"], rubric["max_score"], rubric["score_ratio"]), (-1, 2, -0.5))
@@ -101,7 +108,10 @@ class JudgeAnswersTest(unittest.TestCase):
         questions = [{"text": "Rubric only", "eval_rules": {
             "checks": {"required": {"check": "Contains the required fact", "score": 1}},
         }}]
-        report, _ = self.evaluate(questions, {0: "Answer"}, [completion({"checks": {}})] * 3, status=1)
+        stderr = StringIO()
+        with redirect_stderr(stderr):
+            report, _ = self.evaluate(questions, {0: "Answer"}, [completion({"checks": {}})] * 3, status=1)
+        self.assertIn("Judge 1/1 (judged: 0, failed: 1)", stderr.getvalue())
         self.assertEqual(report["rows"][0]["status"], "failed")
         self.assertEqual(report["summary"]["n_failed"], 1)
         self.assertIsNone(report["summary"]["rubric_score_ratio"])

@@ -72,10 +72,23 @@ async def judge_all(
 ) -> None:
     from openai import AsyncOpenAI, OpenAIError
 
+    total = len(rows)
+    judged = 0
+    interactive = sys.stderr.isatty()
     semaphore = asyncio.Semaphore(concurrency)
 
+    def show_progress(done: int) -> None:
+        bar = ""
+        if interactive and total:
+            filled = 20 * done // total
+            bar = f"[{'#' * filled}{'-' * (20 - filled)}] "
+        print(
+            f"Judge {bar}{done}/{total} (judged: {judged}, failed: {done - judged})",
+            file=sys.stderr, end="\r" if interactive else "\n", flush=True,
+        )
+
     async with AsyncOpenAI(base_url=base_url, api_key=api_key) as client:
-        async def judge(row: dict[str, Any]) -> None:
+        async def judge(row: dict[str, Any]) -> bool:
             rules = row.get("eval_rules")
             prompt = (RUBRIC_PROMPT if rules else REFERENCE_PROMPT).format(
                 question=row["question"],
@@ -91,18 +104,23 @@ async def judge_all(
                         )
                     row.update(parse_verdict(response.choices[0].message.content or "", rules))
                     row["status"] = "judged"
-                    return
+                    return True
                 except (OpenAIError, ValueError, IndexError) as exc:
                     if attempt == 2:
                         row["status"] = "failed"
                         row["judge_error"] = f"{type(exc).__name__}: {exc}"
                     else:
                         await asyncio.sleep(2)
+            return False
 
-        for done, task in enumerate(asyncio.as_completed(judge(row) for row in rows), start=1):
-            await task
-            if done % 25 == 0 or done == len(rows):
-                print(f"  processed {done}/{len(rows)}")
+        show_progress(0)
+        try:
+            for done, task in enumerate(asyncio.as_completed(judge(row) for row in rows), start=1):
+                judged += await task
+                show_progress(done)
+        finally:
+            if interactive:
+                print(file=sys.stderr, flush=True)
 
 
 def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
