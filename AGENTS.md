@@ -107,6 +107,10 @@ HTTP-сервер RAGU использует ревизию decision-model фор
   судья — другой (gemini-3-flash-preview): так изолируется качество
   построения графа.
 - **Проверки кода без счёта**: `python -m unittest discover -s tests/smoke`.
+  Smoke-тесты поднимают локальные HTTP-серверы на `127.0.0.1`. В сетевой
+  песочнице Codex запускайте эту команду сразу с
+  `sandbox_permissions: "require_escalated"`, иначе открытие сокета может
+  завершиться с `PermissionError: [Errno 1] Operation not permitted`.
 
 ## Типичные ошибки
 
