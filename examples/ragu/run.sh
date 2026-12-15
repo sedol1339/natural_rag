@@ -198,26 +198,35 @@ start_vllm "$EMBEDDING_MODEL" "$EMBEDDING_MODEL_PATH" "$EMBEDDING_PORT" "$EMBEDD
   --gpu-memory-utilization "$EMBEDDING_GPU_MEMORY_UTILIZATION" \
   --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code
 
-OPENAI_API_KEY="$RAGU_API_KEY" "$RAGU_PYTHON" engines/ragu/serve.py \
-  --host "$RAGU_HOST" \
-  --port "$RAGU_PORT" \
-  --port-file "$port_file" \
-  --index-dir "$INDEX_DIR" \
-  --openai-base-url "$LLM_BASE_URL" \
-  --embed-base-url "$EMBEDDING_BASE_URL" \
-  --builder-model-name "$LLM_MODEL" \
-  --assistant-model-name "$LLM_MODEL" \
-  --embedding-model-name "$EMBEDDING_MODEL" \
-  --embedding-dim "$EMBEDDING_DIM" \
-  --embed-batch-size "$EMBED_BATCH_SIZE" \
-  --decision-model-name "$DECISION_MODEL" \
-  --openai-rate-min-delay "$OPENAI_RATE_MIN_DELAY" \
-  --openai-rate-max-simultaneous "$OPENAI_RATE_MAX_SIMULTANEOUS" \
-  --max-completion-tokens "$MAX_COMPLETION_TOKENS" \
-  --llm-cache "$LLM_CACHE_DIR" \
-  --llm-debug-cache "$LLM_DEBUG_CACHE" \
-  >"$server_log" 2>&1 &
-server_pid=$!
+start_ragu() {
+  OPENAI_API_KEY="$RAGU_API_KEY" "$RAGU_PYTHON" engines/ragu/serve.py \
+    --host "$RAGU_HOST" \
+    --port "$RAGU_PORT" \
+    --port-file "$port_file" \
+    --index-dir "$INDEX_DIR" \
+    --openai-base-url "$LLM_BASE_URL" \
+    --embed-base-url "$EMBEDDING_BASE_URL" \
+    --builder-model-name "$LLM_MODEL" \
+    --assistant-model-name "$LLM_MODEL" \
+    --embedding-model-name "$EMBEDDING_MODEL" \
+    --embedding-dim "$EMBEDDING_DIM" \
+    --embed-batch-size "$EMBED_BATCH_SIZE" \
+    --decision-model-name "$DECISION_MODEL" \
+    --openai-rate-min-delay "$OPENAI_RATE_MIN_DELAY" \
+    --openai-rate-max-simultaneous "$OPENAI_RATE_MAX_SIMULTANEOUS" \
+    --max-completion-tokens "$MAX_COMPLETION_TOKENS" \
+    --llm-cache "$LLM_CACHE_DIR" \
+    --llm-debug-cache "$LLM_DEBUG_CACHE" \
+    >>"$server_log" &
+  server_pid=$!
+}
+
+if [[ $stage == index ]]; then
+  # tqdm пишет прогресс в stderr и обновляет строку через \r.
+  start_ragu 2> >(tee -a -- "$server_log" >&2)
+else
+  start_ragu 2>>"$server_log"
+fi
 
 run_and_wait wait_for_engine_port "$STARTUP_TIMEOUT" "$STARTUP_POLL_INTERVAL" >/dev/null
 IFS= read -r port < "$port_file"
