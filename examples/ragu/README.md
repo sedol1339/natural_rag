@@ -1,11 +1,14 @@
 # Прогоны RAGU на BL
 
 [run.sh](run.sh) запускает конфигурацию `gigachat_query_plan` на `bl_tiny`.
-Скрипт поднимает HTTP-сервер RAGU на свободном локальном порту и останавливает
-его после индексации или инференса. К началу прогона должны работать два
-OpenAI-совместимых сервиса vLLM для GigaChat и эмбеддера.
+Для каждого этапа `index` и `infer` скрипт запускает GigaChat и эмбеддер
+в отдельных процессах vLLM, ждёт готовности обоих API и поднимает HTTP-сервер
+RAGU на свободном локальном порту. При завершении этапа, ошибке, SIGINT или
+SIGTERM он останавливает запущенные серверы.
 
 Из корня репозитория установите окружения и запустите нужные этапы по очереди.
+На машине с GPU для `index` и `infer` нужны `curl`, `setsid`, установленный
+vLLM (команда в `PATH` или путь в `VLLM_BIN`) и локальные чекпойнты.
 
 ```bash
 uv sync --locked --extra judge
@@ -38,10 +41,18 @@ Qwen использовали `generated/ragu-experiments/<датасет>/qwen/
 `/data` — имя модели в запросе к эмбеддеру. Чекпойнт в исходных командах
 не указан.
 
-Для локальных vLLM скрипт передаёт ключ `local-vllm-placeholder`. В Slurm
-использовались модели из `/userspace/kms/models/gigachat-3.1-lightning` и
-`/userspace/kms/models/gte-multilingual-base`. GigaChat запускался с
-`--max-model-len 32768`, эмбеддер с `--hf-overrides '{"architectures":["GteNewModel"]}'`.
+По умолчанию скрипт берёт модели из `/userspace/kms/models/gigachat-3.1-lightning`
+и `/userspace/kms/models/gte-multilingual-base`. Задайте `LLM_MODEL_PATH` и
+`EMBEDDING_MODEL_PATH`, если чекпойнты лежат в других каталогах. Для запуска
+нужны свободные порты `LLM_PORT` и `EMBEDDING_PORT` (8000 и 8002 по умолчанию).
+Время ожидания каждого vLLM задаёт `VLLM_STARTUP_TIMEOUT` в секундах.
+
+По умолчанию оба процесса используют GPU из `CUDA_VISIBLE_DEVICES` (GPU 0,
+если переменная не задана). Выбор устройств можно переопределить через
+`LLM_GPUS` и `EMBEDDING_GPUS`. Доли GPU-памяти задают
+`LLM_GPU_MEMORY_UTILIZATION` (0.65) и `EMBEDDING_GPU_MEMORY_UTILIZATION` (0.2).
+GigaChat запускается с `--max-model-len 32768` и `LLM_TENSOR_PARALLEL=1`,
+эмбеддер с `--hf-overrides '{"architectures":["GteNewModel"]}'`.
 
 Общие настройки трёх конфигураций включали размер чанка 2048 символов,
 overlap 0 и LLM-суммаризацию при индексации. Размерность эмбеддингов — 768,

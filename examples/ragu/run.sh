@@ -8,10 +8,22 @@ DATASET_PATH=datasets/bl_tiny
 
 # Модели и API
 LLM_MODEL=gigachat-3.1-lightning
-LLM_BASE_URL=http://127.0.0.1:8000/v1
-RAGU_API_KEY=local-vllm-placeholder
 EMBEDDING_MODEL=gte-multilingual-base
-EMBEDDING_BASE_URL=http://127.0.0.1:8002/v1
+LLM_MODEL_PATH=${LLM_MODEL_PATH:-/userspace/kms/models/$LLM_MODEL}
+EMBEDDING_MODEL_PATH=${EMBEDDING_MODEL_PATH:-/userspace/kms/models/$EMBEDDING_MODEL}
+LLM_PORT=${LLM_PORT:-8000}
+EMBEDDING_PORT=${EMBEDDING_PORT:-8002}
+LLM_BASE_URL=http://127.0.0.1:$LLM_PORT/v1
+EMBEDDING_BASE_URL=http://127.0.0.1:$EMBEDDING_PORT/v1
+
+# Локальные серверы vLLM
+VLLM_BIN=${VLLM_BIN:-vllm}
+VLLM_STARTUP_TIMEOUT=${VLLM_STARTUP_TIMEOUT:-2700}
+LLM_GPUS=${LLM_GPUS-${CUDA_VISIBLE_DEVICES-0}}
+EMBEDDING_GPUS=${EMBEDDING_GPUS-${CUDA_VISIBLE_DEVICES-0}}
+LLM_TENSOR_PARALLEL=${LLM_TENSOR_PARALLEL:-1}
+LLM_GPU_MEMORY_UTILIZATION=${LLM_GPU_MEMORY_UTILIZATION:-0.65}
+EMBEDDING_GPU_MEMORY_UTILIZATION=${EMBEDDING_GPU_MEMORY_UTILIZATION:-0.2}
 EMBEDDING_DIM=768
 EMBED_BATCH_SIZE=32
 DECISION_MODEL=''
@@ -74,8 +86,108 @@ if [[ $stage == evaluate ]]; then
   exit 0
 fi
 
+for command_name in "$VLLM_BIN" curl setsid; do
+  if ! command -v "$command_name" >/dev/null; then
+    printf 'Команда %s не найдена. См. examples/ragu/README.md.\n' "$command_name" >&2
+    exit 1
+  fi
+done
+for model_path in "$LLM_MODEL_PATH" "$EMBEDDING_MODEL_PATH"; do
+  if [[ ! -d $model_path ]]; then
+    printf 'Каталог модели не найден: %s\n' "$model_path" >&2
+    exit 1
+  fi
+done
+if [[ ! $VLLM_STARTUP_TIMEOUT =~ ^[1-9][0-9]{0,8}$ ]]; then
+  printf 'VLLM_STARTUP_TIMEOUT должен задавать положительное число секунд.\n' >&2
+  exit 2
+fi
+for port in "$LLM_PORT" "$EMBEDDING_PORT"; do
+  if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 )); then
+    printf 'Некорректный порт vLLM: %s\n' "$port" >&2
+    exit 2
+  fi
+done
+if [[ $LLM_PORT == "$EMBEDDING_PORT" ]]; then
+  printf 'Для LLM и эмбеддера задайте разные порты.\n' >&2
+  exit 2
+fi
+
+RAGU_API_KEY=$("$CLIENT_PYTHON" -c 'import secrets; print(secrets.token_hex(16))')
 source natural_rag_evals/bash_scripts/engine_server.sh
 init_engine_runtime "$ERROR_LOG_LINES"
+
+vllm_pids=()
+task_pid=
+
+cleanup() {
+  local status=$1 pid log deadline
+  if [[ -n $task_pid ]]; then
+    kill "$task_pid" 2>/dev/null || true
+    wait "$task_pid" 2>/dev/null || true
+  fi
+  for pid in "${vllm_pids[@]}"; do
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  done
+  deadline=$((SECONDS + 10))
+  for pid in "${vllm_pids[@]}"; do
+    while kill -0 -- "-$pid" 2>/dev/null && (( SECONDS < deadline )); do
+      sleep 0.1
+    done
+    kill -KILL -- "-$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  if (( status != 0 )); then
+    for log in "$runtime_dir"/vllm-*.log; do
+      [[ -f $log ]] || continue
+      printf '\nПоследние строки %s\n' "${log##*/}" >&2
+      tail -n "$ERROR_LOG_LINES" "$log" >&2 || true
+    done
+  fi
+  cleanup_engine_runtime "$status"
+}
+trap 'cleanup "$?"' EXIT
+
+start_vllm() {
+  local model=$1 model_path=$2 port=$3 gpus=$4
+  shift 4
+  local pid deadline=$((SECONDS + VLLM_STARTUP_TIMEOUT))
+  printf 'Запуск vLLM для %s на порту %s…\n' "$model" "$port" >&2
+  # Отдельная группа позволяет завершить и дочерние процессы vLLM.
+  CUDA_VISIBLE_DEVICES="$gpus" setsid "$VLLM_BIN" serve "$model_path" \
+    --host 127.0.0.1 --port "$port" --served-model-name "$model" \
+    --api-key "$RAGU_API_KEY" "$@" >"$runtime_dir/vllm-$model.log" 2>&1 &
+  pid=$!
+  vllm_pids+=("$pid")
+  while kill -0 "$pid" 2>/dev/null; do
+    if curl --noproxy '*' -fs --max-time 2 -o /dev/null \
+      -H "Authorization: Bearer $RAGU_API_KEY" "http://127.0.0.1:$port/v1/models"; then
+      return 0
+    fi
+    (( SECONDS < deadline )) || break
+    sleep 1
+  done
+  printf 'vLLM для %s не запустился на порту %s.\n' "$model" "$port" >&2
+  return 1
+}
+
+run_and_wait() {
+  local status=0
+  "$@" &
+  task_pid=$!
+  wait "$task_pid" || status=$?
+  task_pid=
+  return "$status"
+}
+
+# Без job control процесс setsid сохраняет PID при переходе в новую группу.
+set +m
+start_vllm "$LLM_MODEL" "$LLM_MODEL_PATH" "$LLM_PORT" "$LLM_GPUS" \
+  --gpu-memory-utilization "$LLM_GPU_MEMORY_UTILIZATION" \
+  --max-model-len 32768 --tensor-parallel-size "$LLM_TENSOR_PARALLEL"
+start_vllm "$EMBEDDING_MODEL" "$EMBEDDING_MODEL_PATH" "$EMBEDDING_PORT" "$EMBEDDING_GPUS" \
+  --gpu-memory-utilization "$EMBEDDING_GPU_MEMORY_UTILIZATION" \
+  --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code
 
 OPENAI_API_KEY="$RAGU_API_KEY" "$RAGU_PYTHON" engines/ragu/serve.py \
   --host "$RAGU_HOST" \
@@ -98,15 +210,16 @@ OPENAI_API_KEY="$RAGU_API_KEY" "$RAGU_PYTHON" engines/ragu/serve.py \
   >"$server_log" 2>&1 &
 server_pid=$!
 
-port=$(wait_for_engine_port "$STARTUP_TIMEOUT" "$STARTUP_POLL_INTERVAL")
+run_and_wait wait_for_engine_port "$STARTUP_TIMEOUT" "$STARTUP_POLL_INTERVAL" >/dev/null
+IFS= read -r port < "$port_file"
 url="http://$RAGU_HOST:$port"
 
-"$CLIENT_PYTHON" -m natural_rag_evals.rest_api_rag.check_health "$url" "$INDEX_PARAMS"
+run_and_wait "$CLIENT_PYTHON" -m natural_rag_evals.rest_api_rag.check_health "$url" "$INDEX_PARAMS"
 
 if [[ $stage == index ]]; then
-  "${client[@]}" index "${data[@]}" --url "$url" \
+  run_and_wait "${client[@]}" index "${data[@]}" --url "$url" \
     --params "$INDEX_PARAMS" --index-timeout "$INDEX_TIMEOUT"
 else
-  "${client[@]}" infer "${data[@]}" --url "$url" \
+  run_and_wait "${client[@]}" infer "${data[@]}" --url "$url" \
     --answers-dir "$ANSWERS_DIR" --params "$QUERY_PARAMS"
 fi
