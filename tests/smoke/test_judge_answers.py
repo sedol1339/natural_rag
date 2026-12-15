@@ -38,21 +38,23 @@ class JudgeAnswersTest(unittest.TestCase):
         client = MagicMock()
         async def respond(**request):
             reply = next(responses)
+            if isinstance(reply, Exception):
+                raise reply
             return reply(**request) if callable(reply) else reply
 
         responses = iter(replies)
         create = AsyncMock(side_effect=respond)
         client.return_value.__aenter__.return_value.chat.completions.create = create
         fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
-        with redirect_stdout(StringIO()), patch.dict("sys.modules", {"openai": fake_openai}), patch(
-            "natural_rag_evals.judge_answers.asyncio.sleep", new_callable=AsyncMock,
-        ):
+        with redirect_stdout(StringIO()), patch.dict("sys.modules", {"openai": fake_openai}):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                 "--out", str(self.report_path), "--judge-model", "test-judge", "--group-by", "reasoning_type",
+                "--concurrency", "1", "--api-key", "test-secret",
             ]), status)
+        self.assertEqual(client.call_args.kwargs["max_retries"], 0)
         self.assertEqual(create.await_count, len(replies))
-        return json.loads(self.report_path.read_text()), create
+        return json.loads(self.report_path.read_text()) if self.report_path.exists() else None
 
     def test_selects_judging_method_per_question(self):
         questions = [
@@ -84,7 +86,7 @@ class JudgeAnswersTest(unittest.TestCase):
         answers = {0: "Answer to check", 1: "Alternate", 2: "Unscorable answer"}
         stderr = StringIO()
         with redirect_stderr(stderr):
-            report, _ = self.evaluate(questions, answers, [reply, reply])
+            report = self.evaluate(questions, answers, [reply, reply])
         self.assertEqual(stderr.getvalue().splitlines(), [
             "Judge 0/2 (judged: 0, failed: 0)",
             "Judge 1/2 (judged: 1, failed: 0)",
@@ -110,11 +112,26 @@ class JudgeAnswersTest(unittest.TestCase):
         }}]
         stderr = StringIO()
         with redirect_stderr(stderr):
-            report, _ = self.evaluate(questions, {0: "Answer"}, [completion({"checks": {}})] * 3, status=1)
+            report = self.evaluate(questions, {0: "Answer"}, [completion({"checks": {}})], status=1)
         self.assertIn("Judge 1/1 (judged: 0, failed: 1)", stderr.getvalue())
-        self.assertEqual(report["rows"][0]["status"], "failed")
-        self.assertEqual(report["summary"]["n_failed"], 1)
-        self.assertIsNone(report["summary"]["rubric_score_ratio"])
+        self.assertIn("Question 0: ValueError: Judge reply did not match the checklist IDs", stderr.getvalue())
+        self.assertIsNone(report)
+
+    def test_api_error_stops_before_the_next_question(self):
+        questions = [{"text": f"Question {i}", "reference_answers": ["Answer"]} for i in range(3)]
+        self.report_path.parent.mkdir()
+        self.report_path.write_text('{"previous": true}', encoding="utf-8")
+        stderr = StringIO()
+        with redirect_stderr(stderr):
+            report = self.evaluate(
+                questions, {i: "Answer" for i in range(3)},
+                [completion({"correct": True, "reason": "Matches"}), RuntimeError("HTTP 403: test-secret")],
+                status=1,
+            )
+        self.assertIn("Judge 2/3 (judged: 1, failed: 1)", stderr.getvalue())
+        self.assertIn("Question 1: RuntimeError: HTTP 403: [redacted]", stderr.getvalue())
+        self.assertNotIn("test-secret", stderr.getvalue())
+        self.assertEqual(report, {"previous": True})
 
     def test_require_complete_rejects_missing_and_empty_answers_before_judging(self):
         questions = [{"text": f"Question {i}", "reference_answers": ["Answer"]} for i in range(3)]

@@ -43,6 +43,10 @@ Return one object per ID with "decision" (boolean), "reasoning" (short explanati
 and "confidence" ("low", "moderate", or "high"). Include every ID exactly once."""
 
 
+class JudgeError(RuntimeError):
+    """The judge request or verdict failed for a question."""
+
+
 def parse_verdict(content: str, rules: dict | None) -> dict[str, Any]:
     match = re.search(r"\{.*\}", content, re.DOTALL)
     if not match:
@@ -74,6 +78,7 @@ async def judge_all(
 
     total = len(rows)
     judged = 0
+    failed = False
     interactive = sys.stderr.isatty()
     semaphore = asyncio.Semaphore(concurrency)
 
@@ -87,8 +92,9 @@ async def judge_all(
             file=sys.stderr, end="\r" if interactive else "\n", flush=True,
         )
 
-    async with AsyncOpenAI(base_url=base_url, api_key=api_key) as client:
-        async def judge(row: dict[str, Any]) -> bool:
+    async with AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0) as client:
+        async def judge(row: dict[str, Any]) -> None:
+            nonlocal judged, failed
             rules = row.get("eval_rules")
             prompt = (RUBRIC_PROMPT if rules else REFERENCE_PROMPT).format(
                 question=row["question"],
@@ -96,29 +102,37 @@ async def judge_all(
                 answer=row["answer"],
                 rules=json.dumps(rules, ensure_ascii=False),
             )
-            for attempt in range(3):
+            async with semaphore:
+                if failed:
+                    return
                 try:
-                    async with semaphore:
-                        response = await client.chat.completions.create(
-                            model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
-                        )
-                    row.update(parse_verdict(response.choices[0].message.content or "", rules))
-                    row["status"] = "judged"
-                    return True
+                    response = await client.chat.completions.create(
+                        model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
+                    )
+                    if failed:
+                        return
+                    verdict = parse_verdict(response.choices[0].message.content or "", rules)
                 except (OpenAIError, ValueError, IndexError) as exc:
-                    if attempt == 2:
-                        row["status"] = "failed"
-                        row["judge_error"] = f"{type(exc).__name__}: {exc}"
-                    else:
-                        await asyncio.sleep(2)
-            return False
+                    if failed:
+                        return
+                    failed = True
+                    show_progress(judged + 1)
+                    detail = str(exc)
+                    if api_key:
+                        detail = detail.replace(api_key, "[redacted]")
+                    raise JudgeError(f"Question {row['q_idx']}: {type(exc).__name__}: {detail}") from exc
+                row.update(verdict, status="judged")
+                judged += 1
+                show_progress(judged)
 
         show_progress(0)
+        tasks = [asyncio.create_task(judge(row)) for row in rows]
         try:
-            for done, task in enumerate(asyncio.as_completed(judge(row) for row in rows), start=1):
-                judged += await task
-                show_progress(done)
+            await asyncio.gather(*tasks)
         finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             if interactive:
                 print(file=sys.stderr, flush=True)
 
@@ -214,7 +228,11 @@ def evaluate(args: argparse.Namespace) -> int:
     pending = [row for row in rows if row["status"] == "pending"]
     if pending:
         print(f"Judging with {args.judge_model} at {args.base_url}")
-        asyncio.run(judge_all(pending, args.judge_model, args.base_url, args.api_key, args.concurrency))
+        try:
+            asyncio.run(judge_all(pending, args.judge_model, args.base_url, args.api_key, args.concurrency))
+        except JudgeError as exc:
+            print(f"evaluate: {exc}", file=sys.stderr, flush=True)
+            return 1
 
     summary = {
         "n_questions": len(dataset.questions),
@@ -235,7 +253,7 @@ def evaluate(args: argparse.Namespace) -> int:
     atomic_write(out_path, json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Wrote {out_path}")
-    return int(summary["n_failed"] > 0)
+    return 0
 
 
 def main() -> int:
