@@ -4,19 +4,10 @@
 
 ## HTTP-сервер
 
-Для сервера зафиксированы Python 3.12 и CPU-окружение Linux x86_64.
-Запуск из корня репозитория после задания `OPENAI_API_KEY`:
-
-```bash
-uv sync --project engines/baseline --locked --no-dev --python 3.12
-PYTHONPATH=. engines/baseline/.venv/bin/python engines/baseline/serve.py \
-  --index-dir generated/baseline-http/bl_tiny/index
-```
-
-Для первого локального запуска нужен доступ к Hugging Face или кэш
-зафиксированной ревизии `sentence-transformers/all-MiniLM-L6-v2`. После
-загрузки модели можно задать `HF_HUB_OFFLINE=1`. В Docker модель скачивается
-при сборке образа.
+Образ фиксирует Python 3.12 и CPU-окружение Linux x86_64. При сборке
+скачивается зафиксированная ревизия `sentence-transformers/all-MiniLM-L6-v2`.
+Задайте `OPENAI_API_KEY` в `.env.baseline` и выполните команды из корня
+репозитория.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-baseline engines/baseline

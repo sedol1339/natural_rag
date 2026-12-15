@@ -46,24 +46,12 @@ api=(--url http://127.0.0.1:8083)
 выделите пустой каталог. Индексы без HTTP-манифеста пересоберите в новом каталоге через
 `python -m natural_rag_evals index`.
 
-Для запуска без Docker используйте изолированное окружение Python 3.12
-и экспортируйте переменные провайдера.
+Словарь `o200k_base` загружается при сборке образа.
+
+Сквозной тест проверяет собранный образ с общим клиентом и локальным
+OpenAI-совместимым провайдером с фиксированными ответами.
 
 ```bash
-UV_PROJECT_ENVIRONMENT="$PWD/.venv/nano-graphrag" \
-  uv sync --project engines/nano_graphrag --python 3.12 --locked
-PYTHONPATH=. .venv/nano-graphrag/bin/python engines/nano_graphrag/serve.py \
-  --index-dir "$PWD/generated/nano-http-01/bl_tiny/index" --port 8083
-```
-
-При первом локальном индексировании `tiktoken` скачивает словарь
-`o200k_base`. В Docker словарь загружается при сборке образа.
-Для установки `hnswlib` из исходников нужны компилятор C++ и заголовки Python.
-
-Сквозной тест использует общий клиент и локальный OpenAI-совместимый
-провайдер с фиксированными ответами. Для Docker задайте
-`NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag`.
-
-```bash
-python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
+NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
+  python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
 ```

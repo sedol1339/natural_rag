@@ -49,22 +49,10 @@ api=(--url http://127.0.0.1:8081)
 FastGraphRAG загружает файлы pickle, поэтому монтируйте только доверенные
 индексы.
 
-На Linux сервер также запускается в изолированном окружении Python 3.12.
-Перед запуском экспортируйте те же переменные провайдера.
+Сквозной тест проверяет собранный образ на Linux с общим клиентом
+и локальным провайдером с фиксированными ответами.
 
 ```bash
-uv sync --project engines/fast_graphrag --python 3.12 --locked
-PYTHONPATH=. engines/fast_graphrag/.venv/bin/python engines/fast_graphrag/serve.py \
-  --index-dir "$PWD/generated/fast-http-01/bl_tiny/index" --port 8081
+NATURAL_RAG_FAST_GRAPHRAG_IMAGE=natural-rag-fast-graphrag \
+  python -m unittest discover -s tests/integration -p test_fast_graphrag_api.py
 ```
-
-Сквозной тест использует общий клиент и локальный провайдер с фиксированными
-ответами. По умолчанию тест запускает сервер из `engines/fast_graphrag/.venv`.
-Для проверки Docker на Linux задайте `NATURAL_RAG_FAST_GRAPHRAG_IMAGE=natural-rag-fast-graphrag`.
-
-```bash
-python -m unittest discover -s tests/integration -p test_fast_graphrag_api.py
-```
-
-Для сборки `hnswlib` на Ubuntu/Debian могут понадобиться
-`python3-dev build-essential`.

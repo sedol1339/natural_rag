@@ -49,23 +49,10 @@ api=(--url http://127.0.0.1:8082)
 `python -m natural_rag_evals index`.
 Монтируйте доверенные индексы, поскольку HippoRAG загружает граф из pickle.
 
-Для запуска без Docker экспортируйте переменные провайдера и выполните:
+Сквозной тест проверяет собранный образ с общим клиентом и подставным
+OpenAI-провайдером.
 
 ```bash
-uv sync --project engines/hipporag --python 3.12 --locked
-engines/hipporag/.venv/bin/python engines/hipporag/components/prepare_online.py
-PYTHONPATH=. engines/hipporag/.venv/bin/python engines/hipporag/serve.py \
-  --index-dir "$PWD/generated/hippo-http-01/bl_tiny/index" --port 8082
-```
-
-После переустановки окружения повторите `prepare_online.py`. Эта команда
-переносит импорты vLLM и GritLM в соответствующие ветки upstream и включает
-разбор литералов в ответах OpenIE и сохранённых фактах.
-
-Сквозной тест использует общий клиент и подставной OpenAI-провайдер.
-По умолчанию тест запускает сервер из `engines/hipporag/.venv`. Чтобы
-проверить образ, задайте `NATURAL_RAG_HIPPORAG_IMAGE=natural-rag-hipporag`.
-
-```bash
-python -m unittest discover -s tests/integration -p test_hipporag_api.py
+NATURAL_RAG_HIPPORAG_IMAGE=natural-rag-hipporag \
+  python -m unittest discover -s tests/integration -p test_hipporag_api.py
 ```

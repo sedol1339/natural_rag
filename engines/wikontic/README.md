@@ -37,25 +37,11 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
 Порядок подготовки описан в разделе [Общая онтология](#общая-онтология).
 
-### Запуск без Docker
+Для авторизации Qdrant добавьте `WIKONTIC_QDRANT_API_KEY` в `.env`.
 
-Запустите persistent Qdrant отдельно. Для локального запуска CPU-сервиса
-установите зависимости в отдельное окружение Wikontic и скачайте Contriever.
+### Работа с API
 
-```bash
-uv sync --project engines/wikontic --locked --no-dev
-export HF_MODEL_PATH="$PWD/generated/contriever"
-engines/wikontic/.venv/bin/hf download facebook/contriever \
-  --revision 2bd46a25019aeea091fd42d1f0fd4801675cf699 --local-dir "$HF_MODEL_PATH" \
-  --include '*.json' '*.txt' '*.bin'
-export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
-HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
-  engines/wikontic/serve.py --index-dir generated/wikontic-http-index
-```
-
-При запуске без Docker экспортируйте переменные LLM из примера выше
-в окружение процесса. Для авторизации Qdrant сервер поддерживает
-`WIKONTIC_QDRANT_API_KEY`. `POST /v1/index` принимает `mode` (`dynamic` по
+`POST /v1/index` принимает `mode` (`dynamic` по
 умолчанию), `language` (`en` или `ru`), `normalize_llm_replies` (по умолчанию
 включено). Необязательное поле `agent_description` из запроса сохраняется
 в манифесте и добавляется в системные промпты поиска сущностей,

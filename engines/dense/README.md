@@ -6,17 +6,7 @@
 точный cosine similarity с каждым чанком. Генератор получает первые 10
 фрагментов по умолчанию. Индексация выполняется без генеративной LLM.
 
-## Запуск
-
-Команды выполняются из корня репозитория на Linux. Для первого вызова
-индексации tiktoken загружает словарь `cl100k_base`. Для офлайн-запуска
-заранее заполните кэш tiktoken в том же окружении.
-
-```bash
-uv sync --project engines/dense --locked --python 3.13
-PYTHONPATH=. engines/dense/.venv/bin/python engines/dense/serve.py \
-  --index-dir generated/dense/bl_tiny/openai
-```
+## Настройки моделей
 
 По умолчанию обе модели используют OpenAI API и `OPENAI_API_KEY`.
 Эмбеддер — `text-embedding-3-small`, генератор — `gpt-4o-mini`.
@@ -34,15 +24,10 @@ python natural_rag_evals/serve_local_models/serve_embedder.py \
   --port 8002
 ```
 
-Для сравнения с GraphRAG оставьте `OPENAI_API_KEY` и общий генератор
-`gpt-4o-mini`. Укажите отдельный каталог для локальных эмбеддингов.
-
-```bash
-EMBED_BASE_URL=http://127.0.0.1:8002/v1 EMBED_API_KEY=local \
-EMBED_MODEL=Qwen/Qwen3-Embedding-0.6B \
-PYTHONPATH=. engines/dense/.venv/bin/python engines/dense/serve.py \
-  --index-dir generated/dense/bl_tiny/qwen
-```
+Для этого эмбеддера задайте `EMBED_BASE_URL=http://127.0.0.1:8002/v1`,
+`EMBED_API_KEY=local` и `EMBED_MODEL=Qwen/Qwen3-Embedding-0.6B`.
+Укажите отдельный каталог индекса. Для сравнения с GraphRAG оставьте
+`OPENAI_API_KEY` и общий генератор `gpt-4o-mini`.
 
 Для полностью локального режима укажите также `OPENAI_BASE_URL` (например,
 `http://127.0.0.1:11434/v1` для Ollama), `OPENAI_API_KEY` (для Ollama
@@ -53,7 +38,8 @@ PYTHONPATH=. engines/dense/.venv/bin/python engines/dense/serve.py \
 
 ### Прогон
 
-Во втором терминале, с корневым окружением проекта:
+Выполните из корня репозитория в окружении общего клиента. Укажите адрес
+работающего сервера в `--url`.
 
 ```bash
 data=(--dataset-path datasets/bl_tiny)

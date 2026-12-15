@@ -45,20 +45,12 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 Для новой сборки выделите другой пустой каталог. Индексы без HTTP-манифеста пересоберите в новом каталоге через
 `python -m natural_rag_evals index`.
 
-Ту же точку входа можно запустить без Docker на Linux.
+Сквозной HTTP-тест проверяет собранный образ на Linux с фиксированными
+ответами моделей. Запустите из корня репозитория.
 
 ```bash
-uv sync --project engines/lightrag --locked
-PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/serve.py --index-dir /path/to/index
-```
-
-Сквозной HTTP-тест с фиксированными ответами моделей запускается из корня.
-С `NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag` тест работает
-в собранном образе на Linux. Без этой переменной тест запускает сервер
-в окружении движка.
-
-```bash
-engines/lightrag/.venv/bin/python -m unittest discover -s tests/integration -p test_lightrag_api.py
+NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
+  python -m unittest discover -s tests/integration -p test_lightrag_api.py
 ```
 
 ## Проверка перенесённого индекса

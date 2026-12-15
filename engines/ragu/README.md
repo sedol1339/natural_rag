@@ -19,14 +19,8 @@ docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
   -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
 ```
 
-Без Docker установите отдельное окружение с Python 3.12 и запустите тот же
-сервер с теми же переменными окружения. `LLM_CACHE` и `LLM_DEBUG_CACHE`, если
-заданы, должны указывать за пределы каталога индекса.
-
-```bash
-uv sync --project engines/ragu --locked --no-dev
-PYTHONPATH=. engines/ragu/.venv/bin/python engines/ragu/serve.py --index-dir generated/ragu-http-index
-```
+`LLM_CACHE` и `LLM_DEBUG_CACHE`, если заданы, должны указывать за пределы каталога
+индекса.
 
 ```bash
 curl -fsS http://127.0.0.1:8080/v1/health
