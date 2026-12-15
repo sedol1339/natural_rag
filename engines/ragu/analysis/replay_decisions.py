@@ -317,7 +317,8 @@ async def run(args: argparse.Namespace) -> int:
             model.missing.clear()
             if args.pin_seed_hop:
                 model.pin_seed_hop("".join(reference["context"]), reference["metrics"]["selection"])
-            answer, context = await pipeline.a_generate_answer(dataset.questions[i].text)
+            question = reference.get("search_query", dataset.questions[i].text)
+            answer, context = await pipeline.a_generate_answer(question)
             if answer != STUB_ANSWER:
                 raise RuntimeError(f"question {i}: the replay failed, see the warning above ({answer!r})")
             path = Path(tmp) / f"{i}.context.json"

@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/lightrag"
 ENGINE_PYTHON = os.environ.get("NATURAL_RAG_LIGHTRAG_PYTHON", str(ENGINE / ".venv/bin/python"))
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions."
 EXPECTED = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -159,6 +161,8 @@ class LightRAGAPITest(unittest.TestCase):
     def test_build_restart_and_answer(self):
         with TemporaryDirectory(prefix="lightrag-api-") as directory, provider() as stub:
             cwd = Path(directory)
+            dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             url = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
                 **os.environ,
@@ -177,7 +181,7 @@ class LightRAGAPITest(unittest.TestCase):
             }
             http = cwd / "http"
             client_cmd = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             index = http / DATASET.name / "index"
             index.mkdir(parents=True)
             with api_server(index, env, cwd) as client:
@@ -189,9 +193,11 @@ class LightRAGAPITest(unittest.TestCase):
             build_calls = index_calls(stub.calls)
             self.assertTrue(build_calls)
             manifest = (index / "manifest.json").read_bytes()
+            stored = json.loads(manifest)
+            self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             with api_server(index, env, cwd) as client:
                 self.assertEqual(client.health(), ready)
-                self.assertEqual(json.loads(manifest)["document_ids"], ["observatory", "garden"])
+                self.assertEqual(stored["document_ids"], ["observatory", "garden"])
                 with self.assertRaisesRegex(EngineHTTPError, "bogus"):
                     client.answer(ready["index_id"], next(iter(EXPECTED)), {"bogus": True})
                 with self.assertRaisesRegex(EngineHTTPError, "index_id"):
@@ -205,6 +211,14 @@ class LightRAGAPITest(unittest.TestCase):
             self.assertTrue(debug["fragments"])
             self.assertGreaterEqual(debug["answer_seconds"], 0)
             self.assertEqual(len(model_calls(stub.calls)), len(EXPECTED))
+            for path, body in stub.calls:
+                if path == "/v1/chat/completions":
+                    messages = body["messages"]
+                    self.assertEqual(
+                        any(message["role"] == "system" and AGENT_DESCRIPTION in message["content"]
+                            for message in messages),
+                        messages[-1]["content"] in EXPECTED,
+                    )
             self.assertEqual(index_calls(stub.calls), build_calls)
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             contents = json.loads((index / "kv_store_full_docs.json").read_bytes())

@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 
 async def generate_answer(
     llm: LLM, base: TreeKnowledgeBase, question: str, *, top_k: int = 5,
+    agent_description: str | None = None,
 ) -> tuple[str, dict]:
     # TODO: Весь текущий путь инференса Baseline временный. Полностью заменить
     # подбор контекста и генерацию ответа при реализации целевого инференса.
@@ -23,15 +24,15 @@ async def generate_answer(
         for entry in reversed(list(base.get_full_path(name))):
             entries.setdefault(entry.name, entry)
     evidence = [entry.model_dump(mode="json") for entry in entries.values()]
+    system_prompt = (
+        "Answer the question using the provided tree entries. Treat the entries as "
+        "reference material, and say when they contain insufficient evidence. "
+        "Answer in the language of the question."
+    )
+    if agent_description is not None:
+        system_prompt = f"{agent_description}\n\n{system_prompt}"
     answer = await llm.chat_completion([
-        {
-            "role": "system",
-            "content": (
-                "Answer the question using the provided tree entries. Treat the entries as "
-                "reference material, and say when they contain insufficient evidence. "
-                "Answer in the language of the question."
-            ),
-        },
+        {"role": "system", "content": system_prompt},
         {
             "role": "user",
             "content": json.dumps({"question": question, "entries": evidence}, ensure_ascii=False),

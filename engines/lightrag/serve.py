@@ -16,7 +16,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
+from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
@@ -80,7 +80,9 @@ class LightRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if self.manifest_path.is_file() and not self.staging_path.exists():
                 self.manifest = self.read_manifest(self.manifest_path)
-                self.worker.submit(self.open_pipeline).result()
+                self.worker.submit(
+                    self.open_pipeline, self.manifest.get("agent_description"),
+                ).result()
             elif any(index_dir.iterdir()):
                 raise ValueError("incomplete or unmanaged LightRAG index directory")
             self.server_bind()
@@ -89,11 +91,14 @@ class LightRAGServer(EngineServer):
             self.server_close()
             raise
 
-    def open_pipeline(self):
-        self.pipeline = self.pipeline_factory(self.index_dir, self.settings, workspace="")
+    def open_pipeline(self, agent_description=None):
+        options = {"workspace": ""}
+        if agent_description is not None:
+            options["user_prompt"] = agent_description
+        self.pipeline = self.pipeline_factory(self.index_dir, self.settings, **options)
 
-    def build_index(self, documents):
-        self.open_pipeline()
+    def build_index(self, documents, agent_description):
+        self.open_pipeline(agent_description)
         started = perf_counter()
         self.pipeline.build_index(documents)
         return perf_counter() - started
@@ -125,6 +130,7 @@ class LightRAGServer(EngineServer):
             raise ValueError("LightRAG index was created with different model or answer settings")
         validate_params(manifest.get("params"), "index")
         validate_manifest_identifiers(manifest)
+        validate_agent_description(manifest.get("agent_description"))
         ids = manifest.get("document_ids")
         if not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids):
             raise ValueError("invalid index manifest document IDs")
@@ -153,15 +159,20 @@ class LightRAGServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
         manifest = create_manifest(
             self.engine_version, params, documents,
             build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         # The staging file also marks an interrupted build across restarts.
         try:
             write_staging_json(self.staging_path, manifest, mode="xb", sync=False)
-            index_seconds = self.worker.submit(self.build_index, input_documents).result()
+            index_seconds = self.worker.submit(
+                self.build_index, input_documents, agent_description,
+            ).result()
             saved_manifest = self.read_manifest(self.staging_path)
             self.staging_path.replace(self.manifest_path)
         except Exception as exc:

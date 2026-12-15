@@ -111,6 +111,8 @@ class WikonticPipeline:
         debug_llm: bool = False,
         normalize_llm_replies: bool = True,
         initialize_collections: bool = True,
+        *,
+        agent_description: str | None = None,
     ):
         if not _WIKONTIC_AVAILABLE:
             raise ImportError(
@@ -244,6 +246,13 @@ class WikonticPipeline:
             proxy=resolved_proxy,
             base_url=resolved_base_url,
         )
+        if agent_description is not None:
+            prompts = self.extractor.prompts
+            for name in (
+                "question_entity_extractor", "question_entity_ranker", "question_entity_ranker_wo_types",
+                "qa", "question_decomposition_1", "qa_collapsing", "qa_is_answered",
+            ):
+                prompts[name] = f"{agent_description}\n\n{prompts[name]}"
 
         self.entity_shape_fixes = 0
         #: Triplet-extraction replies rescued from the wrong wrapper. Counted

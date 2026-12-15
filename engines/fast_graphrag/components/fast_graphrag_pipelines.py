@@ -1,7 +1,11 @@
 import asyncio
 from collections.abc import Iterable
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Protocol
+
+
+query_agent_description = ContextVar[str | None]("query_agent_description", default=None)
 
 
 class TextDocument(Protocol):
@@ -79,12 +83,18 @@ class FastGraphRAGPipeline:
                 if any(chunk is None for chunk in stored):
                     raise ValueError("FastGraphRAG index is missing chunks from an input document")
 
-    async def _query(self, question: str):
+    async def _query(self, question: str, agent_description: str | None):
         await self._open_index()
-        return await self._grag.async_query(question)
+        token = query_agent_description.set(agent_description)
+        try:
+            return await self._grag.async_query(question)
+        finally:
+            query_agent_description.reset(token)
 
-    def generate_answer(self, question: str) -> tuple[str, Any]:
-        result = self._run(self._query(question))
+    def generate_answer(
+        self, question: str, *, agent_description: str | None = None,
+    ) -> tuple[str, Any]:
+        result = self._run(self._query(question, agent_description))
 
         if isinstance(result, str):
             return result, None

@@ -50,7 +50,9 @@ python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --answers-dir "$answe
 python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out generated/baseline-http/bl_tiny/eval_results.json
 ```
 
-Для `POST /v1/index` передаётся пустой объект параметров. `POST /v1/answer`
+Для `POST /v1/index` передаётся пустой объект параметров. Необязательное
+поле `agent_description` из запроса сохраняется в индексе и добавляется
+в системный промпт при генерации ответа. `POST /v1/answer`
 принимает целый положительный `top_k` (по умолчанию 5) и необязательный
 `debug`. Клиент сохраняет контекст с записями дерева и скорами совпадений;
 при `debug=true` те же записи, скоры и длительность также попадают в

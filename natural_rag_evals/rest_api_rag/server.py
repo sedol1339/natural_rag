@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import signal
 
-from natural_rag_evals.rest_api_rag.protocol import json_bytes
+from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_agent_description
 
 
 class APIError(ValueError):
@@ -69,6 +69,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             request = parse_json(body)
             if not isinstance(request, dict):
                 raise ValueError("request must be an object")
+            if self.path == "/v1/index":
+                validate_agent_description(request.get("agent_description"))
             response = operation(request)
         except APIError as exc:
             self.respond(exc.status, {"error": str(exc)})

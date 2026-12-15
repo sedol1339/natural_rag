@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from pathlib import Path
+from string import Template
 from typing import Any, Protocol
 
 
@@ -22,6 +23,8 @@ class HippoRAGPipeline:
         retrieval_top_k: int = 200,
         qa_top_k: int = 5,
         force_index_from_scratch: bool = False,
+        *,
+        agent_description: str | None = None,
         **config_overrides: Any,
     ):
         from hipporag import HippoRAG
@@ -41,6 +44,24 @@ class HippoRAGPipeline:
             **config_overrides,
         )
         self._rag = HippoRAG(global_config=config)
+        if agent_description is not None:
+            self._add_agent_description(agent_description)
+
+    def _add_agent_description(self, description: str) -> None:
+        rerank_system = self._rag.rerank_filter.message_template[0]
+        rerank_system["content"] = f"{description}\n\n{rerank_system['content']}"
+
+        manager = self._rag.prompt_template_manager
+        # Preserve literal dollar signs and leave upstream's shared templates intact.
+        escaped = description.replace("$", "$$")
+        for name in manager.list_template_names():
+            if name.startswith("rag_qa_"):
+                system, *messages = manager.get_template(name)
+                scoped_system = {
+                    **system,
+                    "content": Template(f"{escaped}\n\n{system['content'].template}"),
+                }
+                manager.templates[name] = [scoped_system, *messages]
 
     def build_index(self, documents: Sequence[Document]) -> None:
         docs = [

@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from natural_rag_evals.rest_api_rag.client import EngineClient
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/wikontic"
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions."
 QDRANT = os.environ.get("NATURAL_RAG_WIKONTIC_QDRANT")
 MODEL = os.environ.get("NATURAL_RAG_WIKONTIC_CONTRIEVER")
 ENGINE_PYTHON = os.environ.get("NATURAL_RAG_WIKONTIC_PYTHON", str(ENGINE / ".venv/bin/python"))
@@ -68,7 +70,13 @@ class Provider(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.calls.append(request["model"])
         try:
-            output = completion(request["messages"][-1]["content"])
+            system, user = request["messages"]
+            if system["role"] != "system" or (
+                system["content"].startswith(AGENT_DESCRIPTION + "\n\n")
+                != (request["model"] == "fixture-answer")
+            ):
+                raise ValueError("Unexpected agent description in system prompt")
+            output = completion(user["content"])
         except (ValueError, KeyError, StopIteration) as exc:
             self.server.errors.append(repr(exc))
             self.send_error(400, "unexpected fixture request")
@@ -199,6 +207,8 @@ class WikonticStackTest(unittest.TestCase):
     def test_build_reopen_infer_evaluate_and_check_bundle(self):
         with TemporaryDirectory(prefix="wikontic-api-") as directory, provider() as stub:
             out = Path(directory)
+            dataset = copytree(DATASET, out / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             index = out / "index"
             index.mkdir()
             storage = out / "qdrant_storage" / "corpus"
@@ -217,7 +227,7 @@ class WikonticStackTest(unittest.TestCase):
             if MODEL:
                 env["HF_MODEL_PATH"] = MODEL
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             answers_dir = out / "results" / DATASET.name / "answers"
             with qdrant(storage) as qdrant_url:
                 env["WIKONTIC_QDRANT_URL"] = qdrant_url

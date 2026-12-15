@@ -23,6 +23,12 @@ def fingerprint(value: Any) -> str:
     return sha256(json_bytes(value)).hexdigest()
 
 
+def validate_agent_description(value: object) -> str | None:
+    if value is not None and (not isinstance(value, str) or not value.strip()):
+        raise ValueError("agent_description must be a non-empty string or null")
+    return value
+
+
 def validate_documents(
     documents: object, *, check_fields_first: bool = True
 ) -> list[dict[str, Any]]:

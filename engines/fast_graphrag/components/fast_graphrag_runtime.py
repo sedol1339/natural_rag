@@ -6,7 +6,7 @@ from pathlib import Path
 
 from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
 
-from components.fast_graphrag_pipelines import FastGraphRAGPipeline
+from components.fast_graphrag_pipelines import FastGraphRAGPipeline, query_agent_description
 
 
 class AiohttpEmbeddingService:
@@ -74,7 +74,14 @@ def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipel
     from fast_graphrag import GraphRAG
     from fast_graphrag._llm import OpenAILLMService
 
-    llm_service = OpenAILLMService(
+    class QueryAwareLLMService(OpenAILLMService):
+        async def send_message(self, prompt, system_prompt=None, *args, **kwargs):
+            description = query_agent_description.get()
+            if description is not None:
+                system_prompt = f"{description}\n\n{system_prompt}" if system_prompt else description
+            return await super().send_message(prompt, system_prompt, *args, **kwargs)
+
+    llm_service = QueryAwareLLMService(
         model=settings.llm_model,
         base_url=settings.openai_base_url,
         api_key=settings.openai_api_key,

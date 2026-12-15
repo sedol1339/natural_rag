@@ -144,7 +144,7 @@ class WikonticAPITest(unittest.TestCase):
         server, thread, client = self.start_server()
         try:
             self.assertEqual(client.health()["state"], "empty")
-            built = client.build(DOCUMENTS, {})
+            built = client.build(DOCUMENTS, {}, agent_description="Answer questions about Ada.")
             self.assertEqual(client.health()["index_id"], built["index_id"])
             self.assertEqual(built["count"], 2)
             self.assertGreater(built["index_seconds"], 0)
@@ -157,6 +157,7 @@ class WikonticAPITest(unittest.TestCase):
         self.assertEqual(manifest["document_ids"], ["a", "b"])
         self.assertEqual(manifest["collection_prefix"], f"wikontic_{built['index_id']}")
         self.assertEqual(manifest["scope"], "corpus")
+        self.assertEqual(manifest["agent_description"], "Answer questions about Ada.")
 
         server, thread, client = self.start_server()
         try:

@@ -20,7 +20,11 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import (
+    json_bytes,
+    validate_agent_description,
+    validate_documents,
+)
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.context import context_payload
@@ -174,7 +178,9 @@ class RAGUServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if self.manifest_path.is_file() and not self.staging_path.exists():
                 self.manifest = self.read_manifest()
-                self.runner.run(self.open_index(self.manifest["params"]))
+                self.runner.run(self.open_index(
+                    self.manifest["params"], self.manifest.get("agent_description"),
+                ))
             elif any(index_dir.iterdir()):
                 raise ValueError("incomplete or unmanaged RAGU index directory")
             self.server_bind()
@@ -221,6 +227,7 @@ class RAGUServer(EngineServer):
             raise ValueError("incomplete RAGU index parameters")
         validate_manifest_identifiers(manifest)
         validate_manifest_document_ids(manifest.get("document_ids"))
+        validate_agent_description(manifest.get("agent_description"))
         if manifest.get("files") != self.index_checksums():
             raise ValueError("RAGU index files do not match the manifest")
         return manifest
@@ -230,7 +237,7 @@ class RAGUServer(EngineServer):
             "ragu", self.manifest, self.staging_path, display_name="RAGU",
         )
 
-    def make_pipeline(self, params, options, graph=None):
+    def make_pipeline(self, params, options, graph=None, *, agent_description=None):
         from components.ragu_pipelines import RAGUPipeline
 
         decision_llm = None
@@ -263,19 +270,22 @@ class RAGUServer(EngineServer):
             decision_constraint=options["decision_constraint"],
             decision_prompt=options["decision_prompt"],
             decision_options=options["decision_options"],
+            agent_description=agent_description,
         )
 
-    async def open_index(self, params):
+    async def open_index(self, params, agent_description=None):
         if self.models is None:
             self.models = open_models(self.settings)
-        self.pipeline = self.make_pipeline(params, ANSWER_DEFAULTS)
+        self.pipeline = self.make_pipeline(
+            params, ANSWER_DEFAULTS, agent_description=agent_description,
+        )
         self.variant = ANSWER_DEFAULTS
 
     async def close_pipeline(self):
         pipeline, self.pipeline = self.pipeline, None
         await pipeline.knowledge_graph.index.close()
 
-    async def build_and_verify(self, params, documents):
+    async def build_and_verify(self, params, documents, agent_description):
         await self.open_index(params)
         try:
             started = perf_counter()
@@ -287,7 +297,7 @@ class RAGUServer(EngineServer):
         finally:
             await self.close_pipeline()
         checksums = self.index_checksums()
-        await self.open_index(params)
+        await self.open_index(params, agent_description)
         index = self.pipeline.knowledge_graph.index
         if not expected or set(await index.chunks_kv_storage.all_keys()) != expected:
             raise ValueError("RAGU did not persist every chunk in the corpus")
@@ -299,16 +309,19 @@ class RAGUServer(EngineServer):
     def build(self, request):
         ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = build_params(request.get("params"))
+        agent_description = validate_agent_description(request.get("agent_description"))
         documents = request.get("documents")
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
         manifest = create_manifest(
             self.engine_version, params, documents,
             build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         try:
             self.staging_path.touch(exist_ok=False)
             manifest["index_seconds"], manifest["files"] = self.runner.run(
-                self.build_and_verify(params, input_documents)
+                self.build_and_verify(params, input_documents, agent_description)
             )
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
@@ -328,6 +341,7 @@ class RAGUServer(EngineServer):
         if self.variant != options:
             self.pipeline = self.make_pipeline(
                 self.manifest["params"], options, self.pipeline.knowledge_graph,
+                agent_description=self.manifest.get("agent_description"),
             )
             self.variant = options
         answer, retrieval = await self.pipeline.a_generate_answer(question, allow_placeholder=False)

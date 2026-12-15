@@ -136,7 +136,9 @@ def run_http_command(args: argparse.Namespace) -> None:
     client = EngineClient(args.url, index_timeout=args.index_timeout)
     health = client.wait_for_health(startup_timeout=args.startup_timeout)
     if args.command == "index":
-        print(json.dumps(client.build(documents, args.params)))
+        print(json.dumps(client.build(
+            documents, args.params, agent_description=dataset.agent_description,
+        )))
         return
 
     if health["state"] != "ready":

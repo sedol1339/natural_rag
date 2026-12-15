@@ -9,6 +9,16 @@ from pydantic import BaseModel, Field, model_validator
 from natural_rag.data import Question, Document
 
 
+AGENT_DESCRIPTION_FILE = 'agent_description.txt'
+
+
+def load_agent_description(directory: Path) -> str | None:
+    try:
+        return (directory / AGENT_DESCRIPTION_FILE).read_text(encoding='utf-8').strip() or None
+    except FileNotFoundError:
+        return None
+
+
 class RAGDataset(BaseModel):
     """A RAG corpus plus a set of questions.
     
@@ -16,6 +26,8 @@ class RAGDataset(BaseModel):
     .md or .txt files, and questions are represented as .yaml files,
     to enable easy viewing and editing on disk.
     """
+
+    agent_description: str | None = None
     
     documents: dict[str, Document] = Field(
         default_factory=dict,
@@ -70,6 +82,8 @@ class RAGDataset(BaseModel):
         - {dir}/corpus_info.yaml contains info about documents.
         - {dir}/questions.yaml contains questions (and optionally
           answer_20).
+        - {dir}/agent_description.txt optionally contains instructions
+          for the agent answering questions about the corpus.
         - {dir}/docs/{id}.md (or .txt) contain documents
           (only the documents mentioned in corpus.yaml will be loaded).
           Will try to load .md, then .txt.
@@ -122,6 +136,7 @@ class RAGDataset(BaseModel):
         return cls(
             documents={doc.id: doc for doc in docs},
             questions=qa,
+            agent_description=load_agent_description(ROOT_DIR),
         )
 
     def report_stats(self) -> str:
@@ -203,6 +218,12 @@ class RAGDataset(BaseModel):
         
         ROOT_DIR = Path(dir)
         ROOT_DIR.mkdir(exist_ok=True, parents=True)
+
+        description_path = ROOT_DIR / AGENT_DESCRIPTION_FILE
+        if self.agent_description and self.agent_description.strip():
+            description_path.write_text(self.agent_description.strip() + '\n', encoding='utf-8')
+        else:
+            description_path.unlink(missing_ok=True)
         
         documents_to_save: list[Document] = []
         for doc in self.documents.values():

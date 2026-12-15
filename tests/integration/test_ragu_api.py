@@ -6,6 +6,7 @@ import json
 import math
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -23,6 +24,8 @@ ENGINE_PYTHON = os.environ.get(
     "NATURAL_RAG_RAGU_PYTHON", str(ENGINE / ".venv/bin/python"),
 )
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "Answer questions about the observatory and its garden. {{ literal }}"
+AMBIGUOUS_QUESTION = "When does it open?"
 ANSWERS = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -110,6 +113,12 @@ def model_output(request):
     prompt = messages[-1]["content"]
     schema = request.get("response_format", {}).get("json_schema", {}).get("name")
     question = next((q for q in ANSWERS if q in prompt), None)
+    if schema in ("RewriteQuery", "QueryPlan") and AMBIGUOUS_QUESTION in prompt:
+        if messages[0]["role"] != "system" or AGENT_DESCRIPTION not in messages[0]["content"]:
+            raise ValueError("expected agent description in the search instructions")
+        question = next(iter(ANSWERS))
+    if schema == "RewriteQuery" and question:
+        return json.dumps({"query": f"{question} (in this guide)"})
     if schema == "QueryPlan" and question:
         return json.dumps({"subqueries": [{"id": "q1", "query": question, "depends_on": [], "intent": None}]})
     event, time, relation = (
@@ -129,6 +138,8 @@ def model_output(request):
     if request.get("logprobs"):
         return "Y"
     if schema is None and question:
+        if messages[0] != {"role": "system", "content": AGENT_DESCRIPTION}:
+            raise ValueError("expected the literal agent description in the answer prompt")
         answer = ANSWERS[question]
         if answer not in "\n".join(message["content"] for message in messages):
             raise ValueError(f"expected answer evidence in context: {answer}")
@@ -206,13 +217,17 @@ class RAGUAPITest(unittest.TestCase):
             env.pop("LLM_CACHE", None)
             env.pop("LLM_DEBUG_CACHE", None)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
+            data = ["--dataset-path", str(dataset)]
             index = cwd / "index"
             index.mkdir()
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health()["state"], "empty")
                 with self.assertRaisesRegex(EngineHTTPError, "simple_chunk_size"):
                     client.build([], {"simple_chunk_size": False})
+                with self.assertRaisesRegex(EngineHTTPError, "HTTP 400: agent_description"):
+                    client.build([], {}, agent_description=" ")
                 built = json.loads(run(
                     [*cli, "index", *data, "--url", url], env, cwd,
                 ).stdout)
@@ -220,6 +235,12 @@ class RAGUAPITest(unittest.TestCase):
                 self.assertGreater(built["index_seconds"], 0)
                 with self.assertRaises(EngineHTTPError):
                     client.build([], {})
+                self.assertEqual(
+                    json.loads((index / "manifest.json").read_text())["agent_description"],
+                    AGENT_DESCRIPTION,
+                )
+                response = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {})
+                self.assertIn(ANSWERS[next(iter(ANSWERS))], response["answer"])
             index_id = built["index_id"]
             decision = {
                 "query_engine": "decision", "always_answer": True, "reason_first": True,
@@ -239,7 +260,7 @@ class RAGUAPITest(unittest.TestCase):
                     client.answer(index_id, question, {})
                 for mode in ("local", "naive", "query_plan", "query_plan_decision"):
                     options = {"query_engine": mode, "reason_first": True}
-                    response = client.answer(index_id, question, options)
+                    response = client.answer(index_id, AMBIGUOUS_QUESTION, options)
                     self.assertEqual(response["answer"], ANSWERS[question], mode)
                     self.assertTrue(response["context"]["context"], mode)
                     if mode == "query_plan_decision":
@@ -272,6 +293,7 @@ class RAGUAPITest(unittest.TestCase):
             for i, expected in enumerate(ANSWERS.values()):
                 self.assertEqual((answers / f"{i}.txt").read_text().strip(), expected)
                 saved = json.loads((answers / f"{i}.context.json").read_text())
+                self.assertEqual(saved["search_query"], f"{list(ANSWERS)[i]} (in this guide)")
                 self.assertIn(expected, "".join(saved["context"]))
                 self.assertGreater(saved["context_tokens"], 0)
                 self.assertGreater(saved["answer_seconds"], 0)

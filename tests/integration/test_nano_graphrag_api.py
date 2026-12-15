@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -22,6 +23,7 @@ ENGINE_PYTHON = os.environ.get(
     "NATURAL_RAG_NANO_GRAPHRAG_PYTHON", str(ROOT / ".venv/nano-graphrag/bin/python"),
 )
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions."
 ANSWERS = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -177,6 +179,8 @@ class NanoGraphRAGAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
         with TemporaryDirectory(prefix="nano-graphrag-api-") as directory, provider() as stub:
             cwd = Path(directory)
+            dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
                 **os.environ,
@@ -192,7 +196,7 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             index = run_dir / "index"
             index.mkdir(parents=True)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health(), {"engine": "nano_graphrag", "state": "empty"})
@@ -202,8 +206,13 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                 ready = client.health()
                 self.assertEqual(ready["state"], "ready")
             manifest = (index / "manifest.json").read_bytes()
-            self.assertEqual(json.loads(manifest)["document_ids"], ["observatory", "garden"])
+            stored = json.loads(manifest)
+            self.assertEqual(stored["document_ids"], ["observatory", "garden"])
+            self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             self.assertTrue(stub.calls)
+            for path, request in stub.calls:
+                if path == "/v1/chat/completions":
+                    self.assertNotIn(AGENT_DESCRIPTION, json.dumps(request["messages"]))
             stub.calls.clear()
 
             with api_server(index, env, cwd) as (client, url):
@@ -235,6 +244,13 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                     client.answer(ready["index_id"], question, {})
                 self.assertEqual(client.answer(ready["index_id"], question, {})["answer"], expected)
             self.assertEqual(stub.errors, [])
+            prompts = [
+                request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
+            ]
+            self.assertTrue(prompts)
+            for messages in prompts:
+                self.assertEqual(messages[0]["role"], "system")
+                self.assertTrue(messages[0]["content"].startswith(AGENT_DESCRIPTION + "\n\n"))
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
             self.assertEqual(answers, list(ANSWERS.values()))

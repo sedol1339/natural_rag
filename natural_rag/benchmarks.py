@@ -14,6 +14,12 @@ Each dataset is a directory of YAML files.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+
+from natural_rag.dataset import load_agent_description
+
+
+DATASET_ROOT = Path(__file__).resolve().parents[1] / "datasets"
 
 
 @dataclass(frozen=True)
@@ -27,6 +33,7 @@ class Benchmark:
     source: str                  # provenance / paper / URL
     notes: str = ""
     answers_pattern: str = ""    # glob for the consolidated answers JSON
+    agent_description: str | None = None
 
 
     def default_answers_pattern(self) -> str:
@@ -44,6 +51,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=12,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), tiny slice",
+            agent_description=load_agent_description(DATASET_ROOT / "bl_tiny"),
             notes="Набор для smoke-теста: полный цикл индексация+ответы "
                   "занимает ~20 минут на одном GPU. Используется "
                   "чек-лист-оценка, не LLM-судья.",
@@ -56,6 +64,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=38,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), medium slice",
+            agent_description=load_agent_description(DATASET_ROOT / "bl_medium"),
         ),
         Benchmark(
             name="bl",
@@ -65,6 +74,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=109,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), full",
+            agent_description=load_agent_description(DATASET_ROOT / "bl"),
             notes="Загрузчик читает только questions.yaml (109 вопросов); "
                   "questions2.yaml — доп. набор для ручных прогонов. "
                   "Готовится ноутбуками из notebooks/.",

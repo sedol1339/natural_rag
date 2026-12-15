@@ -53,7 +53,7 @@ class ModelSettings:
         return cls(**{name: getattr(args, name) for name in cls.__dataclass_fields__})
 
 
-def open_pipeline(index_dir, settings, *, workspace=None):
+def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
     import numpy as np
     from lightrag.llm.openai import openai_complete_if_cache
     from lightrag.utils import EmbeddingFunc
@@ -85,6 +85,7 @@ def open_pipeline(index_dir, settings, *, workspace=None):
             embedding_dim=settings.embedding_dim, max_token_size=8192, func=embed
         ),
         query_mode=settings.query_mode,
+        user_prompt=user_prompt,
         max_parallel_insert=settings.max_parallel_insert,
         enable_llm_cache=settings.llm_cache,
         workspace=workspace,

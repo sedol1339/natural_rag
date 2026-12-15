@@ -19,7 +19,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
+from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.nano_graphrag_runtime import (
@@ -75,7 +75,7 @@ class NanoGraphRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if self.manifest_path.is_file() and not self.staging_path.exists():
                 self.manifest = self.read_manifest()
-                self.pipeline = self.pipeline_context.enter_context(self.open_pipeline())
+                self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(self.manifest))
             elif any(index_dir.iterdir()):
                 raise ValueError("incomplete or unmanaged NanoGraphRAG index directory")
             self.server_bind()
@@ -131,8 +131,11 @@ class NanoGraphRAGServer(EngineServer):
             if name == "vdb_chunks.json" and {row["__id__"] for row in storage["data"]} != chunks.keys():
                 raise ValueError("NanoGraphRAG chunk vectors differ from the saved text chunks")
 
-    def open_pipeline(self):
-        return open_pipeline(self.storage_dir, self.settings, enable_naive_rag=True)
+    def open_pipeline(self, manifest=None):
+        return open_pipeline(
+            self.storage_dir, self.settings, enable_naive_rag=True,
+            agent_description=manifest.get("agent_description") if manifest is not None else None,
+        )
 
     def read_manifest(self):
         manifest = parse_json(self.manifest_path.read_bytes())
@@ -145,6 +148,7 @@ class NanoGraphRAGServer(EngineServer):
         validate_params(manifest.get("params"), "index")
         validate_manifest_identifiers(manifest)
         validate_manifest_document_ids(manifest.get("document_ids"))
+        validate_agent_description(manifest.get("agent_description"))
         if manifest.get("files") != self.index_checksums():
             raise ValueError("NanoGraphRAG index files do not match the manifest")
         return manifest
@@ -159,11 +163,14 @@ class NanoGraphRAGServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
         manifest = create_manifest(
             self.engine_version, params, documents,
             build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         try:
             self.staging_path.touch(exist_ok=False)
             with self.open_pipeline() as pipeline:
@@ -173,7 +180,7 @@ class NanoGraphRAGServer(EngineServer):
             del pipeline  # Release the in-memory index before reopening from disk.
             manifest["files"] = self.index_checksums()
             self.check_corpus(input_documents)
-            self.pipeline = self.pipeline_context.enter_context(self.open_pipeline())
+            self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(manifest))
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
         except Exception as exc:
@@ -199,7 +206,7 @@ class NanoGraphRAGServer(EngineServer):
         started = perf_counter()
         try:
             if self.pipeline is None:
-                self.pipeline = self.pipeline_context.enter_context(self.open_pipeline())
+                self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(self.manifest))
             answer, retrieval = self.pipeline.generate_answer(
                 question, query_mode=query_mode, include_context=debug,
             )

@@ -1,5 +1,7 @@
 import asyncio
+from dataclasses import replace
 import inspect
+import json
 import re
 import sys
 import time
@@ -16,7 +18,8 @@ from ragu import (
     TwoStageArtifactsExtractorLLM,
 )
 from ragu.common.logger import logger as ragu_logger
-from ragu.common.prompts.messages import ChatMessages, UserMessage
+from ragu.common.prompts.default_models import RewriteQuery
+from ragu.common.prompts.messages import ChatMessages, SystemMessage, UserMessage
 from ragu.common.prompts.prompt_storage import RAGUInstruction
 from ragu.models.embedder import Embedder
 from ragu.models.llm import LLM
@@ -66,6 +69,22 @@ def custom_answer_prompt(*, no_abstain: bool, reason_first: bool) -> str:
     return OPTIONAL_ANSWER_PROMPT.replace(
         "{{ answer_instruction }}", answer_instruction,
     ).replace("{{ output_instruction }}", output_instruction)
+
+
+SEARCH_SCOPE_INSTRUCTION = (
+    "Make each search query self-contained using the corpus description to resolve "
+    "implicit references. Preserve the original language and any explicit references."
+)
+
+
+def add_system_instruction(engine, prompt_name: str, instruction: str) -> None:
+    prompt = engine.get_prompt(prompt_name)
+    # RAGU renders every message as Jinja. Insert the supplied text as a literal.
+    literal = "{{ " + json.dumps(instruction, ensure_ascii=False) + " }}"
+    engine.update_prompt(prompt_name, replace(
+        prompt,
+        messages=ChatMessages.from_messages([SystemMessage(content=literal), *prompt.messages]),
+    ))
 
 
 _ANSWER_MARK = re.compile(r"answer\s*:", re.IGNORECASE)
@@ -178,6 +197,7 @@ class RAGUPipeline:
         decision_options: dict[str, Any] | None = None,
         decision_prompt: str = "default",
         knowledge_graph: KnowledgeGraph | None = None,
+        agent_description: str | None = None,
     ):
         ragu_logger.remove()
         ragu_logger.add(sys.stdout, level="DEBUG")
@@ -187,6 +207,7 @@ class RAGUPipeline:
         self.builder_llm = builder_llm
         self.assistant_llm = assistant_llm
         self.embedder = embedder
+        self.agent_description = agent_description
         self.query_use_summary = query_use_summary
         self.query_use_chunks = query_use_chunks
         self.retrieval_top_k = retrieval_top_k
@@ -206,7 +227,6 @@ class RAGUPipeline:
             )
         if decision_prompt == "chain":
             from ragu.common.prompts.default_templates import DEFAULT_DECISION_SYSTEM_PROMPT
-            from ragu.common.prompts.messages import SystemMessage
 
             self.decision_model.update_prompt("decision_pointwise", RAGUInstruction(
                 messages=ChatMessages.from_messages([
@@ -223,6 +243,7 @@ class RAGUPipeline:
             raise ValueError(f"Decision-model options need a decision query engine, got {query_engine!r}")
         self.reason_first = reason_first
         self.last_raw_answer: str | None = None
+        self.last_search_query: str | None = None
 
         if knowledge_graph is None:
             knowledge_graph = self._open_graph(
@@ -279,17 +300,24 @@ class RAGUPipeline:
                 QueryPlanEngine(graph_engine) if query_engine in QUERY_PLAN_ENGINES else graph_engine
             )
 
+        answer_engine = naive_search if query_engine == "naive" else graph_engine
+        answer_prompt_name = "naive_search" if query_engine == "naive" else "local_search"
         if no_abstain or reason_first:
-            engine = naive_search if query_engine == "naive" else graph_engine
-            name = "naive_search" if query_engine == "naive" else "local_search"
-            if not hasattr(engine, "update_prompt"):
-                raise RuntimeError(f"{type(engine).__name__} cannot customize its answer prompt.")
+            if not hasattr(answer_engine, "update_prompt"):
+                raise RuntimeError(f"{type(answer_engine).__name__} cannot customize its answer prompt.")
             prompt = custom_answer_prompt(no_abstain=no_abstain, reason_first=reason_first)
-            engine.update_prompt(name, RAGUInstruction(
+            answer_engine.update_prompt(answer_prompt_name, RAGUInstruction(
                 messages=ChatMessages.from_messages([UserMessage(content=prompt)]),
                 pydantic_model=str,
                 description="Answer prompt for the requested reasoning or abstention options.",
             ))
+
+        if agent_description:
+            add_system_instruction(answer_engine, answer_prompt_name, agent_description)
+            if query_engine in QUERY_PLAN_ENGINES:
+                scope = f"{agent_description}\n\n{SEARCH_SCOPE_INSTRUCTION}"
+                for prompt_name in ("query_decomposition", "query_rewrite"):
+                    add_system_instruction(self.search_engine, prompt_name, scope)
 
         # Resolve the calling convention once, not per question. QueryPlanEngine
         # wraps a graph engine and may not declare a params class of its own,
@@ -396,17 +424,30 @@ class RAGUPipeline:
         context: Any = None
         self.last_answer_seconds = 0.0
         self.last_raw_answer = None
+        self.last_search_query = None
+        search_question = None
         for attempt in range(max_retries):
             started = time.perf_counter()
             try:
+                if search_question is None:
+                    search_question = question
+                    if self.agent_description and self.query_engine not in QUERY_PLAN_ENGINES:
+                        instruction = f"{self.agent_description}\n\n{SEARCH_SCOPE_INSTRUCTION}"
+                        rewritten = await self.assistant_llm.chat_completion([
+                            SystemMessage(content=instruction).to_openai(),
+                            UserMessage(content=question).to_openai(),
+                        ], output_schema=RewriteQuery)
+                        search_question = rewritten.query.strip() or question
+                    if search_question != question:
+                        self.last_search_query = search_question
                 if self.uses_engine_params:
                     # dev RAGU returns the retrieval it answered from, so one
                     # retrieval per question is enough (and is what the answer saw).
-                    response = await self.search_engine.a_query(question, *qa_args, **qa_kwargs)
+                    response = await self.search_engine.a_query(search_question, *qa_args, **qa_kwargs)
                     context = getattr(response, "retrieval", None)
                 else:
-                    context = await self.search_engine.a_search(question, *search_args, **search_kwargs)
-                    response = await self.search_engine.a_query(question, *qa_args, **qa_kwargs)
+                    context = await self.search_engine.a_search(search_question, *search_args, **search_kwargs)
+                    response = await self.search_engine.a_query(search_question, *qa_args, **qa_kwargs)
                 self.last_answer_seconds = time.perf_counter() - started
             except Exception as exc:
                 # A single bad question (e.g. provider content-filter 400, which

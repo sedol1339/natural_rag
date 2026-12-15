@@ -20,7 +20,9 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import (
+    fingerprint, validate_agent_description, validate_documents,
+)
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.engine_timing import DocumentTimings
@@ -108,6 +110,7 @@ def open_pipeline(settings, manifest, *, building):
         collection_prefix=manifest["collection_prefix"],
         hf_model_path=str(settings.hf_model_path),
         initialize_collections=building,
+        agent_description=None if building else manifest.get("agent_description"),
     )
 
 
@@ -174,6 +177,7 @@ class WikonticServer(EngineServer):
         validate_manifest_document_ids(
             manifest.get("document_ids"), error="invalid document IDs in the Wikontic index manifest",
         )
+        validate_agent_description(manifest.get("agent_description"))
         if build_params(params) != params or manifest.get("scope") != "corpus":
             raise ValueError("incomplete Wikontic build parameters")
         return manifest
@@ -225,9 +229,10 @@ class WikonticServer(EngineServer):
         )
 
     def build(self, request):
-        if request.keys() != {"documents", "params"}:
+        if request.keys() - {"agent_description"} != {"documents", "params"}:
             raise ValueError("index request requires documents and params")
         ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
+        agent_description = validate_agent_description(request.get("agent_description"))
         raw_documents = validate_documents(request["documents"])
         documents = [Document(doc["id"], doc["text"]) for doc in raw_documents]
         document_ids = [doc.id for doc in documents]
@@ -243,6 +248,8 @@ class WikonticServer(EngineServer):
             ENGINE_VERSION, params, raw_documents, scope="corpus",
             document_ids=document_ids, build_settings=self.build_settings,
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         index_id = manifest["index_id"]
         manifest["collection_prefix"] = f"wikontic_{index_id}"
         try:

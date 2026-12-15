@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/hipporag"
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions. Tickets cost $5."
 ANSWERS = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -161,6 +163,8 @@ class HippoRAGAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
         with TemporaryDirectory(prefix="hipporag-api-") as directory, provider() as stub:
             cwd = Path(directory)
+            dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
                 **os.environ,
@@ -177,7 +181,7 @@ class HippoRAGAPITest(unittest.TestCase):
             index = run_dir / "index"
             index.mkdir(parents=True)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health(), {"engine": "hipporag", "state": "empty"})
@@ -187,8 +191,13 @@ class HippoRAGAPITest(unittest.TestCase):
                 ready = client.health()
                 self.assertEqual(ready["state"], "ready")
             manifest = (index / "manifest.json").read_bytes()
-            self.assertEqual(json.loads(manifest)["document_ids"], ["observatory", "garden"])
+            stored = json.loads(manifest)
+            self.assertEqual(stored["document_ids"], ["observatory", "garden"])
+            self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             self.assertTrue(stub.calls)
+            for path, request in stub.calls:
+                if path == "/v1/chat/completions":
+                    self.assertNotIn(AGENT_DESCRIPTION, json.dumps(request["messages"]))
             stub.calls.clear()
 
             with api_server(index, env, cwd) as (client, url):
@@ -208,6 +217,15 @@ class HippoRAGAPITest(unittest.TestCase):
                 self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
+            prompts = [
+                request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
+            ]
+            for prefix in ("[[ ## question ## ]]", "Wikipedia Title:"):
+                matching = [messages for messages in prompts if messages[-1]["content"].startswith(prefix)]
+                self.assertTrue(matching, prefix)
+                for messages in matching:
+                    self.assertEqual(messages[0]["role"], "system")
+                    self.assertTrue(messages[0]["content"].startswith(AGENT_DESCRIPTION + "\n\n"))
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
             self.assertEqual(answers, list(ANSWERS.values()))

@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/baseline"
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions."
 ENGINE_PYTHON = os.environ.get("NATURAL_RAG_BASELINE_PYTHON", str(ENGINE / ".venv/bin/python"))
 IMAGE = os.environ.get("NATURAL_RAG_BASELINE_IMAGE")
 ANSWERS = {
@@ -45,6 +47,11 @@ def model_output(request):
         return '{"changes":[]}'
     if schema is not None:
         raise ValueError(f"Unknown schema {schema}")
+    system = request["messages"][0]
+    if system["role"] != "system" or not system["content"].startswith(
+        AGENT_DESCRIPTION + "\n\nAnswer the question using the provided tree entries."
+    ):
+        raise ValueError("Answer system prompt is missing the indexed agent description")
     query = json.loads(prompt)
     if set(query) != {"question", "entries"}:
         raise ValueError("Unexpected answer request fields")
@@ -157,6 +164,8 @@ class BaselineAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
         with TemporaryDirectory(prefix="baseline-api-") as directory, provider() as stub:
             out = Path(directory)
+            dataset = copytree(DATASET, out / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             index = out / "index"
             index.mkdir()
             env = {
@@ -171,7 +180,7 @@ class BaselineAPITest(unittest.TestCase):
                 "OPENBLAS_NUM_THREADS": "1",
             }
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             answers_dir = out / "results" / DATASET.name / "answers"
             with engine(index, env) as (client, url):
                 self.assertEqual(client.health()["state"], "empty")
@@ -186,6 +195,7 @@ class BaselineAPITest(unittest.TestCase):
                 self.assertEqual(set(stub.calls), {"fixture-build"})
             calls_before_restart = len(stub.calls)
             before = (index / "index.json").read_bytes()
+            self.assertEqual(json.loads(before)["manifest"]["agent_description"], AGENT_DESCRIPTION)
             with engine(index, env) as (client, url):
                 self.assertEqual(client.health(), health)
                 with self.assertRaisesRegex(EngineHTTPError, "index_id does not match"):

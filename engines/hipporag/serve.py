@@ -17,7 +17,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
+from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.hipporag_pipelines import HippoRAGPipeline
@@ -67,7 +67,7 @@ class HippoRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if self.manifest_path.is_file() and not self.staging_path.exists():
                 self.manifest = self.read_manifest()
-                self.pipeline = self.open_index()
+                self.pipeline = self.open_index(self.manifest.get("agent_description"))
                 self.pipeline.check_index()
             elif any(index_dir.iterdir()):
                 raise ValueError("incomplete or unmanaged HippoRAG index directory")
@@ -85,7 +85,7 @@ class HippoRAGServer(EngineServer):
                 os.close(self.index_fd)
                 self.index_fd = None
 
-    def open_index(self):
+    def open_index(self, agent_description: str | None = None):
         return HippoRAGPipeline(
             save_dir=self.storage_dir,
             llm_model_name=self.settings.llm_model,
@@ -94,6 +94,7 @@ class HippoRAGServer(EngineServer):
             embedding_base_url=self.settings.embed_base_url or self.settings.openai_base_url,
             retrieval_top_k=self.settings.retrieval_top_k,
             qa_top_k=self.settings.qa_top_k,
+            agent_description=agent_description,
         )
 
     def index_checksums(self):
@@ -123,6 +124,7 @@ class HippoRAGServer(EngineServer):
         validate_params(manifest.get("params"), "index")
         validate_manifest_identifiers(manifest)
         validate_manifest_document_ids(manifest.get("document_ids"))
+        validate_agent_description(manifest.get("agent_description"))
         if manifest.get("files") != self.index_checksums():
             raise ValueError("HippoRAG index files do not match the manifest")
         return manifest
@@ -137,11 +139,14 @@ class HippoRAGServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         input_documents = [Document(doc["id"], doc["text"], doc["title"]) for doc in validate_documents(documents)]
         manifest = create_manifest(
             self.engine_version, params, documents,
             build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         try:
             self.staging_path.touch(exist_ok=False)
             pipeline = self.open_index()
@@ -150,7 +155,7 @@ class HippoRAGServer(EngineServer):
             index_seconds = perf_counter() - started
             del pipeline
             manifest["files"] = self.index_checksums()
-            self.pipeline = self.open_index()
+            self.pipeline = self.open_index(agent_description)
             self.pipeline.check_index(input_documents)
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)

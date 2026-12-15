@@ -2,7 +2,10 @@
 
 Рабочий язык проекта — русский. Это исследовательский фреймворк для
 сравнения GraphRAG-движков (RAGU, LightRAG, NanoGraphRAG, FastGraphRAG,
-HippoRAG, Wikontic + безграфовый baseline) на QA-бенчмарках.
+HippoRAG, Wikontic) и безграфовых бейзлайнов на QA-бенчмарках.
+
+`engines/dense` — baseline с точным векторным поиском по чанкам без
+генеративной LLM при индексации. `engines/baseline` строит дерево с LLM.
 
 Все команды запускаются из корня репозитория.
 

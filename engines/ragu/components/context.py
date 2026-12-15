@@ -33,6 +33,8 @@ def context_payload(pipeline: RAGUPipeline, context: Any, seconds: float | None)
     raw_answer = getattr(pipeline, "last_raw_answer", None)
     if raw_answer is not None:
         payload["raw_answer"] = raw_answer
+    if pipeline.last_search_query is not None:
+        payload["search_query"] = pipeline.last_search_query
     return payload
 
 

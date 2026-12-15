@@ -56,6 +56,14 @@ api=(--url http://127.0.0.1:8080)
 | `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `always_answer`, `reason_first`, `save_context`, `debug`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
 | `POST /v1/answer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
 
+`POST /v1/index` принимает опциональную строку `agent_description` на верхнем
+уровне JSON. CLI `index` читает её из `agent_description.txt` в корне датасета.
+RAGU сохраняет описание в манифесте и использует его для подготовки поисковых
+запросов и генерации ответов. В режимах без планировщика подготовка запроса
+требует одного дополнительного вызова LLM. Если запрос изменился, RAGU пишет его
+в поле `search_query` файла контекста для replay. Чтобы применить описание к
+готовому индексу, соберите индекс в новом пустом каталоге.
+
 Сборка возвращает `index_seconds` и сохраняет его в манифесте. Клиент по
 умолчанию записывает `<i>.context.json` с контекстом, `context_tokens`,
 `answer_seconds`, метриками retrieval и `raw_answer` при `reason_first`.

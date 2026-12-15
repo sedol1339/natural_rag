@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import socket
 import subprocess
 import sys
@@ -19,6 +20,7 @@ from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engines/fast_graphrag"
 DATASET = ROOT / "tests/fixtures/demo"
+AGENT_DESCRIPTION = "You answer questions about visitor attractions."
 ANSWERS = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -164,6 +166,8 @@ class FastGraphRAGAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
         with TemporaryDirectory(prefix="fast-graphrag-api-") as directory, provider() as stub:
             cwd = Path(directory)
+            dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
                 **os.environ,
@@ -179,7 +183,7 @@ class FastGraphRAGAPITest(unittest.TestCase):
             index = run_dir / "index"
             index.mkdir(parents=True)
             cli = [sys.executable, "-m", "natural_rag_evals"]
-            data = ["--dataset-path", str(DATASET)]
+            data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
             with api_server(index, env, cwd) as (client, url):
                 self.assertEqual(client.health(), {"engine": "fast_graphrag", "state": "empty"})
@@ -189,8 +193,13 @@ class FastGraphRAGAPITest(unittest.TestCase):
                 ready = client.health()
                 self.assertEqual(ready["state"], "ready")
             manifest = (index / "manifest.json").read_bytes()
-            self.assertEqual(json.loads(manifest)["document_ids"], ["observatory", "garden"])
+            stored = json.loads(manifest)
+            self.assertEqual(stored["document_ids"], ["observatory", "garden"])
+            self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             self.assertTrue(stub.calls)
+            for path, request in stub.calls:
+                if path == "/v1/chat/completions":
+                    self.assertNotIn(AGENT_DESCRIPTION, json.dumps(request["messages"]))
             stub.calls.clear()
 
             with api_server(index, env, cwd) as (client, url):
@@ -209,6 +218,17 @@ class FastGraphRAGAPITest(unittest.TestCase):
                 self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
+            prompts = [
+                request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
+            ]
+            for marker in ("Given the query below", "# USER QUERY"):
+                matching = [messages for messages in prompts if marker in messages[-1]["content"]]
+                self.assertTrue(matching, marker)
+                for messages in matching:
+                    self.assertTrue(any(
+                        message["role"] == "system" and AGENT_DESCRIPTION in message["content"]
+                        for message in messages
+                    ), marker)
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
             self.assertEqual(answers, list(ANSWERS.values()))

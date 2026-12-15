@@ -147,10 +147,14 @@ class EngineClient:
                 f"{exc}. Operation outcome is unknown. {detail}."
             ) from exc
 
-    def build(self, documents: list[dict[str, Any]], params: dict[str, Any]) -> dict[str, Any]:
-        result = self._post(
-            "/v1/index", {"documents": documents, "params": params}, self.index_timeout
-        )
+    def build(
+        self, documents: list[dict[str, Any]], params: dict[str, Any], *,
+        agent_description: str | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"documents": documents, "params": params}
+        if agent_description is not None:
+            payload["agent_description"] = agent_description
+        result = self._post("/v1/index", payload, self.index_timeout)
         index_id = result.get("index_id")
         count = result.get("count")
         if not isinstance(index_id, str) or not index_id or type(count) is not int or count < 0:

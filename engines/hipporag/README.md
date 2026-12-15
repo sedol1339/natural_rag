@@ -35,7 +35,10 @@ api=(--url http://127.0.0.1:8082)
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/hippo-http-01/bl_tiny/eval_results.json
 ```
 
-Для `POST /v1/index` передавайте `params: {}`. `POST /v1/answer` принимает
+Для `POST /v1/index` передавайте `params: {}` и при необходимости
+`agent_description`. Движок сохраняет описание в манифесте и добавляет
+его в системные промпты при фильтрации фактов и генерации ответа.
+`POST /v1/answer` принимает
 необязательный `params.debug`: при `true` ответ включает найденные документы,
 их скоры и длительность генерации, которые клиент сохраняет в `<i>.debug.json`.
 Сервер принимает корпус одним запросом до 16 МиБ. `GET /v1/health` возвращает ID

@@ -17,7 +17,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
+from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.fast_graphrag_runtime import ModelSettings, add_model_arguments, open_pipeline
@@ -121,6 +121,7 @@ class FastGraphRAGServer(EngineServer):
         validate_params(manifest.get("params"), "index")
         validate_manifest_identifiers(manifest)
         validate_manifest_document_ids(manifest.get("document_ids"))
+        validate_agent_description(manifest.get("agent_description"))
         if manifest.get("files") != self.index_checksums():
             raise ValueError("FastGraphRAG index files do not match the manifest")
         return manifest
@@ -135,11 +136,14 @@ class FastGraphRAGServer(EngineServer):
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
         manifest = create_manifest(
             self.engine_version, params, documents,
             build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
         )
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         try:
             self.staging_path.touch(exist_ok=False)
             self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
@@ -170,7 +174,9 @@ class FastGraphRAGServer(EngineServer):
             raise ValueError("question must be a non-empty string")
         started = perf_counter()
         try:
-            answer, context = self.pipeline.generate_answer(question)
+            answer, context = self.pipeline.generate_answer(
+                question, agent_description=self.manifest.get("agent_description"),
+            )
             if not isinstance(answer, str):
                 raise TypeError("expected a string from FastGraphRAG")
             result = {"answer": answer}

@@ -15,7 +15,9 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     validate_manifest_identifiers,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import (
+    fingerprint, validate_agent_description, validate_documents,
+)
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.answer import generate_answer
@@ -120,6 +122,7 @@ class BaselineServer(EngineServer):
             raise ValueError("Baseline index was created with different build settings")
         validate_params(manifest.get("params"), "index")
         validate_manifest_identifiers(manifest)
+        validate_agent_description(manifest.get("agent_description"))
         rows = saved.get("entries")
         if not isinstance(rows, list) or not rows or fingerprint(rows) != manifest.get("entries_sha256"):
             raise ValueError("Baseline entries do not match the manifest")
@@ -137,6 +140,7 @@ class BaselineServer(EngineServer):
         ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         raw_documents = validate_documents(request.get("documents"))
         documents = [Document(doc["id"], doc["title"], doc["text"]) for doc in raw_documents]
 
@@ -154,6 +158,8 @@ class BaselineServer(EngineServer):
                 ENGINE_VERSION, params, raw_documents,
                 build_settings=self.build_settings, entries_sha256=fingerprint(entries),
             )
+            if agent_description is not None:
+                manifest["agent_description"] = agent_description
             write_staging_json(self.staging_path, {"manifest": manifest, "entries": entries})
             _, saved_entries = self.read_index(self.staging_path)
             if saved_entries != list(base.entries().values()):
@@ -182,7 +188,10 @@ class BaselineServer(EngineServer):
         started = perf_counter()
         try:
             llm = self.llm(self.settings.answer_model)
-            answer, context = self.runner.run(generate_answer(llm, self.base, question, top_k=top_k))
+            answer, context = self.runner.run(generate_answer(
+                llm, self.base, question, top_k=top_k,
+                agent_description=self.manifest.get("agent_description"),
+            ))
         except Exception as exc:
             LOG.exception("Baseline answer failed")
             raise APIError(500, "Baseline answer failed; see server logs") from exc

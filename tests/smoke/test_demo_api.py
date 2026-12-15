@@ -168,6 +168,24 @@ class DemoAPITest(unittest.TestCase):
                         self.server_class(("127.0.0.1", 0), index_dir).server_close()
                     self.assertEqual(index_path.read_bytes(), contents)
 
+    def test_agent_description_is_used_after_restart(self):
+        description = "You answer questions about the observatory."
+        with TemporaryDirectory() as directory:
+            index_dir = Path(directory)
+            with self.server(index_dir) as port:
+                client = EngineClient(f"http://127.0.0.1:{port}")
+                built = client.build(self.documents, {}, agent_description=description)
+                self.assertNotIn("agent_description", client.health())
+            stored = json.loads((index_dir / "index.json").read_bytes())
+            self.assertEqual(stored["manifest"]["agent_description"], description)
+            with self.server(index_dir) as port:
+                client = EngineClient(f"http://127.0.0.1:{port}")
+                response = client.answer(built["index_id"], "When does it open?", {"debug": True})
+                self.assertEqual(response["answer"], self.questions[0]["reference_answers"][0])
+                self.assertEqual(response["debug"]["document_ids"], ["observatory"])
+                response = client.answer(built["index_id"], self.questions[1]["text"], {})
+                self.assertEqual(response["answer"], self.questions[1]["reference_answers"][0])
+
     def test_invalid_build_leaves_index_empty(self):
         index_request = {"documents": self.documents, "params": {}}
         incomplete_length = len(json.dumps(index_request).encode("utf-8")) + 1

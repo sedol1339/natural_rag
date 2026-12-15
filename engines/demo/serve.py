@@ -6,11 +6,14 @@ from uuid import UUID
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
+    PUBLIC_FIELDS,
     create_manifest,
     ensure_index_empty,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import (
+    fingerprint, validate_agent_description, validate_documents,
+)
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
 
@@ -38,6 +41,7 @@ def read_index(path):
     if not isinstance(index_id, str) or UUID(index_id).hex != index_id:
         raise ValueError("invalid index ID")
     validate_params(manifest.get("params"), "index")
+    validate_agent_description(manifest.get("agent_description"))
     documents = index.get("documents")
     validate_documents(documents, check_fields_first=False)
     if manifest.get("corpus_fingerprint") != fingerprint(documents):
@@ -65,15 +69,22 @@ class DemoServer(EngineServer):
     def health(self):
         if self.index is None:
             return {"engine": "demo", "state": "empty"}
-        return {"engine": "demo", "state": "ready", **self.index["manifest"]}
+        return {
+            "engine": "demo",
+            "state": "ready",
+            **{name: self.index["manifest"][name] for name in PUBLIC_FIELDS},
+        }
 
     def build(self, request):
         ensure_index_empty(self.index_dir, has_index=self.index is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
+        agent_description = validate_agent_description(request.get("agent_description"))
         validate_documents(documents, check_fields_first=False)
         manifest = create_manifest(ENGINE_VERSION, params, documents)
+        if agent_description is not None:
+            manifest["agent_description"] = agent_description
         # A leftover staging file makes an interrupted build visible at startup.
         staging_path = self.index_dir / "index.json.tmp"
         try:
@@ -97,22 +108,27 @@ class DemoServer(EngineServer):
         question = request.get("question")
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
-        # Fixture questions mention the corresponding document title.
         started = perf_counter()
         question = question.casefold()
-        result = {"answer": ""}
-        if request["params"].get("debug"):
-            result["debug"] = {"fragments": [], "document_ids": []}
+        description = (self.index["manifest"].get("agent_description") or "").casefold()
+        match = None
         for document in self.index["documents"]:
-            title = document["title"] or document["id"]
-            if title.casefold() in question:
-                result["answer"] = document["text"].strip()
-                if "debug" in result:
-                    result["debug"]["fragments"].append(document["text"])
-                    result["debug"]["document_ids"].append(document["id"])
+            title = (document["title"] or document["id"]).casefold()
+            if title in question:
+                match = document
                 break
-        if "debug" in result:
-            result["debug"]["answer_seconds"] = perf_counter() - started
+            if match is None and title in description:
+                match = document
+
+        result = {"answer": ""}
+        if match is not None:
+            result["answer"] = match["text"].strip()
+        if request["params"].get("debug"):
+            result["debug"] = {
+                "fragments": [match["text"]] if match is not None else [],
+                "document_ids": [match["id"]] if match is not None else [],
+                "answer_seconds": perf_counter() - started,
+            }
         return result
 
 

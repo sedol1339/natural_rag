@@ -46,7 +46,10 @@ class ModelSettings:
 
 
 @contextmanager
-def open_pipeline(index_dir: Path, settings: ModelSettings, **pipeline_options):
+def open_pipeline(
+    index_dir: Path, settings: ModelSettings, *,
+    agent_description: str | None = None, **pipeline_options,
+):
     import numpy as np
     from openai import AsyncOpenAI
 
@@ -58,6 +61,10 @@ def open_pipeline(index_dir: Path, settings: ModelSettings, **pipeline_options):
                 # GraphRAG serializes its configuration with dataclasses.asdict.
                 # Function closures keep the live clients outside that deepcopy.
                 async def complete(prompt, system_prompt=None, history_messages=None, **_):
+                    if agent_description is not None:
+                        system_prompt = (
+                            f"{agent_description}\n\n{system_prompt}" if system_prompt else agent_description
+                        )
                     messages = []
                     if system_prompt:
                         messages.append({"role": "system", "content": system_prompt})

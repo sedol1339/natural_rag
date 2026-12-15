@@ -1,0 +1,122 @@
+"""Check the real dense server against local OpenAI-compatible test endpoints."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import tempfile
+from threading import Thread
+from types import SimpleNamespace
+import unittest
+
+from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+
+
+@contextmanager
+def serve(server):
+    with server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+class ModelHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.requests.append((self.path, request, self.headers["Authorization"]))
+        if self.path == "/embeddings/v1/embeddings":
+            # Return rows in reverse order to exercise the API's input indices.
+            data = [
+                {"index": row, "embedding": [3.0, 0.0] if "obsidian" in text else [0.0, 2.0]}
+                for row, text in reversed(list(enumerate(request["input"])))
+            ]
+            response = {"data": data}
+        elif self.path == "/chat/v1/chat/completions":
+            response = {"choices": [{"message": {"content": "Obsidian."}}]}
+        else:
+            self.send_error(404)
+            return
+        body = json.dumps(response).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class DenseAPITest(unittest.TestCase):
+    def test_build_retrieve_and_restart_without_reembedding(self):
+        from serve import DenseServer
+        from components.models import QWEN_QUERY_PREFIX
+
+        models = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        models.requests = []
+        docs = [
+            {"id": "irrelevant", "title": "Garden", "text": "Flowers grow here.", "metadata": {}},
+            {"id": "relevant", "title": "Observatory", "text": "The floor is obsidian.", "metadata": {}},
+        ]
+        question = "Which floor is made of obsidian?"
+        description = "You answer questions about the observatory."
+        with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            settings = SimpleNamespace(
+                embed_base_url=f"{model_url}/embeddings/v1",
+                embed_api_key="embed-token",
+                embed_model="Qwen/Qwen3-Embedding-0.6B",
+                embed_query_prefix=QWEN_QUERY_PREFIX,
+                openai_base_url=f"{model_url}/chat/v1",
+                openai_api_key="chat-token",
+                answer_model="gpt-4o-mini",
+                chunk_size=512,
+                chunk_overlap=64,
+            )
+            index_dir = Path(temp_dir)
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
+                client = EngineClient(url)
+                self.assertEqual(client.health()["state"], "empty")
+                with self.assertRaisesRegex(EngineHTTPError, "HTTP 400: agent_description"):
+                    client.build(docs, {}, agent_description=" ")
+                build = client.build(docs, {}, agent_description=description)
+                self.assertEqual(build["count"], 2)
+                manifest = json.loads((index_dir / "index" / "manifest.json").read_bytes())
+                self.assertEqual(manifest["agent_description"], description)
+                self.assertEqual(models.requests, [(
+                    "/embeddings/v1/embeddings",
+                    {"model": settings.embed_model, "input": [
+                        "Garden\n\nFlowers grow here.", "Observatory\n\nThe floor is obsidian.",
+                    ], "encoding_format": "float"},
+                    "Bearer embed-token",
+                )])
+                first = client.answer(build["index_id"], question, {"top_k": 1})
+                self.assertEqual(first["answer"], "Obsidian.")
+                self.assertEqual(first["context"]["context"], [{
+                    "doc_id": "relevant", "title": "Observatory",
+                    "text": "The floor is obsidian.", "score": 1.0,
+                }])
+                self.assertEqual(models.requests[1][1]["input"], [QWEN_QUERY_PREFIX + question])
+                self.assertEqual(models.requests[2][2], "Bearer chat-token")
+                messages = models.requests[2][1]["messages"]
+                self.assertEqual(messages[0]["role"], "system")
+                self.assertTrue(messages[0]["content"].startswith(
+                    description + "\n\nAnswer the question using the provided passages."
+                ))
+                prompt = json.loads(messages[1]["content"])
+                self.assertEqual([passage["doc_id"] for passage in prompt["passages"]], ["relevant"])
+
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
+                client = EngineClient(url)
+                self.assertEqual(client.health()["index_id"], build["index_id"])
+                self.assertEqual(len(models.requests), 3)
+                with self.assertRaises(EngineHTTPError) as error:
+                    client.answer("wrong-index", question, {})
+                self.assertEqual(error.exception.status, 409)
+                self.assertEqual(client.answer(build["index_id"], question, {"top_k": 1}), first)
+                self.assertEqual(len(models.requests), 5)
+                self.assertEqual(models.requests[4][1]["messages"], messages)
+
+            settings.embed_model = "another-model"
+            with self.assertRaisesRegex(ValueError, "different build settings"):
+                DenseServer(("127.0.0.1", 0), index_dir, settings)

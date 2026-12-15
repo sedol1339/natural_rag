@@ -57,7 +57,10 @@ HF_HUB_OFFLINE=1 engines/wikontic/.venv/bin/python \
 в окружение процесса. Для авторизации Qdrant сервер поддерживает
 `WIKONTIC_QDRANT_API_KEY`. `POST /v1/index` принимает `mode` (`dynamic` по
 умолчанию), `language` (`en` или `ru`), `normalize_llm_replies` (по умолчанию
-включено). `POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
+включено). Необязательное поле `agent_description` из запроса сохраняется
+в манифесте и добавляется в системные промпты поиска сущностей,
+декомпозиции вопроса и генерации ответа.
+`POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
 `use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
 `debug`. К ответу добавляются доступные триплеты в текстовом виде. При
 `debug=true` клиент сохраняет их, доступные ID документов и длительность в
