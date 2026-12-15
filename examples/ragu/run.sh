@@ -49,7 +49,7 @@ OPENAI_RATE_MAX_SIMULTANEOUS=10
 
 # Индексация, инференс и оценка
 INDEX_PARAMS='{"simple_chunk_size":2048,"simple_chunk_overlap":0,"use_llm_summarization":true}'
-QUERY_ENGINE=query_plan
+QUERY_ENGINE=local
 QUERY_PARAMS="{\"query_engine\":\"$QUERY_ENGINE\",\"qa_top_k\":20,\"use_chunks\":true,\"use_summary\":false}"
 JUDGE_BASE_URL=https://openrouter.ai/api/v1
 JUDGE_MODEL=google/gemini-3-flash-preview
