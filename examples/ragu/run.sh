@@ -85,11 +85,14 @@ if [[ ! -x $CLIENT_PYTHON || ( $stage != evaluate && ! -x $RAGU_PYTHON ) ]]; the
 fi
 
 if [[ $stage == evaluate ]]; then
-  if ! IFS= read -rs -p "Ключ API судьи для $JUDGE_BASE_URL: " judge_key || [[ -z $judge_key ]]; then
-    printf '\nТребуется ключ API.\n' >&2
-    exit 1
+  judge_key=${OPENROUTER_KEY:-}
+  if [[ -z $judge_key ]]; then
+    if ! IFS= read -rs -p "Ключ API судьи для $JUDGE_BASE_URL: " judge_key || [[ -z $judge_key ]]; then
+      printf '\nТребуется ключ API.\n' >&2
+      exit 1
+    fi
+    printf '\n' >&2
   fi
-  printf '\n' >&2
   OPENAI_API_KEY="$judge_key" "${client[@]}" evaluate "${data[@]}" --answers-dir "$ANSWERS_DIR" \
     --require-complete --base-url "$JUDGE_BASE_URL" --judge-model "$JUDGE_MODEL" --concurrency "$JUDGE_CONCURRENCY" \
     --out "$EVAL_RESULTS"
