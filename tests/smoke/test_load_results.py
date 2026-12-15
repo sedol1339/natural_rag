@@ -8,17 +8,17 @@ from natural_rag_evals.load_results import load_eval_results
 
 ROOT = Path(__file__).parents[2]
 REPORT_PATHS = [
-    ROOT / "generated/dense-experiments/bl_medium/gigachat/eval_results.json",
-    ROOT / "generated/ragu-experiments/bl_medium/gigachat/query_plan/eval_results.json",
+    ROOT / "generated/bl_medium/dense_gigachat/eval_results.json",
+    ROOT / "generated/bl_medium/ragu_gigachat_local/eval_results.json",
 ]
 
 
 class LoadEvalResultsTest(unittest.TestCase):
     def test_real_evaluation_reports(self):
         for path in REPORT_PATHS:
-            if not path.is_file():
-                self.skipTest(f"Real evaluation report is not available: {path}")
             with self.subTest(report=path):
+                if not path.is_file():
+                    self.skipTest(f"Real evaluation report is not available: {path}")
                 report = json.loads(path.read_text(encoding="utf-8"))
                 results = load_eval_results(path)
 
