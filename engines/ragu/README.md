@@ -151,7 +151,7 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 ## Прогоны BL
 
 [Сценарий экспериментов](../../runs/all_experiments.sh) подключает
-[`ragu_gigachat_local`](configs/gigachat.sh). GigaChat 3.1 Lightning строит граф
+[`ragu_gigachat_local`](configs/ragu_gigachat_local.sh). GigaChat 3.1 Lightning строит граф
 и отвечает на вопросы. Режим `local` выполняет графовый поиск напрямую.
 Эмбеддер — `gte-multilingual-base`. Обе модели запускаются через vLLM.
 Установка и команды отдельных этапов описаны в [runs/README.md](../../runs/README.md).

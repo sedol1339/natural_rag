@@ -32,7 +32,7 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 ```bash
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/ragu/configs/gigachat.sh
+source engines/ragu/configs/ragu_gigachat_local.sh
 source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 14400
@@ -89,7 +89,7 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 
 ## Локальные модели RAGU
 
-[Конфиг GigaChat](../engines/ragu/configs/gigachat.sh) использует
+[Конфиг GigaChat](../engines/ragu/configs/ragu_gigachat_local.sh) использует
 `gigachat-3.1-lightning` и `gte-multilingual-base`. Параметры запуска можно
 задать в окружении перед подключением скриптов.
 
