@@ -17,6 +17,9 @@ source .venv/bin/activate
 docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-ragu engines/ragu
 ```
 
+Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
+На GPU-сервере используйте `export MODELS_DIR=/mnt/rag-data/models`.
+
 Задайте `OPENROUTER_KEY` в окружении для платной оценки. Ключ проверяется
 только на этапе `evaluate`. Для полного запуска выполните
 `bash runs/all_experiments.sh`. Повторный `index` завершится ошибкой, если
@@ -97,7 +100,7 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 |---|---|
 | `RAGU_IMAGE` | `natural-rag-ragu` |
 | `VLLM_BIN`, `VLLM_STARTUP_TIMEOUT` | `vllm`, 2700 секунд на модель |
-| `MODELS_DIR` | `/userspace/kms/models` |
+| `MODELS_DIR` | Обязательный путь к каталогу локальных моделей |
 | `LLM_MODEL_PATH`, `EMBEDDING_MODEL_PATH` | Подкаталоги `MODELS_DIR` с именами моделей |
 | `LLM_PORT`, `EMBEDDING_PORT` | 8000, 8002 |
 | `LLM_GPUS`, `EMBEDDING_GPUS` | `CUDA_VISIBLE_DEVICES` или GPU 0 |
