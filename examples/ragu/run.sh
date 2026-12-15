@@ -10,11 +10,12 @@ stage=$1
 [[ $stage =~ ^(index|infer|evaluate)$ ]] || { printf 'Неизвестный этап: %s\n' "$stage" >&2; exit 2; }
 dataset=${2-tiny}
 case "$dataset" in
-  tiny) DATASET_PATH=datasets/bl_tiny ;;
-  medium) DATASET_PATH=datasets/bl_medium ;;
-  full) DATASET_PATH=datasets/bl ;;
+  tiny) default_dataset_path=datasets/bl_tiny ;;
+  medium) default_dataset_path=datasets/bl_medium ;;
+  full) default_dataset_path=datasets/bl ;;
   *) printf 'Неизвестный датасет «%s». Выберите tiny, medium или full.\n' "$dataset" >&2; exit 2 ;;
 esac
+DATASET_PATH=${DATASET_PATH:-$default_dataset_path}
 
 # Окружения
 RAGU_PYTHON=engines/ragu/.venv/bin/python
@@ -23,8 +24,9 @@ CLIENT_PYTHON=.venv/bin/python
 # Модели и API
 LLM_MODEL=gigachat-3.1-lightning
 EMBEDDING_MODEL=gte-multilingual-base
-LLM_MODEL_PATH=${LLM_MODEL_PATH:-/userspace/kms/models/$LLM_MODEL}
-EMBEDDING_MODEL_PATH=${EMBEDDING_MODEL_PATH:-/userspace/kms/models/$EMBEDDING_MODEL}
+MODELS_DIR=${MODELS_DIR:-/userspace/kms/models}
+LLM_MODEL_PATH=${LLM_MODEL_PATH:-$MODELS_DIR/$LLM_MODEL}
+EMBEDDING_MODEL_PATH=${EMBEDDING_MODEL_PATH:-$MODELS_DIR/$EMBEDDING_MODEL}
 LLM_PORT=${LLM_PORT:-8000}
 EMBEDDING_PORT=${EMBEDDING_PORT:-8002}
 LLM_BASE_URL=http://127.0.0.1:$LLM_PORT/v1
@@ -54,13 +56,13 @@ JUDGE_MODEL=google/gemini-3-flash-preview
 JUDGE_CONCURRENCY=1
 
 # Пути артефактов относительно корня репозитория
-OUTPUT_DIR="generated/ragu-experiments/$(basename -- "$DATASET_PATH")/gigachat"
-INDEX_DIR="$OUTPUT_DIR/index"
-LLM_CACHE_DIR="$OUTPUT_DIR/llm_cache"
+OUTPUT_DIR=${OUTPUT_DIR:-generated/ragu-experiments/$(basename -- "$DATASET_PATH")/gigachat}
+INDEX_DIR=${INDEX_DIR:-$OUTPUT_DIR/index}
+LLM_CACHE_DIR=${LLM_CACHE_DIR:-$OUTPUT_DIR/llm_cache}
 LLM_DEBUG_CACHE=''
-RUN_DIR="$OUTPUT_DIR/$QUERY_ENGINE"
-ANSWERS_DIR="$RUN_DIR/answers"
-EVAL_RESULTS="$RUN_DIR/eval_results.json"
+RUN_DIR=${RUN_DIR:-$OUTPUT_DIR/$QUERY_ENGINE}
+ANSWERS_DIR=${ANSWERS_DIR:-$RUN_DIR/answers}
+EVAL_RESULTS=${EVAL_RESULTS:-$RUN_DIR/eval_results.json}
 
 # Локальный сервер RAGU
 RAGU_HOST=127.0.0.1

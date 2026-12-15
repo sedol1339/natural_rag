@@ -44,10 +44,29 @@ Qwen использовали `generated/ragu-experiments/<датасет>/qwen/
 `/data` — имя модели в запросе к эмбеддеру. Чекпойнт в исходных командах
 не указан.
 
-По умолчанию скрипт берёт модели из `/userspace/kms/models/gigachat-3.1-lightning`
-и `/userspace/kms/models/gte-multilingual-base`. Задайте `LLM_MODEL_PATH` и
-`EMBEDDING_MODEL_PATH`, если чекпойнты лежат в других каталогах. Для запуска
-нужны свободные порты `LLM_PORT` и `EMBEDDING_PORT` (8000 и 8002 по умолчанию).
+## Настройки запуска
+
+Пути можно передавать через переменные окружения. Относительные пути
+считаются от корня репозитория. Пустое значение использует путь по умолчанию.
+
+| Переменная | Путь по умолчанию |
+|---|---|
+| `DATASET_PATH` | Каталог из второго аргумента, например `datasets/bl_medium` для `medium`. Заданная переменная имеет приоритет над аргументом. |
+| `MODELS_DIR` | `/userspace/kms/models` |
+| `LLM_MODEL_PATH` | `$MODELS_DIR/gigachat-3.1-lightning` |
+| `EMBEDDING_MODEL_PATH` | `$MODELS_DIR/gte-multilingual-base` |
+| `OUTPUT_DIR` | `generated/ragu-experiments/<имя каталога датасета>/gigachat` |
+| `INDEX_DIR` | `$OUTPUT_DIR/index` |
+| `LLM_CACHE_DIR` | `$OUTPUT_DIR/llm_cache` |
+| `RUN_DIR` | `$OUTPUT_DIR/query_plan` |
+| `ANSWERS_DIR` | `$RUN_DIR/answers` |
+| `EVAL_RESULTS` | `$RUN_DIR/eval_results.json` |
+
+Используйте одинаковые пути к датасету и индексу для `index` и `infer`,
+и одинаковый путь к ответам для `infer` и `evaluate`.
+
+Для запуска нужны свободные порты `LLM_PORT` и `EMBEDDING_PORT`
+(8000 и 8002 по умолчанию).
 Время ожидания каждого vLLM задаёт `VLLM_STARTUP_TIMEOUT` в секундах.
 
 По умолчанию оба процесса используют GPU из `CUDA_VISIBLE_DEVICES` (GPU 0,
@@ -61,7 +80,3 @@ GigaChat запускается с `--max-model-len 32768` и `LLM_TENSOR_PARALL
 overlap 0 и LLM-суммаризацию при индексации. Размерность эмбеддингов — 768,
 батч — 32. При инференсе использовались `qa_top_k=20`, `use_chunks=true` и
 `use_summary=false`.
-
-Индекс GigaChat хранится в `generated/ragu-experiments/<датасет>/gigachat/index`. Ответы и
-`eval_results.json` лежат в `generated/ragu-experiments/<датасет>/gigachat/query_plan`,
-ответы в подкаталоге `answers/`.
