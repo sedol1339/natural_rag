@@ -69,10 +69,12 @@ class NoCorpusAPITest(unittest.TestCase):
                             "annotations": [{"type": "url_citation"}],
                         }}],
                     }).encode())
-                    options.max_completion_tokens = 450
+                    options.max_completion_tokens = 8192
                     with self.assertRaisesRegex(EngineHTTPError, "unexpected tool calls or annotations"):
                         EngineClient(running).answer(manifest["index_id"], "Search the web", {})
-                    self.assertEqual(json.loads(complete.call_args.args[0].data)["max_tokens"], 450)
+                    limited_payload = json.loads(complete.call_args.args[0].data)
+                    self.assertEqual(limited_payload["max_tokens"], 8192)
+                    self.assertNotIn("reasoning", limited_payload)
                 finally:
                     server.shutdown()
 
