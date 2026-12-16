@@ -15,7 +15,7 @@ python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWE
 
 # Dense, GigaChat и локальный эмбеддер
 DATASET_NAME=bl_medium
-source engines/dense/configs/gigachat.sh
+source engines/dense/configs/dense_gigachat_512_try2.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
