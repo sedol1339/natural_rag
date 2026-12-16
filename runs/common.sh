@@ -44,24 +44,33 @@ prepare_rest_api() {
 }
 
 check_vllm() {
+  # Один сервер: path port. Два сервера: path path port port.
   local name path port
+  local paths=("$1") ports=("$2")
+  if (( $# == 4 )); then
+    paths=("$1" "$2")
+    ports=("$3" "$4")
+  fi
   for name in "$VLLM_BIN" setsid; do
     command -v "$name" >/dev/null || { printf 'Команда %s не найдена.\n' "$name" >&2; return 1; }
   done
-  for path in "$1" "$2"; do
+  for path in "${paths[@]}"; do
     [[ -d $path ]] || { printf 'Каталог модели не найден: %s\n' "$path" >&2; return 1; }
   done
   if [[ ! $VLLM_STARTUP_TIMEOUT =~ ^[1-9][0-9]{0,8}$ ]]; then
     printf 'VLLM_STARTUP_TIMEOUT должен задавать положительное число секунд.\n' >&2
     return 2
   fi
-  for port in "$3" "$4"; do
+  for port in "${ports[@]}"; do
     if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port > 65535 || port == ENGINE_PORT )); then
       printf 'Недопустимый порт vLLM: %s\n' "$port" >&2
       return 2
     fi
   done
-  [[ $3 != "$4" ]] || { printf 'Для моделей нужны разные порты.\n' >&2; return 2; }
+  if (( ${#ports[@]} == 2 )) && [[ ${ports[0]} == "${ports[1]}" ]]; then
+    printf 'Для моделей нужны разные порты.\n' >&2
+    return 2
+  fi
 }
 
 start_vllm() {

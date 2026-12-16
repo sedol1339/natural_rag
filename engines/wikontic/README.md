@@ -40,6 +40,26 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Для авторизации Qdrant добавьте `WIKONTIC_QDRANT_API_KEY` в `.env`.
 
+### Запуск с локальным GigaChat
+
+Конфиг использует `gigachat-3.1-lightning` для извлечения триплетов и
+ответов. Эмбеддинги вычисляет `facebook/contriever` из Docker-образа.
+Для запуска нужен отдельный Qdrant, доступный по HTTP из сети хоста.
+Если Qdrant работает в Docker, опубликуйте его порт на `127.0.0.1:6333`.
+
+```bash
+export MODELS_DIR=/mnt/rag-data/models
+export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
+source runs/common.sh
+DATASET_NAME=bl_tiny
+source engines/wikontic/configs/wikontic_gigachat.sh
+source runs/set_paths.sh
+run_rest_api
+```
+
+Для русскоязычной индексации передайте `--params '{"language":"ru"}'`
+команде `index`. После прогона вызовите `stop_rest_api`.
+
 ### Работа с API
 
 `POST /v1/index` принимает `mode` (`dynamic` по
