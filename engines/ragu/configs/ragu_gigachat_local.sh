@@ -28,7 +28,7 @@ run_rest_api() {
     --builder-model-name "$llm" --assistant-model-name "$llm" \
     --embedding-model-name "$embedder" --embedding-dim 768 --embed-batch-size 32 \
     --decision-model-name '' --openai-rate-min-delay 2 --openai-rate-max-simultaneous 10 \
-    --max-completion-tokens 8192 --llm-cache /work \
+    --llm-cache /work \
     --index-params '{"simple_chunk_size":2048,"simple_chunk_overlap":0,"use_llm_summarization":true}' \
     --query-params '{"query_engine":"local","qa_top_k":20,"use_chunks":true,"use_summary":false}'
 }
