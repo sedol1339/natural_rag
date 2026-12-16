@@ -35,6 +35,8 @@ prepare_rest_api() {
   mkdir -p -- "$index_dir" "$work_dir" || return
   init_engine_runtime 40 || return
   vllm_pids=()
+  aux_containers=()
+  engine_mounts=()
   engine_container="natural-rag-${runtime_dir##*/}"
   trap 'stop_rest_api "$?"' EXIT
   if [[ $- == *i* ]]; then
@@ -101,6 +103,7 @@ start_vllm() {
 start_engine() {
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
+    "${engine_mounts[@]}" \
     --env OPENAI_API_KEY --env EMBED_API_KEY \
     --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
     --mount "type=bind,\"src=${work_dir//\"/\"\"}\",dst=/work" \
@@ -129,6 +132,11 @@ stop_rest_api() {
   docker stop --time 2 "$engine_container" >/dev/null 2>&1 || true
   docker rm -f "$engine_container" >/dev/null 2>&1 || true
   engine_container=
+  local container
+  for container in "${aux_containers[@]}"; do
+    docker rm -f "$container" >/dev/null 2>&1 || true
+  done
+  aux_containers=()
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   done

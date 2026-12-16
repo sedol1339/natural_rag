@@ -32,3 +32,15 @@ python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+
+# Агент с уже запущенным OpenAI-совместимым API. Включить явно.
+if [[ ${RUN_AGENT:-0} == 1 ]]; then
+  DATASET_NAME=bl_medium
+  source engines/agent/configs/agent_bash.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  stop_rest_api
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+fi
