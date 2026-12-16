@@ -74,8 +74,10 @@ class ModelSettings:
 
 def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipeline:
     import instructor
+    import numpy as np
     from fast_graphrag import GraphRAG
     from fast_graphrag._llm import OpenAILLMService
+    from fast_graphrag._storage._default import DefaultVectorStorage, DefaultVectorStorageConfig
 
     class QueryAwareLLMService(OpenAILLMService):
         async def send_message(self, prompt, system_prompt=None, *args, **kwargs):
@@ -83,6 +85,21 @@ def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipel
             if description is not None:
                 system_prompt = f"{description}\n\n{system_prompt}" if system_prompt else description
             return await super().send_message(prompt, system_prompt, *args, **kwargs)
+
+    class EmptyBatchVectorStorage(DefaultVectorStorage):
+        async def upsert(self, ids, embeddings, metadata=None):
+            ids = list(ids)
+            embeddings = list(embeddings)
+            metadata = list(metadata) if metadata else None
+            if not ids and not embeddings and not metadata:
+                return
+            await super().upsert(ids=ids, embeddings=embeddings, metadata=metadata)
+
+        async def get_knn(self, embeddings, top_k):
+            embeddings = list(embeddings)
+            if not embeddings:
+                return np.empty((0, 0), dtype=np.int64), np.empty((0, 0), dtype=np.float32)
+            return await super().get_knn(embeddings, top_k)
 
     llm_service = QueryAwareLLMService(
         model=settings.llm_model,
@@ -100,6 +117,7 @@ def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipel
         entity_types=["PERSON", "ORGANIZATION", "DATE", "LOCATION", "EVENT"],
         config=GraphRAG.Config(
             llm_service=llm_service,
+            entity_storage=EmptyBatchVectorStorage(DefaultVectorStorageConfig()),
             embedding_service=AiohttpEmbeddingService(
                 base_url=settings.embed_base_url,
                 api_key=settings.openai_api_key,

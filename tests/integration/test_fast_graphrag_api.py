@@ -31,6 +31,8 @@ GRAPH_EMPTY = {"entities": [], "relationships": [], "other_relationships": []}
 def model_output(prompt):
     if "<<DOCUMENT_START>>" in prompt:
         text = prompt.split("<<DOCUMENT_START>>", 1)[1].split("<<DOCUMENT_END>>", 1)[0].lower()
+        if "unrelated" in text:
+            return GRAPH_EMPTY
         site, time = ("OBSERVATORY", "DUSK") if "observatory" in text else ("GARDEN", "SUNSET")
         return {
             "entities": [{"name": site, "type": "LOCATION", "desc": site},
@@ -167,6 +169,12 @@ class FastGraphRAGAPITest(unittest.TestCase):
         with TemporaryDirectory(prefix="fast-graphrag-api-") as directory, provider() as stub:
             cwd = Path(directory)
             dataset = copytree(DATASET, cwd / DATASET.name)
+            (dataset / "docs/unrelated.txt").write_text("An unrelated note without any named entities.\n")
+            corpus_info = dataset / "corpus_info.yaml"
+            corpus_info.write_text(corpus_info.read_text().replace(
+                '  {"id": "garden"}\n]',
+                '  {"id": "garden"},\n  {"id": "unrelated"}\n]',
+            ))
             (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
@@ -194,7 +202,7 @@ class FastGraphRAGAPITest(unittest.TestCase):
                 self.assertEqual(ready["state"], "ready")
             manifest = (index / "manifest.json").read_bytes()
             stored = json.loads(manifest)
-            self.assertEqual(stored["document_ids"], ["observatory", "garden"])
+            self.assertEqual(stored["document_ids"], ["observatory", "garden", "unrelated"])
             self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             self.assertTrue(stub.calls)
             for path, request in stub.calls:
