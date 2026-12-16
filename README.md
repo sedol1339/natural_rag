@@ -10,8 +10,8 @@
 
 Natural RAG сравнивает качество ответов RAG-движков на датасетах из общего
 [реестра](natural_rag/benchmarks.py). Обёртки для GraphRAG-движков и
-[древовидный](engines/baseline/README.md), [векторный](engines/dense/README.md) и
-[агентский](engines/agent/README.md) бейзлайны предоставляют
+[древовидный](engines/baseline/README.md), [векторный](engines/dense/README.md),
+[агентский](engines/agent/README.md) бейзлайны и [бейзлайн без корпуса](engines/nocorpus/README.md) предоставляют
 один REST API для индексации документов и ответов на вопросы. LLM-судья
 оценивает ответы по рубрикам датасета.
 

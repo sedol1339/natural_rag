@@ -1,0 +1,81 @@
+import importlib.util
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from natural_rag.dataset import RAGDataset
+from natural_rag_evals.__main__ import main
+from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location("nocorpus_serve", ROOT / "engines/nocorpus/serve.py")
+serve = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(serve)
+
+
+class NoCorpusAPITest(unittest.TestCase):
+    def test_cli_build_restart_and_infer_without_documents_or_tools(self):
+        dataset = RAGDataset.load_from_dir(ROOT / "datasets/bl_tiny")
+        with TemporaryDirectory() as tmp, patch.object(serve, "urlopen") as complete:
+            options = SimpleNamespace(
+                host="127.0.0.1", port=0, index_dir=Path(tmp) / "index",
+                llm_model="openai/gpt-6.2-sol", model_timeout=300,
+            )
+            answers = Path(tmp) / "answers"
+            with serve.NoCorpusServer(options, "test-key") as server:
+                running = self.start_server(server)
+                try:
+                    self.assertEqual(main(["index", "--dataset", "bl_tiny", "--url", running]), 0)
+                finally:
+                    server.shutdown()
+            complete.assert_not_called()
+            self.assertEqual({p.name for p in options.index_dir.iterdir()}, {".done", "manifest.json"})
+            manifest = json.loads((options.index_dir / "manifest.json").read_bytes())
+            self.assertEqual(
+                manifest.keys(),
+                {"index_id", "engine_version", "params", "corpus_fingerprint", "agent_description"},
+            )
+
+            complete.return_value = BytesIO(b'{"choices":[{"message":{"content":"An answer"}}]}')
+            with serve.NoCorpusServer(options, "test-key") as server:
+                running = self.start_server(server)
+                try:
+                    self.assertEqual(main([
+                        "infer", "--dataset", "bl_tiny", "--url", running,
+                        "--answers", str(answers), "--limit-questions", "1",
+                    ]), 0)
+                    self.assertEqual((answers / "0.txt").read_text(), "An answer")
+                    self.assertFalse((answers / "0.context.json").exists())
+                    complete.assert_called_once()
+                    request = complete.call_args.args[0]
+                    self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/chat/completions")
+                    self.assertEqual(json.loads(request.data), {
+                        "model": "openai/gpt-6.2-sol",
+                        "messages": [
+                            {"role": "system", "content": dataset.agent_description},
+                            {"role": "user", "content": dataset.questions[0].text},
+                        ],
+                        "plugins": [{"id": "web", "enabled": False}],
+                    })
+                    complete.return_value = BytesIO(json.dumps({
+                        "choices": [{"message": {
+                            "content": "An answer with web citations",
+                            "annotations": [{"type": "url_citation"}],
+                        }}],
+                    }).encode())
+                    with self.assertRaisesRegex(EngineHTTPError, "unexpected tool calls or annotations"):
+                        EngineClient(running).answer(manifest["index_id"], "Search the web", {})
+                finally:
+                    server.shutdown()
+
+    def start_server(self, server):
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        self.addCleanup(thread.join)
+        return f"http://127.0.0.1:{server.server_port}"
