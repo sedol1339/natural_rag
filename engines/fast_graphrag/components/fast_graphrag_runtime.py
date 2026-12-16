@@ -145,7 +145,7 @@ def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipel
         model=settings.llm_model,
         base_url=settings.openai_base_url,
         api_key=settings.openai_api_key,
-        mode=instructor.Mode.JSON,
+        mode=instructor.Mode.JSON_SCHEMA,
     )
     return FastGraphRAGPipeline(
         working_dir=index_dir,
