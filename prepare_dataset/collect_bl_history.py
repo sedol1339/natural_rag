@@ -147,38 +147,59 @@ def write_atomic(path, content):
         temp_path.unlink(missing_ok=True)
 
 
+def export_revision(api, page_id, page_title, revision, sources, docs):
+    revision_id = revision["revid"]
+    stem = filename_stem(page_title, revision["timestamp"], revision_id)
+    html_path = sources / f"{stem}.html"
+    md_path = docs / f"{stem}.md"
+    if html_path.exists() and md_path.exists():
+        return False
+    if html_path.exists():
+        html = html_path.read_text(encoding="utf-8")
+    else:
+        html = html_document(page_title, api.revision_html(page_id, revision_id))
+        write_atomic(html_path, html)
+    write_atomic(md_path, markdown_document(page_title, html))
+    return True
+
+
 def collect(api, output, title):
     sources = output / "sources"
     docs = output / "docs"
     for directory in (sources, docs):
         directory.mkdir(parents=True, exist_ok=True)
 
-    saved = existing = hidden = page_count = 0
-    for page in api.pages(title):
-        page_count += 1
+    print("Fetching page list...", flush=True)
+    pages = list(api.pages(title))
+    page_total = len(pages)
+    print(f"Found {page_total} pages. Exporting to {output.resolve()}", flush=True)
+
+    saved = existing = hidden = 0
+    for page_number, page in enumerate(pages, start=1):
         page_id, page_title = page["pageid"], page["title"]
-        print(f"[{page_count}] {page_title} (pageid={page_id})", flush=True)
-        for revision in api.revisions(page_id):
-            revision_id = revision["revid"]
+        revisions = list(api.revisions(page_id))
+        revision_total = len(revisions)
+        next_update = time.monotonic()
+        for revision_number, revision in enumerate(revisions, start=1):
             if "texthidden" in revision:
                 hidden += 1
-                print(f"Hidden revision: {page_title} (oldid={revision_id})", file=sys.stderr)
-                continue
-            stem = filename_stem(page_title, revision["timestamp"], revision_id)
-            html_path = sources / f"{stem}.html"
-            md_path = docs / f"{stem}.md"
-            if html_path.exists() and md_path.exists():
-                existing += 1
-                continue
-            if html_path.exists():
-                html = html_path.read_text(encoding="utf-8")
+                print(f"Hidden revision: {page_title} (oldid={revision['revid']})", file=sys.stderr)
+            elif export_revision(api, page_id, page_title, revision, sources, docs):
+                saved += 1
             else:
-                html = html_document(page_title, api.revision_html(page_id, revision_id))
-                write_atomic(html_path, html)
-            write_atomic(md_path, markdown_document(page_title, html))
-            saved += 1
+                existing += 1
 
-    print(f"Pages: {page_count}; exported: {saved}; already present: {existing}; hidden: {hidden}")
+            now = time.monotonic()
+            if now >= next_update or revision_number == revision_total:
+                print(
+                    f"[Page {page_number}/{page_total}] {page_title} "
+                    f"[revisions {revision_number}/{revision_total}] "
+                    f"Exported: {saved}, already present: {existing}, hidden: {hidden}",
+                    flush=True,
+                )
+                next_update = now + 5
+
+    print(f"Pages: {page_total}; exported: {saved}; already present: {existing}; hidden: {hidden}")
 
 
 def main():
