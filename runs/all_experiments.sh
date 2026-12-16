@@ -28,7 +28,7 @@ DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag_gigachat_local.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME"
+python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 14400
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
