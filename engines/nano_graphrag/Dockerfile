@@ -12,6 +12,7 @@ RUN uv sync --locked --no-dev --no-cache \
 
 FROM python:3.12.14-slim
 ENV PYTHONUNBUFFERED=1 \
+    NUMBA_CACHE_DIR=/tmp/numba-cache \
     TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
 WORKDIR /app
 COPY --from=build /app/.venv .venv
