@@ -1,4 +1,4 @@
-CONFIG_NAME=dense_gigachat_480
+CONFIG_NAME=dense_gigachat_256
 
 run_rest_api() {
   local llm=gigachat-3.1-lightning embedder=gte-multilingual-base
