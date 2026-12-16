@@ -12,6 +12,16 @@ def main() -> None:
     offline_branch = "        elif self.global_config.openie_mode == 'offline':\n"
     gritlm_class = "from .GritLM import GritLMEmbeddingModel"
     gritlm_branch = '    if "GritLM" in embedding_model_name:\n'
+    ner_result = 'return ast.literal_eval(match.group())["named_entities"]'
+    ner_array_fallback = '''if match is None:
+        # Some models return the entity array directly, optionally fenced.
+        response = real_response.strip()
+        fenced = re.fullmatch(r"```(?:json)?\\s*(.*?)\\s*```", response, re.DOTALL)
+        entities = json.loads(fenced.group(1) if fenced else response)
+        if not isinstance(entities, list) or not all(isinstance(item, str) for item in entities):
+            raise ValueError("expected a JSON array of named entities")
+        return entities
+    ''' + ner_result
 
     # Load optional vLLM and GritLM only in their respective execution paths.
     # OpenIE responses and stored facts are data, so parse literals without eval.
@@ -28,8 +38,8 @@ def main() -> None:
         ],
         "information_extraction/openie_openai.py": [
             ("import json\n", "import ast\nimport json\n"),
-            ('return eval(match.group())["named_entities"]',
-             'return ast.literal_eval(match.group())["named_entities"]'),
+            ('return eval(match.group())["named_entities"]', ner_result),
+            (ner_result, ner_array_fallback),
             ('return eval(match.group())["triples"]',
              'return ast.literal_eval(match.group())["triples"]'),
         ],
