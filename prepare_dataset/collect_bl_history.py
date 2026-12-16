@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Export public revision history from The Betweenlands Wiki on Fandom.
+
+Dependencies: requests, beautifulsoup4, markdownify.
+"""
+
+import argparse
+import re
+import sys
+import time
+from html import escape
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import requests
+from bs4 import BeautifulSoup
+from markdownify import markdownify
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+
+DOMAIN = "https://the-betweenlands.fandom.com"
+DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "datasets/bl_history"
+# MediaWiki reserves '#' for section fragments, so it cannot occur in a page title.
+SEPARATOR = " # "
+UNSAFE_FILENAME_CHAR = re.compile(r'[<>:"/\\|?*#%\x00-\x1f]')
+
+
+class WikiAPI:
+    def __init__(self, session, delay):
+        self.session = session
+        self.delay = delay
+        self.next_request = 0.0
+
+    def request(self, **params):
+        time.sleep(max(0, self.next_request - time.monotonic()))
+        response = self.session.get(
+            DOMAIN + "/api.php",
+            params={"format": "json", "formatversion": 2, **params},
+            timeout=(10, 90),
+        )
+        self.next_request = time.monotonic() + self.delay
+        response.raise_for_status()
+        data = response.json()
+        if "error" in data:
+            error = data["error"]
+            raise RuntimeError(f"{params}: {error['code']}: {error['info']}")
+        return data
+
+    def query(self, **params):
+        continuation = {}
+        while True:
+            data = self.request(action="query", **params, **continuation)
+            yield data["query"]
+            continuation = data.get("continue")
+            if not continuation:
+                return
+
+    def pages(self, title):
+        if title:
+            page = self.request(action="query", prop="info", titles=title)["query"]["pages"][0]
+            if "missing" in page or "invalid" in page:
+                raise RuntimeError(f"Page not found: {title}")
+            yield page
+            return
+
+        for batch in self.query(list="allpages", apnamespace=0, aplimit="max"):
+            yield from batch["allpages"]
+
+    def revisions(self, page_id):
+        for batch in self.query(
+            prop="revisions", pageids=page_id, rvprop="ids|timestamp|flags",
+            rvlimit="max", rvdir="newer",
+        ):
+            page = batch["pages"][0]
+            if "missing" in page:
+                raise RuntimeError(f"Page disappeared during collection: {page_id}")
+            yield from page["revisions"]
+
+    def revision_html(self, page_id, revision_id):
+        result = self.request(
+            action="parse", oldid=revision_id, prop="text|revid", disableeditsection=1,
+        )["parse"]
+        if result["revid"] != revision_id or result["pageid"] != page_id:
+            raise RuntimeError(f"Unexpected page or revision for oldid={revision_id}")
+        return result["text"]
+
+
+def filename_stem(title, timestamp, revision_id):
+    safe_title = UNSAFE_FILENAME_CHAR.sub(lambda m: f"%{ord(m[0]):02X}", title)
+    suffix = f"{SEPARATOR}{timestamp.replace(':', '-')}_{revision_id}"
+    limit = 255 - len(suffix) - len(".html")
+    if len(safe_title.encode("utf-8")) > limit:
+        # The complete title is still available in both files.
+        safe_title = safe_title.encode("utf-8")[:limit - 3].decode("utf-8", "ignore") + "…"
+    return safe_title + suffix
+
+
+def html_document(title, fragment):
+    title = escape(title)
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        f'<base href="{DOMAIN}/wiki/"><title>{title}</title></head>\n'
+        f'<body><h1>{title}</h1><main>{fragment}</main></body></html>\n'
+    )
+
+
+def markdown_document(title, html):
+    # Apply the same content cleanup as the corpus notebook.
+    main = BeautifulSoup(html, "html.parser").main
+    body = main.select_one(".mw-parser-output")
+    if body is None:
+        body = main
+    for heading in body.select("aside h2"):
+        heading.string = f"[Aside block] {heading.get_text()}"
+
+    history = body.select_one("#History")
+    if history is None:
+        candidates = reversed(list(body.find_all(recursive=False)))
+    else:
+        while history.parent is not body:
+            history = history.parent
+        candidates = history.find_next_siblings()
+    for element in candidates:
+        if element.name == "table" and "margin: auto; width: 85%" in element.get("style", ""):
+            element.decompose()
+        elif history is None:
+            break
+
+    content = markdownify(str(body), strip=["img", "a"])
+    content = re.sub(r"\n[\n\s]+\n", "\n\n", content)
+    content = re.sub(r"(?:\[\]|\(\))\s*\n", "\n", content)
+    return f"# {title}\n\n{content.strip()}\n"
+
+
+def write_atomic(path, content):
+    # Keep incomplete files from being mistaken for finished exports on restart.
+    file = NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False,
+    )
+    temp_path = Path(file.name)
+    try:
+        with file:
+            file.write(content)
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def collect(api, output, title):
+    sources = output / "sources"
+    docs = output / "docs"
+    for directory in (sources, docs):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    saved = existing = hidden = page_count = 0
+    for page in api.pages(title):
+        page_count += 1
+        page_id, page_title = page["pageid"], page["title"]
+        print(f"[{page_count}] {page_title} (pageid={page_id})", flush=True)
+        for revision in api.revisions(page_id):
+            revision_id = revision["revid"]
+            if "texthidden" in revision:
+                hidden += 1
+                print(f"Hidden revision: {page_title} (oldid={revision_id})", file=sys.stderr)
+                continue
+            stem = filename_stem(page_title, revision["timestamp"], revision_id)
+            html_path = sources / f"{stem}.html"
+            md_path = docs / f"{stem}.md"
+            if html_path.exists() and md_path.exists():
+                existing += 1
+                continue
+            if html_path.exists():
+                html = html_path.read_text(encoding="utf-8")
+            else:
+                html = html_document(page_title, api.revision_html(page_id, revision_id))
+                write_atomic(html_path, html)
+            write_atomic(md_path, markdown_document(page_title, html))
+            saved += 1
+
+    print(f"Pages: {page_count}; exported: {saved}; already present: {existing}; hidden: {hidden}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Export directory")
+    parser.add_argument("--page", help="Export just one page by title")
+    parser.add_argument("--delay", type=float, default=0.5, help="Delay between API requests")
+    args = parser.parse_args()
+    if not 0 <= args.delay < float("inf"):
+        parser.error("--delay must be finite and non-negative")
+
+    with requests.Session() as session:
+        session.headers["User-Agent"] = "BetweenlandsCorpusHistory/1.0 (MediaWiki revision export)"
+        retry = Retry(total=4, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504))
+        session.mount(DOMAIN + "/", HTTPAdapter(max_retries=retry))
+        try:
+            collect(WikiAPI(session, args.delay), args.output, args.page)
+        except (requests.RequestException, OSError, RuntimeError) as error:
+            parser.exit(1, f"Export interrupted: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
