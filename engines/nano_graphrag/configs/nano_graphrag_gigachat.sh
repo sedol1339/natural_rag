@@ -17,7 +17,8 @@ run_rest_api() {
   prepare_rest_api "${NANO_GRAPHRAG_IMAGE:-natural-rag-nano-graphrag}" || return
   start_vllm "$llm" "$llm_path" "$llm_port" "${LLM_GPUS-$gpus}" "$api_key" \
     --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
-    --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" || return
+    --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
+    --structured-outputs-config '{"backend":"xgrammar","disable_any_whitespace":true}' || return
   start_vllm "$embedder" "$embed_path" "$embed_port" "${EMBEDDING_GPUS-$gpus}" "$api_key" \
     --gpu-memory-utilization "${EMBEDDING_GPU_MEMORY_UTILIZATION:-0.2}" \
     --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code || return
@@ -25,5 +26,6 @@ run_rest_api() {
   OPENAI_API_KEY=$api_key start_engine \
     --openai-base-url "http://127.0.0.1:$llm_port/v1" \
     --embed-base-url "http://127.0.0.1:$embed_port/v1" \
-    --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768
+    --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768 \
+    --structured-community-reports
 }

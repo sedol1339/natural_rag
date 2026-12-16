@@ -4,6 +4,8 @@ import argparse
 import asyncio
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+import json
+import logging
 from pathlib import Path
 
 from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
@@ -13,6 +15,38 @@ from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 
 QUERY_MODES = ("local", "global", "naive")
 DEFAULT_QUERY_MODE = "naive"
+LOG = logging.getLogger(__name__)
+
+COMMUNITY_REPORT_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "community_report",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "summary": {"type": "string"},
+                "rating": {"type": "number"},
+                "rating_explanation": {"type": "string"},
+                "findings": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "summary": {"type": "string"},
+                            "explanation": {"type": "string"},
+                        },
+                        "required": ["summary", "explanation"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["title", "summary", "rating", "rating_explanation", "findings"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
@@ -21,6 +55,10 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         llm_model="openai/gpt-4o-mini",
         embed_model="emb-openai/text-embedding-3-small",
         embedding_dim=1536,
+    )
+    parser.add_argument(
+        "--structured-community-reports", action="store_true",
+        help="Constrain community reports to a JSON schema on a compatible model server.",
     )
 
 
@@ -32,6 +70,7 @@ class ModelSettings:
     llm_model: str
     embed_model: str
     embedding_dim: int
+    structured_community_reports: bool = False
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> "ModelSettings":
@@ -41,8 +80,39 @@ class ModelSettings:
             raise ValueError("embedding-dim must be positive")
         return cls(
             args.openai_api_key, args.openai_base_url, args.embed_base_url or args.openai_base_url,
-            args.llm_model, args.embed_model, args.embedding_dim,
+            args.llm_model, args.embed_model, args.embedding_dim, args.structured_community_reports,
         )
+
+
+async def complete_community_report(client, model, messages):
+    instructions = (
+        "Write five concise findings. Limit each explanation to 100 words.",
+        "Write five short findings with one sentence per explanation. Keep the report concise.",
+    )
+    for instruction in instructions:
+        report_messages = [
+            *messages[:-1],
+            {"role": "user", "content": f"{messages[-1]['content']}\n\n{instruction}"},
+        ]
+        response = await client.chat.completions.create(
+            model=model, messages=report_messages, response_format=COMMUNITY_REPORT_FORMAT,
+            max_tokens=4096, temperature=0.2,
+        )
+        choice = response.choices[0]
+        content = choice.message.content or ""
+        if choice.finish_reason == "stop":
+            try:
+                report = json.loads(content)
+            except json.JSONDecodeError:
+                pass
+            else:
+                if isinstance(report, dict):
+                    return content
+        LOG.warning(
+            "Invalid NanoGraphRAG community report (finish_reason=%s, characters=%d)",
+            choice.finish_reason, len(content),
+        )
+    raise ValueError("NanoGraphRAG could not generate a complete JSON community report after two attempts")
 
 
 @contextmanager
@@ -53,6 +123,11 @@ def open_pipeline(
     import numpy as np
     from openai import AsyncOpenAI
 
+    if settings.structured_community_reports:
+        pipeline_options.setdefault(
+            "special_community_report_llm_kwargs", {"structured_community_report": True},
+        )
+
     with asyncio.Runner() as loop:
         llm = AsyncOpenAI(base_url=settings.openai_base_url, api_key=settings.api_key)
         try:
@@ -61,7 +136,8 @@ def open_pipeline(
                 # GraphRAG serializes its configuration with dataclasses.asdict.
                 # Function closures keep the live clients outside that deepcopy.
                 async def complete(
-                    prompt, system_prompt=None, history_messages=None, *, response_format=None, **_,
+                    prompt, system_prompt=None, history_messages=None, *,
+                    response_format=None, structured_community_report=False, **_,
                 ):
                     if agent_description is not None:
                         system_prompt = (
@@ -73,6 +149,8 @@ def open_pipeline(
                     if history_messages:
                         messages.extend(history_messages)
                     messages.append({"role": "user", "content": prompt})
+                    if structured_community_report:
+                        return await complete_community_report(llm, settings.llm_model, messages)
                     completion_options = {} if response_format is None else {"response_format": response_format}
                     response = await llm.chat.completions.create(
                         model=settings.llm_model, messages=messages, **completion_options,
