@@ -60,7 +60,9 @@ def open_pipeline(
             try:
                 # GraphRAG serializes its configuration with dataclasses.asdict.
                 # Function closures keep the live clients outside that deepcopy.
-                async def complete(prompt, system_prompt=None, history_messages=None, **_):
+                async def complete(
+                    prompt, system_prompt=None, history_messages=None, *, response_format=None, **_,
+                ):
                     if agent_description is not None:
                         system_prompt = (
                             f"{agent_description}\n\n{system_prompt}" if system_prompt else agent_description
@@ -71,8 +73,9 @@ def open_pipeline(
                     if history_messages:
                         messages.extend(history_messages)
                     messages.append({"role": "user", "content": prompt})
+                    completion_options = {} if response_format is None else {"response_format": response_format}
                     response = await llm.chat.completions.create(
-                        model=settings.llm_model, messages=messages,
+                        model=settings.llm_model, messages=messages, **completion_options,
                     )
                     return response.choices[0].message.content or ""
 
