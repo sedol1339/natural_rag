@@ -246,8 +246,9 @@ def write_report(args: argparse.Namespace, staging: Path) -> int:
             row["empty_answer_reason"] = empty_reason
             if row["method"] == "rubric":
                 max_score = max_rubric_score(row["eval_rules"])
+                checks = ChecklistEvaluated.for_empty_answer(row["eval_rules"]["checks"])
                 row.update(status="empty_answer", actual_score=0, max_score=max_score,
-                           score_ratio=0.0 if max_score else None)
+                           score_ratio=0.0 if max_score else None, checks=checks.model_dump()["checks"])
             elif row["method"] == "reference":
                 row.update(status="empty_answer", judge_correct=False)
         rows.append(row)

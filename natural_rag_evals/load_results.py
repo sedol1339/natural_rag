@@ -22,5 +22,7 @@ def parse_eval_results(report: dict) -> dict[int, RAGAnswerAndEvals]:
         evals = None
         if "checks" in row:
             evals = ChecklistEvaluated.model_validate({"checks": row["checks"]}, strict=True)
+        elif row.get("status") == "empty_answer" and row.get("method") == "rubric":
+            evals = ChecklistEvaluated.for_empty_answer(row["eval_rules"]["checks"])
         results[q_idx] = RAGAnswerAndEvals(answer=row["answer"], evals=evals)
     return results

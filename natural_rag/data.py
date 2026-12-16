@@ -1,4 +1,5 @@
 from __future__ import annotations
+from collections.abc import Iterable
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -141,6 +142,15 @@ class ChecklistEvaluated(BaseModel):
     checks: dict[str, CheckEvaluated] = Field(default_factory=dict, description=(
         'Identifiers and evaluations for each check.'
     ))
+
+    @classmethod
+    def for_empty_answer(cls, check_ids: Iterable[str]) -> ChecklistEvaluated:
+        return cls(checks={
+            check_id: CheckEvaluated(
+                decision=False, reasoning="The model returned an empty answer.", confidence="high",
+            )
+            for check_id in check_ids
+        })
 
 class CheckEvaluated(BaseModel):
     """Evaluated LLMJudgeEvalCheck."""
