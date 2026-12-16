@@ -9,8 +9,9 @@ probability mass of the "Y" and " Y" tokens divided by the mass of "Y", " Y",
 penalty on -log(mass of the label tokens) keeps the mass on them, otherwise a
 request could come back degraded (no label in the top 20).
 
-Positives are not oversampled (that would break calibration). Input rows come
-from ``engines/ragu/analysis/harvest_decisions.py``.
+Positives are not oversampled (that would break calibration). Input rows
+contain a question index (``question``), chat ``messages``, a binary ``label``,
+and optionally the original probability ``p_yes``.
 
     python engines/ragu/extensions/train_brier_readout.py --model /path/meno-lite-0.1 \
         --train decisions_train.jsonl --train-ids 0-449 --val-ids 450-499 --out adapters/meno-brier

@@ -194,7 +194,7 @@ class Provider(BaseHTTPRequestHandler):
 
 
 class RAGUAPITest(unittest.TestCase):
-    def test_build_reopen_infer_replay_and_evaluate(self):
+    def test_build_reopen_infer_and_evaluate(self):
         with TemporaryDirectory(prefix="ragu-api-") as directory, provider() as stub:
             cwd = Path(directory)
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
@@ -316,26 +316,6 @@ class RAGUAPITest(unittest.TestCase):
                 self.assertIn("Thought:", saved["raw_answer"])
             decisions = [request for _, request in stub.calls[before_decision:] if request.get("logprobs")]
             self.assertTrue(decisions)
-            calib = cwd / "calib.jsonl"
-            calib.write_text("".join(json.dumps({
-                "messages": request["messages"], "mass_y": math.exp(math.log(0.9)),
-                "mass_n": math.exp(math.log(0.1)),
-            }) + "\n" for request in decisions))
-            verdict = cwd / "replay.json"
-            run([
-                ENGINE_PYTHON, str(ENGINE / "analysis/replay_decisions.py"),
-                *data, "--calib", str(calib), "--reference-dir", str(answers),
-                "--index-dir", str(index / "storage"), "--ids", "0-1",
-                "--select-hops", "1", "--embed-base-url", endpoint, "--embedding-model-name", "fixed-embedder",
-                "--embedding-dim", "3", "--no-pin-seed-hop", "--out", str(verdict),
-            ], env, cwd)
-            replayed = json.loads(verdict.read_text())
-            self.assertEqual(set(replayed), {"0", "1"})
-            for result in replayed.values():
-                self.assertEqual(result["verdict"], "match")
-                self.assertEqual(result["missing_prompts"], 0)
-                self.assertTrue(result["seed_entities_equal"])
-                self.assertTrue(result["selection_equal"])
             self.assertFalse(stub.errors, stub.errors)
             self.assertFalse(
                 [request for _, request in stub.calls[calls_before_restart:]

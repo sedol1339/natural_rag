@@ -7,28 +7,14 @@
 «да/нет» decision model дообучается Brier loss в виде LoRA-адаптера. Базовая
 модель продолжает отвечать, адаптер только выбирает контекст.
 
-1. Соберите промпты из LLM-кэшей. Метка: чанк из gold-документа вопроса; ребро
-   или сущность, извлечённые из такого чанка.
+1. Подготовьте JSONL с промптами и метками. Положительная метка соответствует
+   чанку из gold-документа вопроса или извлечённым из такого чанка ребру
+   или сущности. Скрипт читает поля `question`, `messages`, `label` и опциональное
+   `p_yes` для сверки с кэшем vLLM.
 
-   ```bash
-   python engines/ragu/analysis/harvest_decisions.py \
-     --dataset-path "datasets/$TRAIN_DATASET" \
-     --index-dir "$TRAIN_INDEX_DIR" \
-     --cache tmp/llm_cache_meno_dm \
-     --cache tmp/llm_cache_meno_t01 \
-     --out decisions_train.jsonl
-   ```
-
-2. Посмотрите Brier, ECE, AUROC, AURC и Platt scaling на dev:
-
-   ```bash
-   python engines/ragu/analysis/calibration_report.py decisions_test.jsonl \
-     --dev 0-99 --test 100-497
-   ```
-
-3. Обучите адаптер. Нужны GPU, torch, `transformers<5`, `peft`. В начале скрипт
-   сверяет P(Y) с кэшем vLLM; расхождение больше примерно 0.02 означает
-   несовпадение промпта или шаблона.
+2. Обучите адаптер. Нужны GPU, torch, `transformers<5`, `peft`.
+   При наличии `p_yes` скрипт сверяет P(Y) с кэшем vLLM. Расхождение больше
+   примерно 0.02 означает несовпадение промпта или шаблона.
 
    ```bash
    python engines/ragu/extensions/train_brier_readout.py \
@@ -38,20 +24,9 @@
      --out adapters/meno-brier
    ```
 
-4. Поднимите vLLM с `--enable-lora --max-lora-rank 16 --lora-modules
-   meno-brier=<путь>`, переоцените и сравните:
-
-   ```bash
-   python engines/ragu/analysis/rescore_decisions.py \
-     --base-url http://127.0.0.1:8711/v1 --model meno-brier \
-     --ids 100-497 decisions_test.jsonl --out rescored_test.jsonl
-
-   python engines/ragu/analysis/calibration_report.py rescored_test.jsonl \
-     --score p_score --dev 0-99 --test 100-497
-   ```
-
-5. Запустите ответы с `--decision-model-name meno-brier`; отвечающая модель
-   остаётся прежней (`--assistant-model-name meno-lite-0.1`), порог выбирается на dev.
+3. Поднимите vLLM с `--enable-lora --max-lora-rank 16 --lora-modules
+   meno-brier=<путь>`. Запустите ответы с `--decision-model-name meno-brier`
+   и `--assistant-model-name meno-lite-0.1`. Порог выбирается на dev.
 
 Обучение и проверка должны использовать разные вопросы, лучше разные датасеты.
 Не пересэмплируйте позитивы: это ломает калибровку. Метки слабые — «из нужного

@@ -2,7 +2,7 @@
 
 On the cluster the embedder of RAGU indexes (gte-multilingual-base) is served by
 vLLM. On Windows, this script provides the same embeddings endpoint for the
-RAGU HTTP server and index analysis tools:
+RAGU HTTP server:
 
     python natural_rag_evals/serve_local_models/serve_embedder.py --port 8002
 
@@ -10,8 +10,7 @@ Set ``EMBED_BASE_URL`` for the RAGU server to the reachable address of this
 endpoint, with ``EMBEDDING_MODEL_NAME=gte-multilingual-base`` and ``EMBEDDING_DIM=768``.
 
 Queries must be embedded by the same model that embedded the index, otherwise
-vector search returns noise without any error. ``engines/ragu/analysis/check_embedder.py``
-re-embeds texts stored in an index and compares them to the stored vectors.
+vector search returns noise without any error.
 
 Supported requests: ``POST /v1/embeddings`` with ``input`` as a string or a list
 of strings and ``encoding_format`` ``float`` or ``base64`` (the OpenAI SDK asks

@@ -40,8 +40,7 @@ curl -fsS http://127.0.0.1:8080/v1/health
 после сборки. При перезапуске с тем же каталогом ID сохраняется. Если индекс
 был создан старым CLI без HTTP-манифеста, соберите его заново командой
 `natural_rag_evals index` на сервере с новым пустым каталогом. Файлы индекса
-HTTP хранятся в подкаталоге `storage/`. Этот путь можно передать в
-`analysis/replay_decisions.py` через `--index-dir`.
+HTTP хранятся в подкаталоге `storage/`.
 
 ```bash
 client=(python -m natural_rag_evals)
@@ -91,10 +90,9 @@ python -m venv .venv_embed
 ```
 
 Первый запуск скачивает около 600 МБ и код модели (`trust_remote_code`).
-Для RTX 50xx используйте PyTorch из `whl/cu128`. Перед прогоном проверьте,
-что эмбеддер воспроизводит [векторы индекса](analysis/README.md#проверка-эмбеддера).
+Для RTX 50xx используйте PyTorch из `whl/cu128`.
 
-После проверки передайте серверу параметры эмбеддера.
+Передайте серверу параметры эмбеддера.
 
 ```text
 --embed-base-url http://127.0.0.1:8002/v1
@@ -144,7 +142,6 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 (`--ppr-chunks 5`) относятся к старым флагам `LocalSearchEngine`. Для их
 воспроизведения нужны коммит `14bbcd8` этого репозитория и `7662b7e` форка RAGU.
 
-[Проверка переноса решений и диагностика retrieval](analysis/README.md).
 [Калибровка decision model через Brier](extensions/README.md).
 
 ## Прогоны BL
