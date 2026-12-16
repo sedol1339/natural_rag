@@ -26,5 +26,6 @@ run_rest_api() {
     --openai-base-url "http://127.0.0.1:$llm_port/v1" \
     --embed-base-url "http://127.0.0.1:$embed_port/v1" \
     --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768 \
-    --query-mode hybrid --structured-extraction
+    --query-mode hybrid --structured-extraction \
+    --extraction-timeout "${LIGHTRAG_EXTRACTION_TIMEOUT:-900}"
 }

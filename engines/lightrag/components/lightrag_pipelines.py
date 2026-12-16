@@ -44,6 +44,7 @@ class LightRAGPipeline:
         enable_rerank: bool = False,
         workspace: str | None = None,
         structured_extraction: bool = False,
+        extraction_timeout: int | None = None,
     ):
         from lightrag import LightRAG
 
@@ -61,9 +62,16 @@ class LightRAGPipeline:
         lightrag_parameters = inspect.signature(LightRAG).parameters
         if workspace is not None:
             rag_kwargs['workspace'] = workspace
-        if structured_extraction:
-            rag_kwargs['entity_extraction_use_json'] = True
-            rag_kwargs['role_llm_configs'] = {'extract': {'kwargs': {'structured_extraction': True}}}
+        if structured_extraction or extraction_timeout is not None:
+            extract_kwargs: dict[str, Any] = {}
+            extract_config: dict[str, Any] = {'kwargs': extract_kwargs}
+            rag_kwargs['role_llm_configs'] = {'extract': extract_config}
+            if structured_extraction:
+                rag_kwargs['entity_extraction_use_json'] = True
+                extract_kwargs['structured_extraction'] = True
+            if extraction_timeout is not None:
+                extract_config['timeout'] = extraction_timeout
+                extract_kwargs['timeout'] = extraction_timeout
         if addon_params is not None and 'addon_params' in lightrag_parameters:
             rag_kwargs['addon_params'] = addon_params
         if (

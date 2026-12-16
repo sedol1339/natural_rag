@@ -49,6 +49,10 @@ def add_model_arguments(parser):
         help="Constrain entity and relationship extraction with an OpenAI JSON schema.",
     )
     parser.add_argument(
+        "--extraction-timeout", type=int,
+        help="Timeout in seconds for each extraction LLM request.",
+    )
+    parser.add_argument(
         "--llm-cache",
         action=BooleanOptionalAction,
         default=os.environ.get("LLM_CACHE", "true").lower() in ("1", "true", "yes"),
@@ -78,6 +82,7 @@ class ModelSettings:
     llm_cache: bool
     max_parallel_insert: int
     structured_extraction: bool = False
+    extraction_timeout: int | None = None
 
     @classmethod
     def from_args(cls, args):
@@ -85,6 +90,8 @@ class ModelSettings:
             raise ValueError("OPENAI_API_KEY is required")
         if args.embedding_dim <= 0 or args.max_parallel_insert <= 0:
             raise ValueError("embedding-dim and max-parallel-insert must be positive")
+        if args.extraction_timeout is not None and args.extraction_timeout <= 0:
+            raise ValueError("extraction-timeout must be positive")
         return cls(**{name: getattr(args, name) for name in cls.__dataclass_fields__})
 
 
@@ -128,5 +135,6 @@ def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
         max_parallel_insert=settings.max_parallel_insert,
         enable_llm_cache=settings.llm_cache,
         structured_extraction=settings.structured_extraction,
+        extraction_timeout=settings.extraction_timeout,
         workspace=workspace,
     )
