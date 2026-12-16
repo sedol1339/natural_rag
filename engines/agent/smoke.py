@@ -42,6 +42,8 @@ class Model(BaseHTTPRequestHandler):
 SCRIPT = """
 set -euo pipefail
 source runs/common.sh
+ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1", 0)).getsockname()[1])')
+url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
 source engines/agent/configs/agent_$1.sh
 source runs/set_paths.sh
@@ -50,9 +52,9 @@ WORK_DIR=$TEST_DIR/work
 run_rest_api
 name=$engine_container
 if [[ $1 == bash ]]; then
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0
 fi
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --limit-questions 2 --answers "$TEST_DIR/$1"
+python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$TEST_DIR/$1"
 test ! -f "$INDEX_DIR/test"
 stop_rest_api
 test -z "$(docker ps -aq --filter name="$name")"
