@@ -8,7 +8,7 @@ ENV UV_PYTHON_DOWNLOADS=never \
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache \
-    && .venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o")'
+    && .venv/bin/python -c 'import tiktoken; tiktoken.encoding_for_model("gpt-4o"); tiktoken.get_encoding("cl100k_base")'
 
 FROM python:3.12.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
