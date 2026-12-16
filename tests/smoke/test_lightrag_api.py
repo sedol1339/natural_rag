@@ -31,7 +31,7 @@ class LightRAGServerTest(unittest.TestCase):
         self.events = []
         self.settings = SimpleNamespace(
             llm_model="fixed", embed_model="fixed-embed", embedding_dim=3, query_mode="naive",
-            llm_cache=False,
+            llm_cache=False, structured_extraction=False,
         )
 
     def pipeline_factory(self, index, settings, *, workspace):

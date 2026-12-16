@@ -43,6 +43,7 @@ class LightRAGPipeline:
         enable_llm_cache: bool = True,
         enable_rerank: bool = False,
         workspace: str | None = None,
+        structured_extraction: bool = False,
     ):
         from lightrag import LightRAG
 
@@ -60,6 +61,9 @@ class LightRAGPipeline:
         lightrag_parameters = inspect.signature(LightRAG).parameters
         if workspace is not None:
             rag_kwargs['workspace'] = workspace
+        if structured_extraction:
+            rag_kwargs['entity_extraction_use_json'] = True
+            rag_kwargs['role_llm_configs'] = {'extract': {'kwargs': {'structured_extraction': True}}}
         if addon_params is not None and 'addon_params' in lightrag_parameters:
             rag_kwargs['addon_params'] = addon_params
         if (

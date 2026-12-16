@@ -12,8 +12,42 @@ from components.lightrag_pipelines import LightRAGPipeline
 QUERY_MODES = ("naive", "local", "global", "hybrid", "mix")
 
 
+def _record_array(*fields):
+    return {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {name: {"type": "string"} for name in fields},
+            "required": list(fields),
+            "additionalProperties": False,
+        },
+    }
+
+
+EXTRACTION_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "graph_extraction",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "entities": _record_array("name", "type", "description"),
+                "relationships": _record_array("source", "target", "keywords", "description"),
+            },
+            "required": ["entities", "relationships"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
 def add_model_arguments(parser):
     parser.add_argument("--query-mode", default=os.environ.get("QUERY_MODE", "naive"))
+    parser.add_argument(
+        "--structured-extraction", action="store_true",
+        help="Constrain entity and relationship extraction with an OpenAI JSON schema.",
+    )
     parser.add_argument(
         "--llm-cache",
         action=BooleanOptionalAction,
@@ -43,6 +77,7 @@ class ModelSettings:
     query_mode: str
     llm_cache: bool
     max_parallel_insert: int
+    structured_extraction: bool = False
 
     @classmethod
     def from_args(cls, args):
@@ -67,7 +102,11 @@ def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
             response = await client.embeddings.create(input=texts, model=settings.embed_model)
         return np.array([item.embedding for item in response.data])
 
-    async def complete(prompt, system_prompt=None, history_messages=None, **kwargs):
+    async def complete(
+        prompt, system_prompt=None, history_messages=None, *, structured_extraction=False, **kwargs
+    ):
+        if structured_extraction and kwargs.get("response_format") == {"type": "json_object"}:
+            kwargs["response_format"] = EXTRACTION_RESPONSE_FORMAT
         return await openai_complete_if_cache(
             settings.llm_model,
             prompt,
@@ -88,5 +127,6 @@ def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
         user_prompt=user_prompt,
         max_parallel_insert=settings.max_parallel_insert,
         enable_llm_cache=settings.llm_cache,
+        structured_extraction=settings.structured_extraction,
         workspace=workspace,
     )

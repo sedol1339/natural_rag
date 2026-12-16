@@ -64,6 +64,7 @@ class LightRAGServer(EngineServer):
             "embedding_dim": settings.embedding_dim,
             "query_mode": settings.query_mode,
             "llm_cache": settings.llm_cache,
+            "structured_extraction": settings.structured_extraction,
         }
         self.settings = settings
         self.pipeline_factory = pipeline_factory
@@ -125,6 +126,8 @@ class LightRAGServer(EngineServer):
         if manifest.get("engine_version") != self.engine_version:
             raise ValueError("incompatible LightRAG version")
         build_settings = manifest.get("build_settings")
+        if isinstance(build_settings, dict):
+            build_settings.setdefault("structured_extraction", False)
         if not isinstance(build_settings, dict) or any(
             build_settings.get(key) != value for key, value in self.build_settings.items()
         ):
