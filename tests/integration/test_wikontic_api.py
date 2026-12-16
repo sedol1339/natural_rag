@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -87,9 +87,12 @@ class WikonticAPITest(unittest.TestCase):
             close=lambda: self.events.append(("close", building)),
         )
 
-        def build_index(documents, timer=None):
+        def build_index(documents, timer=None, resume=False):
+            prefix = manifest["collection_prefix"] + "__"
+            rows = list(self.collections.get(prefix + "initial_triplets", [])) if resume else []
+            seen = {row["sample_id"] for row in rows}
+            documents = [doc for doc in documents if doc.id not in seen]
             self.events.append(("build", [doc.id for doc in documents]))
-            rows = []
             for doc in documents:
                 measure = timer.measure(doc.id, len(doc.text)) if timer else nullcontext()
                 with measure:
@@ -99,7 +102,6 @@ class WikonticAPITest(unittest.TestCase):
                     })
             if self.incomplete:
                 rows.pop()
-            prefix = manifest["collection_prefix"] + "__"
             self.collections.update({
                 prefix + "triplets": rows,
                 prefix + "initial_triplets": rows,
@@ -200,24 +202,63 @@ class WikonticAPITest(unittest.TestCase):
             self.assertGreaterEqual(row["seconds"], 0)
         self.assertGreaterEqual(built["index_seconds"], sum(row["seconds"] for row in timings))
 
-    def test_incomplete_build_cannot_publish_or_overwrite(self):
+    def test_incomplete_build_can_resume_with_the_same_documents(self):
         self.incomplete = True
+        documents = DOCUMENTS + [{
+            "id": "redirect", "title": None,
+            "text": "This page has no content since it contains redirects only.", "metadata": {},
+        }]
         server, thread, client = self.start_server()
         try:
             with self.assertLogs(level="ERROR"):
                 with self.assertRaisesRegex(EngineHTTPError, "документы без триплетов.*'b'"):
-                    client.build(DOCUMENTS, {})
-            with self.assertRaisesRegex(EngineHTTPError, "incomplete"):
-                client.health()
+                    client.build(documents, {})
+            self.assertEqual(client.health()["state"], "empty")
             with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
-                client.build(DOCUMENTS, {})
+                client.build(documents, {})
         finally:
             self.stop_server(server, thread)
         self.assertFalse((self.index_dir / "manifest.json").exists())
-        self.assertTrue((self.index_dir / "manifest.json.tmp").exists())
-        with self.assertRaisesRegex(ValueError, "incomplete or unmanaged"):
-            with self.create_server():
-                pass
+        staging_path = self.index_dir / "manifest.json.tmp"
+        pending = json.loads(staging_path.read_bytes())
+        self.assertEqual(pending.pop("redirect_only_document_ids"), ["redirect"])
+        # A staging manifest written by an older server has no redirect metadata.
+        staging_path.write_text(json.dumps(pending))
+        self.incomplete = False
+        server, thread, client = self.start_server()
+        try:
+            with self.assertRaisesRegex(EngineHTTPError, "different documents or settings"):
+                client.build(DOCUMENTS, {"resume": True})
+            built = client.build(documents, {"resume": True})
+            self.assertEqual(built["index_id"], pending["index_id"])
+            self.assertEqual(built["count"], 3)
+            self.assertEqual(client.health()["state"], "ready")
+            self.assertEqual(self.events[-2], ("build", ["b"]))
+            self.assertFalse(staging_path.exists())
+        finally:
+            self.stop_server(server, thread)
+        with self.create_server() as server:
+            self.assertEqual(server.health()["state"], "ready")
+
+    def test_malformed_extraction_retries_in_fragments(self):
+        from components.wikontic_pipeline import WikonticPipeline
+
+        pipeline = object.__new__(WikonticPipeline)
+        pipeline.extractor = SimpleNamespace(reset_error_state=Mock())
+        pipeline.triplet_shape_fixes = 0
+        text = "first " * 150 + "second " * 150
+        triplets = [
+            {"subject": label, "relation": "is", "object": "present"}
+            for label in ("first", "second")
+        ]
+        malformed = '{"triplets": [{"subject": "first"'
+        extract = Mock(side_effect=[malformed, {"triplets": [triplets[0]]}, {"triplets": [triplets[1]]}, []])
+        normalized = pipeline._wrap_triplet_method(extract, retry_by_chunk=True)
+        with self.assertLogs("components.wikontic_pipeline", level="WARNING"):
+            result = normalized(text=text)
+        self.assertEqual(result["triplets"], triplets)
+        pipeline.extractor.reset_error_state.assert_called()
+        self.assertTrue(all(len(call.args[0]) < len(text) for call in extract.call_args_list[1:]))
 
     def test_structured_build_checks_unprefixed_ontology_before_pipeline(self):
         server, thread, client = self.start_server()

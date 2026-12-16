@@ -45,6 +45,7 @@ ANSWER_DEFAULTS = {
     "debug": False,
 }
 ONTOLOGY_COLLECTIONS = ("entity_types", "entity_type_aliases", "properties", "property_aliases")
+REDIRECT_ONLY_TEXT = "This page has no content since it contains redirects only."
 
 
 @dataclass(frozen=True)
@@ -163,8 +164,8 @@ class WikonticServer(EngineServer):
                     os.close(self.index_fd)
                     self.index_fd = None
 
-    def read_manifest(self):
-        manifest = parse_json(self.manifest_path.read_bytes())
+    def read_manifest(self, path=None):
+        manifest = parse_json((path or self.manifest_path).read_bytes())
         if not isinstance(manifest, dict) or manifest.get("engine_version") != ENGINE_VERSION:
             raise ValueError("incompatible Wikontic index manifest")
         if manifest.get("build_settings") != self.build_settings:
@@ -177,6 +178,9 @@ class WikonticServer(EngineServer):
             manifest.get("document_ids"), error="invalid document IDs in the Wikontic index manifest",
         )
         validate_agent_description(manifest.get("agent_description"))
+        redirects = manifest.get("redirect_only_document_ids", [])
+        if not isinstance(redirects, list) or any(doc_id not in manifest["document_ids"] for doc_id in redirects):
+            raise ValueError("invalid redirect-only document IDs")
         if build_params(params) != params or manifest.get("scope") != "corpus":
             raise ValueError("incomplete Wikontic build parameters")
         return manifest
@@ -212,10 +216,11 @@ class WikonticServer(EngineServer):
             for name in index_vector_collections(mode):
                 collection = f"{manifest['collection_prefix']}{SEPARATOR}{name}"
                 self.check_collection(client, collection, vector_name=name)
+        redirects = set(manifest.get("redirect_only_document_ids", []))
         health = collect(
             self.settings.qdrant_url, manifest["collection_prefix"], mode=mode,
             api_key=self.settings.qdrant_api_key,
-            expected_document_ids=manifest["document_ids"],
+            expected_document_ids=[doc_id for doc_id in manifest["document_ids"] if doc_id not in redirects],
         )
         for warning in health.warnings():
             LOG.warning("%s", warning)
@@ -236,8 +241,10 @@ class WikonticServer(EngineServer):
             raise ValueError("params must be an object")
         requested_params = request["params"].copy()
         include_timings = requested_params.pop("document_timings", False)
-        if type(include_timings) is not bool:
-            raise ValueError("invalid type for document_timings")
+        resume = requested_params.pop("resume", False)
+        for key, value in (("document_timings", include_timings), ("resume", resume)):
+            if type(value) is not bool:
+                raise ValueError(f"invalid type for {key}")
         params = build_params(requested_params)
         timings = DocumentTimings() if include_timings else None
         manifest = create_manifest(
@@ -246,31 +253,57 @@ class WikonticServer(EngineServer):
         )
         if agent_description is not None:
             manifest["agent_description"] = agent_description
+        redirects = {doc.id for doc in documents if doc.text.strip() == REDIRECT_ONLY_TEXT}
+        indexed_documents = [doc for doc in documents if doc.id not in redirects]
+        if not indexed_documents:
+            raise ValueError("Wikontic needs at least one document with content")
+        if resume:
+            if not self.staging_path.is_file():
+                raise ValueError("Wikontic has no pending index to resume")
+            staged = self.read_manifest(self.staging_path)
+            manifest["index_id"] = staged["index_id"]
+            manifest["collection_prefix"] = staged["collection_prefix"]
+            staged_documents = staged.pop("redirect_only_document_ids", sorted(redirects))
+            if manifest != staged or staged_documents != sorted(redirects):
+                raise ValueError("pending Wikontic index has different documents or settings")
+        elif self.staging_path.exists():
+            raise ValueError("Wikontic already contains data for a pending index. Retry with resume=true or use another index directory.")
+        if redirects:
+            manifest["redirect_only_document_ids"] = sorted(redirects)
+            LOG.info("Skipping redirect-only documents: %s", ", ".join(sorted(redirects)))
         index_id = manifest["index_id"]
         manifest["collection_prefix"] = f"wikontic_{index_id}"
         try:
             with self.qdrant_client() as client:
                 if params["mode"] == "structured":
                     self.check_ontology(client)
-                response = client.get("collections")
-                response.raise_for_status()
-                namespace = manifest["collection_prefix"] + SEPARATOR
-                if any(row["name"].startswith(namespace) for row in response.json()["result"]["collections"]):
-                    raise ValueError("Qdrant already contains this Wikontic namespace")
+                if not resume:
+                    response = client.get("collections")
+                    response.raise_for_status()
+                    namespace = manifest["collection_prefix"] + SEPARATOR
+                    if any(row["name"].startswith(namespace) for row in response.json()["result"]["collections"]):
+                        raise ValueError("Qdrant already contains this Wikontic namespace")
             self.manifest = None
             if self.pipeline is not None:
                 self.pipeline.close()
                 self.pipeline = None
-            reset_index_dir(self.index_dir)
-            # Keep the intended namespace even if the build stops after writing to Qdrant.
-            write_staging_json(self.staging_path, manifest, mode="xb")
-            os.fsync(self.index_fd)
+            if not resume:
+                reset_index_dir(self.index_dir)
+                # Keep the intended namespace even if the build stops after writing to Qdrant.
+                write_staging_json(self.staging_path, manifest, mode="xb")
+                os.fsync(self.index_fd)
             with closing(self.pipeline_factory(self.settings, manifest, building=True)) as pipeline:
                 started = perf_counter()
-                pipeline.build_index(documents=documents, timer=timings)
+                pipeline.build_index(documents=indexed_documents, timer=timings, resume=resume)
                 index_seconds = perf_counter() - started
             self.preflight(manifest)
-            self.staging_path.replace(self.manifest_path)
+            if resume:
+                # Keep the pending manifest until the updated one is durable.
+                write_staging_json(self.manifest_path, manifest)
+                os.fsync(self.index_fd)
+                self.staging_path.unlink()
+            else:
+                self.staging_path.replace(self.manifest_path)
             os.fsync(self.index_fd)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
