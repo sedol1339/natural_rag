@@ -2,7 +2,9 @@
 
 import argparse
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
+from typing import Any
 
 from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
 
@@ -35,6 +37,31 @@ class AiohttpEmbeddingService:
                     raise RuntimeError(f"Embedding API error {resp.status}: {await resp.text()}")
                 data = await resp.json()
                 return [item["embedding"] for item in data["data"]]
+
+
+def _normalize_tanswer_retry(
+    exception, response_model, prompt, system_prompt=None, history_messages=None,
+) -> tuple[Any, list[dict[str, str]]] | None:
+    try:
+        content = exception.last_completion.choices[0].message.content
+        payload = json.loads(content)
+    except (AttributeError, IndexError, TypeError, json.JSONDecodeError):
+        return None
+    if (
+        response_model is None or response_model.__name__ != "TAnswer"
+        or not isinstance(payload, dict) or set(payload) != {"name", "value"}
+        or payload["name"] != "TAnswer" or not isinstance(payload["value"], str)
+    ):
+        return None
+    response = response_model(answer=payload["value"])
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    if history_messages:
+        messages.extend(history_messages)
+    messages.append({"role": "user", "content": prompt})
+    messages.append({"role": "assistant", "content": response.model_dump_json()})
+    return response, messages
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
@@ -74,17 +101,30 @@ class ModelSettings:
 
 def open_pipeline(index_dir: Path, settings: ModelSettings) -> FastGraphRAGPipeline:
     import instructor
+    from instructor.core.exceptions import InstructorRetryException
     import numpy as np
     from fast_graphrag import GraphRAG
     from fast_graphrag._llm import OpenAILLMService
     from fast_graphrag._storage._default import DefaultVectorStorage, DefaultVectorStorageConfig
 
     class QueryAwareLLMService(OpenAILLMService):
-        async def send_message(self, prompt, system_prompt=None, *args, **kwargs):
+        async def send_message(
+            self, prompt, system_prompt=None, history_messages=None, response_model=None, **kwargs,
+        ):
             description = query_agent_description.get()
             if description is not None:
                 system_prompt = f"{description}\n\n{system_prompt}" if system_prompt else description
-            return await super().send_message(prompt, system_prompt, *args, **kwargs)
+            try:
+                return await super().send_message(
+                    prompt, system_prompt, history_messages, response_model, **kwargs,
+                )
+            except InstructorRetryException as exc:
+                normalized = _normalize_tanswer_retry(
+                    exc, response_model, prompt, system_prompt, history_messages,
+                )
+                if normalized is None:
+                    raise
+                return normalized
 
     class EmptyBatchVectorStorage(DefaultVectorStorage):
         async def upsert(self, ids, embeddings, metadata=None):

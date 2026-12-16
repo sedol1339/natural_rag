@@ -1,4 +1,5 @@
 import asyncio
+import json
 from pathlib import Path
 import runpy
 import sys
@@ -38,6 +39,38 @@ class FastGraphRAGRuntimeTest(unittest.TestCase):
         self.assertIn("1/3 documents (33.3%)", logs.output[1])
         self.assertIn("2/3 documents (66.7%)", logs.output[2])
         self.assertIn("3/3 documents (100.0%)", logs.output[3])
+
+    def test_tanswer_function_response_is_normalized(self):
+        with patch.object(sys, "path", [str(ENGINE), *sys.path]):
+            module = runpy.run_path(str(ENGINE / "components/fast_graphrag_runtime.py"))
+
+        class TAnswer:
+            def __init__(self, answer):
+                self.answer = answer
+
+            def model_dump_json(self):
+                return json.dumps({"answer": self.answer})
+
+        completion = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+            content=json.dumps({"name": "TAnswer", "value": "normalized"}),
+        ))])
+        exception = SimpleNamespace(last_completion=completion)
+        result = module["_normalize_tanswer_retry"](
+            exception, TAnswer, "question", "system", [{"role": "user", "content": "earlier"}],
+        )
+
+        self.assertIsNotNone(result)
+        response, messages = result
+        self.assertEqual(response.answer, "normalized")
+        self.assertEqual(messages, [
+            {"role": "system", "content": "system"},
+            {"role": "user", "content": "earlier"},
+            {"role": "user", "content": "question"},
+            {"role": "assistant", "content": '{"answer": "normalized"}'},
+        ])
+
+        completion.choices[0].message.content = json.dumps({"name": "TOther", "value": "other"})
+        self.assertIsNone(module["_normalize_tanswer_retry"](exception, TAnswer, "question"))
 
 
 if __name__ == "__main__":
