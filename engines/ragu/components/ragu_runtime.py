@@ -5,6 +5,12 @@ from dataclasses import dataclass
 from typing import Any
 
 
+def parse_max_completion_tokens(value: str) -> int | None:
+    if value == "auto":
+        return None
+    return int(value)
+
+
 def add_model_arguments(parser, *, llm_cache="tmp/llm_cache", debug_cache="tmp/llm_debug_cache"):
     parser.add_argument(
         "--openai-base-url",
@@ -41,8 +47,9 @@ def add_model_arguments(parser, *, llm_cache="tmp/llm_cache", debug_cache="tmp/l
         # 16384 is the max completion-token limit of gpt-4o-mini (via litellm);
         # a higher default triggers a 400 BadRequest. Override for models that
         # support more.
-        type=int,
-        default=int(os.environ.get("MAX_COMPLETION_TOKENS", "16384")),
+        type=parse_max_completion_tokens,
+        default=os.environ.get("MAX_COMPLETION_TOKENS", "16384"),
+        help="Maximum completion tokens, or 'auto' to let the model server set the limit.",
     )
     parser.add_argument(
         "--builder-model-name",
