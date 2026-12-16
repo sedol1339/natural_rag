@@ -17,6 +17,9 @@ class AiohttpEmbeddingService:
         self.embedding_dim = embedding_dim
 
     async def encode(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+
         import aiohttp
 
         async with aiohttp.ClientSession() as session:
