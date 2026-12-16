@@ -19,6 +19,11 @@ class ExperimentCLITest(unittest.TestCase):
                 if command == "infer":
                     self.assertEqual(args.answers_dir, Path("output/answers"))
 
+    def test_index_timeout_can_be_disabled(self):
+        with patch("natural_rag_evals.__main__.run_http_command") as run:
+            self.assertEqual(main(["index", "--dataset", "bl_medium", "--index-timeout", "0"]), 0)
+            self.assertEqual(run.call_args.args[0].index_timeout, 0)
+
     def test_evaluate_named_dataset(self):
         with patch("natural_rag_evals.__main__.evaluate", return_value=0) as evaluate:
             self.assertEqual(main(["evaluate", "--dataset", "bl_tiny", "--answers", "answers",

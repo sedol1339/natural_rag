@@ -252,6 +252,12 @@ class DemoAPITest(unittest.TestCase):
                 client.answer("index-id", "A question", {})
         self.assertEqual([call.kwargs["timeout"] for call in connect.call_args_list], [90, 5])
 
+    def test_index_timeout_can_be_disabled(self):
+        client = EngineClient("http://127.0.0.1:8080", index_timeout=0)
+        with patch.object(client, "_post", return_value={"index_id": "index", "count": 0}) as post:
+            self.assertEqual(client.build([], {}), {"index_id": "index", "count": 0})
+        self.assertIsNone(post.call_args.args[2])
+
     def test_client_checks_health_after_lost_index_response(self):
         health_checks = []
         index_responses = []

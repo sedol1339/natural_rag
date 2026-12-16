@@ -56,22 +56,24 @@ class EngineClient:
             raise ValueError("use an engine URL with a host and an optional base path")
         if answer_timeout is None:
             answer_timeout = request_timeout
-        for timeout in (request_timeout, index_timeout, answer_timeout):
+        for timeout in (request_timeout, answer_timeout):
             if not math.isfinite(timeout) or timeout <= 0:
                 raise ValueError("engine timeouts must be positive and finite")
+        if not math.isfinite(index_timeout) or index_timeout < 0:
+            raise ValueError("index timeout must be non-negative and finite")
         self.host = endpoint.hostname
         self.port = endpoint.port
         self.base_path = endpoint.path.rstrip("/")
         self.connection_type = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
         self.request_timeout = request_timeout
-        self.index_timeout = index_timeout
+        self.index_timeout = index_timeout or None
         self.answer_timeout = answer_timeout
 
     def _request(
         self,
         method: str,
         path: str,
-        timeout: float,
+        timeout: float | None,
         payload: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         headers = {"Accept": "application/json"}
@@ -85,7 +87,8 @@ class EngineClient:
             response = connection.getresponse()
             raw = response.read()
         except TimeoutError as exc:
-            raise EngineTransportError(f"{method} {path}: timed out after {timeout:g} s") from exc
+            detail = f" after {timeout:g} s" if timeout is not None else ""
+            raise EngineTransportError(f"{method} {path}: timed out{detail}") from exc
         except (OSError, HTTPException) as exc:
             raise EngineTransportError(f"{method} {path}: {exc}") from exc
         finally:
@@ -136,7 +139,7 @@ class EngineClient:
         detail = f" ({last_error})" if last_error else ""
         raise EngineAPIError(f"engine unavailable after {startup_timeout:g} s{detail}") from last_error
 
-    def _post(self, path: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
+    def _post(self, path: str, payload: dict[str, Any], timeout: float | None) -> dict[str, Any]:
         try:
             return self._request("POST", path, timeout, payload)
         except EngineTransportError as exc:

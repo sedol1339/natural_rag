@@ -194,7 +194,10 @@ def main(argv: list[str] | None = None) -> int:
                                     help="JSON object of parameter overrides by original question index")
             subcommand.set_defaults(index_timeout=600)
         else:
-            subcommand.add_argument("--index-timeout", type=float, default=600)
+            subcommand.add_argument(
+                "--index-timeout", type=float, default=600,
+                help="HTTP index timeout in seconds; 0 disables it (default: %(default)s)",
+            )
             subcommand.set_defaults(answer_timeout=None)
     evaluation = commands.add_parser("evaluate", help="Score local answers against a dataset")
     add_evaluation_arguments(evaluation)
