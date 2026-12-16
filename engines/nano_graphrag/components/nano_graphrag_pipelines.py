@@ -58,9 +58,10 @@ class NanoGraphRAGPipeline:
         self._rag = GraphRAG(**kwargs)
 
     def build_index(self, documents: Iterable[Document]) -> None:
-        for doc in documents:
-            if doc.text:
-                self._loop.run(self._rag.ainsert(doc.text))
+        texts = [doc.text for doc in documents if doc.text]
+        if texts:
+            # Cluster the graph after extracting relationships from the full corpus.
+            self._loop.run(self._rag.ainsert(texts))
 
     def generate_answer(
         self, question: str, *, query_mode: str | None = None, include_context: bool = True,
