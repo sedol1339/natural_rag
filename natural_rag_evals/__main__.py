@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import json
-import os
 from pathlib import Path
 import re
+import shutil
 import sys
 from typing import Any
 
@@ -15,7 +14,7 @@ from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_ar
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
 from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
-from natural_rag_evals.utils import atomic_write
+from natural_rag_evals.utils import atomic_write, lock_output
 
 
 def validate_public_params(value: Any) -> None:
@@ -52,48 +51,16 @@ def parse_limit(raw: str) -> int | None:
     return limit or None
 
 
-@contextmanager
-def lock_run(answers_dir: Path):
-    answers_dir.mkdir(parents=True, exist_ok=True)
-    with (answers_dir / ".infer.lock").open("a+b") as lock:
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise ValueError(f"Cannot lock run directory {answers_dir}: {exc}") from exc
-        yield
-
-
 def prepare_run(answers_dir: Path, manifest: dict[str, Any]) -> None:
-    manifest_path = answers_dir / "run.json"
-    existing_path = manifest_path
-    has_artifacts = any(path.name != ".infer.lock" for path in answers_dir.iterdir())
-    if not manifest_path.exists() and has_artifacts and answers_dir.name == "answers":
-        # Old runs stored their manifest one level above the answers.
-        existing_path = answers_dir.parent / "run.json"
-
-    if existing_path.exists():
-        existing = json.loads(existing_path.read_text(encoding="utf-8"))
-        if not isinstance(existing, dict):
-            raise ValueError(f"Invalid run manifest at {existing_path}")
-        changed = [
-            key for key in manifest
-            if key not in existing or canonical_json(existing[key]) != canonical_json(manifest[key])
-        ]
-        if changed:
-            raise ValueError(f"Run settings changed ({', '.join(changed)}). Use a new --answers-dir.")
-    elif has_artifacts:
-        raise ValueError(f"Answers exist without a run manifest at {manifest_path}. Use a new --answers-dir.")
-
-    if not manifest_path.exists():
-        atomic_write(manifest_path, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
+    (answers_dir / ".done").unlink(missing_ok=True)
+    for path in answers_dir.iterdir():
+        if path.name == ".infer.lock":
+            continue
+        if not path.is_symlink() and path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2, allow_nan=False) + "\n")
 
 
 def save_answer(answers_dir: Path, index: int, result: dict[str, Any]) -> None:
@@ -184,19 +151,22 @@ def run_http_command(args: argparse.Namespace) -> None:
     manifest["question_params_fingerprint"] = fingerprint(question_params)
 
     answers_dir = args.answers_dir
-    generated = 0
-    with lock_run(answers_dir):
+    target = answers_dir.resolve()
+    dataset_path = args.dataset_path.resolve()
+    if (answers_dir.is_symlink() or Path.cwd().is_relative_to(target)
+            or dataset_path.is_relative_to(target) or target.is_relative_to(dataset_path)):
+        raise ValueError("--answers-dir must be a dedicated output directory")
+    answers_dir.mkdir(parents=True, exist_ok=True)
+    with lock_output(answers_dir / ".infer.lock"):
         prepare_run(answers_dir, manifest)
         for i, question in questions:
-            if (answers_dir / f"{i}.txt").is_file():
-                continue
             try:
                 params = args.params | question_params.get(str(i), {})
                 save_answer(answers_dir, i, client.answer(index_id, question.text, params))
             except (EngineAPIError, OSError, ValueError) as exc:
                 raise ValueError(f"Question {i}: {exc}") from exc
-            generated += 1
-    print(f"{generated} new answers, {len(questions) - generated} existing")
+        (answers_dir / ".done").touch(exist_ok=False)
+    print(f"{len(questions)} answers")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for command, help_text in (
         ("index", "Build an index on the engine server"),
-        ("infer", "Generate or resume answers for a dataset"),
+        ("infer", "Replace the answers for a dataset"),
     ):
         subcommand = commands.add_parser(command, help=help_text)
         add_dataset_arguments(subcommand)

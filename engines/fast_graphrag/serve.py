@@ -10,7 +10,9 @@ from time import perf_counter
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_file_checksums,
     index_health,
     validate_manifest_document_ids,
@@ -69,12 +71,10 @@ class FastGraphRAGServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if self.manifest_path.is_file() and not self.staging_path.exists():
+            if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = self.read_manifest()
                 self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
                 self.pipeline.check_index()
-            elif any(index_dir.iterdir()):
-                raise ValueError("incomplete or unmanaged FastGraphRAG index directory")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -127,12 +127,9 @@ class FastGraphRAGServer(EngineServer):
         return manifest
 
     def health(self):
-        return index_health(
-            "fast_graphrag", self.manifest, self.staging_path, display_name="FastGraphRAG",
-        )
+        return index_health("fast_graphrag", self.manifest)
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
@@ -145,6 +142,11 @@ class FastGraphRAGServer(EngineServer):
         if agent_description is not None:
             manifest["agent_description"] = agent_description
         try:
+            self.manifest = None
+            if self.pipeline is not None:
+                self.pipeline.close()
+                self.pipeline = None
+            reset_index_dir(self.index_dir)
             self.staging_path.touch(exist_ok=False)
             self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
             started = perf_counter()
@@ -154,6 +156,7 @@ class FastGraphRAGServer(EngineServer):
             self.pipeline.check_index(input_documents)
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("FastGraphRAG index build failed")
             raise APIError(500, "FastGraphRAG index build failed; see server logs") from exc

@@ -11,7 +11,9 @@ from time import perf_counter
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_health,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
@@ -56,11 +58,8 @@ class DenseServer(EngineServer):
             index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             self.resources.callback(os.close, index_fd)
             fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            contents = set(index_dir.iterdir())
-            if contents == {self.index_path} and self.index_path.is_dir():
+            if can_open_index(self.index_path, self.staging_path):
                 self.index = DenseIndex.load(self.index_path, self.build_settings)
-            elif contents:
-                raise ValueError("incomplete or unmanaged Dense index directory")
             self.models = Models(self.resources, settings)
             self.server_bind()
             self.server_activate()
@@ -76,10 +75,9 @@ class DenseServer(EngineServer):
 
     def health(self):
         manifest = self.index.manifest if self.index is not None else None
-        return index_health("dense", manifest, self.staging_path, display_name="Dense")
+        return index_health("dense", manifest)
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.index is not None)
         params = request.get("params")
         if params != {}:
             raise ValueError("index params must be an empty object")
@@ -87,6 +85,8 @@ class DenseServer(EngineServer):
         documents = validate_documents(request.get("documents"))
         started = perf_counter()
         try:
+            self.index = None
+            reset_index_dir(self.index_dir)
             chunks = split_documents(
                 documents, self.build_settings["chunk_size"], self.build_settings["chunk_overlap"],
             )
@@ -102,6 +102,7 @@ class DenseServer(EngineServer):
             except Exception:
                 shutil.rmtree(self.staging_path)
                 raise
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("Dense index build failed")
             raise APIError(500, "Dense index build failed; see server logs") from exc

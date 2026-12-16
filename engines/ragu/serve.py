@@ -13,7 +13,9 @@ from time import perf_counter
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_file_checksums,
     index_health,
     validate_manifest_document_ids,
@@ -176,13 +178,11 @@ class RAGUServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if self.manifest_path.is_file() and not self.staging_path.exists():
+            if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = self.read_manifest()
                 self.runner.run(self.open_index(
                     self.manifest["params"], self.manifest.get("agent_description"),
                 ))
-            elif any(index_dir.iterdir()):
-                raise ValueError("incomplete or unmanaged RAGU index directory")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -233,9 +233,7 @@ class RAGUServer(EngineServer):
         return manifest
 
     def health(self):
-        return index_health(
-            "ragu", self.manifest, self.staging_path, display_name="RAGU",
-        )
+        return index_health("ragu", self.manifest)
 
     def make_pipeline(self, params, options, graph=None, *, agent_description=None):
         from components.ragu_pipelines import RAGUPipeline
@@ -307,7 +305,6 @@ class RAGUServer(EngineServer):
         return seconds, checksums
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = build_params(request.get("params"), self.settings.index_params)
         agent_description = validate_agent_description(request.get("agent_description"))
         documents = request.get("documents")
@@ -319,6 +316,10 @@ class RAGUServer(EngineServer):
         if agent_description is not None:
             manifest["agent_description"] = agent_description
         try:
+            self.manifest = None
+            if self.pipeline is not None:
+                self.runner.run(self.close_pipeline())
+            reset_index_dir(self.index_dir)
             self.staging_path.touch(exist_ok=False)
             manifest["index_seconds"], manifest["files"] = self.runner.run(
                 self.build_and_verify(params, input_documents, agent_description)
@@ -326,6 +327,7 @@ class RAGUServer(EngineServer):
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
             os.fsync(self.index_fd)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("RAGU index build failed")
             raise APIError(500, "RAGU index build failed; see server logs") from exc

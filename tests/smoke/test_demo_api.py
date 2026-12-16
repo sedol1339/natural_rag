@@ -109,7 +109,6 @@ class DemoAPITest(unittest.TestCase):
                                  question["reference_answers"][0])
 
     def test_build_restart_and_answer(self):
-        index_request = {"documents": self.documents, "params": {}}
         with TemporaryDirectory() as directory:
             index_dir = Path(directory)
             with self.server(index_dir) as port:
@@ -120,6 +119,7 @@ class DemoAPITest(unittest.TestCase):
                 )
                 built = client.build(self.documents, {})
                 self.assertEqual(built["count"], 2)
+                self.assertTrue((index_dir / ".done").is_file())
                 self.assertGreater(built["index_seconds"], 0)
                 ready = self.request(port, "GET", "/v1/health")
                 self.assertEqual(ready["state"], "ready")
@@ -135,8 +135,6 @@ class DemoAPITest(unittest.TestCase):
             with self.server(index_dir) as port:
                 client = EngineClient(f"http://127.0.0.1:{port}")
                 self.assertEqual(self.request(port, "GET", "/v1/health"), ready)
-                duplicate = self.request(port, "POST", "/v1/index", index_request, status=409)
-                self.assertIn("already contains data", duplicate["error"])
                 answer_request = {"index_id": built["index_id"], "params": {}}
                 sample_question = self.questions[0]["text"]
                 cases = [
@@ -211,15 +209,30 @@ class DemoAPITest(unittest.TestCase):
                         )
                         self.assertEqual(list(index_dir.iterdir()), [])
 
-    def test_incomplete_index_refuses_to_open(self):
+    def test_index_replaces_partial_and_completed_outputs(self):
         with TemporaryDirectory() as directory:
             index_dir = Path(directory)
             staging_path = index_dir / "index.json.tmp"
             staging_path.write_bytes(b'{"manifest":')
-            with self.assertRaisesRegex(ValueError, "incomplete"):
-                self.server_class(("127.0.0.1", 0), index_dir).server_close()
-            self.assertEqual(list(index_dir.iterdir()), [staging_path])
-            self.assertEqual(staging_path.read_bytes(), b'{"manifest":')
+            leftovers = index_dir / "partial" / "nested"
+            leftovers.mkdir(parents=True)
+            with self.server(index_dir) as port:
+                client = EngineClient(f"http://127.0.0.1:{port}")
+                self.assertEqual(client.health()["state"], "empty")
+                first = client.build(self.documents, {})
+                self.assertEqual({p.name for p in index_dir.iterdir()}, {"index.json", ".done"})
+                with patch.dict(self.server_class.build.__globals__, {
+                    "write_staging_json": unittest.mock.Mock(side_effect=OSError("injected write failure")),
+                }), self.assertLogs(level="ERROR"):
+                    with self.assertRaises(EngineHTTPError):
+                        client.build(self.documents, {})
+                self.assertEqual(client.health()["state"], "empty")
+                self.assertFalse((index_dir / ".done").exists())
+                self.assertFalse((index_dir / "index.json").exists())
+                second = client.build(self.documents, {})
+                self.assertNotEqual(first["index_id"], second["index_id"])
+                self.assertEqual(client.health()["index_id"], second["index_id"])
+                self.assertTrue((index_dir / ".done").is_file())
 
     def test_wait_for_health_times_out(self):
         client = EngineClient("http://127.0.0.1:8080")
@@ -268,7 +281,7 @@ class DemoAPITest(unittest.TestCase):
         self.assertEqual(index_responses, [200])
         self.assertEqual(health_checks, ["/v1/health"] * 3)
 
-    def test_question_params_override_debug_and_check_resume_identity(self):
+    def test_question_params_override_debug_and_rerun_replaces_sidecars(self):
         answer_requests = []
         engine_answer = self.server_class.answer
 
@@ -308,13 +321,11 @@ class DemoAPITest(unittest.TestCase):
                     for index, question in enumerate(self.questions)
                 ])
                 self.assertTrue(all("reference_answers" not in request for request in answer_requests))
-                error = self.cli(
-                    "infer", port, FIXTURE, output, "--params", '{"debug": false}', status=1,
-                )
-                self.assertIn("Run settings changed (question_params_fingerprint)", error)
-                self.assertEqual(len(answer_requests), 2)
+                self.cli("infer", port, FIXTURE, output, "--params", '{"debug": false}')
+                self.assertFalse((answers / "0.debug.json").exists())
+                self.assertTrue((answers / ".done").is_file())
 
-    def test_infer_resumes_second_question_and_checks_run_identity(self):
+    def test_infer_restarts_after_an_answer_failure(self):
         answer_requests = []
         engine_answer = self.server_class.answer
         api_error = self.api_error_class
@@ -353,33 +364,25 @@ class DemoAPITest(unittest.TestCase):
                         {"context": ["retrieved text"]},
                     )
                     self.assertFalse((answers / "1.txt").exists())
-
-                    questions_path = dataset / "questions.yaml"
-                    original = questions_path.read_text(encoding="utf-8")
-                    questions_path.write_text(json.dumps(self.questions[::-1]), encoding="utf-8")
-                    error = self.cli("infer", port, dataset, output, status=1)
-                    self.assertIn("dataset_fingerprint", error)
-                    self.assertEqual(len(answer_requests), 2)
-                    questions_path.write_text(original, encoding="utf-8")
-
-                    (answers / "run.json").replace(base / "run.json")
+                    self.assertFalse((answers / ".done").exists())
+                    (answers / "99.txt").write_text("stale", encoding="utf-8")
                     summary = self.cli("infer", port, dataset, output)
-                    self.assertIn("1 new answers, 1 existing", summary)
+                    self.assertIn("2 answers", summary)
+                    self.assertFalse((answers / "99.txt").exists())
+                    self.assertTrue((answers / ".done").is_file())
                     self.assertEqual(
                         (answers / "1.txt").read_text(encoding="utf-8"),
                         self.questions[1]["reference_answers"][0],
                     )
                 self.assertEqual(answer_requests, [
                     {"index_id": built["index_id"], "question": self.questions[i]["text"], "params": {}}
-                    for i in [0, 1, 1]
+                    for i in [0, 1, 0, 1]
                 ])
             with self.server(root / "replacement") as port:
-                self.cli("index", port, dataset, output)
-                with patch.object(self.server_class, "answer", side_effect=AssertionError):
-                    error = self.cli("infer", port, dataset, output, status=1)
-                self.assertIn("Run settings changed (index_id)", error)
+                replacement = json.loads(self.cli("index", port, dataset, output))
+                self.cli("infer", port, dataset, output)
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
-                self.assertEqual(manifest["index_id"], built["index_id"])
+                self.assertEqual(manifest["index_id"], replacement["index_id"])
 
             async def judge_correct(rows, *_):
                 for row in rows:
@@ -392,6 +395,7 @@ class DemoAPITest(unittest.TestCase):
                 self.cli("evaluate", None, dataset, output, "--out", str(report_path))
                 judge.assert_awaited_once()
             report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertTrue(report_path.with_suffix(".json.done").is_file())
             self.assertEqual(report["summary"]["n_answers"], 2)
             self.assertEqual(report["summary"]["n_missing"], 0)
             self.assertEqual(report["summary"]["n_judged"], 2)

@@ -247,6 +247,15 @@ class RAGUAPITest(unittest.TestCase):
                 override = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {"save_context": True})
                 self.assertIn("context", override)
                 self.assertIn(ANSWERS[next(iter(ANSWERS))], response["answer"])
+                previous_id = built["index_id"]
+                stale = index / "partial" / "nested"
+                stale.mkdir(parents=True)
+                built = json.loads(run([*cli, "index", *data, "--url", url], env, cwd).stdout)
+                self.assertNotEqual(built["index_id"], previous_id)
+                self.assertFalse((index / "partial").exists())
+                self.assertTrue((index / ".done").is_file())
+                with self.assertRaisesRegex(EngineHTTPError, "index_id"):
+                    client.answer(previous_id, AMBIGUOUS_QUESTION, {})
             index_id = built["index_id"]
             decision = {
                 "query_engine": "decision", "always_answer": True, "reason_first": True,

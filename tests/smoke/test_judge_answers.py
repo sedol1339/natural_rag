@@ -68,7 +68,6 @@ class JudgeAnswersTest(unittest.TestCase):
             {"text": "Question with a reference", "reference_answers": ["First"], "eval_rules": {},
              "metadata": {"answer_aliases": ["Alternate"], "reasoning_type": "fact"}},
             {"text": "Question without either", "metadata": {"reasoning_type": "skip"}},
-            {"text": "Question without an answer file", "reference_answers": ["Missing"]},
         ]
         verdict = {"checks": {"reward": check(True), "penalty": check(True), "optional": check(False)}}
 
@@ -99,7 +98,7 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertEqual(unscorable["status"], "unscorable")
         summary = report["summary"]
         self.assertNotIn("dataset", summary)
-        self.assertEqual((summary["n_judged"], summary["n_missing"], summary["n_unscorable"]), (2, 1, 1))
+        self.assertEqual((summary["n_judged"], summary["n_missing"], summary["n_unscorable"]), (2, 0, 1))
         self.assertEqual((summary["rubric_score_ratio"], summary["judge_accuracy"]), (-0.5, 1.0))
         self.assertEqual(summary["by_group"]["fact"]["n_reference"], 1)
         for record in [summary, *report["rows"]]:
@@ -121,6 +120,10 @@ class JudgeAnswersTest(unittest.TestCase):
         questions = [{"text": f"Question {i}", "reference_answers": ["Answer"]} for i in range(3)]
         self.report_path.parent.mkdir()
         self.report_path.write_text('{"previous": true}', encoding="utf-8")
+        flag = self.report_path.with_suffix(".json.done")
+        flag.touch()
+        staging = self.report_path.with_suffix(".json.tmp")
+        staging.write_text('{"partial":', encoding="utf-8")
         stderr = StringIO()
         with redirect_stderr(stderr):
             report = self.evaluate(
@@ -131,9 +134,11 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertIn("Judge 2/3 (judged: 1, failed: 1)", stderr.getvalue())
         self.assertIn("Question 1: RuntimeError: HTTP 403: [redacted]", stderr.getvalue())
         self.assertNotIn("test-secret", stderr.getvalue())
-        self.assertEqual(report, {"previous": True})
+        self.assertIsNone(report)
+        self.assertFalse(flag.exists())
+        self.assertFalse(staging.exists())
 
-    def test_require_complete_rejects_missing_and_empty_answers_before_judging(self):
+    def test_rejects_missing_and_empty_answers_before_judging(self):
         questions = [{"text": f"Question {i}", "reference_answers": ["Answer"]} for i in range(3)]
         (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
         (self.answers_dir / "0.txt").write_text("Answer", encoding="utf-8")
@@ -141,7 +146,7 @@ class JudgeAnswersTest(unittest.TestCase):
         stderr = StringIO()
         with redirect_stderr(stderr), patch("natural_rag_evals.judge_answers.judge_all") as judge:
             self.assertEqual(main([
-                "evaluate", "--require-complete", "--dataset-path", str(self.dataset),
+                "evaluate", "--dataset-path", str(self.dataset),
                 "--answers-dir", str(self.answers_dir), "--out", str(self.report_path),
             ]), 1)
         judge.assert_not_called()

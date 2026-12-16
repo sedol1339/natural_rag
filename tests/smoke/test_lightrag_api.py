@@ -115,7 +115,7 @@ class LightRAGServerTest(unittest.TestCase):
                 with self.serve(index):
                     pass
 
-    def test_failed_build_is_visible_after_restart(self):
+    def test_failed_build_can_be_replaced_after_restart(self):
         def failed_pipeline(index, settings, *, workspace):
             pipeline = self.pipeline_factory(index, settings, workspace=workspace)
             build = pipeline.build_index
@@ -133,14 +133,16 @@ class LightRAGServerTest(unittest.TestCase):
                 with self.assertLogs(level="ERROR"):
                     with self.assertRaisesRegex(EngineHTTPError, "index build failed"):
                         client.build(DOCUMENTS, {})
-                with self.assertRaisesRegex(EngineHTTPError, "incomplete"):
-                    client.health()
-                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
-                    client.build(DOCUMENTS, {})
+                self.assertEqual(client.health()["state"], "empty")
+                self.assertFalse((index / ".done").exists())
             self.assertFalse((index / "manifest.json").exists())
-            with self.assertRaisesRegex(ValueError, "incomplete"):
-                with self.serve(index):
-                    pass
+            self.assertTrue((index / "manifest.json.tmp").exists())
+            with self.serve(index) as client:
+                self.assertEqual(client.health()["state"], "empty")
+                built = client.build(DOCUMENTS, {})
+                self.assertEqual(client.health()["index_id"], built["index_id"])
+            self.assertFalse((index / "manifest.json.tmp").exists())
+            self.assertTrue((index / ".done").is_file())
 
 
 if __name__ == "__main__":

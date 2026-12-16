@@ -11,7 +11,9 @@ from time import perf_counter
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_health,
     validate_manifest_identifiers,
     write_staging_json,
@@ -78,13 +80,11 @@ class LightRAGServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if self.manifest_path.is_file() and not self.staging_path.exists():
+            if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = self.read_manifest(self.manifest_path)
                 self.worker.submit(
                     self.open_pipeline, self.manifest.get("agent_description"),
                 ).result()
-            elif any(index_dir.iterdir()):
-                raise ValueError("incomplete or unmanaged LightRAG index directory")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -105,7 +105,8 @@ class LightRAGServer(EngineServer):
 
     def close_pipeline(self):
         if self.pipeline is not None:
-            self.pipeline.close()
+            pipeline, self.pipeline = self.pipeline, None
+            pipeline.close()
 
     def server_close(self):
         try:
@@ -150,12 +151,9 @@ class LightRAGServer(EngineServer):
         return manifest
 
     def health(self):
-        return index_health(
-            "lightrag", self.manifest, self.staging_path, display_name="LightRAG",
-        )
+        return index_health("lightrag", self.manifest)
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
@@ -169,12 +167,16 @@ class LightRAGServer(EngineServer):
             manifest["agent_description"] = agent_description
         # The staging file also marks an interrupted build across restarts.
         try:
+            self.manifest = None
+            self.worker.submit(self.close_pipeline).result()
+            reset_index_dir(self.index_dir)
             write_staging_json(self.staging_path, manifest, mode="xb", sync=False)
             index_seconds = self.worker.submit(
                 self.build_index, input_documents, agent_description,
             ).result()
             saved_manifest = self.read_manifest(self.staging_path)
             self.staging_path.replace(self.manifest_path)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("LightRAG index build failed")
             raise APIError(500, "LightRAG index build failed; see server logs") from exc

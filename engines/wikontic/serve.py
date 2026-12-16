@@ -14,7 +14,9 @@ import httpx
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_health,
     validate_manifest_document_ids,
     validate_manifest_identifiers,
@@ -135,16 +137,13 @@ class WikonticServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            contents = set(index_dir.iterdir())
-            if contents == {self.manifest_path} and self.manifest_path.is_file():
+            if can_open_index(self.manifest_path, self.staging_path):
                 manifest = self.read_manifest()
                 self.preflight(manifest)
                 # Prepare retrieval before reporting ready. Cold CPU imports and
                 # model loading can outlast the common client's answer timeout.
                 self.pipeline = self.pipeline_factory(self.settings, manifest, building=False)
                 self.manifest = manifest
-            elif contents:
-                raise ValueError("incomplete or unmanaged Wikontic index directory")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -224,14 +223,11 @@ class WikonticServer(EngineServer):
             raise ValueError("Wikontic graph preflight failed: " + "; ".join(problems))
 
     def health(self):
-        return index_health(
-            "wikontic", self.manifest, self.staging_path, display_name="Wikontic",
-        )
+        return index_health("wikontic", self.manifest)
 
     def build(self, request):
         if request.keys() - {"agent_description"} != {"documents", "params"}:
             raise ValueError("index request requires documents and params")
-        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         agent_description = validate_agent_description(request.get("agent_description"))
         raw_documents = validate_documents(request["documents"])
         documents = [Document(doc["id"], doc["text"]) for doc in raw_documents]
@@ -261,6 +257,11 @@ class WikonticServer(EngineServer):
                 namespace = manifest["collection_prefix"] + SEPARATOR
                 if any(row["name"].startswith(namespace) for row in response.json()["result"]["collections"]):
                     raise ValueError("Qdrant already contains this Wikontic namespace")
+            self.manifest = None
+            if self.pipeline is not None:
+                self.pipeline.close()
+                self.pipeline = None
+            reset_index_dir(self.index_dir)
             # Keep the intended namespace even if the build stops after writing to Qdrant.
             write_staging_json(self.staging_path, manifest, mode="xb")
             os.fsync(self.index_fd)
@@ -271,6 +272,7 @@ class WikonticServer(EngineServer):
             self.preflight(manifest)
             self.staging_path.replace(self.manifest_path)
             os.fsync(self.index_fd)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("Wikontic index build failed")
             detail = str(exc) if isinstance(exc, ValueError) else "see server logs"

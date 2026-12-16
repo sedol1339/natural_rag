@@ -5,14 +5,14 @@ from hashlib import file_digest
 import os
 from pathlib import Path
 import re
+import shutil
 from typing import Any, Literal
 from uuid import uuid4
 
 from natural_rag_evals.rest_api_rag.protocol import fingerprint, json_bytes
-from natural_rag_evals.rest_api_rag.server import APIError
-
-
 PUBLIC_FIELDS = ("index_id", "engine_version", "params", "corpus_fingerprint")
+INDEX_DONE = ".done"
+INDEX_RESETTING = ".resetting"
 
 
 def create_manifest(
@@ -59,17 +59,31 @@ def index_file_checksums(
     return checksums
 
 
-def ensure_index_empty(index_dir: Path, *, has_index: bool) -> None:
-    if has_index or any(index_dir.iterdir()):
-        raise APIError(409, "index directory already contains data")
+def reset_index_dir(index_dir: Path) -> None:
+    if Path.cwd().is_relative_to(index_dir.resolve()):
+        raise ValueError("the index must be in a dedicated directory")
+    resetting = index_dir / INDEX_RESETTING
+    if not resetting.exists():
+        resetting.touch(exist_ok=False)
+    (index_dir / INDEX_DONE).unlink(missing_ok=True)
+    for path in index_dir.iterdir():
+        if path == resetting:
+            continue
+        if not path.is_symlink() and path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    resetting.unlink()
 
 
-def index_health(
-    engine: str, manifest: Mapping[str, Any] | None, staging_path: Path, *, display_name: str,
-) -> dict[str, Any]:
+def can_open_index(index_path: Path, staging_path: Path) -> bool:
+    return index_path.exists() and not (
+        staging_path.exists() or (index_path.parent / INDEX_RESETTING).exists()
+    )
+
+
+def index_health(engine: str, manifest: Mapping[str, Any] | None) -> dict[str, Any]:
     if manifest is None:
-        if staging_path.exists():
-            raise APIError(409, f"{display_name} index build is incomplete")
         return {"engine": engine, "state": "empty"}
     return {
         "engine": engine,

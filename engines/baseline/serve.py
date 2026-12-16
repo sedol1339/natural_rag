@@ -10,7 +10,9 @@ from time import perf_counter
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     index_health,
     validate_manifest_identifiers,
     write_staging_json,
@@ -77,12 +79,9 @@ class BaselineServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            contents = set(index_dir.iterdir())
-            if contents == {self.index_path} and self.index_path.is_file():
+            if can_open_index(self.index_path, self.staging_path):
                 self.manifest, entries = self.read_index(self.index_path)
                 self.base = TreeKnowledgeBase.from_entries(entries)
-            elif contents:
-                raise ValueError("incomplete or unmanaged Baseline index directory")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -132,12 +131,9 @@ class BaselineServer(EngineServer):
         return manifest, entries
 
     def health(self):
-        return index_health(
-            "baseline", self.manifest, self.staging_path, display_name="Baseline",
-        )
+        return index_health("baseline", self.manifest)
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.manifest is not None)
         params = request.get("params")
         validate_params(params, "index")
         agent_description = validate_agent_description(request.get("agent_description"))
@@ -145,6 +141,9 @@ class BaselineServer(EngineServer):
         documents = [Document(doc["id"], doc["title"], doc["text"]) for doc in raw_documents]
 
         try:
+            self.manifest = None
+            self.base = None
+            reset_index_dir(self.index_dir)
             from components.build import build_base_from_docs
 
             self.staging_path.touch(exist_ok=False)
@@ -165,6 +164,7 @@ class BaselineServer(EngineServer):
             if saved_entries != list(base.entries().values()):
                 raise ValueError("Baseline entries changed during serialization")
             self.staging_path.replace(self.index_path)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("Baseline index build failed")
             raise APIError(500, "Baseline index build failed; see server logs") from exc

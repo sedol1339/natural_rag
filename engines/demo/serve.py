@@ -8,7 +8,9 @@ from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     PUBLIC_FIELDS,
     create_manifest,
-    ensure_index_empty,
+    INDEX_DONE,
+    can_open_index,
+    reset_index_dir,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import (
@@ -57,13 +59,10 @@ class DemoServer(EngineServer):
         self.index_dir = index_dir
         self.index_path = index_dir / "index.json"
         index_dir.mkdir(parents=True, exist_ok=True)
-        entries = set(index_dir.iterdir())
-        if entries == {self.index_path} and self.index_path.is_file():
+        self.staging_path = index_dir / "index.json.tmp"
+        self.index = None
+        if can_open_index(self.index_path, self.staging_path):
             self.index = read_index(self.index_path)
-        elif entries:
-            raise ValueError("incomplete or unrecognized demo index directory")
-        else:
-            self.index = None
         super().__init__(address)
 
     def health(self):
@@ -76,7 +75,6 @@ class DemoServer(EngineServer):
         }
 
     def build(self, request):
-        ensure_index_empty(self.index_dir, has_index=self.index is not None)
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
@@ -86,13 +84,15 @@ class DemoServer(EngineServer):
         if agent_description is not None:
             manifest["agent_description"] = agent_description
         # A leftover staging file makes an interrupted build visible at startup.
-        staging_path = self.index_dir / "index.json.tmp"
         try:
+            self.index = None
+            reset_index_dir(self.index_dir)
             started = perf_counter()
-            write_staging_json(staging_path, {"manifest": manifest, "documents": documents}, mode="xb", sync=False)
+            write_staging_json(self.staging_path, {"manifest": manifest, "documents": documents}, mode="xb", sync=False)
             index_seconds = perf_counter() - started
-            saved = read_index(staging_path)
-            staging_path.replace(self.index_path)
+            saved = read_index(self.staging_path)
+            self.staging_path.replace(self.index_path)
+            (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except OSError as exc:
             logging.getLogger(__name__).exception("index I/O failed")
             raise APIError(500, "index I/O failed") from exc

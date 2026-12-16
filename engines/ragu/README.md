@@ -138,8 +138,7 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 | `aug_h2` | `dm_h2p30` с `select_keep_seed_context: true` в `decision_options` |
 | `*_r` | Тот же вариант с `reason_first: true` |
 
-Повторный `infer` пропускает готовые ответы. Для повторной генерации задайте
-новый `--answers-dir`.
+Повторный `infer` очищает каталог ответов и генерирует их с нуля.
 
 Варианты `cosine` (`--selector cosine`) и `ppr_dm`/`ppr_nodm`
 (`--ppr-chunks 5`) относятся к старым флагам `LocalSearchEngine`. Для их

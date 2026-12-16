@@ -50,5 +50,6 @@ python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out
 `answers/<i>.debug.json`. При перезапуске с тем же каталогом
 сервер читает `index.json`, сохраняет ID и заново вычисляет эмбеддинги
 записей. Если у вас сохранился только `entries.pkl`, пересоберите индекс
-из датасета через `natural_rag_evals index`. Если сборка прервалась и остался `index.json.tmp`,
-для повторного прогона укажите новый пустой каталог.
+из датасета через `natural_rag_evals index`. При повторном запросе сервер
+очистит каталог перед сборкой.
+Серверный адаптер находится в [`engines/baseline/serve.py`](serve.py).

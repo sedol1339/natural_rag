@@ -2,7 +2,7 @@
 source natural_rag_evals/bash_scripts/engine_server.sh
 
 ENGINE_PORT=8080
-JUDGE_ARGS=(--require-complete --base-url https://openrouter.ai/api/v1
+JUDGE_ARGS=(--base-url https://openrouter.ai/api/v1
             --judge-model google/gemini-3-flash-preview --concurrency 1)
 work_dir_override=${WORK_DIR:-}
 VLLM_BIN=${VLLM_BIN:-vllm}

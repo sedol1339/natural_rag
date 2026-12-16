@@ -14,7 +14,7 @@ from typing import Any
 from natural_rag.data import ChecklistEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
-from natural_rag_evals.utils import atomic_write
+from natural_rag_evals.utils import lock_output
 
 REFERENCE_PROMPT = """You are grading a question-answering system.
 
@@ -161,7 +161,7 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_dataset_arguments(p)
     add_answers_argument(p)
-    p.add_argument("--require-complete", action="store_true", help="Require a non-empty answer to every question.")
+    p.add_argument("--require-complete", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
@@ -176,6 +176,26 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
 def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
+    out = args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    flag = out.with_name(out.name + ".done")
+    staging = out.with_name(out.name + ".tmp")
+    with lock_output(out.with_name(out.name + ".lock")):
+        flag.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
+        staging.unlink(missing_ok=True)
+        try:
+            status = write_report(args, staging)
+            if status == 0:
+                staging.replace(out)
+                flag.touch(exist_ok=False)
+                print(f"Wrote {out}")
+            return status
+        finally:
+            staging.unlink(missing_ok=True)
+
+
+def write_report(args: argparse.Namespace, staging: Path) -> int:
     dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
     answers_dir = args.answers_dir
 
@@ -187,7 +207,7 @@ def evaluate(args: argparse.Namespace) -> int:
             missing_indices.append(q_idx)
             continue
         answer = answer_path.read_text(encoding="utf-8").strip()
-        if args.require_complete and not answer:
+        if not answer:
             missing_indices.append(q_idx)
             continue
 
@@ -210,7 +230,7 @@ def evaluate(args: argparse.Namespace) -> int:
             row.update(method=None, status="unscorable")
         rows.append(row)
 
-    if args.require_complete and missing_indices:
+    if missing_indices:
         examples = ", ".join(str(index) for index in missing_indices[:10])
         if len(missing_indices) > 10:
             examples += ", …"
@@ -249,11 +269,8 @@ def evaluate(args: argparse.Namespace) -> int:
             group: aggregate([row for row in rows if row["group"] == group]) for group in groups
         }
 
-    out_path = args.out
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write(out_path, json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n")
+    staging.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    print(f"Wrote {out_path}")
     return 0
 
 
