@@ -25,7 +25,7 @@ python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWE
 
 # FastGraphRAG, GigaChat и локальный эмбеддер
 DATASET_NAME=bl_medium
-source engines/fast_graphrag/configs/fast_graphrag_gigachat_local.sh
+source engines/fast_graphrag/configs/fast_graphrag_gigachat.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
