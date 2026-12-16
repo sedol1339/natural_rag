@@ -25,5 +25,5 @@ run_rest_api() {
   OPENAI_API_KEY=$api_key EMBED_API_KEY=$api_key start_engine \
     --openai-base-url "http://127.0.0.1:$llm_port/v1" --answer-model "$llm" \
     --embed-base-url "http://127.0.0.1:$embed_port/v1" --embed-model "$embedder" \
-    --chunk-size 256
+    --chunk-size 128
 }
