@@ -25,7 +25,7 @@ class NoCorpusAPITest(unittest.TestCase):
         with TemporaryDirectory() as tmp, patch.object(serve, "urlopen") as complete:
             options = SimpleNamespace(
                 host="127.0.0.1", port=0, index_dir=Path(tmp) / "index",
-                llm_model="openai/gpt-6.2-sol", model_timeout=300,
+                llm_model="openai/gpt-6.2-sol", model_timeout=300, max_completion_tokens=None,
             )
             answers = Path(tmp) / "answers"
             with serve.NoCorpusServer(options, "test-key") as server:
@@ -69,8 +69,10 @@ class NoCorpusAPITest(unittest.TestCase):
                             "annotations": [{"type": "url_citation"}],
                         }}],
                     }).encode())
+                    options.max_completion_tokens = 450
                     with self.assertRaisesRegex(EngineHTTPError, "unexpected tool calls or annotations"):
                         EngineClient(running).answer(manifest["index_id"], "Search the web", {})
+                    self.assertEqual(json.loads(complete.call_args.args[0].data)["max_tokens"], 450)
                 finally:
                     server.shutdown()
 

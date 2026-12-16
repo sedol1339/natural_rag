@@ -86,6 +86,8 @@ class NoCorpusServer(EngineServer):
             # Override the account default. Server tools are opt-in via `tools`.
             "plugins": [{"id": "web", "enabled": False}],
         }
+        if self.options.max_completion_tokens is not None:
+            payload["max_tokens"] = self.options.max_completion_tokens
         model_request = Request(
             CHAT_COMPLETIONS_URL,
             data=json_bytes(payload),
@@ -111,11 +113,14 @@ if __name__ == "__main__":
     parser = server_parser(__doc__)
     parser.add_argument("--llm-model", required=True, help="OpenRouter model ID without a variant")
     parser.add_argument("--model-timeout", type=int, default=300)
+    parser.add_argument("--max-completion-tokens", type=int)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9._-]+/[a-z0-9._-]+", args.llm_model):
         parser.error("expected a bare OpenRouter model ID (provider/model)")
     if args.model_timeout < 1:
         parser.error("expected a positive model timeout")
+    if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
+        parser.error("expected a positive completion token limit")
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         parser.error("set OPENAI_API_KEY to the OpenRouter API key")
