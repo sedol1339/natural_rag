@@ -20,6 +20,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from textwrap import wrap
 from typing import Any, Literal, Protocol, Sequence
 
 from components.wikontic_prefix import (
@@ -478,10 +479,12 @@ class WikonticPipeline:
                 continue
             original = getattr(self.extractor, name, None)
             if callable(original):
-                setattr(self.extractor, name, self._wrap_triplet_method(original))
+                setattr(self.extractor, name, self._wrap_triplet_method(
+                    original, retry_by_chunk=self.mode == "dynamic" and name == "extract_triplets_from_text",
+                ))
                 logger.debug("Triplet reply normalisation active on %s", name)
 
-    def _wrap_triplet_method(self, original: Any) -> Any:
+    def _wrap_triplet_method(self, original: Any, *, retry_by_chunk: bool) -> Any:
         def normalized(*args: Any, **kwargs: Any) -> Any:
             raw = original(*args, **kwargs)
             fixed = self._coerce_triplet_dict(raw)
@@ -495,9 +498,35 @@ class WikonticPipeline:
                     "the document would not have reached the graph: %.300r",
                     type(raw).__name__, len(fixed.get("triplets") or []), raw,
                 )
+            if retry_by_chunk and not fixed["triplets"] and self._bad_triplet_reply(raw):
+                text = args[0] if args else kwargs["text"]
+                width = min(1600, max(400, len(text) // 2))
+                logger.warning("Retrying malformed triplet extraction in fragments of up to %d characters", width)
+                triplets = self._extract_triplet_fragments(original, text, width)
+                if triplets is not None:
+                    return {"triplets": triplets}
             return fixed
 
         return normalized
+
+    @staticmethod
+    def _bad_triplet_reply(raw: Any) -> bool:
+        return raw != [] and not (isinstance(raw, dict) and raw.get("triplets") == [])
+
+    def _extract_triplet_fragments(self, extract: Any, text: str, width: int) -> list | None:
+        triplets = []
+        for part in wrap(text, width=width, replace_whitespace=False):
+            self.extractor.reset_error_state()
+            raw = extract(part)
+            rows = self._coerce_triplet_dict(raw)["triplets"]
+            if not rows and self._bad_triplet_reply(raw):
+                if width <= 400:
+                    return None
+                rows = self._extract_triplet_fragments(extract, part, max(400, width // 2))
+                if rows is None:
+                    return None
+            triplets.extend(rows)
+        return triplets
 
     def _log_llm_replies(self) -> None:
         """Log the parsed shape of every Wikontic LLM reply.
