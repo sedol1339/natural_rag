@@ -1,9 +1,13 @@
 import asyncio
 from collections.abc import Iterable
 from contextvars import ContextVar
+import logging
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Protocol
 
+
+LOG = logging.getLogger(__name__)
 
 query_agent_description = ContextVar[str | None]("query_agent_description", default=None)
 
@@ -52,9 +56,17 @@ class FastGraphRAGPipeline:
         if self._query_open:
             self._run(self._grag.state_manager.query_done())
             self._query_open = False
-        for doc in documents:
+        documents = list(documents)
+        total = len(documents)
+        started = perf_counter()
+        LOG.info("FastGraphRAG indexing: 0/%d documents (0.0%%), elapsed=0.0s", total)
+        for done, doc in enumerate(documents, 1):
             if doc.text:
                 self._run(self._grag.async_insert(doc.text))
+            LOG.info(
+                "FastGraphRAG indexing: %d/%d documents (%.1f%%), elapsed=%.1fs",
+                done, total, 100 * done / total, perf_counter() - started,
+            )
 
     async def _open_index(self):
         if not self._query_open:
