@@ -95,18 +95,25 @@ class NoCorpusServer(EngineServer):
         )
         try:
             with urlopen(model_request, timeout=self.options.model_timeout) as response:
-                message = json.load(response)["choices"][0]["message"]
+                completion = json.load(response)
+            choice = completion["choices"][0]
+            finish_reason = choice.get("finish_reason")
+            message = choice["message"]
             answer = message.get("content")
         except HTTPError as exc:
             exc.close()
             raise APIError(502, f"OpenRouter returned HTTP {exc.code}") from exc
         except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             raise APIError(502, f"OpenRouter completion failure ({type(exc).__name__})") from exc
+        if completion.get("error") or choice.get("error") or finish_reason == "error":
+            raise APIError(502, "OpenRouter returned a completion error")
         if message.get("tool_calls") or message.get("function_call") or message.get("annotations"):
             raise APIError(502, "OpenRouter returned unexpected tool calls or annotations")
-        if not isinstance(answer, str) or not answer.strip():
-            raise APIError(502, "OpenRouter returned no answer")
-        return {"answer": answer}
+        if isinstance(answer, str) and answer.strip():
+            return {"answer": answer}
+        if (answer is None or isinstance(answer, str)) and finish_reason in ("length", "stop"):
+            return {"answer": "", "debug": {"empty_completion": finish_reason}}
+        raise APIError(502, "OpenRouter returned no answer")
 
 
 if __name__ == "__main__":

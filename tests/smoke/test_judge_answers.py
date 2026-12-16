@@ -153,3 +153,26 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertIn("1/3 non-empty answers", stderr.getvalue())
         self.assertIn("question indices: 1, 2", stderr.getvalue())
         self.assertFalse(self.report_path.exists())
+
+    def test_scores_confirmed_empty_completions_without_calling_the_judge(self):
+        rubric = {"checks": {"fact": {"check": "States the fact", "score": 2}}}
+        questions = [
+            {"text": "Question with an answer", "eval_rules": rubric},
+            {"text": "Question with an empty rubric answer", "eval_rules": rubric},
+            {"text": "Question with an empty reference answer", "reference_answers": ["Answer"]},
+        ]
+        for i, reason in ((1, "length"), (2, "stop")):
+            path = self.answers_dir / f"{i}.debug.json"
+            path.write_text(json.dumps({"empty_completion": reason}), encoding="utf-8")
+        report = self.evaluate(
+            questions, {0: "The fact", 1: "", 2: ""}, [completion({"checks": {"fact": check(True)}})],
+        )
+        summary = report["summary"]
+        self.assertEqual((summary["n_judged"], summary["n_empty_answers"]), (1, 2))
+        self.assertEqual((summary["rubric_score_ratio"], summary["judge_accuracy"]), (0.5, 0.0))
+        _, empty_rubric, empty_reference = report["rows"]
+        self.assertEqual(empty_rubric["status"], "empty_answer")
+        self.assertEqual(empty_rubric["empty_answer_reason"], "length")
+        self.assertEqual(empty_rubric["actual_score"], 0)
+        self.assertEqual(empty_reference["status"], "empty_answer")
+        self.assertFalse(empty_reference["judge_correct"])

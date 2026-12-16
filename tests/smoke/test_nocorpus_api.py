@@ -75,6 +75,17 @@ class NoCorpusAPITest(unittest.TestCase):
                     limited_payload = json.loads(complete.call_args.args[0].data)
                     self.assertEqual(limited_payload["max_tokens"], 8192)
                     self.assertNotIn("reasoning", limited_payload)
+                    complete.return_value = BytesIO(
+                        b'{"choices":[{"finish_reason":"length","message":{"content":null}}]}',
+                    )
+                    self.assertEqual(EngineClient(running).answer(manifest["index_id"], "Question", {}), {
+                        "answer": "", "debug": {"empty_completion": "length"},
+                    })
+                    complete.return_value = BytesIO(
+                        b'{"choices":[{"finish_reason":"error","message":{"content":null}}]}',
+                    )
+                    with self.assertRaisesRegex(EngineHTTPError, "OpenRouter returned a completion error"):
+                        EngineClient(running).answer(manifest["index_id"], "Question", {})
                 finally:
                     server.shutdown()
 

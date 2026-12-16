@@ -48,6 +48,10 @@ class JudgeError(RuntimeError):
     """The judge request or verdict failed for a question."""
 
 
+def max_rubric_score(rules: dict) -> int:
+    return sum(check["score"] for check in rules["checks"].values() if check["score"] > 0)
+
+
 def parse_verdict(content: str, rules: dict | None) -> dict[str, Any]:
     match = re.search(r"\{.*\}", content, re.DOTALL)
     if not match:
@@ -63,7 +67,7 @@ def parse_verdict(content: str, rules: dict | None) -> dict[str, Any]:
         raise ValueError("Judge reply did not match the checklist IDs")
     actual_score = sum(rules["checks"][key]["score"] for key, check in evaluated.checks.items()
                        if check.decision)
-    max_score = sum(check["score"] for check in rules["checks"].values() if check["score"] > 0)
+    max_score = max_rubric_score(rules)
     return {
         "checks": evaluated.model_dump()["checks"],
         "actual_score": actual_score,
@@ -139,13 +143,14 @@ async def judge_all(
 
 
 def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    judged = [row for row in rows if row["status"] == "judged"]
-    compared = [row for row in judged if row["method"] == "reference"]
-    rubric = [row for row in judged if row["method"] == "rubric"]
+    scored = [row for row in rows if row["status"] in ("judged", "empty_answer")]
+    compared = [row for row in scored if row["method"] == "reference"]
+    rubric = [row for row in scored if row["method"] == "rubric"]
     ratios = [row["score_ratio"] for row in rubric if row["score_ratio"] is not None]
     return {
         "n": len(rows),
-        "n_judged": len(judged),
+        "n_judged": sum(row["status"] == "judged" for row in rows),
+        "n_empty_answers": sum("empty_answer_reason" in row for row in rows),
         "n_unscorable": sum(row["status"] == "unscorable" for row in rows),
         "n_failed": sum(row["status"] == "failed" for row in rows),
         "n_rubric": len(rubric),
@@ -195,6 +200,14 @@ def evaluate(args: argparse.Namespace) -> int:
             staging.unlink(missing_ok=True)
 
 
+def empty_answer_reason(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    debug = json.loads(path.read_text(encoding="utf-8"))
+    reason = debug.get("empty_completion") if isinstance(debug, dict) else None
+    return reason if reason in ("length", "stop") else None
+
+
 def write_report(args: argparse.Namespace, staging: Path) -> int:
     dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
     answers_dir = args.answers_dir
@@ -207,7 +220,8 @@ def write_report(args: argparse.Namespace, staging: Path) -> int:
             missing_indices.append(q_idx)
             continue
         answer = answer_path.read_text(encoding="utf-8").strip()
-        if not answer:
+        empty_reason = empty_answer_reason(answers_dir / f"{q_idx}.debug.json") if not answer else None
+        if not answer and empty_reason is None:
             missing_indices.append(q_idx)
             continue
 
@@ -228,6 +242,14 @@ def write_report(args: argparse.Namespace, staging: Path) -> int:
             row.update(method="reference", status="pending")
         else:
             row.update(method=None, status="unscorable")
+        if empty_reason is not None:
+            row["empty_answer_reason"] = empty_reason
+            if row["method"] == "rubric":
+                max_score = max_rubric_score(row["eval_rules"])
+                row.update(status="empty_answer", actual_score=0, max_score=max_score,
+                           score_ratio=0.0 if max_score else None)
+            elif row["method"] == "reference":
+                row.update(status="empty_answer", judge_correct=False)
         rows.append(row)
 
     if missing_indices:
