@@ -189,6 +189,7 @@ class NanoGraphRAGServer(EngineServer):
             LOG.exception("NanoGraphRAG index build failed")
             raise APIError(500, "NanoGraphRAG index build failed; see server logs") from exc
         self.manifest = manifest
+        LOG.info("NanoGraphRAG index ready: %d documents, %.1fs", len(input_documents), index_seconds)
         return {
             "index_id": manifest["index_id"], "count": len(input_documents),
             "index_seconds": index_seconds,

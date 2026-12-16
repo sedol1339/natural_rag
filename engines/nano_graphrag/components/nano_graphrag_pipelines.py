@@ -1,7 +1,42 @@
 import asyncio
 from collections.abc import Iterable
+from contextlib import redirect_stdout
+import logging
 from pathlib import Path
+import re
+import sys
 from typing import Any, Callable, Protocol
+
+
+LOG = logging.getLogger("nano-graphrag")
+
+
+class IndexProgress(logging.Filter):
+    """Turn NanoGraphRAG's terminal counters into line-oriented server logs."""
+
+    def __init__(self, stream):
+        super().__init__()
+        self.stream = stream
+        self.totals = {}
+
+    def filter(self, record):
+        message = record.getMessage()
+        if match := re.fullmatch(r"\[New Chunks\] inserting (\d+) chunks", message):
+            self.totals["chunks"] = int(match[1])
+        elif message.startswith("Each level has communities: "):
+            self.totals["communities"] = sum(map(int, re.findall(r": (\d+)", message)))
+        return True
+
+    def write(self, text):
+        match = re.search(r" Processed (\d+) (chunks|communities)\b", text)
+        if match and (total := self.totals.get(match[2], 0)):
+            done = int(match[1])
+            LOG.info("Indexing progress: %d/%d %s (%d%%)", done, total, match[2], 100 * done // total)
+            return len(text)
+        return self.stream.write(text)
+
+    def flush(self):
+        self.stream.flush()
 
 
 class Document(Protocol):
@@ -61,7 +96,13 @@ class NanoGraphRAGPipeline:
         texts = [doc.text for doc in documents if doc.text]
         if texts:
             # Cluster the graph after extracting relationships from the full corpus.
-            self._loop.run(self._rag.ainsert(texts))
+            progress = IndexProgress(sys.stdout)
+            LOG.addFilter(progress)
+            try:
+                with redirect_stdout(progress):
+                    self._loop.run(self._rag.ainsert(texts))
+            finally:
+                LOG.removeFilter(progress)
 
     def generate_answer(
         self, question: str, *, query_mode: str | None = None, include_context: bool = True,
