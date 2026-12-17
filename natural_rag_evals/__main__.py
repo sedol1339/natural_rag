@@ -90,7 +90,11 @@ def save_answer(answers_dir: Path, index: int, result: dict[str, Any]) -> None:
 def run_http_command(args: argparse.Namespace) -> None:
     from natural_rag.dataset import RAGDataset
 
-    dataset = RAGDataset.load_from_dir(args.dataset_path)
+    client = EngineClient(args.url, index_timeout=args.index_timeout, answer_timeout=args.answer_timeout)
+    health = client.wait_for_health(startup_timeout=args.startup_timeout)
+    dataset = RAGDataset.load_from_dir(
+        args.dataset_path, preserve_newlines=health.get("accepts_text_path", False),
+    )
     documents = [
         doc.model_dump(mode="json", include={"id", "title", "text", "metadata"})
         for doc in list(dataset.documents.values())[:args.limit_docs]
@@ -101,8 +105,6 @@ def run_http_command(args: argparse.Namespace) -> None:
         if not doc["text"] or not doc["text"].strip():
             raise ValueError(f"Document {doc['id']!r} has no text")
 
-    client = EngineClient(args.url, index_timeout=args.index_timeout, answer_timeout=args.answer_timeout)
-    health = client.wait_for_health(startup_timeout=args.startup_timeout)
     if health.get("accepts_text_path"):
         for doc in documents:
             path = dataset.documents[doc["id"]].text_path

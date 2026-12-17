@@ -117,6 +117,7 @@ class RAGDataset(BaseModel):
         dir: str | Path,
         *,
         load_texts: bool = True,
+        preserve_newlines: bool = False,
         load_sources: bool = False,
         qa_path: str = 'questions.yaml',
         corpus_info_path: str = 'corpus_info.yaml',
@@ -181,12 +182,13 @@ class RAGDataset(BaseModel):
                     continue
                 stem += revision[2]
             if load_texts:
-                if (path := texts_path / f'{stem}.md').exists():
-                    doc.text = path.read_text()
-                    doc.text_path = path.relative_to(texts_path).as_posix()
-                elif (path := texts_path / f'{stem}.txt').exists():
-                    doc.text = path.read_text()
-                    doc.text_path = path.relative_to(texts_path).as_posix()
+                for suffix in (".md", ".txt"):
+                    path = texts_path / f"{stem}{suffix}"
+                    if path.exists():
+                        with path.open(encoding="utf-8", newline="" if preserve_newlines else None) as file:
+                            doc.text = file.read()
+                        doc.text_path = path.relative_to(texts_path).as_posix()
+                        break
             if load_sources:
                 path = sources_path / f'{stem}{doc.source_ext}'
                 if path.exists():
