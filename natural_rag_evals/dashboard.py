@@ -51,10 +51,10 @@ def _dashboard_layout(
     for pipe_name, pipe_evals in evals.items():
         for q_idx, entry in pipe_evals.items():
             checklist = dataset.questions[q_idx].eval_rules
-            if entry.evals and entry.evals.checks and checklist:
-                total = sum(checklist.checks[cid].score for cid, result in entry.evals.checks.items()
-                            if cid in checklist.checks and result.decision)
-                max_possible = sum(check.score for check in checklist.checks.values() if check.score > 0)
+            if entry.rubric_evals and entry.rubric_evals.rubrics and checklist:
+                total = sum(checklist.rubrics[cid].score for cid, result in entry.rubric_evals.rubrics.items()
+                            if cid in checklist.rubrics and result.decision)
+                max_possible = sum(rule.score for rule in checklist.rubrics.values() if rule.score > 0)
                 scores[(pipe_name, q_idx)] = (total, max_possible)
 
     quality_rows = []
@@ -255,22 +255,22 @@ def _dashboard_layout(
         answer_card = dbc.Card(dbc.CardBody(a_parts), className="mb-3")
 
         # --- evals card ---
-        if entry.evals and entry.evals.checks:
+        if entry.rubric_evals and entry.rubric_evals.rubrics:
             checklist = question.eval_rules
             rows = []
-            for check_id, result in entry.evals.checks.items():
+            for check_id, result in entry.rubric_evals.rubrics.items():
                 rule_text = ""
                 score = ""
-                if checklist and check_id in checklist.checks:
-                    rule = checklist.checks[check_id]
-                    rule_text = rule.check
+                if checklist and check_id in checklist.rubrics:
+                    rule = checklist.rubrics[check_id]
+                    rule_text = rule.rubric
                     score = str(rule.score)
                 rule_cell_parts: list = [html.Span(rule_text)]
-                if (checklist and check_id in checklist.checks
-                        and checklist.checks[check_id].metadata.get("comment")):
+                if (checklist and check_id in checklist.rubrics
+                        and checklist.rubrics[check_id].metadata.get("comment")):
                     rule_cell_parts.append(html.Br())
                     rule_cell_parts.append(html.Small(
-                        checklist.checks[check_id].metadata["comment"],
+                        checklist.rubrics[check_id].metadata["comment"],
                         className="text-muted fst-italic",
                     ))
                 badge_color = "success" if result.decision else "danger"
@@ -303,12 +303,12 @@ def _dashboard_layout(
                 score_text = ""
 
             evals_card = dbc.Card(dbc.CardBody([
-                html.H5("Evaluation checks"),
+                html.H5("Evaluation rubrics"),
                 html.P(score_text, className="fw-bold") if score_text else None,
                 evals_table,
             ]), className="mb-3")
         else:
-            evals_card = dbc.Alert("No evaluation checks for this question.", color="info")
+            evals_card = dbc.Alert("No evaluation rubrics for this question.", color="info")
 
         return dbc.Row([
             dbc.Col(question_card, md=4),

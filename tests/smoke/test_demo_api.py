@@ -13,7 +13,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from natural_rag.data import ChecklistEvaluated
+from natural_rag.data import RubricsEvaluated
 from natural_rag_evals.__main__ import main
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
 from natural_rag_evals.rest_api_rag.server import APIError, RequestHandler
@@ -381,7 +381,7 @@ class DemoAPITest(unittest.TestCase):
             async def judge_correct(answers, questions, *_):
                 for index, entry in answers.items():
                     self.assertEqual(questions[index].reference_answers, [entry.answer])
-                    entry.evals = ChecklistEvaluated(checks={
+                    entry.rubric_evals = RubricsEvaluated(rubrics={
                         "fact": {"decision": True, "reasoning": "Matches the reference", "confidence": "high"},
                     })
 
@@ -391,5 +391,5 @@ class DemoAPITest(unittest.TestCase):
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())
             for index in range(2):
-                verdict = ChecklistEvaluated.model_validate_json((evals_dir / f"{index}.json").read_bytes())
-                self.assertTrue(verdict.checks["fact"].decision)
+                verdict = RubricsEvaluated.model_validate_json((evals_dir / f"{index}.json").read_bytes())
+                self.assertTrue(verdict.rubrics["fact"].decision)

@@ -38,7 +38,7 @@ def markdown_stats(docs_dir: Path, encoding: Encoding) -> tuple[int, int]:
 
 def count_questions_with_checks(questions_path: Path) -> int:
     questions = yaml.safe_load(questions_path.read_text(encoding="utf-8"))
-    return sum(bool((question.get("eval_rules") or {}).get("checks")) for question in questions)
+    return sum(bool((question.get("eval_rules") or {}).get("rubrics")) for question in questions)
 
 
 def daily_history(docs_dir: Path, encoding: Encoding) -> tuple[list[date], list[int], int]:

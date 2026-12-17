@@ -79,10 +79,10 @@ class Question(BaseModel):
         ),
     )
     
-    eval_rules: LLMJudgeEvalChecklist | None = Field(
+    eval_rules: LLMJudgeEvalRubrics | None = Field(
         default=None,
         description=(
-            'One or more checks if the question supports fine-grained evaluation.'
+            'One or more rubrics if the question supports fine-grained evaluation.'
         )
     )
     
@@ -100,31 +100,26 @@ class Question(BaseModel):
     ))
 
 
-class LLMJudgeEvalChecklist(BaseModel):
-    """A list of `LLMJudgeEvalCheck` if the question supports
-    fine-grained evaluation based on a set of rules. The LLM judge
-    evaluates the answer according to each of the rules.
-    """
+class LLMJudgeEvalRubrics(BaseModel):
+    """Rubrics for fine-grained evaluation of an answer by an LLM judge."""
 
-    checks: dict[str, LLMJudgeEvalCheck] = Field(default_factory=dict, description=(
-        'Checks and their identifiers that are unique within the question.'
+    rubrics: dict[str, LLMJudgeEvalRubric] = Field(default_factory=dict, description=(
+        'Rubrics keyed by identifiers that are unique within the question.'
     ))
 
 
-class LLMJudgeEvalCheck(BaseModel):
+class LLMJudgeEvalRubric(BaseModel):
     """A single rule for LLM judge to evaluate the answer granularly."""
 
     score: int = Field(description=(
-        'A score given if the `check` is passed. May pe positive if the check'
-        ' represents a good answer, negative if the check represents something'
-        ' wrong that should not be mentioned, or zero if the check represents'
-        ' some additional info in the answer, that is not required.'
+        'Points awarded when the rubric applies. Positive scores reward correct'
+        ' content, negative scores penalize mistakes, and zero scores mark optional details.'
     ))
     
-    check: str = Field(description=(
+    rubric: str = Field(description=(
         'An instruction for LLM-as-judge, typically in form of "mention'
         ' <something> in the answer". Should be unambiguous, so that the LLM'
-        ' judge can easily tell "yes" or "no": is the check passed or not.'
+        ' judge can decide whether the rubric applies.'
     ))
   
     metadata: dict[str, Any] = Field(default_factory=dict, description=(
@@ -138,35 +133,35 @@ class LLMJudgeEvalCheck(BaseModel):
 # classes for LLM judge response:
 
 
-class ChecklistEvaluated(BaseModel):
-    """Evaluated LLMJudgeEvalChecklist."""
+class RubricsEvaluated(BaseModel):
+    """Evaluated LLMJudgeEvalRubrics."""
 
-    checks: dict[str, CheckEvaluated] = Field(default_factory=dict, description=(
-        'Identifiers and evaluations for each check.'
+    rubrics: dict[str, RubricEvaluated] = Field(default_factory=dict, description=(
+        'Identifiers and evaluations for each rubric.'
     ))
 
     @classmethod
-    def for_empty_answer(cls, check_ids: Iterable[str]) -> ChecklistEvaluated:
-        return cls(checks={
-            check_id: CheckEvaluated(
+    def for_empty_answer(cls, rubric_ids: Iterable[str]) -> RubricsEvaluated:
+        return cls(rubrics={
+            rubric_id: RubricEvaluated(
                 decision=False, reasoning="The model returned an empty answer.", confidence="high",
             )
-            for check_id in check_ids
+            for rubric_id in rubric_ids
         })
 
-class CheckEvaluated(BaseModel):
-    """Evaluated LLMJudgeEvalCheck."""
+class RubricEvaluated(BaseModel):
+    """Evaluated LLMJudgeEvalRubric."""
 
     reasoning: str = Field(description=(
         'One or two sentences to justify your decision.'
     ))
 
     confidence: Literal['low', 'moderate', 'high'] = Field(description=(
-        'Lower your confidence if you are not sure, or the check is ambiguous.'
+        'Lower your confidence if you are not sure, or the rubric is ambiguous.'
     ))
 
     decision: bool = Field(description=(
-        'Is this check true for the given answer? Yes or no.'
+        'Whether this rubric applies to the answer.'
     ))
 
 
@@ -184,6 +179,6 @@ class RAGAnswerAndEvals(BaseModel):
         'RAG assistant answer.'
     ))
 
-    evals: ChecklistEvaluated | None = Field(default=None, description=(
-        'Evaluated checklist for the answer.'
+    rubric_evals: RubricsEvaluated | None = Field(default=None, description=(
+        'Rubric evaluations for the answer.'
     ))

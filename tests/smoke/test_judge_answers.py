@@ -14,15 +14,15 @@ def completion(verdict):
     return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(verdict)))])
 
 
-def check(decision):
+def rubric(decision):
     return {"decision": decision, "reasoning": "Checked the answer", "confidence": "high"}
 
 
-RUBRIC = {"checks": {
-    "reward": {"check": "Accept the first fact", "score": 2},
-    "penalty": {"check": "Mentions an error", "score": -3},
+RUBRIC = {"rubrics": {
+    "reward": {"rubric": "Accept the first fact", "score": 2},
+    "penalty": {"rubric": "Mentions an error", "score": -3},
 }}
-VERDICT = {"checks": {"reward": check(True), "penalty": check(True)}}
+VERDICT = {"rubrics": {"reward": rubric(True), "penalty": rubric(True)}}
 
 
 def question(index):
@@ -98,12 +98,12 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertIn("The dataset has no questions with evaluation rubrics", stderr)
         self.assertFalse(self.evals_dir.exists())
 
-    def test_incomplete_checklist_is_a_failure(self):
+    def test_missing_rubric_verdict_is_a_failure(self):
         stderr = self.evaluate([question(0)], {0: {"answer": "Answer"}}, [
-            completion({"checks": {}}),
+            completion({"rubrics": {}}),
         ], status=1)
         self.assertIn("Judge 1/1 (judged: 0, failed: 1)", stderr)
-        self.assertIn("Question 0: ValueError: Judge reply did not match the checklist IDs", stderr)
+        self.assertIn("Question 0: ValueError: Judge reply did not match the rubric IDs", stderr)
         self.assertFalse(self.evals_dir.exists())
 
     def test_api_error_stops_before_the_next_question(self):
@@ -132,5 +132,5 @@ class JudgeAnswersTest(unittest.TestCase):
             0: {"answer": "", "extra": {"empty_completion": "length"}},
         }, [])
         verdict = json.loads((self.evals_dir / "0.json").read_text())
-        self.assertEqual({key: value["decision"] for key, value in verdict["checks"].items()},
+        self.assertEqual({key: value["decision"] for key, value in verdict["rubrics"].items()},
                          {"reward": False, "penalty": False})

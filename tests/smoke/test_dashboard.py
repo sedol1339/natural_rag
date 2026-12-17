@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from natural_rag.data import ChecklistEvaluated, RAGAnswerAndEvals
+from natural_rag.data import RubricsEvaluated, RAGAnswerAndEvals
 
 
 class DashboardTest(unittest.TestCase):
@@ -23,12 +23,12 @@ class DashboardTest(unittest.TestCase):
 
     def test_discover_runs_uses_dataset_directory(self):
         dashboard = self.load_dashboard(MagicMock())
-        question = SimpleNamespace(eval_rules=SimpleNamespace(checks={"fact": object()}))
+        question = SimpleNamespace(eval_rules=SimpleNamespace(rubrics={"fact": object()}))
         datasets = {
             "small": SimpleNamespace(questions=[question, SimpleNamespace(eval_rules=None)]),
             "large": SimpleNamespace(questions=[question, question]),
         }
-        verdict = {"checks": {"fact": {"decision": True, "reasoning": "Met", "confidence": "high"}}}
+        verdict = {"rubrics": {"fact": {"decision": True, "reasoning": "Met", "confidence": "high"}}}
         with TemporaryDirectory() as tmp:
             dataset_root = Path(tmp) / "datasets"
             generated = Path(tmp) / "generated"
@@ -55,7 +55,7 @@ class DashboardTest(unittest.TestCase):
         self.assertIs(dataset, datasets["small"])
         self.assertEqual(list(evals), ["small/config"])
         self.assertEqual(evals["small/config"][0].answer, "Answer")
-        self.assertTrue(evals["small/config"][0].evals.checks["fact"].decision)
+        self.assertTrue(evals["small/config"][0].rubric_evals.rubrics["fact"].decision)
 
     def test_pipeline_change_preserves_question(self):
         callbacks = []
@@ -72,14 +72,14 @@ class DashboardTest(unittest.TestCase):
 
         dataset = SimpleNamespace(questions=[
             SimpleNamespace(eval_rules=None),
-            SimpleNamespace(eval_rules=SimpleNamespace(checks={"check": SimpleNamespace(score=2)})),
+            SimpleNamespace(eval_rules=SimpleNamespace(rubrics={"rubric": SimpleNamespace(score=2)})),
             SimpleNamespace(eval_rules=None),
         ])
-        evaluated = ChecklistEvaluated(checks={
-            "check": {"decision": True, "reasoning": "Passed", "confidence": "high"},
+        evaluated = RubricsEvaluated(rubrics={
+            "rubric": {"decision": True, "reasoning": "Passed", "confidence": "high"},
         })
         evals = {
-            "Pipeline A": {1: RAGAnswerAndEvals(answer="Answer 1", evals=evaluated)},
+            "Pipeline A": {1: RAGAnswerAndEvals(answer="Answer 1", rubric_evals=evaluated)},
             "Pipeline B": {2: RAGAnswerAndEvals(answer="Answer 2")},
         }
         dashboard.run_dashboard(dataset, evals)

@@ -1,11 +1,11 @@
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the config option exists. Optionally mention that this
+        rubric: Mention that the config option exists. Optionally mention that this
           option exists from the version 3.3.9.
         score: 1
       '1':
-        check: Optionally mention that this is possible by obtaining a Swamp Talisman
+        rubric: Optionally mention that this is possible by obtaining a Swamp Talisman
           via creative gamemode.
         score: 0
   metadata:
@@ -33,9 +33,9 @@
     reasoning_type: out of scope
   text: How to know if Minecraft uses GPU?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that main Betweenlands creatures are resistant to non-Betweenlands
+        rubric: Mention that main Betweenlands creatures are resistant to non-Betweenlands
           (Overworld) weapons.
         metadata:
           comment: An assistant should understand that such a vague question can be
@@ -53,19 +53,19 @@
     - Tools and weapons can be brought but are
   text: Why all the enemies are so tough to kill?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Optionally mention that you can craft a new Swamp Talisman and/or ignite
+        rubric: Optionally mention that you can craft a new Swamp Talisman and/or ignite
           a 4x3 frame of Portal Frame with a Swamp Talisman.
         metadata:
           comment: The wiki does not clearly say if one can use a Swamp Talisman in
             the Betweenlands dimension to create a portal back to the Overworld.
         score: 0
       '1':
-        check: Mention that you can spot the portal in the Amate Map.
+        rubric: Mention that you can spot the portal in the Amate Map.
         score: 2
       '2':
-        check: Optionally mention an option to die and respawn in the overworld, or
+        rubric: Optionally mention an option to die and respawn in the overworld, or
           tricks with creative mode or cheats.
         metadata:
           comment: Mentioning an option to die and respawn in the overworld is doubtful
@@ -73,7 +73,7 @@
             dimension, it only mentions that the config field exists.
         score: 0
       '3':
-        check: Wrongly mention ways not listed above, including mentioning linking
+        rubric: Wrongly mention ways not listed above, including mentioning linking
           portals.
         metadata:
           comment: Linking mechanics does not help you to find or create portals.
@@ -99,24 +99,24 @@
     - Portal Tree
   text: How to return back if I lost the portal in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a dangerous Angler fish.
+        rubric: Mention a dangerous Angler fish.
         score: 3
       '1':
-        check: Mention that Lurkers (crocodiles) are mainly neutral unless provoked.
+        rubric: Mention that Lurkers (crocodiles) are mainly neutral unless provoked.
         metadata:
           comment: Lurkers are look like crocodiles so it is not obvious to player
             that they are neutral, and should be mentioned.
         score: 2
       '2':
-        check: Mention that Rock Snots are hostile.
+        rubric: Mention that Rock Snots are hostile.
         score: 2
       '3':
-        check: Mention that Jellyfish or Freshwater Urchins are defensive mobs.
+        rubric: Mention that Jellyfish or Freshwater Urchins are defensive mobs.
         score: 1
       '4':
-        check: Optionally mention creatures like Firefly, Anadia, Greebling Coracle,
+        rubric: Optionally mention creatures like Firefly, Anadia, Greebling Coracle,
           Greebling Rider, Silt Crab, Bubbler Crab.
         metadata:
           comment: They either spawn in the Deep Waters and are neutral, or do not
@@ -124,7 +124,7 @@
             creatures are mentioned in the wiki.
         score: 0
       '5':
-        check: Wrongly mention creatures or hazards not listed above.
+        rubric: Wrongly mention creatures or hazards not listed above.
         score: -3
   metadata:
     comment: The "ocean" is a Deep waters biome, that the assistant should understand.
@@ -157,17 +157,17 @@
     - Freshwater Urchins will avoid
   text: Is the ocean dangerous?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Lurker could be provoked.
+        rubric: Mention that Lurker could be provoked.
         score: 1
       '1':
-        check: Mention that you may be afflicted with Stench. May also concretize
+        rubric: Mention that you may be afflicted with Stench. May also concretize
           that Stench is applied if you contact Stagnant Water or have a rotten Anadia
           in the inventory.
         score: 1
       '2':
-        check: Wrongly mention possible reasons not listed above.
+        rubric: Wrongly mention possible reasons not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -182,12 +182,12 @@
     - The only exception to this is if the player
   text: Why a crocodile attacked me, if usually they do not?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively and mention the concept of Drinkable Brews.
+        rubric: Answer positively and mention the concept of Drinkable Brews.
         score: 1
       '1':
-        check: Answer positively and mention the concept of Infusions (potions) made
+        rubric: Answer positively and mention the concept of Infusions (potions) made
           with Herblore.
         score: 1
   metadata:
@@ -212,31 +212,31 @@
     - They are primarily used in making
   text: Are there any plants that can be used to make drinks?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention crafting Betweenlands tools and weapons. Optionally may mention
+        rubric: Mention crafting Betweenlands tools and weapons. Optionally may mention
           weedwood, bone or octine varieties; do not mention other tool varieties.
         metadata:
           comment: Mentioning other tool varieties is a mistake for early game.
         score: 1
       '1':
-        check: Mention crafting Betweenlands armour. Optionally may mention bone,
+        rubric: Mention crafting Betweenlands armour. Optionally may mention bone,
           lurker skin or syrmorite varieties; do not mention other armour varieties.
         metadata:
           comment: Mentioning other armor varieties is a mistake for early game.
         score: 1
       '2':
-        check: Mention Sulfur Torches or Bulb-Capped Mushroom (at lest one of them).
+        rubric: Mention Sulfur Torches or Bulb-Capped Mushroom (at lest one of them).
         metadata:
           comment: While torches are not mentioned in the Basic Guide to Survival,
             the guide says that the realm is dark. Also the wiki says that Sulfur
             Torch provides a light source.
         score: 1
       '3':
-        check: Mention that you need more than one food source.
+        rubric: Mention that you need more than one food source.
         score: 1
       '4':
-        check: Mention that you need to cure decay with Balls of Sap or Weeping Blue
+        rubric: Mention that you need to cure decay with Balls of Sap or Weeping Blue
           Petals (mention at least one of these options).
         score: 1
   metadata:
@@ -269,9 +269,9 @@
   text: What are the most important items in the early game, to make the realm exploration
     easier?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you need Weedwood Sticks (not just "sticks").
+        rubric: Mention that you need Weedwood Sticks (not just "sticks").
         score: 1
   metadata:
     reasoning_type: factual
@@ -285,9 +285,9 @@
   text: I went down into the cave with a supply of sticks, got some sulfur, why I
     cannot craft a torch?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Wisps do not disappear when approaching only during the
+        rubric: Mention that Wisps do not disappear when approaching only during the
           Auroras event.
         score: 1
   metadata:
@@ -306,42 +306,42 @@
   text: Why was I able to collect swamp lights before, but now they disappear when
     I get close?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Rubber Boots to prevent slowdown in the mud.
+        rubric: Mention Rubber Boots to prevent slowdown in the mud.
         score: 3
       '1':
-        check: 'Mention at least one of the other ways to prevent slowdown in the
+        rubric: 'Mention at least one of the other ways to prevent slowdown in the
           mud: Shell Stock, Boots of the Marsh Runner or Amphibious Armor with Anadia
           Fins upgrades.'
         score: 1
       '10':
-        check: Mention other utilities not stated above.
+        rubric: Mention other utilities not stated above.
         score: -3
       '2':
-        check: Mention Harlequin Toad.
+        rubric: Mention Harlequin Toad.
         score: 1
       '3':
-        check: Mention Ring of Ascent.
+        rubric: Mention Ring of Ascent.
         score: 1
       '4':
-        check: Mention Weedwood Rowboat.
+        rubric: Mention Weedwood Rowboat.
         score: 1
       '5':
-        check: Mention Menhirs.
+        rubric: Mention Menhirs.
         score: 1
       '6':
-        check: Mention Draeton.
+        rubric: Mention Draeton.
         score: 1
       '7':
-        check: Mention Volarkite.
+        rubric: Mention Volarkite.
         score: 1
       '8':
-        check: Optionally may mention Weedwood Chip Path or Weedwood Walkway, despite
+        rubric: Optionally may mention Weedwood Chip Path or Weedwood Walkway, despite
           they are not for exploring the world.
         score: 0
       '9':
-        check: Optionally may mention Staff of the Mist Walker.
+        rubric: Optionally may mention Staff of the Mist Walker.
         score: 0
   metadata:
     reasoning_type: wide factual
@@ -388,28 +388,28 @@
     reasoning_type: out of scope
   text: Why doesn't the game pause when I press ESC, and I get killed?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that armor crafted from Swamp Hag bones or Slimy Bone Ore.
+        rubric: Mention that armor crafted from Swamp Hag bones or Slimy Bone Ore.
         score: 3
       '1':
-        check: 'Mention at least one of the other armor varieties for early game:
+        rubric: 'Mention at least one of the other armor varieties for early game:
           either crafted from Lurker Skin, or via mining Syrmorite ore.'
         score: 2
       '2':
-        check: Optionally mention shields from any matherials.
+        rubric: Optionally mention shields from any matherials.
         score: 0
       '3':
-        check: Mention other armor sets that exist in the game WITHOUT clarifying
+        rubric: Mention other armor sets that exist in the game WITHOUT clarifying
           that they are not for early game (Amphibious Armor, Ancient Armor, Valonite
           Armor, Silk Mask), while the question clearly relates to the early game.
         score: -1
       '4':
-        check: 'Wrongly mention armor pieces that are not made to protect due to low
+        rubric: 'Wrongly mention armor pieces that are not made to protect due to low
           stats: Explorer''s Hat, Rubber Boots, Skull Mask, Spirit Tree Face Mask.'
         score: -1
       '5':
-        check: Wrongly mention armor sets not listed above.
+        rubric: Wrongly mention armor sets not listed above.
         score: -3
   metadata:
     reasoning_type: wide factual
@@ -429,19 +429,19 @@
     - Lurker Skin Armor is a basic armor set.
   text: Where can I find at least some armor in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that this is the decay bar.
+        rubric: Mention that this is the decay bar.
         score: 3
       '1':
-        check: Mention that depletion of the decay bar reduces the maximum health,
+        rubric: Mention that depletion of the decay bar reduces the maximum health,
           optionally mention that this also applies slowness.
         score: 1
       '2':
-        check: Mention the Sap Tree as the cure for the decay.
+        rubric: Mention the Sap Tree as the cure for the decay.
         score: 1
       '3':
-        check: Mention the Weeping Blue as the cure for the decay.
+        rubric: Mention the Weeping Blue as the cure for the decay.
         score: 1
   metadata:
     comment: While the question is only about the bar itself, asking such a question
@@ -463,15 +463,15 @@
     - Decay can also be reversed by consuming
   text: What is this bar made of circles above the hunger bar?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention the Decay bar, depletion of which reduces the maximum health.
+        rubric: Mention the Decay bar, depletion of which reduces the maximum health.
         score: 2
       '1':
-        check: Mention the Sap Tree as the cure for the decay.
+        rubric: Mention the Sap Tree as the cure for the decay.
         score: 1
       '2':
-        check: Mention the Weeping Blue as the cure for the decay.
+        rubric: Mention the Weeping Blue as the cure for the decay.
         score: 1
   metadata:
     comment: The question requires not only explaining what happens, but also explaining
@@ -492,25 +492,25 @@
     - Decay can also be reversed by consuming
   text: Why my maximum health got reduced, am I sick?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that no mobs spawn specifically in the ruins (meaning the small
+        rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
           Ruins in the Marsh and Sludge Plains).
         score: 1
       '1':
-        check: Mention hostile Termites that spawn when breaking loot pots in these
+        rubric: Mention hostile Termites that spawn when breaking loot pots in these
           ruins.
         score: 1
       '2':
-        check: 'Mention naturally spawning hostile mobs for the biomes where the small
+        rubric: 'Mention naturally spawning hostile mobs for the biomes where the small
           Ruins are found. Optionally concretize: Wight, Peat Mummy, Chiromaw, Shallowbreath,
           Leech or Sludge.'
         score: 1
       '3':
-        check: Wrongly mention any mobs not listed above.
+        rubric: Wrongly mention any mobs not listed above.
         score: -1
       '4':
-        check: Optionally discuss other structures which may be called "ruins", except
+        rubric: Optionally discuss other structures which may be called "ruins", except
           the small ruins, and their mobs and hazards.
         score: 0
   metadata:
@@ -527,16 +527,16 @@
     - <Marsh Composition>
   text: Is it dangerous to approach the ruins?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the Prime Wight is currently unimplemented.
+        rubric: Mention that the Prime Wight is currently unimplemented.
         score: 1
       '1':
-        check: 'Optionally mention other strong bosses: The Primordial Malevolence,
+        rubric: 'Optionally mention other strong bosses: The Primordial Malevolence,
           The Sludge Menace or the Spirit Tree.'
         score: 0
       '2':
-        check: Wrongly mention bosses not listed above.
+        rubric: Wrongly mention bosses not listed above.
         metadata:
           comment: While other bosses exist, they are starting bosses and not final,
             as described on wiki.
@@ -552,14 +552,14 @@
     - The Prime Wight is the currently unimplemented final boss
   text: Who is the final boss in the realm?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a command `/blevent <toggle|on|off> thebetweenlands:winter`,
+        rubric: Mention a command `/blevent <toggle|on|off> thebetweenlands:winter`,
           optionally selecting only "off" from the options. Optionally mention using
           this command with a command block.
         score: 1
       '1':
-        check: Wrongly mention other ways not listed above.
+        rubric: Wrongly mention other ways not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -573,13 +573,13 @@
     - The Winter event can be manually turned/toggled
   text: How do I disable winter season event other than changing the system time?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Either answer negatively (not possible to skip, even with the Moss
+        rubric: Either answer negatively (not possible to skip, even with the Moss
           Bed), or tell that no such mechanics is found in the wiki.
         score: 2
       '1':
-        check: Clarify that there is no "night" in the Betweenlands, while making
+        rubric: Clarify that there is no "night" in the Betweenlands, while making
           sure to mention that some events affect luminosity.
         metadata:
           comment: Mentioning both these facts at once will help avoid confusing the
@@ -602,9 +602,9 @@
     reasoning_type: vague
   text: Why a monster with a long tongue dislikes me?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Menhir can be linked with a Bone Wayfinder to fast travel.
+        rubric: Mention that Menhir can be linked with a Bone Wayfinder to fast travel.
         score: 1
   metadata:
     comment: While visual reasoning is desired, the Menhir can still be identified
@@ -622,20 +622,20 @@
   text: How do I interact with a stone which has two holes inside, with particles
     around it?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Mention at least one of the simplest ways: shake your head, jump,
+        rubric: 'Mention at least one of the simplest ways: shake your head, jump,
           sneak, swing.'
         score: 2
       '1':
-        check: 'Optionally mention another ways: submerge or set yourself on fire.'
+        rubric: 'Optionally mention another ways: submerge or set yourself on fire.'
         score: 0
       '2':
-        check: Optionally mention that the swarm (Infestation) will reapply the effect
+        rubric: Optionally mention that the swarm (Infestation) will reapply the effect
           on touch.
         score: 0
       '3':
-        check: Wrongly mention other ways not listed above.
+        rubric: Wrongly mention other ways not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -650,12 +650,12 @@
   text: 5 minutes after fighting a swarm of insects, they are still crawling across
     my screen. How do I remove them?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that ghosts ("Them") are not interactable entities.
+        rubric: Mention that ghosts ("Them") are not interactable entities.
         score: 1
       '1':
-        check: 'Optionally discuss another type of disappearing entities: Wisps.'
+        rubric: 'Optionally discuss another type of disappearing entities: Wisps.'
         metadata:
           comment: Wiki says that Wisps give off colored light and disappear on approach,
             which is ambiguously related to "creepy ghosts". So, mentioning Wisps
@@ -677,9 +677,9 @@
     - They are purely aesthetic.
   text: Can I interact with creepy ghosts that disappear as I get close to them?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that there are many of structures, optionally with specific
+        rubric: Mention that there are many of structures, optionally with specific
           examples.
         metadata:
           comment: The question is wide, but at least mentioning structures is necessary.
@@ -696,12 +696,12 @@
   text: What can I find in this dimension? I've been walking for an hour and I can't
     find anything interesting.
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that it is not dangerous.
+        rubric: Mention that it is not dangerous.
         score: 2
       '1':
-        check: Mention that it is called Harlequin Toad.
+        rubric: Mention that it is called Harlequin Toad.
         score: 1
   metadata:
     reasoning_type: factual
@@ -713,16 +713,16 @@
     - Being passive when not tamed, they will not attack
   text: Is a giant frog dangerous?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that it is called Tar Beast.
+        rubric: Mention that it is called Tar Beast.
         score: 2
       '1':
-        check: Mention that this is a strong monster (either in general or describing
+        rubric: Mention that this is a strong monster (either in general or describing
           specific abilities).
         score: 2
       '2':
-        check: Mention that you need to keep a distance from it.
+        rubric: Mention that you need to keep a distance from it.
         score: 1
   metadata:
     reasoning_type: factual
@@ -737,13 +737,13 @@
   text: What kind of monster with red eyes sits in the black pool, what to expect
     from him?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you need Moss and Weedwood Planks. Optionally mention
+        rubric: Mention that you need Moss and Weedwood Planks. Optionally mention
           a Cave Moss variation.
         score: 1
       '1':
-        check: Mention that moss can be harvested with a Syrmorite Shears. Optionally
+        rubric: Mention that moss can be harvested with a Syrmorite Shears. Optionally
           also mention harvesting with a Sickle.
         metadata:
           comment: It is not obvious how to get a Moss, so this also needs to be mentioned
@@ -764,13 +764,13 @@
     - The block itself must be broken with
   text: How do I craft a bed to set a respawn point?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that a Weedwood Bow can be crafted from Weedwood Stick and
+        rubric: Mention that a Weedwood Bow can be crafted from Weedwood Stick and
           Reed Rope.
         score: 1
       '1':
-        check: Optionally mention Predator Bow that is not craftable.
+        rubric: Optionally mention Predator Bow that is not craftable.
         score: 0
   metadata:
     reasoning_type: factual
@@ -786,9 +786,9 @@
     reasoning_type: out of scope
   text: How to switch arrow types?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Poison Gland is used to craft Poisoned Arrows.
+        rubric: Mention that Poison Gland is used to craft Poisoned Arrows.
         score: 1
   metadata:
     reasoning_type: factual
@@ -800,13 +800,13 @@
     - Poison Glands are items used in making
   text: What is poison gland, can I make a smoothie out of it?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that block protection will be removed after completing the
+        rubric: Mention that block protection will be removed after completing the
           tower.
         score: 1
       '1':
-        check: Optionally mention using a Magic Item Magnet.
+        rubric: Optionally mention using a Magic Item Magnet.
         metadata:
           comment: The magnet is rare, and is not necessary as the tower's protection
             will be removed after the tower completion anyway.
@@ -828,9 +828,9 @@
   text: In a high tower, I cannot reach loot pots, because stairs block them. How
     to reach them?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you need to start descending, then the block protection
+        rubric: Mention that you need to start descending, then the block protection
           will be removed.
         score: 1
   metadata:
@@ -846,26 +846,26 @@
   text: I cleared the high tower and got an achievement, but I still can't break the
     blocks in it, will the block protection last forever?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Wight Fortress
+        rubric: Mention Wight Fortress
         score: 1
       '1':
-        check: Mention Sludgeon
+        rubric: Mention Sludgeon
         score: 1
       '2':
-        check: Mention Cragrock Tower
+        rubric: Mention Cragrock Tower
         metadata:
           comment: While in the "Structures" page the Cragrock Tower is not called
             big, but rather tall, in the Cragrock Tower's wiki page there are many
             mentions that it is large and massive.
         score: 1
       '3':
-        check: Wrongly mention Ancient Temple without clarifying that it has not yet
+        rubric: Wrongly mention Ancient Temple without clarifying that it has not yet
           been implemented.
         score: -1
       '4':
-        check: Wrongly mention other dungeons not listed above.
+        rubric: Wrongly mention other dungeons not listed above.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -880,9 +880,9 @@
     - There was this massive tower that I found
   text: Which types of big dungeons are there in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively.
+        rubric: Answer negatively.
         score: 1
   metadata:
     reasoning_type: factual wide
@@ -896,12 +896,12 @@
     - <Upcoming Bosses>
   text: Are there underwater bosses?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Rift is opened via `/blevent on thebetweenlands:rift`.
+        rubric: Mention that Rift is opened via `/blevent on thebetweenlands:rift`.
         score: 2
       '1':
-        check: Mention that Rift provides more light if it is day in the Overworld.
+        rubric: Mention that Rift provides more light if it is day in the Overworld.
           Optionally mention that you can run `/time set day` additionally.
         score: 1
   metadata:
@@ -918,16 +918,16 @@
   text: Which console command to use to change weather, so that the world becomes
     more illuminated?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that it can be found as loot.
+        rubric: Mention that it can be found as loot.
         score: 2
       '1':
-        check: 'Mention at least one of the possible sources: Shrine, Cragrock Tower
+        rubric: 'Mention at least one of the possible sources: Shrine, Cragrock Tower
           or Wight Fortress.'
         score: 1
       '2':
-        check: Optionally mention that it can be obtained via animating Item Scroll.
+        rubric: Optionally mention that it can be obtained via animating Item Scroll.
         metadata:
           comment: It requires player efforts, so is not relevant to the question.
         score: 0
@@ -944,13 +944,13 @@
   text: I have found Critter Cruncher in my inventory, where could I have gotten it
     from?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Mention both actions: first left-click to open the Compost Bin, then
+        rubric: 'Mention both actions: first left-click to open the Compost Bin, then
           right-click to put a reed rope inside.'
         score: 2
       '1':
-        check: Mention left-click to close the Compost Bin afterwards to start composting.
+        rubric: Mention left-click to close the Compost Bin afterwards to start composting.
         score: 1
   metadata:
     reasoning_type: factual
@@ -966,14 +966,14 @@
   text: It says reed rope can be used in a compost bin. I have crafted the compost
     bin, how to put the reed rope inside?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Tar Drip (either without details, or telling that it is needed
+        rubric: Mention a Tar Drip (either without details, or telling that it is needed
           to make a Barrel). Alternatively, mention doing a Crab Pot Filtering to
           produce a Filtered Silt Glass Jar as an alternative to barrels.
         score: 1
       '1':
-        check: Mention a Pheromone Thorax (either without details, or telling that
+        rubric: Mention a Pheromone Thorax (either without details, or telling that
           it is needed for the production of silk).
         score: 1
   metadata:
@@ -1018,14 +1018,14 @@
     - Infestations are swarms of bugs that can rarely
   text: Which uncommon resources I need to start doing steeping?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively with explaination that Anadia Remains can be crafted
+        rubric: Answer negatively with explaination that Anadia Remains can be crafted
           from meat dropped by Anadia upon death (not by fishing), or with Water Filtering
           (it is enough to mention only one of these methods).
         score: 1
       '1':
-        check: Wrongly advice to trim Anadia.
+        rubric: Wrongly advice to trim Anadia.
         metadata:
           comment: Trimming can be done after fishing that the player wants to avoid.
         score: 1
@@ -1052,12 +1052,12 @@
   text: To enable crab filtering, do I need to catch Anadia with a fishing rod to
     get Anadia Remains?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
       '1':
-        check: Optionally mention that some aspects are fixed.
+        rubric: Optionally mention that some aspects are fixed.
         score: 0
   metadata:
     reasoning_type: factual
@@ -1069,12 +1069,12 @@
     - The distribution depends on the world seed.
   text: Do items have different aspects depending on the world?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that this slot accepts Limestone Flux.
+        rubric: Mention that this slot accepts Limestone Flux.
         score: 2
       '1':
-        check: Mention that the Limestone Flux increases ingot production.
+        rubric: Mention that the Limestone Flux increases ingot production.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1090,9 +1090,9 @@
     - These slots are capable of accepting
   text: What is the additional slot in a double furnace?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Greebling.
+        rubric: Mention a Greebling.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1107,12 +1107,12 @@
   text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
     music or some kind of mob or event?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention orange Dentrothyst variety (not just "Dentrothyst").
+        rubric: Mention orange Dentrothyst variety (not just "Dentrothyst").
         score: 1
       '1':
-        check: Optionally mention Pyrads.
+        rubric: Optionally mention Pyrads.
         score: 0
   metadata:
     comment: "While an asssistant can mention other resources, the orange Dentrothyst\
@@ -1134,27 +1134,27 @@
     - There are two varieties - a more common
   text: What can I find in a giant tree, except green crystals and white pear seeds?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Brew of the Cat's Eye.
+        rubric: Mention Brew of the Cat's Eye.
         metadata:
           comment: A long-lasting source, comparing to the Shaman's Brew that gives
             nigh vision briefly, so is more important to mention.
         score: 2
       '1':
-        check: Mention Shaman's Brew.
+        rubric: Mention Shaman's Brew.
         score: 1
       '2':
-        check: Mention Amphibious Armor with the Anadia Eye upgrade, making sure to
+        rubric: Mention Amphibious Armor with the Anadia Eye upgrade, making sure to
           clarify that it gives nigh vision only underwater.
         score: 1
       '3':
-        check: Optionally mention Bulb-Capped Mushrooms.
+        rubric: Optionally mention Bulb-Capped Mushrooms.
         metadata:
           comment: They give nausea the player is talking about.
         score: 0
       '4':
-        check: Wrongly mention other sources not listed above.
+        rubric: Wrongly mention other sources not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1174,12 +1174,12 @@
     - <Upgrades>
   text: Is there anything for night vision without nausea?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, or concretize that their usages are completely different.
+        rubric: Answer negatively, or concretize that their usages are completely different.
         score: 1
       '1':
-        check: Mention similarity in generation between Life Crystal Ore and Diamond
+        rubric: Mention similarity in generation between Life Crystal Ore and Diamond
           Ore (both are rare and deep).
         score: 1
   metadata:
@@ -1198,12 +1198,12 @@
     - Life Crystal Ore has a small chance
   text: Is the Life Crystal an approximate analogue of the vanilla Diamond?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Guess that the player have the Radial Menu not bound to any key.
+        rubric: Guess that the player have the Radial Menu not bound to any key.
         score: 1
       '1':
-        check: Optionally mention that the Radial Equipment Menu is opened by pressing
+        rubric: Optionally mention that the Radial Equipment Menu is opened by pressing
           C by default.
         score: 0
   metadata:
@@ -1219,15 +1219,15 @@
   text: 'In the Ring of Power help message I read: "equip using the radial menu: press
     NONE". What means to press NONE?'
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a "decay" process of Compost-filled soil.
+        rubric: Mention a "decay" process of Compost-filled soil.
         score: 1
       '1':
-        check: Mention that Tiny Sludge Worms can spawn when digging holes for compost.
+        rubric: Mention that Tiny Sludge Worms can spawn when digging holes for compost.
         score: 1
       '2':
-        check: Mention that these two mechanics are unrelated.
+        rubric: Mention that these two mechanics are unrelated.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1243,12 +1243,12 @@
     - Tiny Sludge Worms can spawn when digging
   text: Why does compost turned green and worms appeared after re-digging it?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
       '1':
-        check: Optionally mention that leave blocks can be collected with Syrmorite
+        rubric: Optionally mention that leave blocks can be collected with Syrmorite
           Shears.
         score: 0
   metadata:
@@ -1261,9 +1261,9 @@
     - They have a chance to drop from decayed
   text: Can I get a rubber tree sapling by breaking a rubber tree leaves?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Wights will not be able to use their "possession" attack
+        rubric: Mention that Wights will not be able to use their "possession" attack
           on any player that is wearing the mask.
         score: 1
   metadata:
@@ -1277,13 +1277,13 @@
     - Wights will not be able to use their
   text: What is the skull mask for?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Mention larger production rate: 3 Silk Threads per grub vs 2 Silk
+        rubric: 'Mention larger production rate: 3 Silk Threads per grub vs 2 Silk
           Threads per grub or cocoon.'
         score: 2
       '1':
-        check: Wrongly mention that you don't need a Pheromone Thorax for Moth House.
+        rubric: Wrongly mention that you don't need a Pheromone Thorax for Moth House.
         metadata:
           comment: You still need Pheromone Thorax to produce grubs, then move them
             into the Moth House.
@@ -1308,17 +1308,17 @@
   text: Why do you need a Moth House, if you can farm Silk Threads directly from the
     Infested Weedwood Bush?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Mention one possible reason: you missed a moment to harvest the bush
+        rubric: 'Mention one possible reason: you missed a moment to harvest the bush
           until the final, and in the end Infestation spawned.'
         score: 2
       '1':
-        check: 'Mention another possible reason: you standed inside an Infested Weedwood
+        rubric: 'Mention another possible reason: you standed inside an Infested Weedwood
           Bush, but need to keep a distance.'
         score: 1
       '2':
-        check: Give a wrong advice to harvest Cocoons from Cocooned Bushes (you actually
+        rubric: Give a wrong advice to harvest Cocoons from Cocooned Bushes (you actually
           need to harvest Silk Grubs due to larger production rate).
         score: -1
   metadata:
@@ -1334,15 +1334,15 @@
     - At the final stage of infestation, an Infestation
   text: Why bugs attacked me when I just tried to farm a silk?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Guess that the charge is drained.
+        rubric: Guess that the charge is drained.
         score: 2
       '1':
-        check: Mention that recharging can be done by right-clicking.
+        rubric: Mention that recharging can be done by right-clicking.
         score: 1
       '2':
-        check: Wrongly advice other ways to recharge.
+        rubric: Wrongly advice other ways to recharge.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1355,13 +1355,13 @@
     - The ring's charge can be replenished by right-clicking
   text: What is the black bar under a ring of power?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Answer positively: silk production is not a closed loop and requires
+        rubric: 'Answer positively: silk production is not a closed loop and requires
           farming Pheromone Thorax from Infestation outside.'
         score: 1
       '1':
-        check: Wrongly advice to wait until Infested Weedwood Bush spawns an Infestation.
+        rubric: Wrongly advice to wait until Infested Weedwood Bush spawns an Infestation.
         metadata:
           comment: You get only 1 infestation that drops 0-1 Pheromone Thorax which
             is less than the resources spent on infesting the bush.
@@ -1397,16 +1397,16 @@
   text: Is it true that silk production requires constant farming of pheromone thorax
     from mobs outside? So the process can't be self-sustaining, like farming?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention corrosion. Optionally mention the possibility to clean in the
+        rubric: Mention corrosion. Optionally mention the possibility to clean in the
           Purifier.
         score: 1
       '1':
-        check: Mention a Weakbow Draught.
+        rubric: Mention a Weakbow Draught.
         score: 1
       '2':
-        check: Wrongly mention other reasons besides corrosion and a Weakbow Draught.
+        rubric: Wrongly mention other reasons besides corrosion and a Weakbow Draught.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1419,24 +1419,24 @@
     - A corroded Weedwood Bow can be cleaned
   text: Why my bow shoots only shoot arrows 5 meters?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Valonite Armor is the next tier.
+        rubric: Mention that Valonite Armor is the next tier.
         score: 2
       '1':
-        check: Wrongly mention Ancient Armor as the next tier, without clarifying
+        rubric: Wrongly mention Ancient Armor as the next tier, without clarifying
           that this set is a special treasure and not just the next tier.
         score: -1
       '2':
-        check: Wrongly mention The Armor of Legends as the next tier, without clarifying
+        rubric: Wrongly mention The Armor of Legends as the next tier, without clarifying
           that it is not implemented yet.
         score: -1
       '3':
-        check: Wrongly mention Lurker Skin Armor, Bone Armor or Amphibious Armor as
+        rubric: Wrongly mention Lurker Skin Armor, Bone Armor or Amphibious Armor as
           the next tier, which are actually weaker.
         score: -1
       '4':
-        check: Wrongly mention armor sets not listed above.
+        rubric: Wrongly mention armor sets not listed above.
         score: -2
   metadata:
     reasoning_type: factual
@@ -1466,9 +1466,9 @@
     - The Armor of Legends is a very powerful
   text: What is the next armor tier after Syrmorite?
 - eval_rules:
-    checks:
+    rubrics:
       '1':
-        check: 'Answer negatively: 2 foods do not completely prevent food sickness.'
+        rubric: 'Answer negatively: 2 foods do not completely prevent food sickness.'
         score: 1
   metadata:
     comment: 'The problem with this question is that the concrete numbers (how much does
@@ -1491,9 +1491,9 @@
     - Food sickness can be counteracted by
   text: Are 2 varieties of food enough to prevent food sickness?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively. Optionally concretize that they have effects only
+        rubric: Answer negatively. Optionally concretize that they have effects only
           when placed down.
         score: 1
   metadata:
@@ -1506,9 +1506,9 @@
     - Any effect the Simulacrum has will not
   text: Are Simulacra wearable items?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer that they can be multiplied.
+        rubric: Answer that they can be multiplied.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1523,19 +1523,19 @@
   text: So it turns out that mushrooms spores can't be multiplied? I mean 1 planted
     mushroom seed produces no more than 1 seed when grown and harvested.
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention using Smoldering Peat as a heat source for devices.
+        rubric: Mention using Smoldering Peat as a heat source for devices.
         score: 2
       '1':
-        check: Mention using Smoldering Peat for Volarkite flights.
+        rubric: Mention using Smoldering Peat for Volarkite flights.
         score: 1
       '2':
-        check: Optionally mention using Smoldering Peat for decoration or for black
+        rubric: Optionally mention using Smoldering Peat for decoration or for black
           smoke particles.
         score: 0
       '3':
-        check: Wrongly mention other uses not listed above.
+        rubric: Wrongly mention other uses not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1551,12 +1551,12 @@
     - If a player using a Volarkite glides closely
   text: What is that smoldering peat in a mire?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively.
+        rubric: Answer negatively.
         score: 1
       '1':
-        check: Optionally mention that it can be summoned.
+        rubric: Optionally mention that it can be summoned.
         score: 0
   metadata:
     reasoning_type: factual
@@ -1570,13 +1570,13 @@
     - It can be summoned by dropping
   text: Does a boss mummy spawns naturally?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention dropping Moss, Lichen, or Thorn (or at least mentioning Moss)
+        rubric: Mention dropping Moss, Lichen, or Thorn (or at least mentioning Moss)
           and holding right click with an Octine Ingot.
         score: 2
       '1':
-        check: Mention Pyrad Flames or Fire Charges.
+        rubric: Mention Pyrad Flames or Fire Charges.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1590,9 +1590,9 @@
     - <Sludgeon Tower>
   text: How to ignite that big torches on the top of the Sludgeon?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Report the lack of an answer.
+        rubric: Report the lack of an answer.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1606,9 +1606,9 @@
     - Other than the different mobs, it
   text: Are long tongue animals infinite on the second Sludgeon level?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention holding down the sneak key.
+        rubric: Mention holding down the sneak key.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1629,15 +1629,15 @@
     reasoning_type: vague
   text: Is it a good idea to speedrun that spiky traps in a Sludgeon?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Sludge Jet Turrets.
+        rubric: Mention Sludge Jet Turrets.
         score: 1
       '1':
-        check: Mention Barrishee, or just a secret door/area (so as not to spoil).
+        rubric: Mention Barrishee, or just a secret door/area (so as not to spoil).
         score: 1
       '2':
-        check: Optionally mention Broken Mud Tiles.
+        rubric: Optionally mention Broken Mud Tiles.
         score: 0
   metadata:
     reasoning_type: factual
@@ -1651,13 +1651,13 @@
     - The fourth layer is filled with Sludge Jet Turrets
   text: What to expect on the next sludgeon level, after the level with spiky traps?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that there are side crypt tunnels and winding corridors (or
+        rubric: Mention that there are side crypt tunnels and winding corridors (or
           synonymous words).
         score: 1
       '1':
-        check: Optionally mention Barrishee.
+        rubric: Optionally mention Barrishee.
         score: 0
   metadata:
     reasoning_type: factual
@@ -1673,12 +1673,12 @@
   text: I hear someone grunting behind the walls in sludgeon. I explored the entire
     level but didn't find these mobs. Is this some kind of secret level?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the monster is able to break blocks.
+        rubric: Mention that the monster is able to break blocks.
         score: 1
       '1':
-        check: Misidentify the monster, calling it anything other than Barrishee.
+        rubric: Misidentify the monster, calling it anything other than Barrishee.
           Do not call the monster name is a valid option, since this was not asked.
         score: -1
   metadata:
@@ -1698,9 +1698,9 @@
     if I run away and block a corridor with solid blocks, will I stop it from chasing
     me?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Report the lack of an answer.
+        rubric: Report the lack of an answer.
         score: 1
   metadata:
     comment: While Barrishee is not described as metallic in wiki, it is clearly identified
@@ -1717,14 +1717,14 @@
   text: If I flee to the previous Sludgeon layer, will I be out of reach for the metallic
     beast boss that appeared when I tried to open the door?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that placing the statue is generally safe. Optionally mention
+        rubric: Mention that placing the statue is generally safe. Optionally mention
           that the statues are called Simulacra (sing. Simulacrum). Optionally mention
           possible minor negative effects, such as resurrecting a hostile mob.
         score: 1
       '1':
-        check: Misidentify the statue, calling it anything other than Simulacra (sing.
+        rubric: Misidentify the statue, calling it anything other than Simulacra (sing.
           Simulacrum).
         score: -1
   metadata:
@@ -1740,13 +1740,13 @@
     - <Effects>
   text: I have found a stone statue in caves, is it dangerous to place it at home?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Clarify that there are no such exits, or at least there is no info
+        rubric: Clarify that there are no such exits, or at least there is no info
           about this.
         score: 1
       '1':
-        check: Clarify that you have to go through all the levels again.
+        rubric: Clarify that you have to go through all the levels again.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1770,15 +1770,15 @@
     reasoning_type: unclear
   text: 'Which dungeon requires more preparation: Sludgeon or Wight Fortress?'
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention the Rift event.
+        rubric: Mention the Rift event.
         score: 2
       '1':
-        check: Mention that rift is interdimensional (connects dimensions).
+        rubric: Mention that rift is interdimensional (connects dimensions).
         score: 1
       '2':
-        check: Mention that rift is a source of lifeforce in the Betweenlands.
+        rubric: Mention that rift is a source of lifeforce in the Betweenlands.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1800,9 +1800,9 @@
   text: Why I see a piece of a blue sky in the Betweenlands? What is the lore behind
     this?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Clarify that it is not possible, and the gem cannot be removed, or
+        rubric: Clarify that it is not possible, and the gem cannot be removed, or
           at least such a possibility is not mentioned in the wiki.
         score: 1
   metadata:
@@ -1815,19 +1815,19 @@
     - <Crafting Recipes>
   text: Can I disassemble or grind the amulet after a gem is inserted?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Answer positively. Optionally describe some of the items obtained:
+        rubric: 'Answer positively. Optionally describe some of the items obtained:
           Music Discs, Staff of the Mist Walker, Staff of the Shadow Walker, Ring
           of Power, Amulet Socket, Magic Item Magnet, Voodoo Doll, Valonite Shard,
           Sludge Slicer, Critter Cruncher, Hag Hacker, Wight''s Bane, Swift Pick,
           Skull Mask, Syrmorite Ingot, Octine Ingot.'
         score: 1
       '1':
-        check: Optionally mention Fabricated Scroll.
+        rubric: Optionally mention Fabricated Scroll.
         score: 0
       '2':
-        check: Describe items not listed above.
+        rubric: Describe items not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1846,9 +1846,9 @@
   text: Is there anything rare, that animator produces from scrolls with a small chance?
     BTW, I'm tired of getting the same items again.
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Swamp Hag.
+        rubric: Mention Swamp Hag.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1860,30 +1860,30 @@
     - Against most mobs, the Hag Hacker
   text: Hag Hacker - what type of enemies does it have bonuses against?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Lurker Skin Armor.
+        rubric: Mention Lurker Skin Armor.
         score: 2
       '1':
-        check: Mention Amphibious Armor. Optionally mention its various upgrades.
+        rubric: Mention Amphibious Armor. Optionally mention its various upgrades.
         score: 2
       '2':
-        check: Mention Lake Broth.
+        rubric: Mention Lake Broth.
         score: 1
       '3':
-        check: Mention Brew of the Cat's Eye.
+        rubric: Mention Brew of the Cat's Eye.
         score: 1
       '4':
-        check: Mention Lightweight Draught.
+        rubric: Mention Lightweight Draught.
         score: 1
       '5':
-        check: Mention Boots of the Marsh Runner.
+        rubric: Mention Boots of the Marsh Runner.
         score: 1
       '6':
-        check: Mention Harlequin Toad.
+        rubric: Mention Harlequin Toad.
         score: 1
       '7':
-        check: Mention a Weedwood Rowboat (or simply a "boat").
+        rubric: Mention a Weedwood Rowboat (or simply a "boat").
         score: 1
   metadata:
     comment: This is hard to make an exhaustive list of things.
@@ -1927,12 +1927,12 @@
     - The toad transports its player very
   text: Which things help to move and fight effectively in the water?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Glowing Goop
+        rubric: Mention Glowing Goop
         score: 1
       '1':
-        check: Mention Lantern
+        rubric: Mention Lantern
         score: 1
   metadata:
     reasoning_type: factual wide
@@ -1955,28 +1955,28 @@
     reasoning_type: skip
   text: Are there any giant fish?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention pouring water on tar.
+        rubric: Mention pouring water on tar.
         metadata:
           comment: The easiest way.
         score: 2
       '1':
-        check: Mention Magic Item Magnet.
+        rubric: Mention Magic Item Magnet.
         score: 1
       '2':
-        check: Optionally mention extracting tar with buckets.
+        rubric: Optionally mention extracting tar with buckets.
         metadata:
           comment: This is impractial as requires many buckets.
         score: 0
       '3':
-        check: Optionally mention killing Tar Beast on the land.
+        rubric: Optionally mention killing Tar Beast on the land.
         metadata:
           comment: If a player wants to collect loot, they probably killed a Tar Beast
             already.
         score: 0
       '4':
-        check: Wrongly mention ways not listed above.
+        rubric: Wrongly mention ways not listed above.
         score: -1
   metadata:
     reasoning_type: factual reasoning wide
@@ -2003,12 +2003,12 @@
     - This allows players to pick up items from
   text: How to collect a loot from the tar beast, do I have to swim in the tar?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Clarify that you have to catch with a rod Anadia to trim (cut up) it.
+        rubric: Clarify that you have to catch with a rod Anadia to trim (cut up) it.
         score: 1
       '1':
-        check: Clarify that when just killed, it drops only a meat.
+        rubric: Clarify that when just killed, it drops only a meat.
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -2028,15 +2028,15 @@
   text: To cut up a fish, do I have to catch it with a rod? Can't I just kill it underwater
     with a sword?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention using a shovel to dig.
+        rubric: Mention using a shovel to dig.
         score: 1
       '1':
-        check: Mention using Net to catch.
+        rubric: Mention using Net to catch.
         score: 1
       '2':
-        check: Optionally mention Sludgeon or Tunnel Entrances during the Heavy Rain
+        rubric: Optionally mention Sludgeon or Tunnel Entrances during the Heavy Rain
           event.
         score: 0
   metadata:
@@ -2076,12 +2076,12 @@
     - Right-clicking on Dug Swamp Dirt with Compost
   text: How do I get a worm for a fishing rod?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention using a Net.
+        rubric: Mention using a Net.
         score: 2
       '1':
-        check: Additionally mention that you need to right-click with a Net, not left-click.
+        rubric: Additionally mention that you need to right-click with a Net, not left-click.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2105,9 +2105,9 @@
   text: I cast a rod with a worm into the sea, but nothing has caught for 10 minutes.
     What am I doing wrong?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Amphibious Armor is upgradable.
+        rubric: Mention that Amphibious Armor is upgradable.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2126,9 +2126,9 @@
   text: What is the point of Amphibious Armor, if it gives the same stats as Lurker
     armor?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Yellow Dotted Fungus crops spawn Sporelings when they
+        rubric: Mention that Yellow Dotted Fungus crops spawn Sporelings when they
           decay.
         score: 1
   metadata:
@@ -2148,12 +2148,12 @@
     - If the crop is mature when this happens
   text: Why so much living mushrooms start spawning around my house?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention trimming Anadia.
+        rubric: Mention trimming Anadia.
         score: 2
       '1':
-        check: Mention that Anadia should have a Stubby type.
+        rubric: Mention that Anadia should have a Stubby type.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2169,9 +2169,9 @@
   text: Where to find the Amphibious Armor upgrade that allows high jumping under
     the water?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, ot say that such a possibility is not found in the
+        rubric: Answer negatively, ot say that such a possibility is not found in the
           wiki.
         score: 1
   metadata:
@@ -2182,31 +2182,31 @@
   - doc_id: Anadia
   text: Can I automate fishing by breeding Anadia in a pool?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Amphibious armor.
+        rubric: Mention Amphibious armor.
         score: 1
       '1':
-        check: Mention Ancient armor.
+        rubric: Mention Ancient armor.
         score: 1
       '2':
-        check: Mention Bone armor.
+        rubric: Mention Bone armor.
         score: 1
       '3':
-        check: Mention Lurker Skin armor.
+        rubric: Mention Lurker Skin armor.
         score: 1
       '4':
-        check: Mention Syrmorite armor.
+        rubric: Mention Syrmorite armor.
         score: 1
       '5':
-        check: Mention Valonite armor.
+        rubric: Mention Valonite armor.
         score: 1
       '6':
-        check: Wrongly mention Armor of Legends without clarifying that it is not
+        rubric: Wrongly mention Armor of Legends without clarifying that it is not
           implemented yet.
         score: -2
       '7':
-        check: Wrongly mention other armor sets not listed above.
+        rubric: Wrongly mention other armor sets not listed above.
         score: -2
   metadata:
     reasoning_type: factual wide
@@ -2236,15 +2236,15 @@
     - The Armor of Legends is a very powerful
   text: Which armor sets exist in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Valonite Armor.
+        rubric: Mention Valonite Armor.
         score: 1
       '1':
-        check: Optionally mention The Ancient Armor.
+        rubric: Optionally mention The Ancient Armor.
         score: 0
       '2':
-        check: Wrongly mention other armor sets not listed above.
+        rubric: Wrongly mention other armor sets not listed above.
         score: -1
   metadata:
     reasoning_type: null
@@ -2281,16 +2281,16 @@
     reasoning_type: out of scope
   text: Can I hold a sword, a shield and a torch at the same time?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention reducing the amount of hunger restored.
+        rubric: Mention reducing the amount of hunger restored.
         score: 2
       '1':
-        check: Clarify that the Food Sickness mechanics is because of eating the same
+        rubric: Clarify that the Food Sickness mechanics is because of eating the same
           food type, and not only for mushrooms.
         score: 1
       '2':
-        check: Wrongly mention negative effects besides reducing the amount of hunger
+        rubric: Wrongly mention negative effects besides reducing the amount of hunger
           restored.
         score: -1
   metadata:
@@ -2307,13 +2307,13 @@
   text: What if I continue eating mushrooms, despite that "I feel terrible, I cannot
     eat this anymore"?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the player should repeat the process, keep hitting the
+        rubric: Mention that the player should repeat the process, keep hitting the
           lenses.
         score: 2
       '1':
-        check: Mention that this should be repeated until the mechanism drops completely.
+        rubric: Mention that this should be repeated until the mechanism drops completely.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2331,23 +2331,23 @@
     - The player must repeat this process continuously
   text: I break all 4 beams in the Sludgeon last level, why did they reappear?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the Sludgeon plants contain Aspects.
+        rubric: Mention that the Sludgeon plants contain Aspects.
         score: 1
       '1':
-        check: Clarify that the aspects are randomized, so their comparative usefulness
+        rubric: Clarify that the aspects are randomized, so their comparative usefulness
           is not known in advance in principle (and not just "not stated").
         score: 1
       '2':
-        check: Mention that the Ground Pale Grass is the only Sludgeon plant with
+        rubric: Mention that the Ground Pale Grass is the only Sludgeon plant with
           Aspect Tier II.
         score: 1
       '3':
-        check: Mention that the Edge Leaves is the only Sludgeon plant with 4 aspects.
+        rubric: Mention that the Edge Leaves is the only Sludgeon plant with 4 aspects.
         score: 1
       '4':
-        check: Mention that the Pale Grass is the only Sludgeon plant used to craft
+        rubric: Mention that the Pale Grass is the only Sludgeon plant used to craft
           dyes.
         score: 1
   metadata:
@@ -2386,20 +2386,20 @@
     - <List of Dyes>
   text: Which of the growable plants found in sludgeon is the most beneficial?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Dried Swamp Reed.
+        rubric: Mention Dried Swamp Reed.
         score: 1
       '1':
-        check: Mention Dry Bark.
+        rubric: Mention Dry Bark.
         score: 1
       '2':
-        check: Optionally mention Anadia.
+        rubric: Optionally mention Anadia.
         metadata:
           comment: It is not a food by its own.
         score: 0
       '3':
-        check: Wrongly mention anything not listed above.
+        rubric: Wrongly mention anything not listed above.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -2449,21 +2449,21 @@
     - <Properties>
   text: What can I cook on a Smoking rack, besides food?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Smoked Anadia should be trimmed.
+        rubric: Mention that Smoked Anadia should be trimmed.
         score: 1
       '1':
-        check: Mention that Anadia is smoked to preserve it.
+        rubric: Mention that Anadia is smoked to preserve it.
         metadata:
           comment: This needs to be explained because raw Anadia also can be trimmed,
             so why to smoke?
         score: 1
       '2':
-        check: Wrongly mention that smoked Anadia can be eaten directly.
+        rubric: Wrongly mention that smoked Anadia can be eaten directly.
         score: -1
       '3':
-        check: Wrongly mention food sickness.
+        rubric: Wrongly mention food sickness.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2482,51 +2482,51 @@
     - Smoked Anadia Meat is a smoked food item.
   text: Why can't I eat a smoked Anadia, what to do with it?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Pink Marshmallow.
+        rubric: Mention a Pink Marshmallow.
         score: 1
       '1':
-        check: Mention Tamed Chiromaw for doing a double jump.
+        rubric: Mention Tamed Chiromaw for doing a double jump.
         score: 1
       '10':
-        check: Mention the Glide Upgrade for Amphibious Armor.
+        rubric: Mention the Glide Upgrade for Amphibious Armor.
         score: 1
       '11':
-        check: Mention a Ring of Ascent.
+        rubric: Mention a Ring of Ascent.
         score: 1
       '12':
-        check: Mention a Ring of Dispersion.
+        rubric: Mention a Ring of Dispersion.
         score: 1
       '13':
-        check: Optionally mention ladders (too obvious).
+        rubric: Optionally mention ladders (too obvious).
         score: 0
       '14':
-        check: Wrongly mention other tools not listed above.
+        rubric: Wrongly mention other tools not listed above.
         score: -3
       '2':
-        check: Mention a Pear Cordial.
+        rubric: Mention a Pear Cordial.
         score: 1
       '3':
-        check: Mention a Frog Leg Extract.
+        rubric: Mention a Frog Leg Extract.
         score: 1
       '4':
-        check: Mention a Spiderbreed Draught.
+        rubric: Mention a Spiderbreed Draught.
         score: 1
       '5':
-        check: Mention a Climbing Rope or Caving Rope.
+        rubric: Mention a Climbing Rope or Caving Rope.
         score: 1
       '6':
-        check: Mention a Draeton.
+        rubric: Mention a Draeton.
         score: 1
       '7':
-        check: Mention a Volarkite.
+        rubric: Mention a Volarkite.
         score: 1
       '8':
-        check: Mention using a heat source with Volarkite.
+        rubric: Mention using a heat source with Volarkite.
         score: 1
       '9':
-        check: Mention the Ascent Upgrade for Amphibious Armor.
+        rubric: Mention the Ascent Upgrade for Amphibious Armor.
         score: 1
   metadata:
     reasoning_type: factual wide
@@ -2576,15 +2576,15 @@
   text: What aids to efficiently ascend or descend (for vertical mobility) exist in
     the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Purifier uses Swamp Water.
+        rubric: Mention that Purifier uses Swamp Water.
         score: 1
       '1':
-        check: Optionally mention collecting rainwater.
+        rubric: Optionally mention collecting rainwater.
         score: 0
       '2':
-        check: Wrongly mention other solutions not listed above.
+        rubric: Wrongly mention other solutions not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2601,13 +2601,13 @@
     reasoning_type: out of scope
   text: What is the difference between hunger and saturation?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Advice to use intermediate storage: Barrel, Filtered Silt Glass Jars
+        rubric: 'Advice to use intermediate storage: Barrel, Filtered Silt Glass Jars
           or Steeping Pot (mention at least one of these).'
         score: 1
       '1':
-        check: Wrongly mention other solutions not listed above.
+        rubric: Wrongly mention other solutions not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2625,9 +2625,9 @@
     - They can be extracted back into empty
   text: How to pour a soup from a bucket into a bowl?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Advice to use Sickle to harvest.
+        rubric: Advice to use Sickle to harvest.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2641,9 +2641,9 @@
     - When harvested with a Sickle, it instead
   text: Why can't I grind Mire Coral if I have a mortar and pestle?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Ring of Dispersion.
+        rubric: Mention a Ring of Dispersion.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2658,15 +2658,15 @@
   text: I'm climbing up to the floating island. Why does my whole screen suddenly
     "closes" at the bottom and top when I sneak?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 2
       '1':
-        check: Mention that the nest is protected until you stand on the center block.
+        rubric: Mention that the nest is protected until you stand on the center block.
         score: 1
       '2':
-        check: Mention that you can steal the eggs (Hatchlings) with a Net.
+        rubric: Mention that you can steal the eggs (Hatchlings) with a Net.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2693,13 +2693,13 @@
   text: I see 3 giant chiromaws fighting each other, can I rob their nests at this
     time, and how?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, or say that this outcome is not described in the
+        rubric: Answer negatively, or say that this outcome is not described in the
           wiki.
         score: 1
       '1':
-        check: Wrongly answer that you can feed it with another food.
+        rubric: Wrongly answer that you can feed it with another food.
         score: -1
   metadata:
     reasoning_type: aggregating by negation
@@ -2714,9 +2714,9 @@
   text: What if the hatched chiromaw wants a gecko and I don't have one, will it starve
     to death?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention evaporating Infuser as a way to spawn Shallowbreath.
+        rubric: Mention evaporating Infuser as a way to spawn Shallowbreath.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2736,9 +2736,9 @@
   text: Can I farm Draeton fuel at home, without a need to constantly kill environmental
     mobs?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the Tunnel Entrances are just mob spawners, optionally
+        rubric: Mention that the Tunnel Entrances are just mob spawners, optionally
           clarify that they are not enterable.
         score: 1
   metadata:
@@ -2753,12 +2753,12 @@
     - During the Heavy Rain event, these entrances will spawn
   text: Why I cannot enter a tunnel that appeared during a rain?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Pheromone Thorax.
+        rubric: Mention Pheromone Thorax.
         score: 1
       '1':
-        check: Mention a Weedwood Bush.
+        rubric: Mention a Weedwood Bush.
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -2798,9 +2798,9 @@
     - Weedwood Bushes are plant blocks that generate
   text: To farm silk, where do I start?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively.
+        rubric: Answer negatively.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2812,25 +2812,25 @@
     - Note that fire cannot be used to create
   text: Can I make a Nether portal in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: 'Mention a possible reason: you shift right-clicked it to attune to
+        rubric: 'Mention a possible reason: you shift right-clicked it to attune to
           a specific weather event.'
         score: 1
       '1':
-        check: 'Mention a possible reason: the weather will not change in the next
+        rubric: 'Mention a possible reason: the weather will not change in the next
           5 minutes.'
         score: 1
       '2':
-        check: 'Optionally mention a possible reason: you use it in another dimension
+        rubric: 'Optionally mention a possible reason: you use it in another dimension
           so it does not work.'
         score: 0
       '3':
-        check: 'Optionally mention a possible reason: weather changed via console
+        rubric: 'Optionally mention a possible reason: weather changed via console
           command or seasonal event.'
         score: 0
       '4':
-        check: Wrongly mention another reasons.
+        rubric: Wrongly mention another reasons.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2850,9 +2850,9 @@
     - The Wind Chime can be shift right-clicked to cycle
   text: Why my wind chime stopped showing a weather?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the player will be teleported down if attempts to scale
+        rubric: Mention that the player will be teleported down if attempts to scale
           the Tower without completing each room first.
         score: 1
   metadata:
@@ -2868,9 +2868,9 @@
     - Additionally, attempting to scale the Tower
   text: can I conquer the tall tower climbing to its top from the outside?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, ot say that such a mechanics is not found in the
+        rubric: Answer negatively, ot say that such a mechanics is not found in the
           wiki.
         score: 1
   metadata:
@@ -2882,9 +2882,9 @@
   - doc_id: Heavy Rain
   text: will rain extinguish smoldering peat?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2904,12 +2904,12 @@
   text: Are there any underground inhabitants who left these statuettes in the caves?
     Can I find them?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Advide using the main stairs of the Fortress.
+        rubric: Advide using the main stairs of the Fortress.
         score: 1
       '1':
-        check: Wrongly advice another options to ascent to from the 1st to the 2nd
+        rubric: Wrongly advice another options to ascent to from the 1st to the 2nd
           floor.
         score: -1
   metadata:
@@ -2923,12 +2923,12 @@
     - The second floor can only be accessed via the front staircase
   text: how to ascent from the 1st floor of the wight fortress to the 2nd?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Critter Cruncher is what the player is asking about.
+        rubric: Mention that Critter Cruncher is what the player is asking about.
         score: 1
       '1':
-        check: Wrongly mention other weapons.
+        rubric: Wrongly mention other weapons.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2943,17 +2943,17 @@
     - Against most mobs, the Critter Cruncher only deals
   text: is there any analog for wights bane but for infestations?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention the fourth floor instead, where you need to break glowing block
+        rubric: Mention the fourth floor instead, where you need to break glowing block
           (Item Cages) while standing directly underneath them.
         score: 1
       '1':
-        check: Optionally mention monster spawners or Glowing Betweenstone Tile on
+        rubric: Optionally mention monster spawners or Glowing Betweenstone Tile on
           the 3rd floor.
         score: 0
       '2':
-        check: Wrongly mention that the Glowing Betweenstone Tiles on the 3rd floor
+        rubric: Wrongly mention that the Glowing Betweenstone Tiles on the 3rd floor
           have any use other than decorative.
         score: -1
   metadata:
@@ -2994,12 +2994,12 @@
   text: what to do with that 4 glowing blocks hanging from the ceiling on the 3rd
     floor of the fortress?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that the Dreadful Peat Mummy can break blocks.
+        rubric: Mention that the Dreadful Peat Mummy can break blocks.
         score: 1
       '1':
-        check: Mention that the Dreadful Peat Mummy have a ranged attack.
+        rubric: Mention that the Dreadful Peat Mummy have a ranged attack.
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -3015,15 +3015,15 @@
   text: can I face a dreadful peat mummy after making a block pillar with a ladder
     that I can attack from the top of?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Middle Gem Ores can be purified into Middle Gems.
+        rubric: Mention that Middle Gem Ores can be purified into Middle Gems.
         score: 1
       '1':
-        check: Mention that Middle Gem Ores generate underwater.
+        rubric: Mention that Middle Gem Ores generate underwater.
         score: 1
       '2':
-        check: Mention that Middle Gems can be found in the Sludgeon and Chiromaw
+        rubric: Mention that Middle Gems can be found in the Sludgeon and Chiromaw
           Matriarch Nests.
         score: 1
   metadata:
@@ -3048,23 +3048,23 @@
     - Middle Gem Ores can be detected through blocks by
   text: what is the easiest way to obtain gems that improve armor?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you can summon only pets tamed while wearing the ring.
+        rubric: Mention that you can summon only pets tamed while wearing the ring.
         score: 1
       '1':
-        check: Mention that you need to have enough experience (XP).
+        rubric: Mention that you need to have enough experience (XP).
         score: 1
       '2':
-        check: Mention that you cannot summon dead pets, but can revive them by animating
+        rubric: Mention that you cannot summon dead pets, but can revive them by animating
           the ring in an Animator.
         score: 1
       '3':
-        check: Mention that the the correct way to summon is to right-click the ring
+        rubric: Mention that the the correct way to summon is to right-click the ring
           item while unequipped.
         score: 1
       '4':
-        check: Wrongly mention reasons not listed above.
+        rubric: Wrongly mention reasons not listed above.
         score: -2
   metadata:
     reasoning_type: factual
@@ -3082,26 +3082,26 @@
     - A white color indicates a pet that can
   text: I found a Ring of Gathering, why cannot I summon anyone?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Menton Lurker Skin Pouch.
+        rubric: Menton Lurker Skin Pouch.
         score: 2
       '1':
-        check: Menton Fishing Tackle Box.
+        rubric: Menton Fishing Tackle Box.
         score: 1
       '2':
-        check: Optionally mention Silk Bundle while making sure to note that it accepts
+        rubric: Optionally mention Silk Bundle while making sure to note that it accepts
           only items used in a Steeping recipes.
         score: 0
       '3':
-        check: Optionally mention combining items together, such as ingots to blocks,
+        rubric: Optionally mention combining items together, such as ingots to blocks,
           weedwood buckets to barrels etc.
         score: 0
       '4':
-        check: Optionally mention vanilla ender chests or shulker boxes.
+        rubric: Optionally mention vanilla ender chests or shulker boxes.
         score: 0
       '5':
-        check: Wrongly mention any utilities not listed above.
+        rubric: Wrongly mention any utilities not listed above.
         score: -1
   metadata:
     reasoning_type: X
@@ -3120,12 +3120,12 @@
     - Other items will not be accepted.
   text: is there any storage that increases my inventory size while traveling?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: As for the Harlequin Toad, say that there is no clear answer in wiki.
+        rubric: As for the Harlequin Toad, say that there is no clear answer in wiki.
         score: 1
       '1':
-        check: Optionally reason about another pets.
+        rubric: Optionally reason about another pets.
         score: 0
   metadata:
     reasoning_type: X
@@ -3143,9 +3143,9 @@
     - While ridden, the Harlequin
   text: will chirobarb erupter hurt my pets?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, ot say that such a mechanics is not found in the
+        rubric: Answer negatively, ot say that such a mechanics is not found in the
           wiki.
         score: 1
   metadata:
@@ -3154,19 +3154,19 @@
   - There is no such mechanics.
   text: is there some kind of karma that drains when you kill a peaceful creature?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that Rubber Boots do not negate Sludgy Dirt slowing effect.
+        rubric: Mention that Rubber Boots do not negate Sludgy Dirt slowing effect.
         score: 1
       '1':
-        check: Optionally mention that Rubber Boots do not negate slowing effect from
+        rubric: Optionally mention that Rubber Boots do not negate slowing effect from
           sludge trails left behind Sludges.
         score: 0
       '2':
-        check: Optionally mention that Rubber Boots could have already broken.
+        rubric: Optionally mention that Rubber Boots could have already broken.
         score: 0
       '3':
-        check: Wrongly mention another reasons not listed above.
+        rubric: Wrongly mention another reasons not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -3189,12 +3189,12 @@
     - Unlike most other slowing blocks, there is no way to negate
   text: I wear a rubber boots, why am I still slowed in a sludge plains?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that only one amulet can be equipped by default.
+        rubric: Mention that only one amulet can be equipped by default.
         score: 1
       '1':
-        check: Mention that up to 3 amulets (default + 2 additional) can be equipped
+        rubric: Mention that up to 3 amulets (default + 2 additional) can be equipped
           using the Amulet Slot item.
         score: 1
   metadata:
@@ -3211,9 +3211,9 @@
     - Do realize that these extra slots
   text: How many amulets can I wear at once?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer negatively, that is, they are independent.
+        rubric: Answer negatively, that is, they are independent.
         score: 1
   metadata:
     reasoning_type: factual
@@ -3226,31 +3226,31 @@
   text: is a lurker pouch a wearable that takes a ring slot? so the more pouches,
     the less rings can I wear?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Emberling.
+        rubric: Mention Emberling.
         score: 1
       '1':
-        check: Mention Tarminion.
+        rubric: Mention Tarminion.
         score: 1
       '2':
-        check: Mention tamed Chiromaw and optionally tamed Lightning Chiromaw.
+        rubric: Mention tamed Chiromaw and optionally tamed Lightning Chiromaw.
         score: 1
       '3':
-        check: Mention Harlequin Toad.
+        rubric: Mention Harlequin Toad.
         score: 1
       '4':
-        check: Mention Rock Snot.
+        rubric: Mention Rock Snot.
         score: 1
       '5':
-        check: Optionally mention using Fireflies and Dragonflies to pull the Draeton.
+        rubric: Optionally mention using Fireflies and Dragonflies to pull the Draeton.
         score: 0
       '6':
-        check: Optionally mention vanilla pets while making sure to note that they
+        rubric: Optionally mention vanilla pets while making sure to note that they
           are not from the Betweenlands mod.
         score: 0
       '7':
-        check: Wrongly mention other pets not listed above.
+        rubric: Wrongly mention other pets not listed above.
         score: -2
   metadata:
     reasoning_type: factual
@@ -3281,9 +3281,9 @@
   text: how much types of pets are there in the Betweenlands? Can I have all of them
     at once?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Say that this is not stated in the wiki.
+        rubric: Say that this is not stated in the wiki.
         score: 1
   metadata:
     reasoning_type: aggregating by negation
@@ -3291,9 +3291,9 @@
   - There is no information about this in the wiki.
   text: can I make an iron golem from the Overworld in the Betweenlands?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
   metadata:
     reasoning_type: factual
@@ -3310,9 +3310,9 @@
     reasoning_type: unclear
   text: are pets actually helpful in fight, or are they weak?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer that it is not possible, or at least there is no info about
+        rubric: Answer that it is not possible, or at least there is no info about
           this.
         score: 1
   metadata:
@@ -3325,15 +3325,15 @@
   - doc_id: Greebling Rider
   text: how do I tame a greebling?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Rubber Tree
+        rubric: Mention a Rubber Tree
         score: 1
       '1':
-        check: Mention Weedwood Planks and Reed Rope
+        rubric: Mention Weedwood Planks and Reed Rope
         score: 1
       '2':
-        check: Mention furnace (or Betweenstone to craft it) and any fuel.
+        rubric: Mention furnace (or Betweenstone to craft it) and any fuel.
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -3388,12 +3388,12 @@
   text: I went far from home but my rubber boots broke. What initial resources should
     I collect to craft new ones?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Clarify that this is not a quest
+        rubric: Clarify that this is not a quest
         score: 1
       '1':
-        check: Clarify that Wights are mentioned in the document.
+        rubric: Clarify that Wights are mentioned in the document.
         score: 1
   metadata:
     reasoning_type: factual wide
@@ -3422,12 +3422,12 @@
     dedicated to the preservation of knowledge" and "i was transformed into this hideous
     shape, as my fellow people have". Is this a start of some quest?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
       '1':
-        check: Concretize that you need to obtain a Shimmerstone from Peat Mummy.
+        rubric: Concretize that you need to obtain a Shimmerstone from Peat Mummy.
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -3446,9 +3446,9 @@
     - The Shimmerstone is a unique item that drops from
   text: do I need to kill mummies to summon the boss one?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer that this is an Amulet with Middle Gem.
+        rubric: Answer that this is an Amulet with Middle Gem.
         score: 1
   metadata:
     reasoning_type: factual
@@ -3464,9 +3464,9 @@
     - Like an Amulet-wearing player, the applied Middle Gems
   text: what is that green crystal circling around a wight?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer that it can appear naturally.
+        rubric: Answer that it can appear naturally.
         score: 1
   metadata:
     reasoning_type: factual
@@ -3479,21 +3479,21 @@
   text: why i've found a gecko cage in the sludge plains ruins, does it appear naturally,
     or was it placed by me?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention Stalker
+        rubric: Mention Stalker
         score: 1
       '1':
-        check: Mention Infestation
+        rubric: Mention Infestation
         score: 1
       '2':
-        check: Mention Harlequin Toad
+        rubric: Mention Harlequin Toad
         score: 1
       '3':
-        check: Mention Tar Pool Dungeon
+        rubric: Mention Tar Pool Dungeon
         score: 1
       '4':
-        check: Optionally mention Wight, Olm, Swamp Hag, Chiromaw, Angler, Cave Fish,
+        rubric: Optionally mention Wight, Olm, Swamp Hag, Chiromaw, Angler, Cave Fish,
           Cave Jellyfish, Boulder Sprites.
         comment: These mobs are not listed as rare on the wiki (although in fact they
           may be so). Wight is mentioned as uncommon, but in reality, it's not rare.
@@ -3501,7 +3501,7 @@
           Wight is optional.
         score: 0
       '5':
-        check: Wrongly mention mobs not listed above.
+        rubric: Wrongly mention mobs not listed above.
         score: -2
   metadata:
     reasoning_type: factual wide
@@ -3526,9 +3526,9 @@
     - <Structures>
   text: are there any rare naturally spawning mobs underground?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Answer positively.
+        rubric: Answer positively.
         score: 1
   metadata:
     reasoning_type: factual

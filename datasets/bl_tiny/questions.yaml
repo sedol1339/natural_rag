@@ -1,7 +1,7 @@
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that main Betweenlands creatures are resistant to non-Betweenlands
+        rubric: Mention that main Betweenlands creatures are resistant to non-Betweenlands
           (Overworld) weapons.
         metadata:
           comment: An assistant should understand that such a vague question can be
@@ -19,31 +19,31 @@
     - Tools and weapons can be brought but are
   text: Why all the enemies are so tough to kill?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention crafting Betweenlands tools and weapons. Optionally may mention
+        rubric: Mention crafting Betweenlands tools and weapons. Optionally may mention
           weedwood, bone or octine varieties; do not mention other tool varieties.
         metadata:
           comment: Mentioning other tool varieties is a mistake for early game.
         score: 1
       '1':
-        check: Mention crafting Betweenlands armour. Optionally may mention bone,
+        rubric: Mention crafting Betweenlands armour. Optionally may mention bone,
           lurker skin or syrmorite varieties; do not mention other armour varieties.
         metadata:
           comment: Mentioning other armor varieties is a mistake for early game.
         score: 1
       '2':
-        check: Mention Sulfur Torches or Bulb-Capped Mushroom (at lest one of them).
+        rubric: Mention Sulfur Torches or Bulb-Capped Mushroom (at lest one of them).
         metadata:
           comment: While torches are not mentioned in the Basic Guide to Survival,
             the guide says that the realm is dark. Also the wiki says that Sulfur
             Torch provides a light source.
         score: 1
       '3':
-        check: Mention that you need more than one food source.
+        rubric: Mention that you need more than one food source.
         score: 1
       '4':
-        check: Mention that you need to cure decay with Balls of Sap or Weeping Blue
+        rubric: Mention that you need to cure decay with Balls of Sap or Weeping Blue
           Petals (mention at least one of these options).
         score: 1
   metadata:
@@ -76,9 +76,9 @@
   text: What are the most important items in the early game, to make the realm exploration
     easier?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you need Weedwood Sticks (not just "sticks").
+        rubric: Mention that you need Weedwood Sticks (not just "sticks").
         score: 1
   metadata:
     reasoning_type: factual
@@ -92,19 +92,19 @@
   text: I went down into the cave with a supply of sticks, got some sulfur, why I
     cannot craft a torch?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that this is the decay bar.
+        rubric: Mention that this is the decay bar.
         score: 3
       '1':
-        check: Mention that depletion of the decay bar reduces the maximum health,
+        rubric: Mention that depletion of the decay bar reduces the maximum health,
           optionally mention that this also applies slowness.
         score: 1
       '2':
-        check: Mention the Sap Tree as the cure for the decay.
+        rubric: Mention the Sap Tree as the cure for the decay.
         score: 1
       '3':
-        check: Mention the Weeping Blue as the cure for the decay.
+        rubric: Mention the Weeping Blue as the cure for the decay.
         score: 1
   metadata:
     comment: While the question is only about the bar itself, asking such a question
@@ -126,15 +126,15 @@
     - Decay can also be reversed by consuming
   text: What is this bar made of circles above the hunger bar?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention the Decay bar, depletion of which reduces the maximum health.
+        rubric: Mention the Decay bar, depletion of which reduces the maximum health.
         score: 2
       '1':
-        check: Mention the Sap Tree as the cure for the decay.
+        rubric: Mention the Sap Tree as the cure for the decay.
         score: 1
       '2':
-        check: Mention the Weeping Blue as the cure for the decay.
+        rubric: Mention the Weeping Blue as the cure for the decay.
         score: 1
   metadata:
     comment: The question requires not only explaining what happens, but also explaining
@@ -155,25 +155,25 @@
     - Decay can also be reversed by consuming
   text: Why my maximum health got reduced, am I sick?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that no mobs spawn specifically in the ruins (meaning the small
+        rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
           Ruins in the Marsh and Sludge Plains).
         score: 1
       '1':
-        check: Mention hostile Termites that spawn when breaking loot pots in these
+        rubric: Mention hostile Termites that spawn when breaking loot pots in these
           ruins.
         score: 1
       '2':
-        check: 'Mention naturally spawning hostile mobs for the biomes where the small
+        rubric: 'Mention naturally spawning hostile mobs for the biomes where the small
           Ruins are found. Optionally concretize: Wight, Peat Mummy, Chiromaw, Shallowbreath,
           Leech or Sludge.'
         score: 1
       '3':
-        check: Wrongly mention any mobs not listed above.
+        rubric: Wrongly mention any mobs not listed above.
         score: -1
       '4':
-        check: Optionally discuss other structures which may be called "ruins", except
+        rubric: Optionally discuss other structures which may be called "ruins", except
           the small ruins, and their mobs and hazards.
         score: 0
   metadata:
@@ -190,12 +190,12 @@
     - <Marsh Composition>
   text: Is it dangerous to approach the ruins?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that ghosts ("Them") are not interactable entities.
+        rubric: Mention that ghosts ("Them") are not interactable entities.
         score: 1
       '1':
-        check: 'Optionally discuss another type of disappearing entities: Wisps.'
+        rubric: 'Optionally discuss another type of disappearing entities: Wisps.'
         metadata:
           comment: Wiki says that Wisps give off colored light and disappear on approach,
             which is ambiguously related to "creepy ghosts". So, mentioning Wisps
@@ -217,13 +217,13 @@
     - They are purely aesthetic.
   text: Can I interact with creepy ghosts that disappear as I get close to them?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Either answer negatively (not possible to skip, even with the Moss
+        rubric: Either answer negatively (not possible to skip, even with the Moss
           Bed), or tell that no such mechanics is found in the wiki.
         score: 2
       '1':
-        check: Clarify that there is no "night" in the Betweenlands, while making
+        rubric: Clarify that there is no "night" in the Betweenlands, while making
           sure to mention that some events affect luminosity.
         metadata:
           comment: Mentioning both these facts at once will help avoid confusing the
@@ -241,13 +241,13 @@
     - However, since there is no proper day/night cycle
   text: Is it possible to skip the night?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention that you need Moss and Weedwood Planks. Optionally mention
+        rubric: Mention that you need Moss and Weedwood Planks. Optionally mention
           a Cave Moss variation.
         score: 1
       '1':
-        check: Mention that moss can be harvested with a Syrmorite Shears. Optionally
+        rubric: Mention that moss can be harvested with a Syrmorite Shears. Optionally
           also mention harvesting with a Sickle.
         metadata:
           comment: It is not obvious how to get a Moss, so this also needs to be mentioned
@@ -268,9 +268,9 @@
     - The block itself must be broken with
   text: How do I craft a bed to set a respawn point?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention a Greebling.
+        rubric: Mention a Greebling.
         score: 1
   metadata:
     reasoning_type: factual
@@ -285,9 +285,9 @@
   text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
     music or some kind of mob or event?
 - eval_rules:
-    checks:
+    rubrics:
       '1':
-        check: 'Answer negatively: 2 foods do not completely prevent food sickness.'
+        rubric: 'Answer negatively: 2 foods do not completely prevent food sickness.'
         score: 1
   metadata:
     comment: 'The problem with this question is that the concrete numbers (how much does
@@ -310,16 +310,16 @@
     - Food sickness can be counteracted by
   text: Are 2 varieties of food enough to prevent food sickness?
 - eval_rules:
-    checks:
+    rubrics:
       '0':
-        check: Mention reducing the amount of hunger restored.
+        rubric: Mention reducing the amount of hunger restored.
         score: 2
       '1':
-        check: Clarify that the Food Sickness mechanics is because of eating the same
+        rubric: Clarify that the Food Sickness mechanics is because of eating the same
           food type, and not only for mushrooms.
         score: 1
       '2':
-        check: Wrongly mention negative effects besides reducing the amount of hunger
+        rubric: Wrongly mention negative effects besides reducing the amount of hunger
           restored.
         score: -1
   metadata:

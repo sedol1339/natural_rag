@@ -1,10 +1,10 @@
-"""Load saved answers and checklist verdicts into Natural RAG data models."""
+"""Load saved answers and rubric verdicts into Natural RAG data models."""
 
 from pathlib import Path
 
 from pydantic import BaseModel, JsonValue
 
-from natural_rag.data import ChecklistEvaluated, RAGAnswerAndEvals
+from natural_rag.data import RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 
 
@@ -33,14 +33,14 @@ def load_eval_results(
     results = {}
     for index, question in enumerate(dataset.questions):
         rules = question.eval_rules
-        if not rules or not rules.checks:
+        if not rules or not rules.rubrics:
             continue
         saved = load_answer(answers_dir, index)
         if saved is None:
             raise ValueError(f"Missing answer for question {index}")
         data = (evals_dir / f"{index}.json").read_bytes()
-        evaluated = ChecklistEvaluated.model_validate_json(data, strict=True)
-        if evaluated.checks.keys() != rules.checks.keys():
-            raise ValueError(f"Checklist IDs for question {index} do not match the dataset")
-        results[index] = RAGAnswerAndEvals(answer=saved.answer, evals=evaluated)
+        evaluated = RubricsEvaluated.model_validate_json(data, strict=True)
+        if evaluated.rubrics.keys() != rules.rubrics.keys():
+            raise ValueError(f"Rubric IDs for question {index} do not match the dataset")
+        results[index] = RAGAnswerAndEvals(answer=saved.answer, rubric_evals=evaluated)
     return results
