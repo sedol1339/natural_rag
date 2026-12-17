@@ -1,6 +1,8 @@
 import importlib.util
+import json
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -8,6 +10,50 @@ from natural_rag.data import ChecklistEvaluated, RAGAnswerAndEvals
 
 
 class DashboardTest(unittest.TestCase):
+    def load_dashboard(self, dash):
+        module_path = Path(__file__).parents[2] / "natural_rag_evals/dashboard.py"
+        spec = importlib.util.spec_from_file_location("dashboard_under_test", module_path)
+        dashboard = importlib.util.module_from_spec(spec)
+        with patch.dict("sys.modules", {
+            "dash": dash,
+            "dash_bootstrap_components": MagicMock(),
+        }):
+            spec.loader.exec_module(dashboard)
+        return dashboard
+
+    def test_discover_runs_uses_dataset_directory(self):
+        dashboard = self.load_dashboard(MagicMock())
+        question = SimpleNamespace(text="Shared question")
+        datasets = {
+            "small": SimpleNamespace(questions=[question]),
+            "large": SimpleNamespace(questions=[question, SimpleNamespace(text="Another question")]),
+        }
+        report = {
+            "summary": {"n_questions": 2},
+            "rows": [{"q_idx": 0, "question": question.text, "answer": "Answer"}],
+        }
+        with TemporaryDirectory() as tmp:
+            dataset_root = Path(tmp) / "datasets"
+            generated = Path(tmp) / "generated"
+            for name in datasets:
+                dataset_dir = dataset_root / name
+                dataset_dir.mkdir(parents=True)
+                (dataset_dir / "questions.yaml").touch()
+                (dataset_dir / "corpus_info.yaml").touch()
+            for name in ("small", "unknown"):
+                output = generated / name / "config" / "eval_results.json"
+                output.parent.mkdir(parents=True)
+                output.write_text(json.dumps(report), encoding="utf-8")
+
+            with patch.object(dashboard.RAGDataset, "load_from_dir",
+                              side_effect=lambda path, **kwargs: datasets[path.name]):
+                runs = dashboard._discover_runs(generated, dataset_root)
+
+        self.assertEqual(list(runs), ["small"])
+        dataset, evals = runs["small"]
+        self.assertIs(dataset, datasets["small"])
+        self.assertEqual(evals["small/config"][0].answer, "Answer")
+
     def test_pipeline_change_preserves_question(self):
         callbacks = []
         dash = MagicMock()
@@ -19,14 +65,7 @@ class DashboardTest(unittest.TestCase):
             return decorate
 
         dash.callback = callback
-        module_path = Path(__file__).parents[2] / "natural_rag_evals/dashboard.py"
-        spec = importlib.util.spec_from_file_location("dashboard_under_test", module_path)
-        dashboard = importlib.util.module_from_spec(spec)
-        with patch.dict("sys.modules", {
-            "dash": dash,
-            "dash_bootstrap_components": MagicMock(),
-        }):
-            spec.loader.exec_module(dashboard)
+        dashboard = self.load_dashboard(dash)
 
         dataset = SimpleNamespace(questions=[
             SimpleNamespace(eval_rules=None),

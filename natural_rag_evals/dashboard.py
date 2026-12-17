@@ -347,34 +347,25 @@ def _discover_runs(generated: Path, dataset_root: Path) -> DashboardRuns:
     runs: DashboardRuns = {}
     for path in sorted(generated.rglob("eval_results.json")):
         relative = path.relative_to(generated)
+        name = relative.parts[0]
+        dataset = datasets.get(name)
+        if dataset is None:
+            continue
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
             results = parse_eval_results(report)
             if not results:
                 raise ValueError("empty evaluation report")
-            questions = {row["q_idx"]: row["question"] for row in report["rows"]}
-            n_questions = report.get("summary", {}).get("n_questions")
-            matches = [
-                name
-                for name, dataset in datasets.items()
-                if (n_questions is None or n_questions == len(dataset.questions))
-                and all(
-                    type(index) is int
-                    and 0 <= index < len(dataset.questions)
-                    and dataset.questions[index].text == question
-                    for index, question in questions.items()
-                )
-            ]
-            if len(matches) > 1:
-                matches = [name for name in matches if name in relative.parent.parts]
-            if len(matches) != 1:
-                raise ValueError("could not identify the dataset from the report questions")
+            for row in report["rows"]:
+                index = row["q_idx"]
+                if (type(index) is not int or not 0 <= index < len(dataset.questions)
+                        or dataset.questions[index].text != row["question"]):
+                    raise ValueError(f"report question at index {index!r} does not match dataset {name!r}")
         except (OSError, KeyError, TypeError, AttributeError, ValueError) as exc:
             logger.warning("Skipping %s: %s", path, exc)
             continue
 
-        name = matches[0]
-        _, evals = runs.setdefault(name, (datasets[name], {}))
+        _, evals = runs.setdefault(name, (dataset, {}))
         evals[relative.parent.as_posix()] = results
     return runs
 
