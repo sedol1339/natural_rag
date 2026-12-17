@@ -48,7 +48,7 @@ def free_port(start: int = 16333) -> int:
     raise SystemExit("No free port for Qdrant")
 
 
-def start_qdrant(binary: str, storage: Path, port: int, log_path: Path):
+def start_qdrant(binary: str, storage: Path, port: int, log_path: Path, *, cwd: Path | None = None):
     env = dict(os.environ)
     env.update({
         "QDRANT__SERVICE__HTTP_PORT": str(port),
@@ -66,7 +66,7 @@ def start_qdrant(binary: str, storage: Path, port: int, log_path: Path):
     })
     log_file = log_path.open("w", encoding="utf-8")
     try:
-        process = subprocess.Popen([binary], env=env,
+        process = subprocess.Popen([binary], env=env, cwd=cwd,
                                    stdout=log_file, stderr=subprocess.STDOUT)
     except FileNotFoundError:
         raise SystemExit(

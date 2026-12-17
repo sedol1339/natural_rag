@@ -28,10 +28,15 @@ def open_qdrant(storage: Path, url: str | None, binary: str):
         yield url.rstrip("/"), os.environ.get("WIKONTIC_QDRANT_API_KEY")
         return
 
+    executable = shutil.which(binary)
+    if executable is None:
+        raise ValueError(f"Qdrant executable not found: {binary}. Set --qdrant-bin or --qdrant-url.")
     with TemporaryDirectory(prefix="wikontic-render-") as temp_dir:
-        log_path = Path(temp_dir) / "qdrant.log"
+        cwd = Path(temp_dir)
+        log_path = cwd / "qdrant.log"
         try:
-            process, url = start_qdrant(binary, storage, free_port(), log_path)
+            process, url = start_qdrant(str(Path(executable).resolve()), storage, free_port(),
+                                        log_path, cwd=cwd)
         except SystemExit as exc:
             if log_path.is_file() and log_path.stat().st_size:
                 with log_path.open("rb") as log:
