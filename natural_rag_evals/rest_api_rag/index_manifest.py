@@ -59,7 +59,7 @@ def index_file_checksums(
     return checksums
 
 
-def reset_index_dir(index_dir: Path) -> None:
+def reset_index_dir(index_dir: Path, *, preserve: tuple[str, ...] = ()) -> None:
     if Path.cwd().is_relative_to(index_dir.resolve()):
         raise ValueError("the index must be in a dedicated directory")
     resetting = index_dir / INDEX_RESETTING
@@ -67,7 +67,7 @@ def reset_index_dir(index_dir: Path) -> None:
         resetting.touch(exist_ok=False)
     (index_dir / INDEX_DONE).unlink(missing_ok=True)
     for path in index_dir.iterdir():
-        if path == resetting:
+        if path == resetting or path.name in preserve:
             continue
         if not path.is_symlink() and path.is_dir():
             shutil.rmtree(path)

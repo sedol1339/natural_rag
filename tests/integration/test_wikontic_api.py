@@ -202,6 +202,23 @@ class WikonticAPITest(unittest.TestCase):
             self.assertGreaterEqual(row["seconds"], 0)
         self.assertGreaterEqual(built["index_seconds"], sum(row["seconds"] for row in timings))
 
+    def test_rebuild_preserves_qdrant_storage(self):
+        storage = self.index_dir / "qdrant_storage"
+        storage.mkdir(parents=True)
+        database_file = storage / "collection-data"
+        database_file.write_bytes(b"persistent data")
+        server, thread, client = self.start_server()
+        try:
+            old = client.build(DOCUMENTS, {})
+            obsolete = self.index_dir / "obsolete"
+            obsolete.touch()
+            new = client.build(DOCUMENTS, {})
+            self.assertNotEqual(new["index_id"], old["index_id"])
+            self.assertFalse(obsolete.exists())
+            self.assertEqual(database_file.read_bytes(), b"persistent data")
+        finally:
+            self.stop_server(server, thread)
+
     def test_incomplete_build_can_resume_with_the_same_documents(self):
         self.incomplete = True
         documents = DOCUMENTS + [{

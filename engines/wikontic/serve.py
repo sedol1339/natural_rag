@@ -288,7 +288,8 @@ class WikonticServer(EngineServer):
                 self.pipeline.close()
                 self.pipeline = None
             if not resume:
-                reset_index_dir(self.index_dir)
+                # The experiment runner mounts this live storage into Qdrant.
+                reset_index_dir(self.index_dir, preserve=("qdrant_storage",))
                 # Keep the intended namespace even if the build stops after writing to Qdrant.
                 write_staging_json(self.staging_path, manifest, mode="xb")
                 os.fsync(self.index_fd)

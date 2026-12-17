@@ -134,6 +134,7 @@ stop_rest_api() {
   engine_container=
   local container
   for container in "${aux_containers[@]}"; do
+    docker stop "$container" >/dev/null 2>&1 || true
     docker rm -f "$container" >/dev/null 2>&1 || true
   done
   aux_containers=()

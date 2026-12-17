@@ -50,12 +50,21 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Конфиг использует `gigachat-3.1-lightning` для извлечения триплетов и
 ответов. Эмбеддинги вычисляет `facebook/contriever` из Docker-образа.
-Для запуска нужен отдельный Qdrant, доступный по HTTP из сети хоста.
-Если Qdrant работает в Docker, опубликуйте его порт на `127.0.0.1:6333`.
+`run_rest_api` запускает Qdrant в Docker с хранилищем в `$INDEX_DIR/qdrant_storage/`.
+Для `bl_medium` это `generated/bl_medium/wikontic_gigachat/index/qdrant_storage/`.
+`stop_rest_api` останавливает контейнер. Для переноса остановите прогон и
+скопируйте весь `index/`, включая манифест и `qdrant_storage/`. При повторном
+запуске с тем же каталогом готовый индекс открывается для `infer`, а прерванную
+индексацию можно продолжить с `--params '{"resume":true}'`.
+
+Для существующего внешнего Qdrant задайте `WIKONTIC_QDRANT_URL` и, при
+необходимости, `WIKONTIC_QDRANT_API_KEY`. Если от старого прогона остался
+только манифест и прежняя база утеряна, переместите старый `index/` и
+запустите `index` заново. Полный эксперимент включается через
+`RUN_WIKONTIC=1` в `runs/all_experiments.sh`.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
-export WIKONTIC_QDRANT_URL=http://127.0.0.1:6333
 source runs/common.sh
 DATASET_NAME=bl_tiny
 source engines/wikontic/configs/wikontic_gigachat.sh
