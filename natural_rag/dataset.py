@@ -115,13 +115,13 @@ class RAGDataset(BaseModel):
     def load_from_dir(
         cls,
         dir: str | Path,
+        *,
         load_texts: bool = True,
         load_sources: bool = False,
         qa_path: str = 'questions.yaml',
         corpus_info_path: str = 'corpus_info.yaml',
         texts_dir: str = 'docs',
         sources_dir: str = 'sources',
-        *,
         snapshot_date: date | str | None = None,
     ) -> Self:
         """Load a dataset from a directory organized as follows.
