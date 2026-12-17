@@ -106,7 +106,7 @@ def plot_bl_history(
     ]
     days, sizes, edits = daily_history(docs_dir, encoding)
     fig = Figure(figsize=(11, 4.3), layout="constrained")
-    fig.get_layout_engine().set(w_pad=0.12, h_pad=0.12)
+    fig.get_layout_engine().set(w_pad=0.23, h_pad=0.20)
     FigureCanvasAgg(fig)
     stats_axis, axis = fig.subplots(1, 2, width_ratios=(35, 65))
     fig.suptitle("корпус The betweenlandss", fontsize=17, fontweight="bold")

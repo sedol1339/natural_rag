@@ -1,0 +1,28 @@
+# Deep Water Coral Block
+
+Infobox: Deep Water Coral Block
+-------------------------------
+
+* **Type**: ?
+* **Renewable**: ?
+* **Stackable**: ?
+* **Compostable**: ?
+* **ID**: ?
+
+Deep Water Coral Block is a manufactured decorative block.
+
+Recipe
+------
+
+1. 4 Deep Water Coral = 4 Deep Water Coral Blocks File:Block of Deep Water Coral.png
+
+Trivia
+------
+
+* The idea and texture for Deep Water Coral Blocks were created by user WightofShadows.
+
+History
+-------
+
+* Beta 2.0.0: Renamed to Deep Water Coral Block.
+* **Beta 1.0.0**: Introduced as Block of Deep Water Coral.

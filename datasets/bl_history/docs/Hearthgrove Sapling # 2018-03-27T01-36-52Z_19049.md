@@ -1,0 +1,41 @@
+# Hearthgrove Sapling
+
+Infobox: Hearthgrove Sapling
+----------------------------
+
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 0.0
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: Yes
+* **ID**: sapling\_hearthgrove
+
+A Hearthgrove Sapling ingame
+
+**Hearthgrove Saplings** are the sapling of Hearthgrove Trees. They have a chance to drop from Hearthgrove Leaves.
+
+Contents
+--------
+
+* 1 Growing
+* 2 Compostability
+* 3 History
+
+Growing
+-------
+
+Planted Hearthgrove Saplings will eventually grow into Hearthgrove Trees. Their growth can be expedited with Ground Dried Swamp Reed.
+
+Compostability
+--------------
+
+Hearthgrove Saplings have a compost process time of 9 minutes and 10 seconds and a compost amount of 15. Visit the Compost page for more information regarding the composting mechanic.
+
+History
+-------
+
+* Release 3.3.0: Introduced.

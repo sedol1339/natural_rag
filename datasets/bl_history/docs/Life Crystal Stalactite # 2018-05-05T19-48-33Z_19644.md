@@ -1,0 +1,45 @@
+# Life Crystal Stalactite
+
+*Not to be confused with the Stalactite, a similar block that generates in normal Caverns.*
+
+Infobox: Life Crystal Stalactite
+--------------------------------
+
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 500.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: life\_crystal\_stalactite
+
+Life Crystal Stalactites ingame
+
+**Life Crystal Stalactites** are unique twisting stone blocks that generate deep underwater in Lake Caverns. They have a regular Pitstone-based Life Crystal Stalactite variant and a Life Crystal Ore variant containing a strip of white ore.
+
+Contents
+--------
+
+* 1 Placement
+* 2 Collection
+* 3 History
+
+Placement
+---------
+
+Life Crystal Stalactites and Ore can only be placed underwater, and connect vertically with each other to form elongated stalactite formations that grow smaller the further they are to the tip.
+
+Collection
+----------
+
+When harvested normally, regular Life Crystal Stalactites will drop nothing. However, Life Crystal Ore will drop a Life Crystal with 100% charge.
+
+Life Crystal Stalactites and Ore themselves cannot be collected.
+
+History
+-------
+
+* **Beta 1.0.0**: Introduced.

@@ -1,0 +1,13 @@
+# The Betweenlands Wiki
+
+|  |
+| --- |
+| Welcome to the official **Betweenlands Mod Wiki**  The ultimate source on information about all things related to The Betweenlands mod.  We currently have 745 articles. |
+
+|  |  |  |
+| --- | --- | --- |
+| About The Betweenlands  **The Betweenlands**  is a mod for the sandbox construction game, Minecraft.This large and expansive mod adds a whole new dimension to Minecraft along with its own blocks, mobs, items and even music.  The Betweenlands is currently in development and new features are constantly being added, so stick around for updates! | | Play it!  The Betweenlands  Current version: **Release 3.4.10**  Compatible with Minecraft version: **1.12.2**  Current Minecraft version: **1.14.4**  Version History |
+
+|  |  |  |  |  |
+| --- | --- | --- | --- | --- |
+| Gameplay  Explanation of the various features used in *The Betweenlands*.  **Recipes**   * Crafting * Smelting * Purifying * Grinding * Animating * Infusing   **Tutorials**   * Installation * How to Get There * Basic Guide to Survival * Herblore * Farming * Configuration   **Credits** | Mod Content  Blocks  Detailed information on the various blocks available in *the Betweenlands*.  Items  Detailed information on the various items available in *the Betweenlands*.  Environment  Information about all the environmental aspects of *the Betweenlands*.  Mobs  Information about the various friendly and non-friendly creatures found in *the Betweenlands*.  Lore  Information on the lore surrounding *the Betweenlands*. | Keep updated!  Twitter   \|  \|  \| \| --- \| --- \| \| Links  The Betweenlands Links   * Official Forum Thread * Official Twitter Account * The Betweenlands Github Repository \| Community  We are currently maintaining 745 articles!  Recent changes \\| Templates \\| Random page  Register  Register an account to keep track of your contributions, as well as gaining more features to use.  Community portal  Wiki Rules  Frequently Asked Questions \| |

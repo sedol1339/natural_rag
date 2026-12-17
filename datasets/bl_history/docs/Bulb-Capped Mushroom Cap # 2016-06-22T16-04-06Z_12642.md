@@ -1,0 +1,19 @@
+# Bulb-Capped Mushroom Cap
+
+Infobox: Bulb-Capped Mushroom Cap
+---------------------------------
+
+* **Type**: ?
+* **Renewable**: ?
+* **Stackable**: ?
+* **Compostable**: ?
+* **ID**: ?
+
+Bulb-Capped Mushroom Top is the outer cap block of Giant Bulb-Capped Mushrooms. It gives off light. When harvested, it drops a Bulb-Capped Mushrooms item, which can then be ground into Ground Bulb-Capped Mushroom.
+
+Recipe
+------
+
+4 **Bulb-Capped Mushrooms** = 4 Bulb-Capped Mushroom Tops
+
+ File:Capped Mushroom Top.png
