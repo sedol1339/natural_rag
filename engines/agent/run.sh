@@ -49,7 +49,7 @@ run_openrouter_bash_agent() {
   local api_key=${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
   start_agent_sandbox bash || { stop_rest_api 1; return 1; }
-  if [[ -n ${OPENROUTER_PROXY:-} ]]; then
+  if [[ -n ${OPENROUTER_PROXY:-} && ${RAG_LOG_REQUESTS:-0} != 1 ]]; then
     engine_docker_args+=(--env https_proxy --env no_proxy= --env NO_PROXY=)
   fi
   https_proxy=${OPENROUTER_PROXY:-} OPENAI_API_KEY="$api_key" start_engine \

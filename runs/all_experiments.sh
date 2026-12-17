@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+RAG_LOG_REQUESTS=${RAG_LOG_REQUESTS:-1}
 source runs/common.sh
 
 # RAGU, GigaChat и локальный графовый поиск
@@ -8,8 +9,8 @@ DATASET_NAME=bl_medium
 source engines/ragu/configs/ragu_gigachat_local.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
@@ -18,8 +19,8 @@ DATASET_NAME=bl_medium
 source engines/dense/configs/dense_gigachat_128.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
@@ -28,8 +29,8 @@ DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag_gigachat.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
@@ -39,8 +40,8 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   source engines/wikontic/configs/wikontic_gigachat.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
   stop_rest_api
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 fi
@@ -51,8 +52,8 @@ if [[ ${RUN_AGENT:-0} == 1 ]]; then
   source engines/agent/configs/agent_gigachat_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
   stop_rest_api
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 fi
@@ -63,8 +64,8 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   source engines/nocorpus/configs/nocorpus_gpt_6_2_sol.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
@@ -76,8 +77,8 @@ if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
   source engines/agent/configs/agent_qwen3_5_9b_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
@@ -89,8 +90,8 @@ if [[ ${RUN_AGENT_QWEN_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_qwen3_5_9b_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
@@ -102,8 +103,8 @@ if [[ ${RUN_AGENT_DEEPSEEK:-0} == 1 ]]; then
   source engines/agent/configs/agent_deepseek_v4_1_flash_1017_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
@@ -115,8 +116,8 @@ if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_deepseek_v4_1_flash_1017_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
@@ -128,8 +129,8 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_gpt_6_2_sol_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
-  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  run_model_phase index --dataset "$DATASET_NAME" --index-timeout 0
+  run_model_phase infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"

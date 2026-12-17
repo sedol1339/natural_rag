@@ -1,5 +1,6 @@
 # Общие функции запуска из корня репозитория в Bash.
 source natural_rag_evals/bash_scripts/engine_server.sh
+source runs/request_logging.sh
 
 ENGINE_PORT=8080
 JUDGE_ARGS=(--base-url https://openrouter.ai/api/v1
@@ -35,44 +36,55 @@ prepare_rest_api() {
   mkdir -p -- "$index_dir" "$work_dir" || return
   init_engine_runtime 40 "${ENGINE_LOG_DIR:-}" || return
   vllm_pids=()
+  vllm_ports=()
   aux_containers=()
   engine_docker_args=()
   engine_ca_args=()
+  request_log_pid=
+  request_log_probe_pid=
   engine_container="natural-rag-${runtime_dir##*/}"
   trap 'stop_rest_api "$?"' EXIT
   if [[ $- == *i* ]]; then
     trap 'stop_rest_api 130' INT
     trap 'stop_rest_api 143' TERM
   fi
-  local ca_cert=${MITMPROXY_CA_CERT:-}
+  local ca_cert=${MITMPROXY_CA_CERT:-} ca_certs=()
   local default_ca=~/.mitmproxy/mitmproxy-ca-cert.pem
   if [[ ! -v MITMPROXY_CA_CERT && -f $default_ca && -r $default_ca ]]; then
     ca_cert=$default_ca
   fi
-  if [[ -n $ca_cert ]]; then
-    prepare_engine_ca "$ca_cert" || { stop_rest_api 1; return 1; }
+  if [[ -n $ca_cert ]]; then ca_certs+=("$ca_cert"); fi
+  if [[ ${RAG_LOG_REQUESTS:-0} == 1 ]]; then
+    prepare_request_logging || { stop_rest_api 1; return 1; }
+    ca_certs+=("$request_log_ca/mitmproxy-ca-cert.pem")
+  fi
+  if (( ${#ca_certs[@]} )); then
+    prepare_engine_ca "${ca_certs[@]}" || { stop_rest_api 1; return 1; }
   fi
 }
 
 prepare_engine_ca() {
   local bundle container_bundle=/run/rag-ca-bundle.pem
   bundle=$(realpath -m -- "$runtime_dir/ca-bundle.pem") || return
-  python - "$1" "$bundle" <<'PY' || return
+  python - "$bundle" "$@" <<'PY' || return
 import ssl
 import sys
 from pathlib import Path
 
-certificate, bundle = map(Path, sys.argv[1:])
+bundle, *certificates = map(Path, sys.argv[1:])
 try:
-    extra_ca = certificate.read_bytes()
-    if b"PRIVATE KEY-----" in extra_ca:
-        raise ValueError("укажите публичный сертификат, без приватного ключа")
-    ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=extra_ca.decode("ascii"))
     system_ca = Path(ssl.get_default_verify_paths().cafile or "/etc/ssl/certs/ca-certificates.crt")
-    bundle.write_bytes(system_ca.read_bytes().rstrip() + b"\n" + extra_ca.rstrip() + b"\n")
+    authorities = [system_ca.read_bytes().rstrip()]
+    for certificate in certificates:
+        extra_ca = certificate.read_bytes()
+        if b"PRIVATE KEY-----" in extra_ca:
+            raise ValueError(f"{certificate}: укажите публичный сертификат, без приватного ключа")
+        ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=extra_ca.decode("ascii"))
+        authorities.append(extra_ca.rstrip())
+    bundle.write_bytes(b"\n".join(authorities) + b"\n")
     bundle.chmod(0o644)
 except (OSError, ValueError) as error:
-    sys.exit(f"Не удалось подготовить CA-бандл из MITMPROXY_CA_CERT ({certificate}): {error}")
+    sys.exit(f"Не удалось подготовить CA-бандл из {certificates}: {error}")
 PY
   engine_ca_args=(
     --mount "type=bind,\"src=${bundle//\"/\"\"}\",dst=$container_bundle,readonly"
@@ -127,6 +139,7 @@ start_vllm() {
   while kill -0 "$pid" 2>/dev/null && (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null \
       -H "Authorization: Bearer $key" "http://127.0.0.1:$port/v1/models"; then
+      vllm_ports+=("$port")
       return 0
     fi
     sleep 1
@@ -152,6 +165,9 @@ start_engine() {
   local deadline=$((SECONDS + 60))
   while kill -0 "$server_pid" 2>/dev/null && (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null "http://127.0.0.1:$ENGINE_PORT/v1/health"; then
+      if [[ ${RAG_LOG_REQUESTS:-0} == 1 ]]; then
+        start_request_logging || { stop_rest_api 1; return 1; }
+      fi
       return 0
     fi
     sleep 0.1
@@ -168,6 +184,7 @@ stop_rest_api() {
   docker stop --time 2 "$engine_container" >/dev/null 2>&1 || true
   docker rm -f "$engine_container" >/dev/null 2>&1 || true
   engine_container=
+  stop_request_logging "$status"
   local container
   for container in "${aux_containers[@]}"; do
     docker stop "$container" >/dev/null 2>&1 || true
