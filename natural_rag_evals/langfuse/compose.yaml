@@ -45,6 +45,7 @@ services:
       - "127.0.0.1:${NR_LANGFUSE_PORT:-3000}:3000"
     environment:
       <<: *langfuse-env
+      HOSTNAME: "0.0.0.0"
       NEXTAUTH_SECRET: ${NR_LANGFUSE_AUTH_SECRET:?}
       AUTH_DISABLE_SIGNUP: "true"
       LANGFUSE_INIT_ORG_ID: natural-rag
