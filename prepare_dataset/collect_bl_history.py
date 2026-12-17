@@ -12,7 +12,6 @@ from contextlib import nullcontext
 from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from urllib.parse import quote, urljoin, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 import requests
@@ -172,29 +171,6 @@ def is_column_label(cell):
 
 
 class WikiMarkdownConverter(MarkdownConverter):
-    def convert_img(self, el, text, parent_tags):
-        # Keep image-only table cells, including recipe diagrams. Most inline
-        # icons just repeat the text already present in their cell.
-        cell = el.find_parent(["td", "th"])
-        if cell is None or cell.get_text(strip=True):
-            return ""
-        for attribute in ("data-src", "src"):
-            source = el.get(attribute, "").strip()
-            if not source:
-                continue
-            try:
-                url = urljoin(DOMAIN + "/wiki/", source)
-                parts = urlsplit(url)
-            except ValueError:
-                continue
-            if parts.scheme not in {"http", "https"} or not parts.netloc:
-                continue
-            label = " ".join(el.get("alt", "").split()) or "Image"
-            label = re.sub(r"([\\\[\]])", r"\\\1", label)
-            url = quote(url, safe=":/?#[]@!$&'*+,;=%")
-            return f" [{label}](<{url}>) "
-        return ""
-
     def convert_td(self, el, text, parent_tags):
         return super().convert_td(el, text.replace("|", r"\|"), parent_tags)
 
@@ -223,7 +199,7 @@ def markdown_document(title, html):
 
     format_table_headers(body, soup)
     format_infoboxes(body, soup)
-    content = WikiMarkdownConverter(strip=["a"]).convert(str(body))
+    content = WikiMarkdownConverter(strip=["a", "img", "video"]).convert(str(body))
     content = re.sub(r"\n[\n\s]+\n", "\n\n", content)
     content = re.sub(r"(?:\[\]|\(\))\s*\n", "\n", content)
     return f"# {title}\n\n{content.strip()}\n"
