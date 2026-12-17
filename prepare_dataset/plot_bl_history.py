@@ -1,6 +1,6 @@
 """Plot daily BL corpus history with `python -m prepare_dataset.plot_bl_history`.
 
-Requires Matplotlib.
+Requires Matplotlib and tiktoken.
 """
 
 from collections import Counter
@@ -8,71 +8,121 @@ from datetime import date, timedelta
 from itertools import accumulate
 from pathlib import Path
 
+from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.dates import DateFormatter, YearLocator
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, MaxNLocator
+from tiktoken import Encoding, get_encoding
 
 from natural_rag.dataset import _REVISION_NAME
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DOCS_DIR = SCRIPT_DIR.parent / "datasets" / "bl_history" / "docs"
+DATASETS_DIR = SCRIPT_DIR.parent / "datasets"
+DOCS_DIR = DATASETS_DIR / "bl_history" / "docs"
 PNG_PATH = SCRIPT_DIR / "bl_history.png"
+TOKEN_ENCODING = "o200k_base"
+VERSIONS = (("Полная", "bl"), ("Medium", "bl_medium"), ("Tiny", "bl_tiny"))
 
 
-def daily_history(docs_dir: Path) -> tuple[list[date], list[int], list[int]]:
-    """Return end-of-day document counts and cumulative revisions in UTC."""
-    first_revision: dict[str, date] = {}
-    edits_by_day: Counter[date] = Counter()
+def count_tokens(path: Path, encoding: Encoding) -> int:
+    return len(encoding.encode_ordinary(path.read_text(encoding="utf-8")))
+
+
+def markdown_stats(docs_dir: Path, encoding: Encoding) -> tuple[int, int]:
+    paths = [path for path in docs_dir.rglob("*.md") if path.is_file()]
+    return len(paths), sum(count_tokens(path, encoding) for path in paths)
+
+
+def daily_history(docs_dir: Path, encoding: Encoding) -> tuple[list[date], list[int], int]:
+    """Return end-of-day snapshot sizes in UTC and the number of revisions."""
+    revisions: list[tuple[str, int, str, Path]] = []
     for path in docs_dir.iterdir():
         if path.suffix not in {".md", ".txt"} or not path.is_file():
             continue
         match = _REVISION_NAME.fullmatch(path.name)
         if match is None:
             continue
-        day = date.fromisoformat(match["timestamp"][:10])
-        doc_id = match["name"]
-        first_revision[doc_id] = min(day, first_revision.get(doc_id, day))
-        # A revision can have both a Markdown and a plain-text file.
-        if path.suffix == ".md" or not path.with_suffix(".md").is_file():
-            edits_by_day[day] += 1
+        # Prefer Markdown when the same revision has both formats.
+        if path.suffix == ".txt" and path.with_suffix(".md").is_file():
+            continue
+        revisions.append((match["timestamp"], int(match["number"]), match["name"], path))
 
-    if not edits_by_day:
+    if not revisions:
         raise ValueError(f"No document revisions found in {docs_dir}")
 
-    new_docs_by_day = Counter(first_revision.values())
-    start = min(edits_by_day)
+    latest_tokens: dict[str, int] = {}
+    token_changes: Counter[date] = Counter()
+    for timestamp, _, doc_id, path in sorted(revisions):
+        day = date.fromisoformat(timestamp[:10])
+        tokens = count_tokens(path, encoding)
+        token_changes[day] += tokens - latest_tokens.get(doc_id, 0)
+        latest_tokens[doc_id] = tokens
+
+    start = min(token_changes)
     days = [
         start + timedelta(days=offset)
-        for offset in range((max(edits_by_day) - start).days + 1)
+        for offset in range((max(token_changes) - start).days + 1)
     ]
-    documents = list(accumulate(new_docs_by_day[day] for day in days))
-    edits = list(accumulate(edits_by_day[day] for day in days))
-    return days, documents, edits
+    sizes = list(accumulate(token_changes[day] for day in days))
+    return days, sizes, len(revisions)
 
 
-def plot_bl_history(docs_dir: Path = DOCS_DIR, output_path: Path = PNG_PATH) -> Path:
-    """Save a PNG with daily corpus size and the total revision count."""
-    days, documents, edits = daily_history(docs_dir)
-    fig = Figure(figsize=(10.5, 4), layout="constrained")
+def format_count(value: float) -> str:
+    return f"{value:,.0f}".replace(",", " ")
+
+
+def draw_stats(
+    axis: Axes, stats: list[tuple[str, int, int]], edits: int,
+) -> None:
+    axis.set(xlim=(0, 1), ylim=(0, 1))
+    axis.set_axis_off()
+    axis.set_title("Статистика", loc="left", fontsize=12, fontweight="bold")
+    docs_x, tokens_x = 0.60, 0.95
+    axis.text(docs_x, 0.84, "MD-файлы", ha="right", color="#455a69")
+    axis.text(tokens_x, 0.84, "Токены", ha="right", color="#455a69")
+
+    axis.hlines([0.79, 0.35], xmin=0, xmax=tokens_x, color="#dce3e8")
+    for y, (name, documents, tokens) in zip((0.69, 0.56, 0.43), stats, strict=True):
+        axis.text(0, y, name, va="center")
+        axis.text(docs_x, y, format_count(documents), ha="right", va="center")
+        axis.text(tokens_x, y, format_count(tokens), ha="right", va="center")
+
+    axis.text(0, 0.24, "Правки полной версии", va="center")
+    axis.text(tokens_x, 0.24, format_count(edits), ha="right", va="center")
+    axis.text(0, 0.07, f"Токенизация · {TOKEN_ENCODING}", fontsize=9, color="#455a69")
+
+
+def plot_bl_history(
+    docs_dir: Path = DOCS_DIR, output_path: Path = PNG_PATH,
+    *, datasets_dir: Path = DATASETS_DIR,
+) -> Path:
+    """Save version statistics and the daily token history of the full corpus."""
+    encoding = get_encoding(TOKEN_ENCODING)
+    stats = [
+        (name, *markdown_stats(datasets_dir / dataset / "docs", encoding))
+        for name, dataset in VERSIONS
+    ]
+    days, sizes, edits = daily_history(docs_dir, encoding)
+    fig = Figure(figsize=(11, 4.3), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.12, h_pad=0.12)
     FigureCanvasAgg(fig)
-    axis = fig.subplots()
-    fig.suptitle("История корпуса The Betweenlands", fontsize=17, fontweight="bold")
+    stats_axis, axis = fig.subplots(1, 2, width_ratios=(35, 65))
+    fig.suptitle("корпус The betweenlandss", fontsize=17, fontweight="bold")
+    draw_stats(stats_axis, stats, edits)
 
     color = "#1d5e91"
-    axis.step(days, documents, where="post", linewidth=1.8, color=color)
+    axis.step(days, sizes, where="post", linewidth=1.8, color=color)
     axis.set_title(
-        f"Документы в корпусе · {documents[-1]:,}".replace(",", " "),
-        loc="left", color=color, fontsize=11, fontweight="bold",
+        "Размер полной версии по архиву ревизий",
+        loc="left", fontsize=12, fontweight="bold",
     )
-    axis.set_title(f"Всего правок · {edits[-1]:,}".replace(",", " "), loc="right", fontsize=11)
-    axis.set_ylim(bottom=0)
     axis.margins(y=0.10)
+    axis.set_ylim(bottom=0)
+    axis.set_ylabel("Токены")
     axis.yaxis.set_major_locator(MaxNLocator(nbins=4, integer=True))
-    axis.yaxis.set_major_formatter(
-        FuncFormatter(lambda value, _: f"{value:,.0f}".replace(",", " "))
-    )
+    axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: format_count(value)))
     axis.grid(axis="y", color="#dce3e8")
     axis.set_axisbelow(True)
     axis.spines[["top", "right", "left"]].set_visible(False)
