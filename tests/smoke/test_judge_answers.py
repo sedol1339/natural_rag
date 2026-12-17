@@ -6,6 +6,7 @@ from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import urlsplit
 
 from natural_rag_evals.__main__ import main
 
@@ -41,7 +42,7 @@ class JudgeAnswersTest(unittest.TestCase):
         self.answers_dir.mkdir()
         self.evals_dir = root / "evals"
 
-    def evaluate(self, questions, answers, replies, status=0):
+    def evaluate(self, questions, answers, replies, status=0, *, base_url="https://api.openai.com/v1"):
         (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
         for index, answer in answers.items():
             (self.answers_dir / f"{index}.json").write_text(json.dumps(answer), encoding="utf-8")
@@ -56,14 +57,16 @@ class JudgeAnswersTest(unittest.TestCase):
 
         client = MagicMock()
         create = AsyncMock(side_effect=respond)
-        client.return_value.__aenter__.return_value.chat.completions.create = create
+        judge = client.return_value.__aenter__.return_value
+        judge.base_url = SimpleNamespace(host=urlsplit(base_url).hostname)
+        judge.chat.completions.create = create
         fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
         stdout, stderr = StringIO(), StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr), patch.dict("sys.modules", {"openai": fake_openai}):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                 "--out", str(self.evals_dir), "--judge-model", "test-judge",
-                "--concurrency", "1", "--api-key", "test-secret",
+                "--concurrency", "1", "--api-key", "test-secret", "--base-url", base_url,
             ]), status, stderr.getvalue())
         if replies:
             self.assertEqual(client.call_args.kwargs["max_retries"], 0)
@@ -73,23 +76,40 @@ class JudgeAnswersTest(unittest.TestCase):
         return stderr.getvalue()
 
     def test_saves_only_verdict_for_each_question(self):
+        second = question(2)
+        second["eval_rules"] = {"rubrics": {"criterion-2": RUBRIC["rubrics"]["penalty"]}}
+        verdicts = [VERDICT, {"rubrics": {"criterion-2": rubric(False)}}]
+        expected = iter(verdicts)
+
         def reply(**request):
             prompt = request["messages"][0]["content"]
             self.assertIn("Background", prompt)
             self.assertIn("Mentions an error", prompt)
-            return completion(VERDICT)
+            self.assertEqual(request["extra_body"], {"provider": {"require_parameters": True}})
+            response_format = request["response_format"]
+            self.assertEqual(response_format["type"], "json_schema")
+            self.assertIs(response_format["json_schema"]["strict"], True)
+            schema = response_format["json_schema"]["schema"]
+            self.assertEqual(schema["required"], ["rubrics"])
+            rubrics = schema["properties"]["rubrics"]
+            verdict = next(expected)
+            self.assertEqual(rubrics["properties"].keys(), verdict["rubrics"].keys())
+            self.assertCountEqual(rubrics["required"], verdict["rubrics"])
+            for object_schema in (schema, rubrics, schema["$defs"]["RubricEvaluated"]):
+                self.assertIs(object_schema["additionalProperties"], False)
+            return completion(verdict)
 
-        stderr = self.evaluate([question(0), {"text": "No rubric"}, question(2)], {
+        stderr = self.evaluate([question(0), {"text": "No rubric"}, second], {
             0: {"answer": "First answer"}, 2: {"answer": "Second answer"},
-        }, [reply, reply])
+        }, [reply, reply], base_url="https://openrouter.ai/api/v1")
         self.assertEqual(stderr.splitlines(), [
             "Judge 0/2 (judged: 0, failed: 0)",
             "Judge 1/2 (judged: 1, failed: 0)",
             "Judge 2/2 (judged: 2, failed: 0)",
         ])
         self.assertEqual({path.name for path in self.evals_dir.iterdir()}, {"0.json", "2.json", ".done"})
-        for index in (0, 2):
-            self.assertEqual(json.loads((self.evals_dir / f"{index}.json").read_text()), VERDICT)
+        for index, verdict in zip((0, 2), verdicts, strict=True):
+            self.assertEqual(json.loads((self.evals_dir / f"{index}.json").read_text()), verdict)
 
     def test_rejects_dataset_without_rubrics_before_judging(self):
         stderr = self.evaluate([{"text": "No rubric", "reference_answers": ["Fact"]}], {

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -147,6 +146,20 @@ class RubricsEvaluated(BaseModel):
     ))
 
     @classmethod
+    def judge_response_schema(cls, rubric_ids: Iterable[str]) -> dict[str, Any]:
+        schema = cls.model_json_schema()
+        schema['required'] = ['rubrics']
+        schema['additionalProperties'] = False
+        schema['$defs']['RubricEvaluated']['additionalProperties'] = False
+
+        rubrics = schema['properties']['rubrics']
+        verdict_schema = rubrics['additionalProperties']
+        rubrics['properties'] = dict.fromkeys(rubric_ids, verdict_schema)
+        rubrics['required'] = list(rubrics['properties'])
+        rubrics['additionalProperties'] = False
+        return schema
+
+    @classmethod
     def for_empty_answer(cls, rubric_ids: Iterable[str]) -> RubricsEvaluated:
         return cls(rubrics={
             rubric_id: RubricEvaluated(
@@ -222,12 +235,21 @@ class RAGAnswerAndEvals(BaseModel):
         )
         response = await client.chat.completions.create(
             model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "rubric_verdicts",
+                    "strict": True,
+                    "schema": RubricsEvaluated.judge_response_schema(rules.rubrics),
+                },
+            },
+            extra_body={"provider": {"require_parameters": True}}
+            if client.base_url.host == "openrouter.ai" else None,
         )
-        content = response.choices[0].message.content or ""
-        match = re.search(r"\{.*\}", content, re.DOTALL)
-        if not match:
+        content = response.choices[0].message.content
+        if not content:
             raise ValueError("Judge reply did not contain a JSON object")
-        evaluated = RubricsEvaluated.model_validate_json(match[0], strict=True)
+        evaluated = RubricsEvaluated.model_validate_json(content, strict=True)
         if evaluated.rubrics.keys() != rules.rubrics.keys():
             raise ValueError("Judge reply did not match the rubric IDs")
         self.rubric_evals = evaluated
