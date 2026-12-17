@@ -1,6 +1,9 @@
 """Tool schemas and the corresponding commands inside the sandbox."""
 
-import re
+def valid_path(path):
+    return (isinstance(path, str) and not any(c in path for c in "\x00\r\n")
+            and all(part not in ("", ".", "..") for part in path.split("/")))
+
 
 TOOLS = {
     "bash": ("Run Bash in /corpus. Use rg, grep, sed, awk, jq and pipelines.", {"command": str}),
@@ -8,7 +11,7 @@ TOOLS = {
     "grep": ("Search docs/ and catalog.jsonl for a case-insensitive ripgrep regex. "
              "Returns filename, line number and text.", {"pattern": str}),
     "list_files": ("List document paths.", {}),
-    "read_file": ("Read inclusive 1-based lines of catalog.jsonl or docs/000001.txt.",
+    "read_file": ("Read inclusive 1-based lines of catalog.jsonl or a path under docs/.",
                   {"path": str, "start": int, "end": int}),
 }
 
@@ -43,10 +46,10 @@ def command(name, args, allowed):
     if name == "python":
         return ["python", "-c", args["code"]]
     if name == "grep":
-        return ["rg", "--sort", "path", "-inH", "--", args["pattern"], "catalog.jsonl", "docs"]
+        return ["rg", "--hidden", "--no-ignore", "--sort", "path", "-inH", "--", args["pattern"], "catalog.jsonl", "docs"]
     if name == "list_files":
-        return ["rg", "--files", "--sort", "path", "docs"]
-    if not re.fullmatch(r"catalog\.jsonl|docs/[0-9]{6,}\.txt", args["path"]):
+        return ["rg", "--hidden", "--no-ignore", "--files", "--sort", "path", "docs"]
+    if args["path"] != "catalog.jsonl" and not (args["path"].startswith("docs/") and valid_path(args["path"])):
         raise ValueError("invalid corpus path")
     start, end = args["start"], args["end"]
     if not 1 <= start <= end <= 2**31 - 1:

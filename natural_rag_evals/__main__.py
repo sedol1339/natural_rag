@@ -103,6 +103,13 @@ def run_http_command(args: argparse.Namespace) -> None:
 
     client = EngineClient(args.url, index_timeout=args.index_timeout, answer_timeout=args.answer_timeout)
     health = client.wait_for_health(startup_timeout=args.startup_timeout)
+    if health.get("accepts_text_path"):
+        for doc in documents:
+            path = dataset.documents[doc["id"]].text_path
+            if path is not None:
+                if "text_path" in doc["metadata"] and doc["metadata"]["text_path"] != path:
+                    raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
+                doc["metadata"]["text_path"] = path
     if args.command == "index":
         print(json.dumps(client.build(
             documents, args.params, agent_description=dataset.agent_description,

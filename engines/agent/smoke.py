@@ -24,8 +24,8 @@ class Model(BaseHTTPRequestHandler):
                 "bash": {"command": "test ! -e /tmp/old && touch /tmp/old && "
                          "test -z \"$OPENAI_API_KEY\" && ! touch /ipc/test && ! touch /corpus/test && "
                          "rg --files docs | head -100"},
-                "grep": {"pattern": "docs/000001"},
-                "read_file": {"path": "docs/000001.txt", "start": 1, "end": 5},
+                "grep": {"pattern": "docs/Basic Guide"},
+                "read_file": {"path": "docs/Basic Guide to Survival.md", "start": 1, "end": 5},
                 "list_files": {},
                 "python": {"code": "print(2+2)"},
             }

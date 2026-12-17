@@ -25,6 +25,8 @@ class Document(BaseModel):
         ' subclass `Document` with additional fields.'
     ))
 
+    text_path: str | None = Field(default=None, exclude=True)  # Relative to docs/ at load time.
+
     source: bytes | None = Field(default=None, description=(
         'A source in the original format. For example, PDF bytes or HTML. May'
         ' be omitted, typically in cases when the `text` is given.'

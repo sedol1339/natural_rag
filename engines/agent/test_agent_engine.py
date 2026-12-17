@@ -15,7 +15,7 @@ class AgentTest(unittest.TestCase):
     def test_index(self, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            opts = Namespace(index_dir=root, sandbox_socket="", host="127.0.0.1", port=0)
+            opts = Namespace(guide_model=None, index_dir=root, sandbox_socket="", host="127.0.0.1", port=0)
             doc = dict(id="../id", title="Заголовок", metadata={"key": 7}, text="  Первая\r\nВторая  ")
             with AgentServer(opts) as server:
                 result = server.build(dict(documents=[doc], params={}))
@@ -49,3 +49,40 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result["answer"], "done")
         self.assertEqual(sandbox.call_count, 2)
         self.assertEqual(complete.call_args.args[-1], [])
+
+    @patch("serve.Sandbox")
+    @patch("components.agent.complete")
+    def test_guide_restart(self, answer, sandbox):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            opts = Namespace(guide_steps=8, guide_trace=root / "trace.json", guide_model="kimi", llm_model="qwen", model_timeout=120,
+                             index_dir=root, sandbox_socket="", host="127.0.0.1", port=0,
+                             tools=["bash"], max_steps=2, max_calls=1)
+            doc = dict(id="x", title=None, metadata={"text_path": "sub/My guide.md"}, text="source")
+            sandbox.return_value.side_effect = [{"ok": True}, {"exit_code": 0, "output": "source"}, {"ok": True}]
+            call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"cat docs/sub/*"}'}}
+            answer.side_effect = [{"choices": [{"message": msg}]} for msg in
+                                  ({"tool_calls": [call]}, {"content": "overview"}, {"content": "done"})]
+            with AgentServer(opts) as server:
+                result = server.build(dict(documents=[doc], params={}, agent_description="scope"))
+                self.assertEqual((root / "docs/sub/My guide.md").read_text(), "source")
+                model, messages, tools = answer.call_args_list[0].args
+                self.assertIn("scope", messages[0]["content"])
+                self.assertIn("/corpus/docs", messages[0]["content"])
+                self.assertNotIn("source", json.dumps(messages[:2]))
+                self.assertNotIn("My guide.md", json.dumps(messages[:2]))
+                self.assertEqual(model.llm_model, "kimi")
+                self.assertEqual([t["function"]["name"] for t in tools], ["bash"])
+            with AgentServer(opts) as server:
+                sandbox.return_value.return_value = {"ok": True}
+                answer.return_value = {"choices": [{"message": {"content": "done"}}]}
+                server.answer(dict(index_id=result["index_id"], question="q", params={}))
+                self.assertIn("overview", answer.call_args.args[1][1]["content"])
+                self.assertEqual(answer.call_args.args[0].llm_model, "qwen")
+                self.assertEqual(answer.call_count, 3)
+                doc["metadata"]["text_path"] = "../escape"
+                with self.assertRaisesRegex(ValueError, "text_path"):
+                    server.build(dict(documents=[doc], params={}))
+            (root / "llms.txt").write_text("changed")
+            with self.assertRaisesRegex(ValueError, "llms.txt"):
+                AgentServer(opts)

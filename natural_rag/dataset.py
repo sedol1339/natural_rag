@@ -183,8 +183,10 @@ class RAGDataset(BaseModel):
             if load_texts:
                 if (path := texts_path / f'{stem}.md').exists():
                     doc.text = path.read_text()
+                    doc.text_path = path.relative_to(texts_path).as_posix()
                 elif (path := texts_path / f'{stem}.txt').exists():
                     doc.text = path.read_text()
+                    doc.text_path = path.relative_to(texts_path).as_posix()
             if load_sources:
                 path = sources_path / f'{stem}{doc.source_ext}'
                 if path.exists():
