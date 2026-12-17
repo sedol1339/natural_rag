@@ -7,9 +7,9 @@ from dash import Dash, html, dcc, callback, Output, Input, State, ctx, dash_tabl
 import dash_bootstrap_components as dbc
 
 from natural_rag.benchmarks import DATASET_ROOT
-from natural_rag.data import RAGAnswerAndEvals
+from natural_rag.data import RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.load_results import load_eval_results
+from natural_rag_evals.load_results import load_answer, load_eval_results
 
 
 DashboardRuns = dict[str, tuple[RAGDataset, dict[str, dict[int, RAGAnswerAndEvals]]]]
@@ -30,6 +30,17 @@ def _score_color(actual: float, maximum: int) -> str | None:
         round(low + (high - low) * weight) for low, high in zip(start, end)
     )
     return f"rgb({red}, {green}, {blue})"
+
+
+def _render_answer(answer: str, eval_class: type[RAGAnswerAndEvals]):
+    if issubclass(eval_class, RAGAnswerAndEvalsWithTrimmedAnswer):
+        limit = eval_class.TRIM_ANSWER_SYMBOLS
+        if len(answer) > limit and not answer.endswith(eval_class.TRIM_ANSWER_NOTE):
+            return html.Div([
+                answer[:limit],
+                html.Span(answer[limit:], className="text-danger"),
+            ], style={"whiteSpace": "pre-wrap", "overflowWrap": "anywhere"})
+    return dcc.Markdown(answer)
 
 
 def _dashboard_layout(
@@ -250,8 +261,11 @@ def _dashboard_layout(
                 style={"maxHeight": "300px", "overflow": "auto",
                        "whiteSpace": "pre-wrap"},
             ))
-        a_parts.append(html.H6("Evaluated answer"))
-        a_parts.append(dcc.Markdown(entry.answer))
+        a_parts.append(html.H6(
+            "Generated answer" if issubclass(dataset.eval_class, RAGAnswerAndEvalsWithTrimmedAnswer)
+            else "Evaluated answer"
+        ))
+        a_parts.append(_render_answer(entry.answer, dataset.eval_class))
         answer_card = dbc.Card(dbc.CardBody(a_parts), className="mb-3")
 
         # --- evals card ---
@@ -352,10 +366,18 @@ def _discover_runs(generated: Path, dataset_root: Path) -> DashboardRuns:
         dataset = datasets.get(name)
         if dataset is None:
             continue
+        answers_dir = run_dir / "answers"
         try:
-            results = load_eval_results(evals_dir, run_dir / "answers", dataset)
+            results = load_eval_results(evals_dir, answers_dir, dataset)
             if not results:
                 raise ValueError("empty evaluation")
+            if issubclass(dataset.eval_class, RAGAnswerAndEvalsWithTrimmedAnswer):
+                note = dataset.eval_class.TRIM_ANSWER_NOTE
+                for index, entry in results.items():
+                    if entry.answer.endswith(note):
+                        saved = load_answer(answers_dir, index)
+                        if saved and saved.answer.startswith(entry.answer.removesuffix(note)):
+                            entry.answer = saved.answer
         except (OSError, ValueError) as exc:
             logger.warning("Skipping %s: %s", evals_dir, exc)
             continue

@@ -30,6 +30,10 @@ class DashboardTest(unittest.TestCase):
             "large": SimpleNamespace(questions=[question, question], eval_class=RAGAnswerAndEvals),
         }
         verdict = {"rubrics": {"fact": {"decision": True, "reasoning": "Met", "confidence": "high"}}}
+        eval_class = RAGAnswerAndEvalsWithTrimmedAnswer
+        prefix = "я" * eval_class.TRIM_ANSWER_SYMBOLS
+        suffix = "the rest\non a second line"
+        excerpt = prefix + eval_class.TRIM_ANSWER_NOTE
         with TemporaryDirectory() as tmp:
             dataset_root = Path(tmp) / "datasets"
             generated = Path(tmp) / "generated"
@@ -39,12 +43,15 @@ class DashboardTest(unittest.TestCase):
                 (dataset_dir / "questions.yaml").touch()
                 (dataset_dir / "corpus_info.yaml").touch()
             for name, config in (("small", "config"), ("small", "legacy"), ("small", "unfinished"),
-                                 ("unknown", "config")):
+                                 ("small", "without-source"), ("unknown", "config")):
                 run = generated / name / config
                 (run / "answers").mkdir(parents=True)
                 (run / "evals").mkdir()
-                (run / "answers" / "0.json").write_text(json.dumps({"answer": "Answer"}), encoding="utf-8")
-                payload = verdict if config == "legacy" else {"answer": "Evaluated", "rubric_evals": verdict}
+                if config != "without-source":
+                    (run / "answers" / "0.json").write_text(
+                        json.dumps({"answer": prefix + suffix}), encoding="utf-8",
+                    )
+                payload = verdict if config == "legacy" else {"answer": excerpt, "rubric_evals": verdict}
                 (run / "evals" / "0.json").write_text(json.dumps(payload), encoding="utf-8")
                 if config != "unfinished":
                     (run / "evals" / ".done").touch()
@@ -56,12 +63,23 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(list(runs), ["small"])
         dataset, evals = runs["small"]
         self.assertIs(dataset, datasets["small"])
-        self.assertEqual(list(evals), ["small/config", "small/legacy"])
-        self.assertEqual(evals["small/config"][0].answer, "Evaluated")
-        self.assertEqual(evals["small/legacy"][0].answer, "Answer")
+        self.assertEqual(list(evals), ["small/config", "small/legacy", "small/without-source"])
+        self.assertEqual(evals["small/config"][0].answer, prefix + suffix)
+        self.assertEqual(evals["small/legacy"][0].answer, prefix + suffix)
+        self.assertEqual(evals["small/without-source"][0].answer, excerpt)
         for entries in evals.values():
             self.assertIsInstance(entries[0], RAGAnswerAndEvalsWithTrimmedAnswer)
             self.assertTrue(entries[0].rubric_evals.rubrics["fact"].decision)
+
+        dashboard._render_answer(evals["small/config"][0].answer, dataset.eval_class)
+        dashboard.html.Span.assert_called_once_with(suffix, className="text-danger")
+        self.assertEqual(dashboard.html.Div.call_args.args[0][0], prefix)
+
+        for answer, selected_class in ((prefix, eval_class), (excerpt, eval_class),
+                                       (prefix + suffix, RAGAnswerAndEvals)):
+            with self.subTest(length=len(answer), eval_class=selected_class):
+                dashboard._render_answer(answer, selected_class)
+                dashboard.dcc.Markdown.assert_called_with(answer)
 
     def test_pipeline_change_preserves_question(self):
         callbacks = []

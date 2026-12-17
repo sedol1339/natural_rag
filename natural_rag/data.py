@@ -259,11 +259,11 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
     """Evaluate only the beginning of a long answer."""
 
     TRIM_ANSWER_SYMBOLS: ClassVar[int] = 1200
+    TRIM_ANSWER_NOTE: ClassVar[str] = "... (The answer was trimmed. Treat this excerpt as the full answer.)"
 
     async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
         if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
             self.answer = (
-                self.answer[:self.TRIM_ANSWER_SYMBOLS]
-                + "... (The answer was trimmed. Treat this excerpt as the full answer.)"
+                self.answer[:self.TRIM_ANSWER_SYMBOLS] + self.TRIM_ANSWER_NOTE
             )
         await super().evaluate(question, client=client, model=model)
