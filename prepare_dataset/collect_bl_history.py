@@ -8,9 +8,11 @@ import argparse
 import re
 import sys
 import time
+from contextlib import nullcontext
 from html import escape
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from zipfile import BadZipFile, ZipFile
 
 import requests
 from bs4 import BeautifulSoup
@@ -64,8 +66,8 @@ class WikiAPI:
             yield page
             return
 
-        for batch in self.query(list="allpages", apnamespace=0, aplimit="max"):
-            yield from batch["allpages"]
+        for batch in self.query(generator="allpages", gapnamespace=0, gaplimit="max", prop="info"):
+            yield from batch["pages"]
 
     def revisions(self, page_id):
         for batch in self.query(
@@ -147,23 +149,41 @@ def write_atomic(path, content):
         temp_path.unlink(missing_ok=True)
 
 
-def export_revision(api, page_id, page_title, revision, sources, docs):
+def export_revision(api, page, revision, sources, docs, archive):
+    page_title = page["title"]
     revision_id = revision["revid"]
     stem = filename_stem(page_title, revision["timestamp"], revision_id)
     html_path = sources / f"{stem}.html"
     md_path = docs / f"{stem}.md"
-    if html_path.exists() and md_path.exists():
-        return False
-    if html_path.exists():
-        html = html_path.read_text(encoding="utf-8")
-    else:
-        html = html_document(page_title, api.revision_html(page_id, revision_id))
+    html = None
+    has_local_html = html_path.is_file()
+    archived_html = None
+    if not has_local_html and archive is not None:
+        try:
+            archived_html = archive.getinfo(f"sources/{html_path.name}")
+        except KeyError:
+            pass
+
+    if not has_local_html and archived_html is None:
+        html = html_document(page_title, api.revision_html(page["pageid"], revision_id))
         write_atomic(html_path, html)
+
+    if page.get("redirect", False):
+        md_path.unlink(missing_ok=True)
+        return html is not None
+    if md_path.exists():
+        return html is not None
+
+    if html is None:
+        if archived_html is None:
+            html = html_path.read_text(encoding="utf-8")
+        else:
+            html = archive.read(archived_html).decode("utf-8")
     write_atomic(md_path, markdown_document(page_title, html))
     return True
 
 
-def collect(api, output, title):
+def collect(api, output, title, archive=None):
     sources = output / "sources"
     docs = output / "docs"
     for directory in (sources, docs):
@@ -184,7 +204,7 @@ def collect(api, output, title):
             if "texthidden" in revision:
                 hidden += 1
                 print(f"Hidden revision: {page_title} (oldid={revision['revid']})", file=sys.stderr)
-            elif export_revision(api, page_id, page_title, revision, sources, docs):
+            elif export_revision(api, page, revision, sources, docs, archive):
                 saved += 1
             else:
                 existing += 1
@@ -216,8 +236,10 @@ def main():
         retry = Retry(total=4, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504))
         session.mount(DOMAIN + "/", HTTPAdapter(max_retries=retry))
         try:
-            collect(WikiAPI(session, args.delay), args.output, args.page)
-        except (requests.RequestException, OSError, RuntimeError) as error:
+            archive_path = args.output / "sources.zip"
+            with (ZipFile(archive_path) if archive_path.is_file() else nullcontext()) as archive:
+                collect(WikiAPI(session, args.delay), args.output, args.page, archive)
+        except (requests.RequestException, OSError, RuntimeError, BadZipFile) as error:
             parser.exit(1, f"Export interrupted: {error}\n")
 
 
