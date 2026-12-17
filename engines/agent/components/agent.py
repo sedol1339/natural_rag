@@ -74,18 +74,27 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
         if final:
             messages.append({"role": "user", "content": "Give your final answer now using available evidence."})
         response = complete(options, messages, [] if final else tools)
-        msg = response["choices"][0]["message"]
+        choice = response["choices"][0]
+        finish_reason = choice.get("finish_reason")
+        if response.get("error") or choice.get("error") or finish_reason == "error":
+            raise APIError(502, "model returned a completion error")
+        msg = choice["message"]
         record = {"usage": response.get("usage"), "tools": []}
         trace.append(record)
         requests = msg.get("tool_calls") or []
         if not requests:
             answer = msg.get("content")
-            if not isinstance(answer, str) or not answer.strip():
-                raise APIError(502, "model returned no answer")
-            result = {"answer": answer}
+            if answer is not None and not isinstance(answer, str):
+                raise APIError(502, "invalid model answer")
+            empty = answer is None or not answer.strip()
+            result = {"answer": "" if empty else answer}
             if params.get("debug", True):
                 result["debug"] = dict(steps=trace, model=options.llm_model, tools=options.tools,
                                        answer_seconds=perf_counter() - started)
+            if empty:
+                result.setdefault("debug", {})["empty_completion"] = (
+                    "length" if finish_reason == "length" else "stop"
+                )
             return result
         if final:
             raise APIError(502, "model requested tools on final step")

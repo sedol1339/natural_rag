@@ -36,6 +36,16 @@ class AgentTest(unittest.TestCase):
         self.assertIn("--", command("grep", {"pattern": "-v"}, allowed))
 
     @patch("components.agent.complete")
+    def test_empty_completion_is_final(self, complete):
+        opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
+        for content in (None, "", " \n"):
+            complete.reset_mock()
+            complete.return_value = {"choices": [{"message": {"content": content}, "finish_reason": "length"}]}
+            result = run_agent(opts, Mock(return_value={"ok": True}), "question", None, {"debug": False})
+            self.assertEqual(result, {"answer": "", "debug": {"empty_completion": "length"}})
+            complete.assert_called_once()
+
+    @patch("components.agent.complete")
     def test_budget(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
