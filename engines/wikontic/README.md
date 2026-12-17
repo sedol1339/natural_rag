@@ -46,12 +46,12 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Для авторизации Qdrant добавьте `WIKONTIC_QDRANT_API_KEY` в `.env`.
 
-### Запуск с локальным GigaChat
+### Запуск с локальной Qwen3.6-35B-A3B
 
-Конфиг использует `gigachat-3.1-lightning` для извлечения триплетов и
+Конфиг использует `Qwen3.6-35B-A3B` для извлечения триплетов и
 ответов. Эмбеддинги вычисляет `facebook/contriever` из Docker-образа.
 `run_rest_api` запускает Qdrant в Docker с хранилищем в `$INDEX_DIR/qdrant_storage/`.
-Для `bl_medium` это `generated/bl_medium/wikontic_gigachat/index/qdrant_storage/`.
+Для `bl_medium` это `generated/bl_medium/wikontic/index/qdrant_storage/`.
 `stop_rest_api` останавливает контейнер. Для переноса остановите прогон и
 скопируйте весь `index/`, включая манифест и `qdrant_storage/`. При повторном
 запуске с тем же каталогом готовый индекс открывается для `infer`, а прерванную
@@ -67,7 +67,7 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 export MODELS_DIR=/mnt/rag-data/models
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/wikontic/configs/wikontic_gigachat.sh
+source engines/wikontic/configs/wikontic.sh
 source runs/set_paths.sh
 run_rest_api
 ```

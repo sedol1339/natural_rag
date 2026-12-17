@@ -34,7 +34,7 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 ```bash
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/ragu/configs/ragu_gigachat_local.sh
+source engines/ragu/configs/ragu_local.sh
 source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0  # без таймаута
@@ -95,8 +95,8 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 
 ## Локальные модели RAGU
 
-[Конфиг GigaChat](../engines/ragu/configs/ragu_gigachat_local.sh) использует
-`gigachat-3.1-lightning` и `gte-multilingual-base`. Параметры запуска можно
+[Конфиг Qwen3.6-35B-A3B](../engines/ragu/configs/ragu_local.sh) использует
+`Qwen3.6-35B-A3B` и `gte-multilingual-base`. Параметры запуска можно
 задать в окружении перед подключением скриптов.
 
 | Переменная | Значение по умолчанию |
@@ -108,6 +108,6 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 | `LLM_MODEL_PATH`, `EMBEDDING_MODEL_PATH` | Подкаталоги `MODELS_DIR` с именами моделей |
 | `LLM_PORT`, `EMBEDDING_PORT` | 8000, 8002 |
 | `LLM_GPUS`, `EMBEDDING_GPUS` | `CUDA_VISIBLE_DEVICES` или GPU 0 |
-| `LLM_GPU_MEMORY_UTILIZATION`, `EMBEDDING_GPU_MEMORY_UTILIZATION` | 0.65, 0.2 |
+| `LLM_GPU_MEMORY_UTILIZATION`, `EMBEDDING_GPU_MEMORY_UTILIZATION` | 0.92, 0.05 |
 | `LLM_TENSOR_PARALLEL` | 1 |
 | `INFER_TIMEOUT` | 300 секунд на ответ в `all_experiments.sh` |

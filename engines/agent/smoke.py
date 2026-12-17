@@ -45,7 +45,7 @@ source runs/common.sh
 ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1", 0)).getsockname()[1])')
 url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
-source engines/agent/configs/agent_gigachat_$1.sh
+source engines/agent/configs/agent_$1.sh
 # Substitute the test HTTP server for the local model launcher.
 check_vllm() { :; }
 start_vllm() { :; }

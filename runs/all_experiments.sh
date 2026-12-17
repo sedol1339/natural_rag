@@ -3,9 +3,9 @@ set -euo pipefail
 
 source runs/common.sh
 
-# RAGU, GigaChat и локальный графовый поиск
+# RAGU, Qwen3.6-35B-A3B и локальный графовый поиск
 DATASET_NAME=bl_medium
-source engines/ragu/configs/ragu_gigachat_local.sh
+source engines/ragu/configs/ragu_local.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -13,9 +13,9 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
-# Dense, GigaChat и локальный эмбеддер
+# Dense, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
-source engines/dense/configs/dense_gigachat_128.sh
+source engines/dense/configs/dense_128.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -23,9 +23,9 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
-# FastGraphRAG, GigaChat и локальный эмбеддер
+# FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
-source engines/fast_graphrag/configs/fast_graphrag_gigachat.sh
+source engines/fast_graphrag/configs/fast_graphrag.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -33,10 +33,10 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 
-# Wikontic с локальной GigaChat и Qdrant в каталоге индекса.
+# Wikontic с локальной Qwen3.6-35B-A3B и Qdrant в каталоге индекса.
 if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
-  source engines/wikontic/configs/wikontic_gigachat.sh
+  source engines/wikontic/configs/wikontic.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -45,10 +45,10 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 fi
 
-# Агент с локальной GigaChat через vLLM. Включить явно.
+# Агент с локальной Qwen3.6-35B-A3B через vLLM. Включить явно.
 if [[ ${RUN_AGENT:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
-  source engines/agent/configs/agent_gigachat_bash.sh
+  source engines/agent/configs/agent_bash.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0

@@ -1,6 +1,11 @@
 CONFIG_NAME=dense_512
 
 run_rest_api() {
+  run_dense 512
+}
+
+run_dense() {
+  local chunk_size=$1
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
   local models=${MODELS_DIR:-}
   if [[ -z $models ]]; then
@@ -29,5 +34,5 @@ run_rest_api() {
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" --answer-model "$llm" \
     --embed-base-url "$LLM_PROXY_URL/v1" --embed-model "$embedder" \
-    --chunk-size 512
+    --chunk-size "$chunk_size"
 }

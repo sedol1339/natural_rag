@@ -1,7 +1,7 @@
-CONFIG_NAME=ragu_gigachat_local
+CONFIG_NAME=ragu_local
 
 run_rest_api() {
-  local llm=gigachat-3.1-lightning embedder=gte-multilingual-base
+  local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
   local models=${MODELS_DIR:-}
   if [[ -z $models ]]; then
     printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
@@ -15,11 +15,14 @@ run_rest_api() {
   prepare_rest_api "${RAGU_IMAGE:-natural-rag-ragu}" || return
   MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
     serve_model local "$llm" \
-    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
-    --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" || return
+    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
+    --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
+    --language-model-only --enforce-eager --max-model-len 32768 \
+    --max-num-seqs 8 --max-num-batched-tokens 4096 \
+    --default-chat-template-kwargs '{"enable_thinking":false}' || return
   MODEL_PATH="$embed_path" MODEL_PORT="$embed_port" MODEL_GPUS="${EMBEDDING_GPUS-$gpus}" \
     serve_model local "$embedder" \
-    --gpu-memory-utilization "${EMBEDDING_GPU_MEMORY_UTILIZATION:-0.2}" \
+    --gpu-memory-utilization "${EMBEDDING_GPU_MEMORY_UTILIZATION:-0.05}" \
     --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code || return
 
   start_engine \

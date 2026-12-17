@@ -13,7 +13,7 @@
 
 ```bash
 python engines/wikontic/analysis/render_graph.py \
-  --index-dir generated/bl_medium/wikontic_gigachat/index \
+  --index-dir generated/bl_medium/wikontic/index \
   --qdrant-bin /path/to/qdrant
 ```
 

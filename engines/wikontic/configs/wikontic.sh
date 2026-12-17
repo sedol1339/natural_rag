@@ -1,4 +1,4 @@
-CONFIG_NAME=wikontic_gigachat
+CONFIG_NAME=wikontic
 
 start_wikontic_qdrant() {
   local storage=$index_dir/qdrant_storage
@@ -37,7 +37,7 @@ start_wikontic_qdrant() {
 }
 
 run_rest_api() {
-  local llm=gigachat-3.1-lightning
+  local llm=Qwen3.6-35B-A3B
   local models=${MODELS_DIR:-}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   if [[ -z $models ]]; then
@@ -56,8 +56,11 @@ run_rest_api() {
   fi
   MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
     serve_model local "$llm" \
-    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
-    --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" || return
+    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
+    --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
+    --language-model-only --enforce-eager --max-model-len 32768 \
+    --max-num-seqs 8 --max-num-batched-tokens 4096 \
+    --default-chat-template-kwargs '{"enable_thinking":false}' || return
 
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" \
