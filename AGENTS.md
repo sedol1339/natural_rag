@@ -128,6 +128,144 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 содержимое каталога ответов, а `evaluate` заменяет отчёт. Для сохранения
 результатов нескольких вариантов задавайте разные `CONFIG_NAME`.
 
+## Как записать HTTP-запросы к моделям
+
+В прогоне `bl_tiny/ragu_gigachat_local` запросы к локальным vLLM записывались
+через `mitmdump` в режиме reverse proxy. Запускайте его на хосте Docker.
+На Yandex Cloud используйте `$HOME/.local/bin/mitmdump`. Если его ещё нет,
+установите через `$HOME/.local/bin/uv tool install mitmproxy`.
+Подключение CA в `runs/common.sh` управляет доверием к TLS. Запись включается
+отдельным запуском прокси и настройкой адресов клиентов.
+
+В рабочем каталоге записи сохраните следующий аддон как `log_requests.py`.
+Он запоминает фазу при получении запроса и пишет файл при получении ответа
+или при сетевой ошибке. Заголовки, в том числе `Authorization`, в файл
+не записываются.
+
+```python
+import gzip
+import json
+import os
+from pathlib import Path
+from time import time
+from uuid import uuid4
+
+root = Path(os.environ["RAG_LOG_ROOT"])
+phase_file = Path(os.environ["RAG_PHASE_FILE"])
+
+
+def body(message):
+    text = message.get_text(strict=False)
+    if text is None:
+        return None
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+def request(flow):
+    flow.metadata["rag_phase"] = phase_file.read_text().strip()
+
+
+def response(flow):
+    phase = flow.metadata.get("rag_phase")
+    if phase not in {"index", "infer"}:
+        return
+    started = flow.request.timestamp_start
+    reply = flow.response
+    record = {
+        "phase": phase,
+        "started_at": started,
+        "duration_ms": round((time() - started) * 1000, 3),
+        "upstream": flow.request.pretty_url,
+        "request": {"method": flow.request.method, "body": body(flow.request)},
+        "response": (
+            {"status_code": reply.status_code, "body": body(reply)}
+            if reply is not None else None
+        ),
+        "error": flow.error.msg if flow.error else None,
+    }
+    output = root / f"requests_{phase}" / "raw"
+    target = output / f"{int(started * 1_000_000)}-{uuid4().hex}.json.gz"
+    staging = target.with_suffix(".tmp")
+    with gzip.open(staging, "wt", encoding="utf-8") as file:
+        json.dump(record, file, ensure_ascii=False)
+    staging.replace(target)
+
+
+error = response
+```
+
+Для RAGU на Yandex Cloud запустите команды из корня репозитория в отдельном
+Bash-сеансе. Укажите в `job_dir` абсолютный путь к каталогу с аддоном.
+При других портах поменяйте пары upstream/listen и адреса клиентов.
+
+```bash
+set -e
+job_dir=/absolute/path/to/recorder
+export MODELS_DIR=/mnt/rag-data/models
+export VLLM_BIN="$HOME/.local/bin/vllm"
+source .venv/bin/activate
+source runs/common.sh
+DATASET_NAME=bl_tiny
+source engines/ragu/configs/ragu_gigachat_local.sh
+source runs/set_paths.sh
+
+export RAG_LOG_ROOT="$PWD/$OUTPUT_DIR"
+export RAG_PHASE_FILE="$job_dir/phase"
+umask 077
+mkdir -p "$RAG_LOG_ROOT"/requests_{index,infer}/raw
+printf 'startup\n' > "$RAG_PHASE_FILE"
+"$HOME/.local/bin/mitmdump" --listen-host 127.0.0.1 \
+  --mode reverse:http://127.0.0.1:8000@18000 \
+  --mode reverse:http://127.0.0.1:8002@18002 \
+  --set "confdir=$job_dir/mitmproxy" --set flow_detail=0 \
+  -s "$job_dir/log_requests.py" > "$OUTPUT_DIR/mitmdump.log" 2>&1 &
+proxy_pid=$!
+trap 'kill "$proxy_pid" 2>/dev/null || true' EXIT
+for port in 18000 18002; do
+  for ((attempt=0; attempt<50; attempt++)); do
+    kill -0 "$proxy_pid"
+    if ( : > "/dev/tcp/127.0.0.1/$port" ) 2>/dev/null; then break; fi
+    sleep 0.2
+  done
+  (( attempt < 50 )) || { tail "$OUTPUT_DIR/mitmdump.log"; exit 1; }
+done
+
+(
+  eval "$(declare -f start_engine | sed '1s/start_engine/start_engine_direct/')"
+  start_engine() {
+    local -a args=()
+    while (( $# )); do
+      case $1 in
+        --openai-base-url) args+=("$1" http://127.0.0.1:18000/v1); shift 2 ;;
+        --embed-base-url) args+=("$1" http://127.0.0.1:18002/v1); shift 2 ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    start_engine_direct "${args[@]}"
+  }
+  LLM_PORT=8000 EMBEDDING_PORT=8002 run_rest_api
+  printf 'index\n' > "$RAG_PHASE_FILE"
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  printf 'infer\n' > "$RAG_PHASE_FILE"
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  stop_rest_api
+)
+```
+
+Записи лежат рядом с индексом в `requests_index/raw/` и
+`requests_infer/raw/`. Ранние прогоны могли сохранять `*.json.gz` прямо
+в `requests_index/` и `requests_infer/`. Для проверки откройте один файл
+через `gzip -dc "$file" | python -m json.tool`. Для диагностики запуска
+прокси используйте `tail -f "$OUTPUT_DIR/mitmdump.log"`. Переносите
+каталоги запросов вместе с остальными артефактами прогона.
+
+Этот вариант записывает два явно заданных локальных upstream. Запускайте
+`evaluate` отдельно штатной командой через VPN-прокси Yandex Cloud.
+Запросы судьи к OpenRouter в эти логи не попадают.
+
 ## Как найти готовые результаты
 
 Ищите `generated/` в корне репозитория на машине, где выполнялся прогон.
