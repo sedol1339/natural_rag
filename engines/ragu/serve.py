@@ -351,14 +351,14 @@ class RAGUServer(EngineServer):
         response = {"answer": answer}
         if options["save_context"] or debug:
             context = context_payload(self.pipeline, retrieval, self.pipeline.last_answer_seconds)
-            if options["save_context"]:
-                response["context"] = context
+            extra = dict(context) if options["save_context"] else {}
             if debug:
-                response["debug"] = {
+                extra["debug"] = {
                     "fragments": context["context"],
                     "answer_seconds": context["answer_seconds"],
                     "metrics": context["metrics"],
                 }
+            response["extra"] = extra
         return response
 
     def answer(self, request):

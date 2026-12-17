@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -62,30 +63,6 @@ def prepare_run(answers_dir: Path, manifest: dict[str, Any]) -> None:
         else:
             path.unlink()
     atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2, allow_nan=False) + "\n")
-
-
-def save_answer(answers_dir: Path, index: int, result: dict[str, Any]) -> None:
-    context = result.get("context")
-    if isinstance(context, list):
-        context = {"context": context}
-    context_path = answers_dir / f"{index}.context.json"
-    debug = result.get("debug")
-    if "debug" in result and not isinstance(debug, dict):
-        raise EngineAPIError("invalid answer debug: expected an object")
-    debug_json = canonical_json(debug) + "\n" if debug is not None else None
-    if context is not None:
-        if not isinstance(context, dict) or not isinstance(context.get("context"), list):
-            raise EngineAPIError("invalid answer context: expected a list of context fragments")
-        atomic_write(context_path, json.dumps(context, ensure_ascii=False, allow_nan=False) + "\n")
-    else:
-        context_path.unlink(missing_ok=True)
-    debug_path = answers_dir / f"{index}.debug.json"
-    if debug_json is None:
-        debug_path.unlink(missing_ok=True)
-    else:
-        atomic_write(debug_path, debug_json)
-    # Publish the answer last so it also marks completed sidecar writes.
-    atomic_write(answers_dir / f"{index}.txt", result["answer"])
 
 
 def run_http_command(args: argparse.Namespace) -> None:
@@ -176,7 +153,19 @@ def run_http_command(args: argparse.Namespace) -> None:
                 try:
                     params = args.params | question_params.get(str(i), {})
                     set_directory(f"infer/{i}/raw")
-                    save_answer(answers_dir, i, client.answer(index_id, question.text, params))
+                    started_at = datetime.now(timezone.utc)
+                    result = client.answer(index_id, question.text, params)
+                    finished_at = datetime.now(timezone.utc)
+                    record = {
+                        "answer": result["answer"],
+                        "extra": result.get("extra"),
+                        "started_at": started_at.isoformat(),
+                        "finished_at": finished_at.isoformat(),
+                    }
+                    atomic_write(
+                        answers_dir / f"{i}.json",
+                        json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n",
+                    )
                 except (EngineAPIError, OSError, ValueError) as exc:
                     raise ValueError(f"Question {i}: {exc}") from exc
         (answers_dir / ".done").touch(exist_ok=False)

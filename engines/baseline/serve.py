@@ -195,9 +195,9 @@ class BaselineServer(EngineServer):
         except Exception as exc:
             LOG.exception("Baseline answer failed")
             raise APIError(500, "Baseline answer failed; see server logs") from exc
-        result = {"answer": answer, "context": context}
+        result = {"answer": answer, "extra": context}
         if request["params"].get("debug"):
-            result["debug"] = {
+            result["extra"]["debug"] = {
                 "answer_seconds": perf_counter() - started,
                 "fragments": context["context"],
                 "matches": context["matches"],

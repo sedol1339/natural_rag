@@ -243,9 +243,9 @@ class RAGUAPITest(unittest.TestCase):
                     AGENT_DESCRIPTION,
                 )
                 response = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {})
-                self.assertNotIn("context", response)
+                self.assertNotIn("extra", response)
                 override = client.answer(built["index_id"], AMBIGUOUS_QUESTION, {"save_context": True})
-                self.assertIn("context", override)
+                self.assertIn("context", override["extra"])
                 self.assertIn(ANSWERS[next(iter(ANSWERS))], response["answer"])
                 previous_id = built["index_id"]
                 stale = index / "partial" / "nested"
@@ -277,27 +277,27 @@ class RAGUAPITest(unittest.TestCase):
                     options = {"query_engine": mode, "reason_first": True}
                     response = client.answer(index_id, AMBIGUOUS_QUESTION, options)
                     self.assertEqual(response["answer"], ANSWERS[question], mode)
-                    self.assertTrue(response["context"]["context"], mode)
+                    self.assertTrue(response["extra"]["context"], mode)
                     if mode == "query_plan_decision":
-                        self.assertGreater(response["context"]["metrics"]["decision_usage"]["calls"], 0)
+                        self.assertGreater(response["extra"]["metrics"]["decision_usage"]["calls"], 0)
                 debug_options = {
                     "query_engine": "decision", "decision_stub": "cosine",
                     "reason_first": True, "save_context": False, "debug": True,
                 }
                 response = client.answer(index_id, question, debug_options)
-                self.assertEqual(set(response), {"answer", "debug"})
+                self.assertEqual(set(response), {"answer", "extra"})
                 self.assertEqual(response["answer"], ANSWERS[question])
-                self.assertIn(ANSWERS[question], "".join(response["debug"]["fragments"]))
-                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
-                self.assertIn("timing", response["debug"]["metrics"])
+                self.assertIn(ANSWERS[question], "".join(response["extra"]["debug"]["fragments"]))
+                self.assertGreaterEqual(response["extra"]["debug"]["answer_seconds"], 0)
+                self.assertIn("timing", response["extra"]["debug"]["metrics"])
                 debug_output = cwd / "debug"
                 run([
                     *cli, "infer", *data, "--url", url, "--answers-dir", str(debug_output / DATASET.name / "answers"),
                     "--params", json.dumps(debug_options), "--limit-questions", "1",
                 ], env, cwd)
                 debug_answers = debug_output / DATASET.name / "answers"
-                self.assertTrue((debug_answers / "0.debug.json").is_file())
-                self.assertFalse((debug_answers / "0.context.json").exists())
+                extra = json.loads((debug_answers / "0.json").read_text())["extra"]
+                self.assertEqual(extra.keys(), {"debug"})
                 before_decision = len(stub.calls)
                 output = cwd / "decision"
                 run([
@@ -306,8 +306,9 @@ class RAGUAPITest(unittest.TestCase):
                 ], env, cwd)
             answers = output / DATASET.name / "answers"
             for i, expected in enumerate(ANSWERS.values()):
-                self.assertEqual((answers / f"{i}.txt").read_text().strip(), expected)
-                saved = json.loads((answers / f"{i}.context.json").read_text())
+                record = json.loads((answers / f"{i}.json").read_text())
+                self.assertEqual(record["answer"].strip(), expected)
+                saved = record["extra"]
                 self.assertEqual(saved["search_query"], f"{list(ANSWERS)[i]} (in this guide)")
                 self.assertIn(expected, "".join(saved["context"]))
                 self.assertGreater(saved["context_tokens"], 0)

@@ -202,12 +202,12 @@ class LightRAGAPITest(unittest.TestCase):
                     client.answer(ready["index_id"], next(iter(EXPECTED)), {"bogus": True})
                 with self.assertRaisesRegex(EngineHTTPError, "index_id"):
                     client.answer("foreign-index", next(iter(EXPECTED)), {})
-                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
+                with self.assertRaisesRegex(EngineHTTPError, "documents must be a non-empty array"):
                     client.build([], {})
                 run([*client_cmd, "infer", *data, "--answers-dir", str(http / DATASET.name / "answers"), "--params", '{"query_mode":"naive","debug":true}',
                      "--url", f"http://127.0.0.1:{client.port}"], env, cwd)
 
-            debug = json.loads((http / DATASET.name / "answers/0.debug.json").read_bytes())
+            debug = json.loads((http / DATASET.name / "answers/0.json").read_bytes())["extra"]
             self.assertTrue(debug["fragments"])
             self.assertGreaterEqual(debug["answer_seconds"], 0)
             self.assertEqual(len(model_calls(stub.calls)), len(EXPECTED))
@@ -224,7 +224,10 @@ class LightRAGAPITest(unittest.TestCase):
             contents = json.loads((index / "kv_store_full_docs.json").read_bytes())
             self.assertEqual(set(contents), {"observatory", "garden"})
             answers_dir = http / DATASET.name / "answers"
-            answers = [(answers_dir / f"{i}.txt").read_text() for i in range(len(EXPECTED))]
+            answers = [
+                json.loads((answers_dir / f"{i}.json").read_text())["answer"]
+                for i in range(len(EXPECTED))
+            ]
             self.assertEqual(answers, list(EXPECTED.values()))
 
 

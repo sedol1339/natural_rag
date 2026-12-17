@@ -189,7 +189,7 @@ class BaselineAPITest(unittest.TestCase):
                 run([*cli, "index", *data, "--url", url], env)
                 health = client.health()
                 self.assertEqual(health["state"], "ready")
-                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
+                with self.assertRaisesRegex(EngineHTTPError, "documents must be a non-empty array"):
                     client.build([], {})
                 self.assertTrue(stub.calls)
                 self.assertEqual(set(stub.calls), {"fixture-build"})
@@ -208,10 +208,11 @@ class BaselineAPITest(unittest.TestCase):
             self.assertEqual((index / "index.json").read_bytes(), before)
             results = out / "results" / DATASET.name
             for idx, answer in enumerate(ANSWERS.values()):
-                self.assertEqual((results / "answers" / f"{idx}.txt").read_text(), answer)
-                context = json.loads((results / "answers" / f"{idx}.context.json").read_text())
+                record = json.loads((results / "answers" / f"{idx}.json").read_text())
+                self.assertEqual(record["answer"], answer)
+                context = record["extra"]
                 self.assertEqual([entry["text"] for entry in context["context"]], [answer])
-                debug = json.loads((results / "answers" / f"{idx}.debug.json").read_text())
+                debug = context["debug"]
                 self.assertEqual([entry["text"] for entry in debug["fragments"]], [answer])
                 self.assertEqual(debug["matches"], context["matches"])
                 self.assertGreaterEqual(debug["answer_seconds"], 0)

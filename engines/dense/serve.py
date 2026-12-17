@@ -130,9 +130,9 @@ class DenseServer(EngineServer):
         except Exception as exc:
             LOG.exception("Dense answer failed")
             raise APIError(500, "Dense answer failed; see server logs") from exc
-        result = {"answer": answer, "context": {"context": matches}}
+        result = {"answer": answer, "extra": {"context": matches}}
         if debug:
-            result["debug"] = {"answer_seconds": perf_counter() - started}
+            result["extra"]["debug"] = {"answer_seconds": perf_counter() - started}
         return result
 
 

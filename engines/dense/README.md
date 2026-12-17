@@ -61,5 +61,6 @@ python -m natural_rag_evals infer "${data[@]}" "${api[@]}" \
 `POST /v1/index` принимает `params: {}` и необязательное поле
 `agent_description`. Движок сохраняет описание в индексе и добавляет его
 в системный промпт при генерации ответа. Параметры `POST /v1/answer` —
-`top_k` и `debug`. Контекст содержит фрагменты, их заголовки, ID документов
-и cosine scores. При `debug=true` клиент сохраняет время ответа отдельно.
+`top_k` и `debug`. В `extra.context` передаются найденные фрагменты,
+их заголовки, ID документов и cosine scores. При `debug=true`
+`extra.debug.answer_seconds` содержит длительность обработки на сервере.

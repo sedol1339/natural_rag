@@ -51,8 +51,9 @@ class NoCorpusAPITest(unittest.TestCase):
                         "infer", "--dataset", "bl_tiny", "--url", running,
                         "--answers", str(answers), "--limit-questions", "1",
                     ]), 0)
-                    self.assertEqual((answers / "0.txt").read_text(), "An answer")
-                    self.assertFalse((answers / "0.context.json").exists())
+                    record = json.loads((answers / "0.json").read_text())
+                    self.assertEqual(record["answer"], "An answer")
+                    self.assertIsNone(record["extra"])
                     complete.assert_called_once()
                     request = complete.call_args.args[0]
                     self.assertEqual(request.full_url, "http://127.0.0.1:8100/v1/chat/completions")
@@ -80,7 +81,7 @@ class NoCorpusAPITest(unittest.TestCase):
                         b'{"choices":[{"finish_reason":"length","message":{"content":null}}]}',
                     )
                     self.assertEqual(EngineClient(running).answer(manifest["index_id"], "Question", {}), {
-                        "answer": "", "debug": {"empty_completion": "length"},
+                        "answer": "", "extra": {"empty_completion": "length"},
                     })
                     complete.return_value = BytesIO(
                         b'{"choices":[{"finish_reason":"error","message":{"content":null}}]}',

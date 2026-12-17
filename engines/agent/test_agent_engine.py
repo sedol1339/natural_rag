@@ -42,7 +42,7 @@ class AgentTest(unittest.TestCase):
             complete.reset_mock()
             complete.return_value = {"choices": [{"message": {"content": content}, "finish_reason": "length"}]}
             result = run_agent(opts, Mock(return_value={"ok": True}), "question", None, {"debug": False})
-            self.assertEqual(result, {"answer": "", "debug": {"empty_completion": "length"}})
+            self.assertEqual(result, {"answer": "", "extra": {"empty_completion": "length"}})
             complete.assert_called_once()
 
     @patch("components.agent.complete")

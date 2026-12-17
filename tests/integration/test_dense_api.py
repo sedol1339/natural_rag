@@ -92,7 +92,7 @@ class DenseAPITest(unittest.TestCase):
                 )])
                 first = client.answer(build["index_id"], question, {"top_k": 1})
                 self.assertEqual(first["answer"], "Obsidian.")
-                self.assertEqual(first["context"]["context"], [{
+                self.assertEqual(first["extra"]["context"], [{
                     "doc_id": "relevant", "title": "Observatory",
                     "text": "The floor is obsidian.", "score": 1.0,
                 }])

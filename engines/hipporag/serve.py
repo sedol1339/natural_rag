@@ -186,12 +186,12 @@ class HippoRAGServer(EngineServer):
             result = {"answer": answer}
             if request["params"].get("debug"):
                 retrieval = context["retrieval"]
-                result["debug"] = {
+                result["extra"] = {
                     "answer_seconds": perf_counter() - started,
                     "fragments": retrieval.docs,
                 }
                 if retrieval.doc_scores is not None:
-                    result["debug"]["scores"] = [float(score) for score in retrieval.doc_scores]
+                    result["extra"]["scores"] = [float(score) for score in retrieval.doc_scores]
         except Exception as exc:
             LOG.exception("HippoRAG answer failed")
             raise APIError(500, "HippoRAG answer failed; see server logs") from exc

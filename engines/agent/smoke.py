@@ -71,7 +71,7 @@ if __name__ == "__main__":
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp)
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
             assert (Path(tmp) / mode / ".done").exists()
-            traces = list((Path(tmp) / mode).glob("*.debug.json"))
+            traces = list((Path(tmp) / mode).glob("[0-9]*.json"))
             assert len(traces) == 2
-            assert all(json.loads(p.read_bytes())["steps"][0]["tools"] for p in traces)
+            assert all(json.loads(p.read_bytes())["extra"]["steps"][0]["tools"] for p in traces)
         model.shutdown()

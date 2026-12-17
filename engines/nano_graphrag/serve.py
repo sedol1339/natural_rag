@@ -227,9 +227,9 @@ class NanoGraphRAGServer(EngineServer):
             raise APIError(500, "NanoGraphRAG answer failed; see server logs") from exc
         result = {"answer": answer}
         if debug:
-            result["debug"] = {"answer_seconds": perf_counter() - started}
+            result["extra"] = {"answer_seconds": perf_counter() - started}
             if retrieval:
-                result["debug"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
+                result["extra"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
         return result
 
 

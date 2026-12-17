@@ -200,11 +200,8 @@ def evaluate(args: argparse.Namespace) -> int:
             staging.unlink(missing_ok=True)
 
 
-def empty_answer_reason(path: Path) -> str | None:
-    if not path.is_file():
-        return None
-    debug = json.loads(path.read_text(encoding="utf-8"))
-    reason = debug.get("empty_completion") if isinstance(debug, dict) else None
+def empty_answer_reason(extra: Any) -> str | None:
+    reason = extra.get("empty_completion") if isinstance(extra, dict) else None
     return reason if reason in ("length", "stop") else None
 
 
@@ -215,12 +212,20 @@ def write_report(args: argparse.Namespace, staging: Path) -> int:
     rows: list[dict[str, Any]] = []
     missing_indices = []
     for q_idx, question in enumerate(dataset.questions):
-        answer_path = answers_dir / f"{q_idx}.txt"
-        if not answer_path.exists():
+        answer_path = answers_dir / f"{q_idx}.json"
+        legacy_path = answers_dir / f"{q_idx}.txt"
+        if answer_path.exists():
+            record = json.loads(answer_path.read_text(encoding="utf-8"))
+            answer = record["answer"].strip()
+            extra = record.get("extra")
+        elif legacy_path.exists():
+            answer = legacy_path.read_text(encoding="utf-8").strip()
+            debug_path = answers_dir / f"{q_idx}.debug.json"
+            extra = json.loads(debug_path.read_text(encoding="utf-8")) if not answer and debug_path.is_file() else None
+        else:
             missing_indices.append(q_idx)
             continue
-        answer = answer_path.read_text(encoding="utf-8").strip()
-        empty_reason = empty_answer_reason(answers_dir / f"{q_idx}.debug.json") if not answer else None
+        empty_reason = empty_answer_reason(extra) if not answer else None
         if not answer and empty_reason is None:
             missing_indices.append(q_idx)
             continue

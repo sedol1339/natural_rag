@@ -88,7 +88,7 @@ run_rest_api
 `use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
 `debug`. К ответу добавляются доступные триплеты в текстовом виде. При
 `debug=true` клиент сохраняет их, доступные ID документов и длительность в
-`answers/<i>.debug.json`.
+поле `extra.debug` файла `answers/<i>.json`.
 
 ```bash
 client=(python -m natural_rag_evals)

@@ -259,7 +259,8 @@ class WikonticStackTest(unittest.TestCase):
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             results = out / "results" / DATASET.name
             for number, (subject, (relation, obj)) in enumerate(FACTS.items()):
-                answer = results / "answers" / f"{number}.txt"
-                self.assertEqual(answer.read_text(), f"The {subject} {relation} {obj}.")
-                context = json.loads(answer.with_suffix(".context.json").read_text())
+                path = results / "answers" / f"{number}.json"
+                record = json.loads(path.read_text())
+                self.assertEqual(record["answer"], f"The {subject} {relation} {obj}.")
+                context = record["extra"]
                 self.assertIn(f"{subject} — {relation} — {obj}", context["context"])

@@ -124,7 +124,7 @@ class DemoServer(EngineServer):
         if match is not None:
             result["answer"] = match["text"].strip()
         if request["params"].get("debug"):
-            result["debug"] = {
+            result["extra"] = {
                 "fragments": [match["text"]] if match is not None else [],
                 "document_ids": [match["id"]] if match is not None else [],
                 "answer_seconds": perf_counter() - started,

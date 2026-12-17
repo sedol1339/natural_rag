@@ -111,7 +111,7 @@ class NoCorpusServer(EngineServer):
         if isinstance(answer, str) and answer.strip():
             return {"answer": answer}
         if (answer is None or isinstance(answer, str)) and finish_reason in ("length", "stop"):
-            return {"answer": "", "debug": {"empty_completion": finish_reason}}
+            return {"answer": "", "extra": {"empty_completion": finish_reason}}
         raise APIError(502, "OpenRouter returned no answer")
 
 

@@ -2,6 +2,7 @@ from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from hashlib import sha256
 from http.client import HTTPConnection
 from io import StringIO
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import runpy
@@ -159,7 +160,7 @@ class DemoAPITest(unittest.TestCase):
                 client = EngineClient(f"http://127.0.0.1:{port}")
                 response = client.answer(built["index_id"], "When does it open?", {"debug": True})
                 self.assertEqual(response["answer"], self.questions[0]["reference_answers"][0])
-                self.assertEqual(response["debug"]["document_ids"], ["observatory"])
+                self.assertEqual(response["extra"]["document_ids"], ["observatory"])
                 response = client.answer(built["index_id"], self.questions[1]["text"], {})
                 self.assertEqual(response["answer"], self.questions[1]["reference_answers"][0])
 
@@ -266,7 +267,7 @@ class DemoAPITest(unittest.TestCase):
         self.assertEqual(index_responses, [200])
         self.assertEqual(health_checks, ["/v1/health"] * 3)
 
-    def test_question_params_override_debug_and_rerun_replaces_sidecars(self):
+    def test_question_params_override_debug_and_rerun_replaces_extra(self):
         answer_requests = []
         engine_answer = self.server_class.answer
 
@@ -292,11 +293,11 @@ class DemoAPITest(unittest.TestCase):
                         "--question-params", str(question_params),
                     )
                 answers = output
-                debug = json.loads((answers / "0.debug.json").read_text(encoding="utf-8"))
+                debug = json.loads((answers / "0.json").read_text(encoding="utf-8"))["extra"]
                 self.assertEqual(debug["fragments"], [self.documents[0]["text"]])
                 self.assertEqual(debug["document_ids"], [self.questions[0]["relevant"][0]["doc_id"]])
                 self.assertGreaterEqual(debug["answer_seconds"], 0)
-                self.assertFalse((answers / "1.debug.json").exists())
+                self.assertIsNone(json.loads((answers / "1.json").read_text())["extra"])
                 self.assertEqual(answer_requests, [
                     {
                         "index_id": built["index_id"],
@@ -307,7 +308,7 @@ class DemoAPITest(unittest.TestCase):
                 ])
                 self.assertTrue(all("reference_answers" not in request for request in answer_requests))
                 self.cli("infer", port, FIXTURE, output, "--params", '{"debug": false}')
-                self.assertFalse((answers / "0.debug.json").exists())
+                self.assertIsNone(json.loads((answers / "0.json").read_text())["extra"])
                 self.assertTrue((answers / ".done").is_file())
 
     def test_infer_restarts_after_an_answer_failure(self):
@@ -319,7 +320,7 @@ class DemoAPITest(unittest.TestCase):
             answer_requests.append(request)
             if len(answer_requests) == 2:
                 raise api_error(500, "injected answer failure")
-            return {**engine_answer(server, request), "context": ["retrieved text"]}
+            return {**engine_answer(server, request), "extra": ["retrieved text", 0.8, None]}
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -340,15 +341,18 @@ class DemoAPITest(unittest.TestCase):
                 with patch.object(self.server_class, "answer", answer):
                     error = self.cli("infer", port, dataset, output, status=1)
                     self.assertIn("Question 1: HTTP 500: injected answer failure", error)
+                    record = json.loads((answers / "0.json").read_text(encoding="utf-8"))
                     self.assertEqual(
-                        (answers / "0.txt").read_text(encoding="utf-8"),
+                        record["answer"],
                         self.questions[0]["reference_answers"][0],
                     )
-                    self.assertEqual(
-                        json.loads((answers / "0.context.json").read_text(encoding="utf-8")),
-                        {"context": ["retrieved text"]},
-                    )
-                    self.assertFalse((answers / "1.txt").exists())
+                    self.assertEqual(record["extra"], ["retrieved text", 0.8, None])
+                    started = datetime.fromisoformat(record["started_at"])
+                    finished = datetime.fromisoformat(record["finished_at"])
+                    self.assertEqual(started.tzinfo, timezone.utc)
+                    self.assertEqual(finished.tzinfo, timezone.utc)
+                    self.assertLessEqual(started, finished)
+                    self.assertFalse((answers / "1.json").exists())
                     self.assertFalse((answers / ".done").exists())
                     (answers / "99.txt").write_text("stale", encoding="utf-8")
                     summary = self.cli("infer", port, dataset, output)
@@ -356,7 +360,7 @@ class DemoAPITest(unittest.TestCase):
                     self.assertFalse((answers / "99.txt").exists())
                     self.assertTrue((answers / ".done").is_file())
                     self.assertEqual(
-                        (answers / "1.txt").read_text(encoding="utf-8"),
+                        json.loads((answers / "1.json").read_text(encoding="utf-8"))["answer"],
                         self.questions[1]["reference_answers"][0],
                     )
                 self.assertEqual(answer_requests, [

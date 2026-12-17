@@ -182,4 +182,7 @@ class EngineClient:
         )
         if not isinstance(result.get("answer"), str):
             raise EngineAPIError("invalid answer response: expected an answer string")
+        unknown = result.keys() - {"answer", "extra"}
+        if unknown:
+            raise EngineAPIError(f"invalid answer response: unexpected fields {', '.join(sorted(unknown))}")
         return result

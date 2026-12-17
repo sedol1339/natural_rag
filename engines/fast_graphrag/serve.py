@@ -190,7 +190,7 @@ class FastGraphRAGServer(EngineServer):
                         {"chunk_id": str(chunk.id), "text": chunk.content, "score": float(score)}
                         for chunk, score in context.chunks
                     ]
-                result["debug"] = debug
+                result["extra"] = debug
         except Exception as exc:
             LOG.exception("FastGraphRAG answer failed")
             raise APIError(500, "FastGraphRAG answer failed; see server logs") from exc

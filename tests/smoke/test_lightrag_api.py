@@ -100,8 +100,8 @@ class LightRAGServerTest(unittest.TestCase):
                     result["index_id"], "third", {"query_mode": "hybrid", "debug": True},
                 )
                 self.assertEqual(response["answer"], "third")
-                self.assertEqual(response["debug"]["fragments"], ["context: third"])
-                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
+                self.assertEqual(response["extra"]["fragments"], ["context: third"])
+                self.assertGreaterEqual(response["extra"]["answer_seconds"], 0)
 
             worker, *_ = self.events[0]
             self.assertEqual(self.events, [

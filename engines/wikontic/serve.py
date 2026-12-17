@@ -343,7 +343,7 @@ class WikonticServer(EngineServer):
             if not isinstance(answer, str) or not answer.strip() or answer == FAILED_ANSWER:
                 raise ValueError("Wikontic returned no answer")
             context = self.pipeline.format_supporting(supporting)
-            result = {"answer": answer, "context": context}
+            result = {"answer": answer, "extra": {"context": context}}
             if params["debug"]:
                 debug = {"answer_seconds": seconds, "fragments": context}
                 provenance = {(doc_id, "full_text"): doc_id for doc_id in self.manifest["document_ids"]}
@@ -354,7 +354,7 @@ class WikonticServer(EngineServer):
                 )
                 if ids:
                     debug["document_ids"] = list(ids)
-                result["debug"] = debug
+                result["extra"]["debug"] = debug
             return result
         except Exception as exc:
             LOG.exception("Wikontic answer failed")

@@ -27,7 +27,7 @@ def build_guide(options, sandbox, description):
     model.max_steps = options.guide_steps
     model.max_calls = options.guide_steps * 3
     result = run_agent(model, sandbox, PROMPT, description, {}, system=SYSTEM)
-    trace = result["debug"]
+    trace = result["extra"]
     if not any(tool["result"].get("exit_code") == 0 and tool["result"].get("output")
                for step in trace["steps"] for tool in step["tools"]):
         raise APIError(502, "no successful corpus exploration for llms.txt")

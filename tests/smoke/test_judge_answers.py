@@ -165,9 +165,12 @@ class JudgeAnswersTest(unittest.TestCase):
             {"text": "Question with an empty rubric answer", "eval_rules": rubric},
             {"text": "Question with an empty reference answer", "reference_answers": ["Answer"]},
         ]
-        for i, reason in ((1, "length"), (2, "stop")):
-            path = self.answers_dir / f"{i}.debug.json"
-            path.write_text(json.dumps({"empty_completion": reason}), encoding="utf-8")
+        (self.answers_dir / "1.json").write_text(
+            json.dumps({"answer": "", "extra": {"empty_completion": "length"}}), encoding="utf-8",
+        )
+        (self.answers_dir / "2.debug.json").write_text(
+            json.dumps({"empty_completion": "stop"}), encoding="utf-8",
+        )
         report = self.evaluate(
             questions, {0: "The fact", 1: "", 2: ""},
             [completion({"checks": {"fact": check(True), "error": check(False), "extra": check(False)}})],

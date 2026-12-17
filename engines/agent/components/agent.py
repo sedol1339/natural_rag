@@ -89,10 +89,10 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
             empty = answer is None or not answer.strip()
             result = {"answer": "" if empty else answer}
             if params.get("debug", True):
-                result["debug"] = dict(steps=trace, model=options.llm_model, tools=options.tools,
+                result["extra"] = dict(steps=trace, model=options.llm_model, tools=options.tools,
                                        answer_seconds=perf_counter() - started)
             if empty:
-                result.setdefault("debug", {})["empty_completion"] = (
+                result.setdefault("extra", {})["empty_completion"] = (
                     "length" if finish_reason == "length" else "stop"
                 )
             return result

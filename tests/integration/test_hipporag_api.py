@@ -206,15 +206,15 @@ class HippoRAGAPITest(unittest.TestCase):
                     client.answer(ready["index_id"], next(iter(ANSWERS)), {"bogus": True})
                 with self.assertRaisesRegex(EngineHTTPError, "index_id"):
                     client.answer("foreign-index", next(iter(ANSWERS)), {})
-                with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
+                with self.assertRaisesRegex(EngineHTTPError, "documents must be a non-empty array"):
                     client.build([], {})
                 self.assertEqual(stub.calls, [])
                 question, expected = next(iter(ANSWERS.items()))
                 response = client.answer(ready["index_id"], question, {"debug": True})
                 self.assertEqual(response["answer"], expected)
-                self.assertTrue(any(expected in fragment for fragment in response["debug"]["fragments"]))
-                self.assertEqual(len(response["debug"]["scores"]), len(response["debug"]["fragments"]))
-                self.assertGreaterEqual(response["debug"]["answer_seconds"], 0)
+                self.assertTrue(any(expected in fragment for fragment in response["extra"]["fragments"]))
+                self.assertEqual(len(response["extra"]["scores"]), len(response["extra"]["fragments"]))
+                self.assertGreaterEqual(response["extra"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
             prompts = [
@@ -227,7 +227,10 @@ class HippoRAGAPITest(unittest.TestCase):
                     self.assertEqual(messages[0]["role"], "system")
                     self.assertTrue(messages[0]["content"].startswith(AGENT_DESCRIPTION + "\n\n"))
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
-            answers = [(run_dir / "answers" / f"{i}.txt").read_text() for i in range(len(ANSWERS))]
+            answers = [
+                json.loads((run_dir / "answers" / f"{i}.json").read_text())["answer"]
+                for i in range(len(ANSWERS))
+            ]
             self.assertEqual(answers, list(ANSWERS.values()))
 
             stub.calls.clear()
