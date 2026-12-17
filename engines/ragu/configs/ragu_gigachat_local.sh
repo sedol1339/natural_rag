@@ -23,6 +23,7 @@ run_rest_api() {
     --hf-overrides '{"architectures":["GteNewModel"]}' --trust-remote-code || return
 
   OPENAI_API_KEY=$api_key start_engine \
+    --log-level "${RAGU_LOG_LEVEL:-TRACE}" \
     --openai-base-url "http://127.0.0.1:$llm_port/v1" \
     --embed-base-url "http://127.0.0.1:$embed_port/v1" \
     --builder-model-name "$llm" --assistant-model-name "$llm" \

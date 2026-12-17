@@ -75,6 +75,9 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 Для другого рабочего каталога задайте `WORK_DIR` перед подключением
 `common.sh`. Индекс и рабочий каталог должны находиться вне друг друга.
 Оба сохраняются после `stop_rest_api`.
+Задайте `ENGINE_LOG_DIR`, чтобы сохранить `server.log` и `vllm-*.log` после
+остановки. Каждый запуск создаёт внутри этого каталога отдельный подкаталог
+`engine.XXXXXX`.
 
 Дашборд ищет `eval_results.json` во всех подкаталогах `generated/`.
 У прогонов, выполненных до появления флагов, остаются доступными прежние
@@ -99,6 +102,7 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 | Переменная | Значение по умолчанию |
 |---|---|
 | `RAGU_IMAGE` | `natural-rag-ragu` |
+| `RAGU_LOG_LEVEL` | `TRACE` для логов индексации и поиска |
 | `VLLM_BIN`, `VLLM_STARTUP_TIMEOUT` | `vllm`, 2700 секунд на модель |
 | `MODELS_DIR` | Обязательный путь к каталогу локальных моделей |
 | `LLM_MODEL_PATH`, `EMBEDDING_MODEL_PATH` | Подкаталоги `MODELS_DIR` с именами моделей |

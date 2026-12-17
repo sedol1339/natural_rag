@@ -33,7 +33,7 @@ prepare_rest_api() {
     return 1
   fi
   mkdir -p -- "$index_dir" "$work_dir" || return
-  init_engine_runtime 40 || return
+  init_engine_runtime 40 "${ENGINE_LOG_DIR:-}" || return
   vllm_pids=()
   aux_containers=()
   engine_docker_args=()

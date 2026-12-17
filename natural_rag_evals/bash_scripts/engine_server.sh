@@ -4,7 +4,14 @@
 # вызывающий скрипт записывает $! в server_pid.
 init_engine_runtime() {
   engine_error_log_lines=$1
-  runtime_dir=$(mktemp -d) || return
+  engine_log_dir=${2:-}
+  if [[ -n $engine_log_dir ]]; then
+    mkdir -p -- "$engine_log_dir" || return
+    runtime_dir=$(mktemp -d -- "$engine_log_dir/engine.XXXXXX") || return
+    printf 'Логи движка и моделей в %s\n' "$runtime_dir" >&2
+  else
+    runtime_dir=$(mktemp -d) || return
+  fi
   server_log=$runtime_dir/server.log
   port_file=$runtime_dir/port
   server_pid=
@@ -22,7 +29,9 @@ cleanup_engine_runtime() {
   if (( status != 0 )) && [[ -f $server_log ]]; then
     tail -n "$engine_error_log_lines" "$server_log" >&2 || true
   fi
-  rm -rf -- "$runtime_dir"
+  if [[ -z $engine_log_dir ]]; then
+    rm -rf -- "$runtime_dir"
+  fi
 }
 
 wait_for_engine_port() {

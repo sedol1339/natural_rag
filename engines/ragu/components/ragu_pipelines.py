@@ -199,9 +199,6 @@ class RAGUPipeline:
         knowledge_graph: KnowledgeGraph | None = None,
         agent_description: str | None = None,
     ):
-        ragu_logger.remove()
-        ragu_logger.add(sys.stdout, level="DEBUG")
-
         self.language = language
         self.index_dir = index_dir
         self.builder_llm = builder_llm
@@ -391,7 +388,10 @@ class RAGUPipeline:
 
     async def a_build_index(self, documents: Sequence[TextDocument]) -> None:
         docs = [doc.text for doc in documents if doc.text]
+        ragu_logger.debug("Building RAGU index from {} of {} documents", len(docs), len(documents))
+        ragu_logger.trace("Index build settings: {}", self.builder_settings)
         await self.knowledge_graph.build_from_docs(docs)
+        ragu_logger.debug("Finished building RAGU graph")
 
     def _retrieval_options(self, top_k: int) -> dict[str, Any]:
         """Retrieval options this engine understands, as plain keyword names.
@@ -428,6 +428,10 @@ class RAGUPipeline:
         search_question = None
         for attempt in range(max_retries):
             started = time.perf_counter()
+            ragu_logger.trace(
+                "Answer attempt {}/{} with {}, query options={}",
+                attempt + 1, max_retries, self.query_engine, qa_args or qa_kwargs,
+            )
             try:
                 if search_question is None:
                     search_question = question
@@ -440,6 +444,7 @@ class RAGUPipeline:
                         search_question = rewritten.query.strip() or question
                     if search_question != question:
                         self.last_search_query = search_question
+                        ragu_logger.trace("Rewrote the search query using the corpus description")
                 if self.uses_engine_params:
                     # dev RAGU returns the retrieval it answered from, so one
                     # retrieval per question is enough (and is what the answer saw).
@@ -449,6 +454,10 @@ class RAGUPipeline:
                     context = await self.search_engine.a_search(search_question, *search_args, **search_kwargs)
                     response = await self.search_engine.a_query(search_question, *qa_args, **qa_kwargs)
                 self.last_answer_seconds = time.perf_counter() - started
+                ragu_logger.debug(
+                    "{} query took {:.3f}s, retrieval metrics={}",
+                    self.query_engine, self.last_answer_seconds, getattr(context, "metrics", None),
+                )
             except Exception as exc:
                 # A single bad question (e.g. provider content-filter 400, which
                 # is not retryable) must not crash the whole batch. Log and

@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import sys
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
@@ -382,6 +383,9 @@ class RAGUServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--log-level", type=str.upper, default="DEBUG",
+                        choices=("TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
+                        help="Minimum level for RAGU logs on stdout")
     parser.add_argument("--index-params", type=json.loads, default="{}",
                         help="Default index parameters as a JSON object")
     parser.add_argument("--query-params", type=json.loads, default="{}",
@@ -403,6 +407,11 @@ def main():
     for cache in (args.llm_cache, args.llm_debug_cache):
         if cache and Path(cache).resolve().is_relative_to(args.index_dir):
             parser.error("model caches must be outside the index directory")
+
+    from ragu.common.logger import logger
+
+    logger.remove()
+    logger.add(sys.stdout, level=args.log_level, diagnose=False)
 
     def create_server():
         server = RAGUServer((args.host, args.port), args.index_dir, args)
