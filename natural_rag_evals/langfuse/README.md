@@ -6,6 +6,9 @@
 natural_rag_evals/langfuse/start.sh generated/bl_tiny/ragu_gigachat_local
 ```
 
+После импорта скрипт остаётся в терминале и выводит новые логи. Нажмите
+Ctrl+C, чтобы остановить Langfuse и сохранить импортированные данные.
+
 Скрипт принимает один или несколько каталогов прогонов либо отдельные
 `requests_index` и `requests_infer`. При первом запуске Docker загрузит образы
 Langfuse v4, PostgreSQL, ClickHouse, Redis и MinIO. Веб-интерфейс доступен на
