@@ -93,12 +93,10 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 срабатывает обработчик выхода. При ручном запуске вызывайте
 `stop_rest_api` и после ошибки клиента.
 
-Чтобы HTTPS-клиенты движка доверяли CA mitmproxy, перед `run_rest_api`
-задайте `MITMPROXY_CA_CERT` с путём к публичному сертификату на хосте Docker:
-
-```bash
-export MITMPROXY_CA_CERT="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
-```
+Общий запуск автоматически использует публичный CA mitmproxy с хоста
+Docker, если доступен `~/.mitmproxy/mitmproxy-ca-cert.pem`. Для другого
+пути задайте `MITMPROXY_CA_CERT` перед `run_rest_api`. Пустое значение
+`MITMPROXY_CA_CERT=` отключает автоматическое подключение CA.
 
 Общий запуск добавит этот сертификат к системным CA хоста и подключит
 полученный PEM к контейнеру для чтения через `REQUESTS_CA_BUNDLE` и

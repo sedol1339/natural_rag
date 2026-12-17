@@ -44,8 +44,13 @@ prepare_rest_api() {
     trap 'stop_rest_api 130' INT
     trap 'stop_rest_api 143' TERM
   fi
-  if [[ -n ${MITMPROXY_CA_CERT:-} ]]; then
-    prepare_engine_ca "$MITMPROXY_CA_CERT" || { stop_rest_api 1; return 1; }
+  local ca_cert=${MITMPROXY_CA_CERT:-}
+  local default_ca=~/.mitmproxy/mitmproxy-ca-cert.pem
+  if [[ ! -v MITMPROXY_CA_CERT && -f $default_ca && -r $default_ca ]]; then
+    ca_cert=$default_ca
+  fi
+  if [[ -n $ca_cert ]]; then
+    prepare_engine_ca "$ca_cert" || { stop_rest_api 1; return 1; }
   fi
 }
 
