@@ -2,30 +2,17 @@
 
 *This article is about the rod-wielding Emberling. For the tamable Emberling, see Emberling.*
 
-[Aside block] Emberling Shaman
-------------------------------
+Infobox: Emberling Shaman
+-------------------------
 
-### Health
-
-30 ( x 15)
-
-### Damage
-
-Contact: 1-3 
- Fire Easy: 2 
- Fire Normal: 4-5 
- Fire Hard: 7 
-### Drops
-
-See Drops
-
-### Experience
-
-7
-
-### ID
-
-emberling\_shaman
+* **Health**: 30 ( x 15)
+* **Damage**: Contact: 1-3 
+   Fire Easy: 2 
+   Fire Normal: 4-5 
+   Fire Hard: 7 
+* **Drops**: See Drops
+* **Experience**: 7
+* **ID**: emberling\_shaman
 
 **Emberling Shamans** are hostile mobs that are summoned after every brazier has been lit up on top of the Sludgeon Tower.
 
@@ -38,7 +25,7 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 Emberling Shamans are nearly identical to their wild Emberling counterparts - they are fiery creatures that resemble salamander nymphs, differentiated from their aforementioned cousins by their bipedal stance, the orange-hot metal rods they carry, and the small whirl of fiery particles which constantly surrounds them.
 
@@ -47,15 +34,16 @@ Emberling Shamans are found at the top of the Sludgeon Tower; upon lighting all 
 Emberling Shamans will continue to spawn whenever the Beam Origin is activated, even after this has initially been done, granted that the puzzle in the Sludgeon Tower has not been completed.
 
 Drops
--------
+-----
 
 The drops from Emberling Shamans are derived from the emberling\_shaman loot table.
 
 The following is a list of all of the items that can be dropped by Emberling Shamans, including their rolls, quantities, and weights.
 
-| **Emberling Shaman** Drops | | |
-| --- | --- | --- |
+**Emberling Shaman** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Undying Embers** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -70,7 +58,7 @@ The following is a list of all of the items that can be dropped by Emberling Sha
 Visit the Loot Tables page for more information on loot.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -81,7 +69,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:EmberlingLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:EmberlingLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:EmberlingLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:EmberlingLiving4.ogg https://the-betweenlands.fandom.com/wiki/File:EmberlingLiving5.ogg | Emberling clicks | Hostile | Plays when an Emberling Shaman is idle. | emberling\_living |
 
 History
----------
+-------
 
 * Release 3.7.1:
   + Updated Spawn Egg colors.

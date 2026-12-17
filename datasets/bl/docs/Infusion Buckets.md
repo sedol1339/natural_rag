@@ -1,29 +1,14 @@
 # Infusion Buckets
 
-[Aside block] Infusion Buckets
-------------------------------
+Infobox: Infusion Buckets
+-------------------------
 
-### Type
-
-Other
-
-### Renewable
-
-Yes (except  
-Syrmorite Bucket)
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-bl\_bucket\_infusion
-
+* **Type**: Other
+* **Renewable**: Yes (except  
+  Syrmorite Bucket)
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: bl\_bucket\_infusion
 **Infusion Buckets** are undistilled mixtures used to create Infusions and Aspect Vials.
 
 They are created by mixing Aspects together in a boiling Infuser filled with Swamp Water, and then shift right-clicking the Infuser to collect the resulting mixture in a Weedwood or Syrmorite Bucket.
@@ -38,7 +23,7 @@ Contents
 * 3 History
 
 Infusing & Distilling
------------------------
+---------------------
 
 Each Infusion Bucket has a tooltip listing the amount of time in seconds that the mixture, if valid, was in the Infuser, as well as the ingredients inside and the Aspects and amounts of them within each ingredient. These Aspects determine what the Infusion Bucket will brew into; the amounts of the Aspects can also determine the potency and duration of any resulting Infusions, and the Aspect amount in any resulting Aspect Vials.
 
@@ -57,12 +42,12 @@ In order to produce functional results from an Infusion Bucket, its mixture must
 Both Infusions and Aspect Vials can be collected from the Alembic using either type of Dentrothyst Vial.
 
 Emptying
-----------
+--------
 
 Infusion Buckets, if so desired, can be emptied of liquid by shift right-clicking them onto any block. The liquid will evaporate instantly in a puff of steam and the empty bucket will be left behind.
 
 History
----------
+-------
 
 * Release 3.3.0:
   + Added Syrmorite Bucket variations.

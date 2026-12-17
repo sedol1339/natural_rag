@@ -1,31 +1,14 @@
 # Lurker Skin Shield
 
-[Aside block] Lurker Skin Shield
---------------------------------
+Infobox: Lurker Skin Shield
+---------------------------
 
-### Type
-
-Equipment
-
-### Durability
-
-1200
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-lurker\_skin\_shield
+* **Type**: Equipment
+* **Durability**: 1200
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: lurker\_skin\_shield
 
 Lurker Skin Shield when held by the player
 
@@ -46,19 +29,19 @@ Contents
 * 8 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Lurker Skin Shield** | Lurker Skin (6) + Weedwood Stick |  |
 
 Blocking
-----------
+--------
 
 Like any shield, the Lurker Skin Shield can be held up to block melee and ranged attacks from the front. The player receives a small amount of knockback upon blocking. The shield can be temporarily disabled by an axe attack. If the player is inflicted with Slugarm Brew, then attacks will not be blocked.
 
 Rafting
----------
+-------
 
 In addition to functioning as a shield, the Lurker Skin Shield can also be used as a raft. Right-clicking water while holding a Lurker Skin Shield will place the shield down and automatically seat the player on it, making it useful for a quick escape. Shift right-clicking with the shield allows it to be placed without entering it, after which it can be mounted manually with another right-click.
 
@@ -67,7 +50,7 @@ The Lurker Skin Raft controls identically to the vanilla Boat, using the normal 
 Pressing shift while on the Lurker Skin Raft will dismount the player, automatically picking the raft up and equipping it in the player's offhand slot. If the slot is occupied, it will attempt to put the shield in a regular inventory slot; if there is no space, it will not be picked up upon dismounting. A free-standing raft can be broken and collected back as a shield by punching it a few times.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged Lurker Skin Shield can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -76,7 +59,7 @@ Like most other equipment with durability, a damaged Lurker Skin Shield can be r
 | Fully repairs **Lurker Skin Shield** | Damaged **Lurker Skin Shield** + Sulfur (5-10) + Life Crystal (4-13% charge) |  |
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, the Lurker Skin Shield can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The type of gem equipped can be seen in its tooltip. The bonuses provided can be seen on the gem's own tooltip.
 
@@ -85,19 +68,19 @@ As with most equipment, the Lurker Skin Shield can be equipped with a Middle Ge
 | Applies corresponding Middle Gem to **Lurker Skin Shield** | **Lurker Skin Shield** + Any Middle Gem |  |
 
 Corrosion
------------
+---------
 
 The Lurker Skin Shield does not corrode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Shield Wall | Equip yourself with a Betweenlands shield | Serious Business | Have a Weedwood, **Lurker Skin**, Bone, Octine, Syrmorite, Valonite, or Dentrothyst Shield in your inventory | fighter /shield\_wall |
 
 History
----------
+-------
 
 * Release 3.4.0:
   + Can now be used as a Lurker Skin Raft.

@@ -9,7 +9,7 @@ Every recipe requires Anadia Remains and either a Silt Crab or Bubbler Crab cont
 For more information on filtering, view the Crab Pot Filter page.
 
 Bubbler Crab
---------------
+------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Bubbler Crab
 | Root (4) | (Bubbler Crab) Root Pod + Anadia Remains |  |
 
 Silt Crab
------------
+---------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

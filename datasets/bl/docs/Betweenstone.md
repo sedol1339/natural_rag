@@ -1,47 +1,18 @@
 # Betweenstone
 
-[Aside block] Betweenstone
---------------------------
+Infobox: Betweenstone
+---------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-betweenstone
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: betweenstone
 
 Betweenstone ingame
 
@@ -56,12 +27,12 @@ Contents
 * 4 History
 
 Plant Support
----------------
+-------------
 
 Betweenstone supports the placement and growth of Cave Grass and Cave Moss.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -75,14 +46,14 @@ Crafting Uses
 | Betweenstone Pebble (item) (2) | **Betweenstone** |  |
 
 Smelting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Smooth Betweenstone + 0.1 XP | **Betweenstone** + Any fuel |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Now drops from Boulder Sprites.
 * **Beta 1.0.0**: Introduced.

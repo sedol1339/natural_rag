@@ -27,6 +27,6 @@ Outside of The Betweenlands, the Food Sickness effect is disabled, so food taken
 Each individual item ID counts as a separate food item in Food Sickness. This means that raw and cooked forms of foods count as different items, and the same goes for different type of donuts, jello, and so forth.
 
 Trivia
---------
+------
 
 * There are more than 40 different possible messages that can be used for all of the messages in Food Sickness.

@@ -1,50 +1,21 @@
 # Smooth Betweenstone
 
-[Aside block] Smooth Betweenstone
----------------------------------
+Infobox: Smooth Betweenstone
+----------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-smooth  
-\_betweenstone  
-mossy\_smooth  
-\_betweenstone
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: smooth  
+  \_betweenstone  
+  mossy\_smooth  
+  \_betweenstone
 
 Smooth Betweenstone ingame
 
@@ -61,21 +32,21 @@ Contents
 * 4 History
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Smooth Betweenstone** + 0.1 XP | Betweenstone + Any fuel |  |
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Mossy Smooth Betweenstone | **Smooth Betweenstone** + Moss or Moss (item) or Cave Moss or Cave Moss (item) |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -88,6 +59,6 @@ Crafting Uses
 | Betweenstone Button | **Smooth Betweenstone** |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

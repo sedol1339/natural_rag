@@ -4,9 +4,10 @@ The following is a list of all IDs used by Items added by the Betweenlands mod.
 
 All IDs fall under the namespace "thebetweenlands".
 
-| List of Item IDs | |
-| --- | --- |
+List of Item IDs
+
 | **Item** | **ID** |
+| --- | --- |
 | **Electric Upgrade** | aa\_upgrade\_electric |
 | **Glide Upgrade** | aa\_upgrade\_glide |
 | **Ascent Upgrade** | aa\_upgrade\_leap |

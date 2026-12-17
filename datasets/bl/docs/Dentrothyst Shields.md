@@ -1,38 +1,21 @@
 # Dentrothyst Shields
 
-[Aside block] Dentrothyst Shields
----------------------------------
+Infobox: Dentrothyst Shields
+----------------------------
 
-### Type
-
-Equipment
-
-### Durability
-
-1200
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-dentrothyst\_shield  
-\_green  
-dentrothyst\_shield  
-\_green\_polished  
-dentrothyst\_shield  
-\_orange  
-dentrothyst\_shield  
-\_orange\_polished
+* **Type**: Equipment
+* **Durability**: 1200
+* **Renewable**: No
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: dentrothyst\_shield  
+  \_green  
+  dentrothyst\_shield  
+  \_green\_polished  
+  dentrothyst\_shield  
+  \_orange  
+  dentrothyst\_shield  
+  \_orange\_polished
 
 Both Green Dentrothyst Shields when held by the player
 
@@ -52,7 +35,7 @@ Contents
 * 7 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -62,14 +45,14 @@ Crafting Recipes
 | Orange Polished Dentrothyst Shield | Orange Polished Dentrothyst (6) + Weedwood Stick |  |
 
 Blocking
-----------
+--------
 
 Like any shield, Dentrothyst Shields can be held up to block melee and ranged attacks from the front. The player receives a small amount of knockback upon blocking. The shields can be temporarily disabled by an axe attack. If the player is inflicted with Slugarm Brew, then attacks will not be blocked.
 
 Dentrothyst Shields have the unique ability to prevent the player from receiving effects from splash potions while blocking, including those from thrown Infusions. If the player is inflicted with Slugarm Brew, splash effects will not be blocked either.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged Dentrothyst Shield can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -78,7 +61,7 @@ Like most other equipment with durability, a damaged Dentrothyst Shield can be r
 | Fully repairs corresponding **Dentrothyst Shield** | Any damaged **Dentrothyst Shield** + Sulfur (6-10) + Life Crystal (4-13% charge) |  |
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, a Dentrothyst Shield can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The type of gem equipped can be seen in its tooltip. The bonuses provided can be seen on the gem's own tooltip.
 
@@ -87,19 +70,19 @@ As with most equipment, a Dentrothyst Shield can be equipped with a Middle Gem�
 | Applies corresponding Middle Gem to corresponding **Dentrothyst Shield** | Any **Dentrothyst Shield** + Any Middle Gem |  |
 
 Corrosion
------------
+---------
 
 Dentrothyst Shields do not corrode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Shield Wall | Equip yourself with a Betweenlands shield | Serious Business | Have a Weedwood, Lurker Skin, Bone, Octine, Syrmorite, Valonite, or **Dentrothyst Shield** in your inventory | fighter /shield\_wall |
 
 History
----------
+-------
 
 * Release 3.4.0: Can now be equipped with a Middle Gem.
 * Release 3.3.0:

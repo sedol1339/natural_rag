@@ -1,48 +1,19 @@
 # Chiseled Betweenstone
 
-[Aside block] Chiseled Betweenstone
------------------------------------
+Infobox: Chiseled Betweenstone
+------------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-betweenstone  
-\_chiseled
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: betweenstone  
+  \_chiseled
 
 Chiseled Betweenstone ingame
 
@@ -56,19 +27,19 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Chiseled Betweenstone** | Betweenstone Brick Slab (2) |  |
 
 Notes
--------
+-----
 
 * The Chiseled Betweenstone texture depicts the face of a Swamp Hag.
 
 History
----------
+-------
 
 * Beta 2.0.1: Renamed back to original name.
 * Beta 2.0.0: Renamed to Chiseled Betweenstone Bricks.

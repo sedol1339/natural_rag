@@ -2,48 +2,19 @@
 
 *For other bricks, see Bricks (disambiguation).*
 
-[Aside block] Scabyst Bricks
-----------------------------
+Infobox: Scabyst Bricks
+-----------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-scabyst\_bricks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: scabyst\_bricks
 
 Scabyst Bricks ingame
 
@@ -57,14 +28,14 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Scabyst Bricks** (4) | Scabyst (4) |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -73,6 +44,6 @@ Crafting Uses
 | Scabyst Brick Wall (6) | **Scabyst Bricks** (6) |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Introduced.

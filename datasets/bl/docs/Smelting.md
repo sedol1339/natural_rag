@@ -13,7 +13,7 @@ Contents
 * 4 Outdated or Unused
 
 Foods
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Foods
 | Sludge Jello + 0.3 XP | Sludge Ball + Any fuel |  |
 
 Ores
-------
+----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Ores
 | Valonite Splinter + 0.1 XP | Any Valonite Tool or Valonite Armor piece + Any fuel |  |
 
 Other
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ Other
 | Torch | Damp Torch + Any fuel |  |
 
 Outdated or Unused
---------------------
+------------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

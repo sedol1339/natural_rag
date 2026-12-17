@@ -2,24 +2,13 @@
 
 Map Color
 
-[Aside block] Sludge Plains
----------------------------
+Infobox: Sludge Plains
+----------------------
 
-### Dimension
-
-The Betweenlands
-
-### Grass Color
-
-#5B3522
-
-### Foliage Color
-
-#D36423
-
-### Water Color
-
-#3A2F0B
+* **Dimension**: The Betweenlands
+* **Grass Color**:  #5B3522
+* **Foliage Color**:  #D36423
+* **Water Color**:  #3A2F0B
 
 **Sludge Plains** are Betweenlands biomes characterized by large masses of relatively flat, very muddy land covered in sludge, with dead foliage, sparse Rotten Weedwood Trees, and dirty rivers of Swamp Water occasionally breaking up the land. It is the rarest of all biomes in the Betweenlands, and one of the most dangerous and difficult biomes to traverse as well.
 
@@ -38,9 +27,10 @@ Contents
 * 7 History
 
 Sub-Biomes
-------------
+----------
 
 ### Sludge Plains Clearing
+
 Map Color
 
 The Sludge Plains Clearing landscape
@@ -48,7 +38,7 @@ The Sludge Plains Clearing landscape
 The **Sludge Plains Clearing** sub-biome contains a single, relatively flat island made primarily of Compacted Mud. A Sludgeon will always spawn in the center of this sub-biome, with the Sludgeon Tower on the surface.
 
 Composition
--------------
+-----------
 
 Regular Sludge Plains biomes consist of:
 
@@ -77,7 +67,7 @@ Sludge Plains Clearing biomes consist of:
 * Menhir, rarely
 
 Mobs
-------
+----
 
 The following mobs can spawn naturally on the surface in both Sludge Plains biomes:
 
@@ -94,7 +84,7 @@ The following mobs can spawn naturally on the surface in both Sludge Plains biom
 Sludge Plains biomes are also some of the only biomes that the Dreadful Peat Mummy can be summoned in.
 
 Structures
-------------
+----------
 
 The following structures can generate in regular Sludge Plains biomes:
 
@@ -109,7 +99,7 @@ The following structures can generate in Sludge Plains Clearing biomes:
 * Sludgeon, always
 
 Gallery
----------
+-------
 
 A Sludge Plains with a couple of Ruins.
 
@@ -126,7 +116,7 @@ Betweenlands Showcase- Sludge Plains
 A video of the old Sludge Plains from the 1.7.10 versions.
 
 Notes
--------
+-----
 
 * It is recommended for players to obtain and wear Rubber Boots before attempting to traverse this biome, due to the high quantity of Mud.
   + Note that Rubber Boots will not improve the ability to walk on Sludgy Dirt, however.
@@ -134,7 +124,7 @@ Notes
 * Middle Gem Ores generate more often in Sludge Plains than in other biomes.
 
 History
----------
+-------
 
 * Release 3.6.0: Chiromaw Greebling Riders (later renamed to Greebling Riders) now spawn in Sludge Plains biomes.
 * Beta 3.5.0: Added Sludge Plains Clearing sub-biome.

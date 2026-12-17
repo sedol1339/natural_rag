@@ -1,7 +1,7 @@
 # Samite
 
-[Aside block] Samite
---------------------
+Infobox: Samite
+---------------
 
 * Dull Lavender
 * Maroon
@@ -20,50 +20,20 @@
 * Midnight Purple
 * Pewter Grey
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-?
-
-### Tool
-
-None
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-samite
-
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: ?
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: samite
 **Samite** is a dyable decoration block. There are 16 colors, one for each dye.
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -71,13 +41,13 @@ Crafting Recipes
 | Corresponding **Samite** | Any Dye (Empty Weedwood Bowl is left behind) + Any **Samite** |  |
 
 Crafting uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding Samite Canvas Panel | Any **Samite** + Weedwood Stick (4) |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Introduced

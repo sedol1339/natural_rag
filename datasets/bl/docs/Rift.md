@@ -1,19 +1,11 @@
 # Rift
 
-[Aside block] Rift
-------------------
+Infobox: Rift
+-------------
 
-### Duration
-
-24:00 - 30:00
-
-### Delay Time
-
-10:00 - 15:00
-
-### ID
-
-rift
+* **Duration**: 24:00 - 30:00
+* **Delay Time**: 10:00 - 15:00
+* **ID**: rift
 
 The narrow, zigzagging Rift variant
 
@@ -41,7 +33,7 @@ Contents
 * 5 History
 
 Effects
----------
+-------
 
 Anywhere from a minute and a half to 4 seconds *before* the Rift event starts (*or* ends), occasional creaking sounds will reverberate throughout the dimension. When the event first starts, a loud tearing sound will play, and a Rift will abruptly appear in a random location in the sky. It can appear as one of three different visual variants: A medium-sized crescent-like split, a very narrow zigzagging crack, or a wide-open break.
 
@@ -63,6 +55,7 @@ While the Rift event is primarily visual and the daylight cycle has little effec
 The Rift will remain in the position that it first appeared for the duration of the event. Once the event ends, the Rift will fade out and disappear, and light levels in the dimension will return to their usual, deep darkness.
 
 ### Prediction
+
 The Wind Chime forecast visual for the Rift event
 
 The Rift event can be predicted up to 5 minutes before it starts by a Wind Chime, or up to 10 minutes before if it is attuned to the event.
@@ -74,6 +67,7 @@ When forecasting, a forecast visual will emanate from the Wind Chime, and a uniq
 | https://the-betweenlands.fandom.com/wiki/File:Chimes\_rift.ogg | N/A | Blocks | Plays when a Wind Chime forecasts the Rift event | chimes\_rift |
 
 ### Manual Control
+
 The Rift event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -81,7 +75,7 @@ The Rift event can be manually turned/toggled on and off using the following com
 ```
 
 Gallery
----------
+-------
 
 A low, medium-sized Rift at night.
 
@@ -96,7 +90,7 @@ A low, wide Rift at day.
 A low, wide Rift during the Heavy Rain event.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -104,14 +98,14 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Rift\_open.ogg | Rift opens | Ambient/Environment | Plays in The Betweenlands when the Rift event starts | rift\_open |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | In the Air Tonight | Predict a weather event with windchimes | All Over Again | Be near a Wind Chime when it detects an upcoming Event and chimes | craftsman /feel\_it\_coming |
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Can now be predicted ahead of time by a Wind Chime.

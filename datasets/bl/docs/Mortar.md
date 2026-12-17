@@ -1,47 +1,18 @@
 # Mortar
 
-[Aside block] Mortar
---------------------
+Infobox: Mortar
+---------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mortar
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mortar
 
 The Mortar ingame
 
@@ -59,14 +30,14 @@ Contents
 * 5 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Mortar** | Cragrock (5) + Weedwood Stick (2) |  |
 
 How to Use
-------------
+----------
 
 The Mortar's interface can be accessed with right-click. Grinding requires the following items:
 
@@ -80,21 +51,21 @@ The Mortar must be left-clicked once for each item ground. However, this process
 The resulting item/s can be retrieved from the right slot of the interface.
 
 Grinding Recipes
-------------------
+----------------
 
 To view all default grinding recipes, visit the Grinding page.
 
 You can add your own grinding recipes in the recipes.json in the config.
 
 Sounds
---------
+------
 
 grind:
 
 https://the-betweenlands.fandom.com/wiki/File:Grind.ogg
 
 History
----------
+-------
 
 * Release 3.8.0: Improved the grinding animation.
 * Release 3.3.6: Is now activated with left-click, and GUI is opened with right-click.

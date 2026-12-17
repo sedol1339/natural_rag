@@ -10,18 +10,20 @@ Contents
 * 2 History
 
 Looting
----------
+-------
 
 Greebling Corpses can be looted by left clicking them, though they will not always yield loot when this is done. Each corpse will drop items twice, but these drops are not necessarily distinct. Once a corpse has dropped loot twice, it will disappear.
 
 ### Loot
+
 The items from looting Greebling Corpses are derived from the greebling\_corpse loot table.
 
 The following is a list of all of the items that can be looted from Greebling Corpses, including their rolls, quantities, and weights.
 
-| **Greebling Corpse** Loot Items | | |
-| --- | --- | --- |
+**Greebling Corpse** Loot Items
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls: | | |
 | **Betweenstone Pebble** | 1-5 | 10/104 (9.62%) |
 | **Reed Rope** | 1-2 | 10/104 (9.62%) |
@@ -45,6 +47,6 @@ The following is a list of all of the items that can be looted from Greebling Co
 Visit the Loot Tables page for more information on loot.
 
 History
----------
+-------
 
 * Release 3.6.0: Introduced.

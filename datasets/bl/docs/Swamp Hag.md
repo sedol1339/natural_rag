@@ -1,29 +1,15 @@
 # Swamp Hag
 
-[Aside block] Swamp Hag
------------------------
+Infobox: Swamp Hag
+------------------
 
-### Health
-
-40 ( x 20)
-
-### Damage
-
-Easy: 3 
-Normal: 4 
-Hard: 6 
-### Drops
-
-See Drops
-
-### Experience
-
-5
-
-### ID
-
-swamp\_hag
-
+* **Health**: 40 ( x 20)
+* **Damage**: Easy: 3 
+  Normal: 4 
+  Hard: 6 
+* **Drops**: See Drops
+* **Experience**: 5
+* **ID**: swamp\_hag
 **Swamp Hags** are undead mobs that spawn occasionally in Swamplands, Patchy Islands, Coarse Islands, and Raised Isles biomes, as well as more commonly anywhere underground in the Cavern and Lake Cavern layers. They will spawn at a heavily increased rate and in all surface Betweenlands biomes during a Blood Sky, and also spawn from Monster Spawners in Shrines, Underground Oases, Cragrock Towers, and the Wight Fortress.
 
 Contents
@@ -37,7 +23,7 @@ Contents
 * 6 History
 
 Description
--------------
+-----------
 
 Swamp Hags are about 2.5 blocks tall, and appear as skeletal creatures with scarred and overgrown limbs and with glowing yellow eyes. They stagger when they walk, as an added horror factor. They act like the average hostile mob, and deal average melee damage. In addition, with each hit they have a chance not to take knockback.
 
@@ -54,20 +40,21 @@ Swamp Hags have a chance to spawn applied with a random Amulet, which will give 
 Swamp Hags can be killed in one hit using a rare loot weapon, the Hag Hacker.
 
 Strategy
-----------
+--------
 
 Individual Swamp Hags and even small groups of them are quite easy to handle; their AI is essentially that of a vanilla zombie, and their stats are only slightly higher. Large groups of them can be a different story however, especially if they sneak up to you from behind; bring a shield in this case, ideally an octine one, as that makes groups far easier. Just be on the lookout for those appearances and you'll be fine.
 
 Drops
--------
+-----
 
 The drops from Swamp Hags are derived from the swamp\_hag loot table.
 
 The following is a list of all of the items that can be dropped by Swamp Hags, including their rolls, quantities, and weights.
 
-| **Swamp Hag** Drops | | |
-| --- | --- | --- |
+**Swamp Hag** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Slimy Bone** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -82,7 +69,7 @@ The following is a list of all of the items that can be dropped by Swamp Hags, i
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -91,7 +78,7 @@ Advancements
 | Crowd Control | Knock back three **Swamp Hags** in a row with a Syrmorite Shield | Shield Wall | Use the Syrmorite Shield's charging ability to hit one or more **Swamp Hags** three times in the same charge attack | fighter /crowd\_control |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -100,7 +87,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:SwampHagLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:SwampHagLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:SwampHagLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:SwampHagLiving4.ogg | Swamp Hag groans | Hostile | Plays randomly when a Swamp Hag is alive. | swamp\_hag\_living |
 
 History
----------
+-------
 
 * Release 3.7.1: Updated Spawn Egg colors.
 * Release 3.7.0: Now spawns as part of Peat Mummy riders, with unique behavior.

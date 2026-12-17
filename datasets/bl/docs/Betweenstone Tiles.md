@@ -2,55 +2,26 @@
 
 *Not to be confused with Weak Betweenstone Tiles or Glowing Betweenstone Tile. For other tiles, see Tiles (disambiguation).*
 
-[Aside block] Betweenstone Tiles
---------------------------------
+Infobox: Betweenstone Tiles
+---------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-betweenstone  
-\_tiles  
-mossy  
-\_betweenstone  
-\_tiles  
-cracked  
-\_betweenstone  
-\_tiles
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: betweenstone  
+  \_tiles  
+  mossy  
+  \_betweenstone  
+  \_tiles  
+  cracked  
+  \_betweenstone  
+  \_tiles
 
 Betweenstone Tiles ingame
 
@@ -64,7 +35,7 @@ Contents
 * 3 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -72,13 +43,13 @@ Crafting Recipes
 | Mossy Betweenstone Tiles | **Betweenstone Tiles** + Moss or Moss (item) or Cave Moss or Cave Moss (item) |  |
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Cracked Betweenstone Tiles + 0.1 XP | **Betweenstone Tiles** + Any fuel |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

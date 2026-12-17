@@ -1,51 +1,22 @@
 # Pressure Plates
 
-[Aside block] Pressure Plates
------------------------------
+Infobox: Pressure Plates
+------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-Weedwood: 15.0  
-All Others: 30.0
-
-### Tool
-
-Weedwood:  
-Hand or Axe  
-All Others:  
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: Weedwood: 15.0  
+  All Others: 30.0
+* **Tool**: Weedwood:  
+  Hand or Axe  
+  All Others:  
+  Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Pressure Plates ingame
 
@@ -61,7 +32,7 @@ Contents
 * 5 History
 
 Types
--------
+-----
 
 This is the list of Pressure Plates available, their IDs, and their trigger functionalities:
 
@@ -73,7 +44,7 @@ This is the list of Pressure Plates available, their IDs, and their trigger func
 | Weedwood Plank Pressure Plate | weedwood\_plank \_pressure\_plate | Can be triggered by players, mobs, items or arrows. |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -82,17 +53,17 @@ Crafting Recipes
 | Syrmorite Pressure Plate | Syrmorite Ingot (2) |  |
 
 Functionality
----------------
+-------------
 
 Like vanilla Pressure Plates, Betweenlands Pressure Plates are capable of detecting specific entities that are on top of them, outputting redstone current when doing so.
 
 Fuel
-------
+----
 
 Weedwood Plank Pressure Plates can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per pressure plate block.
 
 History
----------
+-------
 
 * Beta 2.0.0: Syrmorite Pressure Plate recipe changed.
 * **Beta 1.0.0**: Introduced.

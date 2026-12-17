@@ -7,7 +7,7 @@ The Spook, Winter and Snowfall events are also date-specific holiday events, mea
 Events can be manually toggled with the following command: /blevent <toggle/on/off> thebetweenlands:<event name>. Event names are the same as those listed on this wiki, but with underscores instead of spaces. (E.G. Heavy rain is thebetweenlands:heavy\_rain)
 
 List of Events
-----------------
+--------------
 
 *For a more detailed description, visit the event's page*
 
@@ -22,7 +22,7 @@ List of Events
 * Winter: A Christmas season exclusive event where textures chance to frosty variants and water begins to freeze.
 
 Gallery
----------
+-------
 
 Auroras
 

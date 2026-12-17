@@ -1,36 +1,18 @@
 # Item Scroll
 
-[Aside block] Item Scroll
--------------------------
+Infobox: Item Scroll
+--------------------
 
 * Normal
 * Fabricated
 
-### Type
-
-Material
-
-### Tooltip
-
-Used in: Animator
-
-### Renewable
-
-Item Scroll: No  
-Fabricated Scroll: Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data values 40, 49)*
-
+* **Type**: Material
+* **Tooltip**: Used in: Animator
+* **Renewable**: Item Scroll: No  
+  Fabricated Scroll: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data values 40, 49)*
 **Item Scrolls** are items that can be animated into other random items.
 
 There are two varieties: Normal Item Scrolls and craftable **Fabricated Scrolls**.
@@ -51,9 +33,10 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 Fabricated Scrolls can be crafted from Loot Scraps, the recycled remains of various rare Loot items.
 
 | Result | Ingredients | Recipe |
@@ -61,9 +44,11 @@ Fabricated Scrolls can be crafted from Loot Scraps, the recycled remains of vari
 | **Fabricated Scroll** | Shapeless: Amate Paper + Loot Scraps (3) |  |
 
 ### Drops
+
 Fabricated Scrolls can drop rarely from looting Greebling Corpses and Greebling Coracles.
 
 ### Loot
+
 Normal Item Scrolls can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underwater Ruins, Underground Ruins, Tar Pool Dungeons, Cragrock Towers, and the Wight Fortress.
@@ -72,9 +57,10 @@ Normal Item Scrolls can be found as Loot from:
 * Weedwood Chests in Idol Head Statues, Shrines, Cragrock Towers, the Wight Fortress, and the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Animating Uses
+
 When animated in an Animator, both Item Scrolls and Fabricated Scrolls will turn into a random item (or stack of items) from a selection, with better items having a rarer chance to be obtained.
 
 | Result | Ingredients | Recipe |
@@ -83,16 +69,18 @@ When animated in an Animator, both Item Scrolls and Fabricated Scrolls will turn
 | Random Item (weights vary \* 3/5) | **Fabricated Scroll** + Sulfur (16) + Life Crystal fuel (16 charge) |  |
 
 Loot
-------
+----
 
 The loot from animating Item Scrolls and Fabricated Scrolls is derived from two loot tables: scroll and fabricated\_scroll, respectively.
 
 The following is a list of all of the items that can be obtained from Item Scrolls and Fabricated Scrolls, including their rolls, quantities, and weights.
 
 ### scroll
-| **Item Scroll** Random Items | | |
-| --- | --- | --- |
+
+**Item Scroll** Random Items
+
 | **Random Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Octine Ingot** | 5-12 | 20/193 (10.36%) |
 | **Syrmorite Ingot** | 5-12 | 20/193 (10.36%) |
@@ -112,11 +100,13 @@ The following is a list of all of the items that can be obtained from Item Scrol
 | **Music Disc Loot** (see music\_disc) | 1 | 5/193 (2.59%) |
 
 ### fabricated\_scroll
+
 The loot from animating Fabricated Scrolls is mostly the same as a normal Item Scroll, except there is a chance that the animation attempt will "fail" and the scroll will simply return some of the Loot Scraps used to make it.
 
-| Fabricated Scroll Random Items | | |
-| --- | --- | --- |
+Fabricated Scroll Random Items
+
 | **Random Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | ****Item Scroll** Loot** (see scroll) | 1 | 3/5 (60%) |
 | **Loot Scraps** | 1-3 | 2/5 (40%) |
@@ -124,14 +114,14 @@ The loot from animating Fabricated Scrolls is mostly the same as a normal Item S
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Gambling Addict | Animate way too many **Item Scrolls** | Ruined It | Animate 15 **Item Scrolls** in the Animator (does *not* include **Fabricated Scrolls**) | adventurer /gambling\_addict |
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Reduced Amulet Socket weight in loot table.

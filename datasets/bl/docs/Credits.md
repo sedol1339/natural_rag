@@ -2,9 +2,10 @@
 
 The Betweenlands Mod is developed by **Angry Pixel**, a comprehensive team of talented people. The following is a list of members and their roles, along with any other contributors to the mod.
 
-| Credits | |
-| --- | --- |
+Credits
+
 | **Role** | **Member** |
+| --- | --- |
 | **Project Lead** | MrCompost |
 | **Coders** | TheCyberBrick Vadis365 Imdutch21 Pau101 BobMowzie GoryMoon |
 | **Texturers** | MrCompost TripleHeadedSheep |

@@ -2,48 +2,19 @@
 
 *Not to be confused with Weak Polished Limestone, a form of this block susceptible to falling.*
 
-[Aside block] Polished Limestone
---------------------------------
+Infobox: Polished Limestone
+---------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-polished\_limestone
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: polished\_limestone
 
 Polished Limestone ingame
 
@@ -58,14 +29,14 @@ Contents
 * 4 History
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Polished Limestone** + 0.1 XP | Limestone + Any fuel |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -76,13 +47,13 @@ Crafting Uses
 | Limestone Pillar (2) | **Polished Limestone** (2) |  |
 
 Grinding Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Limestone Flux (3) | **Polished Limestone** + Pestle (1 use) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

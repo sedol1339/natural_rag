@@ -1,45 +1,18 @@
 # Octine Ore
 
-[Aside block] Octine Ore
-------------------------
+Infobox: Octine Ore
+-------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (13)
-
-### Hardness
-
-1.5
-
-### Blast Resistance
-
-30
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-octine\_ore
+* **Transparency**: No
+* **Luminance**: Yes (13)
+* **Hardness**: 1.5
+* **Blast Resistance**: 30
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: octine\_ore
 
 Octine Ore in-game
 
@@ -58,30 +31,34 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Generation
+
 Octine Ore generates somewhat uncommonly underground between Y-layers 70 and 45 within Betweenstone, in the lower parts of the Cavern layer.
 
 ### Drops
+
 Octine Ore can drop somewhat rarely from Boulder Sprites.
 
 Properties
-------------
+----------
 
 ### Particles
+
 Small fire particles will constantly emanate from Octine Ore.
 
 Uses
-------
+----
 
 ### Smelting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Octine Ingot (amount can be doubled with Limestone Flux) + 0.7 XP | **Octine Ore** + Any fuel |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Now drops from Boulder Sprites.
 * Alpha 3.2.0:

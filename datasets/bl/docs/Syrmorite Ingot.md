@@ -1,28 +1,13 @@
 # Syrmorite Ingot
 
-[Aside block] Syrmorite Ingot
------------------------------
+Infobox: Syrmorite Ingot
+------------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 11)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 11)*
 **Syrmorite Ingots** are items primarily used in making shields, armor, shears, buckets, and other utilities.
 
 Contents
@@ -40,20 +25,23 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Ingot** | Syrmorite Nugget (9) |  |
 | **Syrmorite Ingot** (9) | Block of Syrmorite |  |
 
 ### Smelting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Ingot** (amount can be doubled with Limestone Flux) + 0.7 XP | Syrmorite Ore + Any fuel |  |
 
 ### Animating Recipes
+
 Syrmorite Ingots have a chance to be found as treasure from animating Item Scrolls or Fabricated Scrolls.
 
 | Result | Ingredients | Recipe |
@@ -62,15 +50,18 @@ Syrmorite Ingots have a chance to be found as treasure from animating Item Scrol
 | **Syrmorite Ingot** (5-12) (20/193 weight \* 3/5) | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |
 
 ### Trimming
+
 Syrmorite Ingots can be obtained from trimming a *treasure* Anadia item with Slender or Stubby body type (that is not rotten) in the Trimming Table. In the case of the Stubby body type, the amount obtained per item depends on the Anadia's Size attribute, with larger sizes yielding more ingots.
 
 ### Loot
+
 Syrmorite Ingots can be found as Loot from Weedwood Chests in Idol Head Statues, Cragrock Towers, the Wight Fortress, and the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Block of Syrmorite | **Syrmorite Ingot** (9) |  |
@@ -96,14 +87,14 @@ Uses
 | Draeton Furnace Upgrade | **Syrmorite Ingot** + Weedwood Plank Slab (2) + Sulfur Furnace + Weedwood Stick (2) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | New Shinies | Obtain a **Syrmorite** or Octine Ingot | Advanced Darkness | Have an Octine Ingot or **Syrmorite Ingot** in your inventory | miner /new\_shinies |
 
 History
----------
+-------
 
 * Release 3.9.0: Can now be obtained from trimming a treasure Anadia item in the Trimming Table.
 * Beta 3.5.0:

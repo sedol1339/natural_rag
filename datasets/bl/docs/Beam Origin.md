@@ -2,48 +2,19 @@
 
 *(Not to be confused with Beam Lens, Beam Lens Support, or Beam Passage)*
 
-[Aside block] Beam Origin
--------------------------
+Infobox: Beam Origin
+--------------------
 
-### Transparency
-
-Yes (when placed)
-
-### Luminance
-
-Yes (beam shaders)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-6000.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_tower\_beam\_origin
+* **Transparency**: Yes (when placed)
+* **Luminance**: Yes (beam shaders)
+* **Hardness**: ?
+* **Blast Resistance**: 6000.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_tower\_beam\_origin
 
 The Beam Origin ingame
 
@@ -59,7 +30,7 @@ Contents
 * 3 History
 
 Puzzle
---------
+------
 
 The Beam Origin renders as a downwards-pointed pyramid when placed. When first found, it will be in its "inactive" state, when it appears dark. The player and nearby Braziers are mirrored when looking into the origin, and the mirrored Braziers will be lit with fire even if they are not actually lit yet, indicating that they should be lit.
 
@@ -70,7 +41,7 @@ As long as the Beam Origin remains activated, the green beam it generates can th
 Note that the Beam Origin will deactivate again if any of the Braziers powering it becomes unlit or is removed.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -78,6 +49,6 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Beam\_activate.ogg | Beam activates | Blocks | Plays when the Beam Origin is linked to all four lit Braziers | beam\_activate |
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

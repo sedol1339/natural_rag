@@ -1,15 +1,10 @@
 # Nibbletwig Tree
 
-[Aside block] Nibbletwig Tree
------------------------------
+Infobox: Nibbletwig Tree
+------------------------
 
-### Type
-
-?
-
-### Generation
-
-Swamplands
+* **Type**: ?
+* **Generation**: Swamplands
 
 A group of Nibbletwig Trees
 
@@ -25,7 +20,7 @@ Contents
 * 3 History
 
 Composition
--------------
+-----------
 
 Nibbletwig Trees consist of:
 
@@ -34,11 +29,11 @@ Nibbletwig Trees consist of:
 * Poison Ivy, hanging from the leaves
 
 Growing
----------
+-------
 
 Nibbletwig Trees can be grown with Nibbletwig Saplings.
 
 History
----------
+-------
 
 * Release 3.3.0: Introduced.

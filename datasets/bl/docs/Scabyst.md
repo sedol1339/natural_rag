@@ -1,28 +1,13 @@
 # Scabyst
 
-[Aside block] Scabyst
----------------------
+Infobox: Scabyst
+----------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 39)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 39)*
 **Scabyst** is an item primarily used in coating equipment to prevent Corrosion.
 
 Contents
@@ -38,20 +23,23 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Scabyst** (9) | Block of Scabyst |  |
 
 ### Drops
+
 Scabyst drops from breaking Scabyst Ore with an Octine Pickaxe or better.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Block of Scabyst | **Scabyst** (9) |  |
@@ -62,6 +50,7 @@ Uses
 | Scabyst Trapdoor (2) | **Scabyst** (6) |  |
 
 #### Coating
+
 Scabyst can be used to "coat" any Betweenlands Tools and Weapons affected by Corrosion (encompassing Shovels, Pickaxes, Axes, Swords and other melee weapons, Bows, the Simple Slingshot, and the Sickle). This will keep the item's Corrosion from increasing any further until the Scabyst coating eventually wears off. Coated items can still have their corrosion level *decreased* by other methods, without removing any Scabyst coating on the item in the process.
 
 Coating, similar to corrosion, is a value between 0 and 600 on equipment, initially at 0. The exact value out of 600 can be viewed as a tooltip on the affected item when Advanced Tooltips are toggled on (F3+H). Otherwise, coating is represented by four tooltips for each stage:
@@ -78,14 +67,14 @@ Each piece of Scabyst applied to the equipment gives it 75 coating points, and a
 | Coats corresponding Tool or Weapon (75 points per piece) | Any corrodable Tool or Weapon + **Scabyst** (1-8) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Onions Have Layers, Tools Alike | Coat your tools against Corrosion | Hardware Laundry | Craft any corrodable Betweenlands Equipment with **Scabyst** | survivalist /onions\_have\_layers |
 
 History
----------
+-------
 
 * Release 3.4.0: Added to oredict.
 * Release 3.3.0: Added Advancement.

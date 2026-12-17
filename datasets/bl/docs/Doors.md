@@ -2,50 +2,21 @@
 
 *Not to be confused with Dungeon Door.*
 
-[Aside block] Doors
--------------------
+Infobox: Doors
+--------------
 
-### Transparency
-
-Varies
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0 (Wooden)  
-30.0 (All Others)
-
-### Tool
-
-Wooden: Hand or Axe  
-All Others: Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Varies
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0 (Wooden)  
+  30.0 (All Others)
+* **Tool**: Wooden: Hand or Axe  
+  All Others: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Doors ingame
 
@@ -59,7 +30,7 @@ Contents
 * 3 History
 
 Types
--------
+-----
 
 This is the list of Doors available, their IDs, and how they can be opened:
 
@@ -75,7 +46,7 @@ This is the list of Doors available, their IDs, and how they can be opened:
 | Weedwood Door | weedwood\_door \_item | Can be opened and closed manually or with redstone activation. |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -88,7 +59,7 @@ Crafting Recipes
 | Scabyst Door (3) | Scabyst (6) |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Added Hearthgrove Plank, Nibbletwig Plank, and Scabyst Doors.
 * Release 3.3.0:

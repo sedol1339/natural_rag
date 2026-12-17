@@ -1,7 +1,7 @@
 # Middle Gem Ores
 
-[Aside block] Middle Gem Ores
------------------------------
+Infobox: Middle Gem Ores
+------------------------
 
 * Aqua
 * Crimson
@@ -10,45 +10,18 @@
 * Crimson Winter
 * Green Winter
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (12)
-
-### Hardness
-
-1.5
-
-### Blast Resistance
-
-30
-
-### Tool
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-aqua\_middle\_gem\_ore  
-crimson\_middle\_gem\_ore  
-green\_middle\_gem\_ore
+* **Transparency**: No
+* **Luminance**: Yes (12)
+* **Hardness**: 1.5
+* **Blast Resistance**: 30
+* **Tool**:
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: aqua\_middle\_gem\_ore  
+  crimson\_middle\_gem\_ore  
+  green\_middle\_gem\_ore
 
 Middle Gem Ores ingame
 
@@ -69,24 +42,28 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Generation
+
 Middle Gem Ores generate rarely as single blocks underwater within Mud in any biome on the surface of The Betweenlands, though most commonly in Sludge Plains biomes.
 
 Properties
-------------
+----------
 
 ### Detection
+
 Middle Gem Ores can be detected through blocks by using a Gem Singer.
 
 ### Events
+
 Placed Middle Gem Ores will take on alternative textures during the Winter seasonal event.
 
 Uses
-------
+----
 
 ### Purifying Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Aqua Middle Gem | **Aqua Middle Gem Ore** + Sulfur + Swamp Water (250 mB) |  |
@@ -94,7 +71,7 @@ Uses
 | Green Middle Gem | **Green Middle Gem Ore** + Sulfur + Swamp Water (250 mB) |  |
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Updated textures.

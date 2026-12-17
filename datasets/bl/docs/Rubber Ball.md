@@ -2,37 +2,20 @@
 
 :   *Not to be confused with Rubber.*
 
-[Aside block] Rubber Ball
--------------------------
+Infobox: Rubber Ball
+--------------------
 
 * Ball
 * Syrmorite Bucket
 
-### Type
-
-Material - Other
-
-### Tooltip
-
-*Syrmorite Bucket with Solid Rubber*:  
-Right click to extract the rubber from the bucket
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 23)*  
-syrmorite\_bucket\_solid\_rubber
+* **Type**: Material - Other
+* **Tooltip**: *Syrmorite Bucket with Solid Rubber*:  
+  Right click to extract the rubber from the bucket
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 23)*  
+  syrmorite\_bucket\_solid\_rubber
 
 **Rubber Balls** are items primarily used in making boots and vials.
 
@@ -52,14 +35,16 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Rubber Ball** (9) | Rubber Block |  |
 
 ### Smelting Recipes
+
 Smelting a Weedwood Bucket with Rubber will directly produce 3 Rubber Balls and destroy the bucket in the process. Smelting a Syrmorite Bucket with Rubber will instead produce a Syrmorite Bucket with Solid Rubber, which can be reused once emptied.
 
 | Result | Ingredients | Recipe |
@@ -68,18 +53,21 @@ Smelting a Weedwood Bucket with Rubber will directly produce 3 Rubber Balls and 
 | **Syrmorite Bucket with Solid Rubber** + 0.5 XP | Syrmorite Bucket (Rubber) + Any fuel |  |
 
 ### Throwing Infusions
+
 A Rubber Ball has a chance to be left behind upon throwing any Infusion.
 
 Properties
-------------
+----------
 
 ### Emptying
+
 Right-clicking a Syrmorite Bucket with Solid Rubber will yield 3 Rubber Balls and leave behind an empty Syrmorite Bucket.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Rubber Block | **Rubber Ball** (9) |  |
@@ -90,7 +78,7 @@ Uses
 | Draeton Balloon | **Rubber Ball** (5) + Lurker Skin (3) |  |
 
 History
----------
+-------
 
 * Release 3.4.0:
   + Each bucket smelted or emptied now yields 3 Rubber Balls, up from 1.

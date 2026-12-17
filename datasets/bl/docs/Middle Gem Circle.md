@@ -14,7 +14,7 @@ Contents
 * 3 History
 
 Description
--------------
+-----------
 
 Middle Gems can be applied via crafting to most Tools and Weapons (encompassing Shovels, Pickaxes, Axes, Swords and other melee weapons, and Bows), Shields, Armor, and empty Amulets. These apply combat bonuses to the equipment, which have a chance to take effect when either the corresponding tool deals damage, the corresponding armor piece is damaged, or the corresponding shield blocks an attack. Each gem has an offensive and defensive bonus, and which one is used depends on if the gem is applied to a tool/weapon (offensive) or armor piece/shield (defensive). However, Amulets give both offensive *and* defensive bonuses, although they trigger independently. Stacking multiple pieces of equipped gear with the same gem applied increases the chances of the appropriate bonus triggering, as well as the power of its effects (to a limit).
 
@@ -46,17 +46,19 @@ The number of Amulets a player can wear at a time can be increased with an Amule
 Middle Gems *can* be applied to non-Betweenlands equipment, although they will never appear on the item's texture.
 
 ### Upgrading Amphibious Armor
+
 Middle Gems can be applied onto Amphibious Armor, but instead of being crafted with the armor piece, they must be placed in one or more of its upgrade slots (up to 3 can be placed in each slot). Each slot with a Middle Gem upgrade gives the armor piece the same bonuses as the gem would normally provide when equipped. Only one type of Middle Gem can be used to upgrade per armor piece, but multiple of the same type can be used, although the effects do not stack.
 
 Amphibious Armor will utilize the Middle Gems like any other upgrade, meaning each gem item at the top of an upgrade stack will receive durability damage when the armor itself is damaged, and will retain this durability loss even if taken out of the armor, becoming unstackable with other Middle Gem items even of the same type. Each item has a maximum durability of 64 before breaking, and the armor will then start using the next item down if it was stacked.
 
 ### Other Mobs
+
 Swamp Hags, Wights, Tar Beasts, Peat Mummies, and the Dreadful Peat Mummy can rarely spawn with one or more Middle Gem Amulet affects, which work the same as they do on a player. Like an Amulet-wearing player, the applied Middle Gems can be seen circling the mob.
 
 Middle Gem Amulets can also be equipped onto player-serving mobs (Tar Minions and tamed Harlequin Toads). Amulet Slots can also be used to increase the number of amulets that can be applied to any given mob, although this currently only works for Tar Minions(verify?).
 
 Application Recipes
----------------------
+-------------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -66,7 +68,7 @@ Application Recipes
 | Applies corresponding Middle Gem to Amulet | Shapeless: Amulet (empty) + Any Middle Gem |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Now applies to shields.
 * Alpha 3.0.0: Now provides both offensive and defensive bonuses.

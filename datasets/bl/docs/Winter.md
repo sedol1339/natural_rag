@@ -1,19 +1,11 @@
 # Winter
 
-[Aside block] Winter
---------------------
+Infobox: Winter
+---------------
 
-### Duration
-
-From December 24 - 31
-
-### Delay Time
-
-N/A
-
-### ID
-
-winter
+* **Duration**: From December 24 - 31
+* **Delay Time**: N/A
+* **ID**: winter
 
 Water frozen over during the Winter event
 
@@ -36,7 +28,7 @@ Contents
 * 4 History
 
 Effects
----------
+-------
 
 When the Winter event first starts, text will appear above the player's HUD, saying "You hear the sound of sleigh bells in the distance..."
 
@@ -74,9 +66,11 @@ Several gameplay changes will also occur during the Winter event:
 * The Auroras event can only *start* naturally during this event *or* the Rift event. Note that it can remain active after Winter has ended.
 
 ### Sub-Event
+
 The Snowfall sub-event can only occur while the Winter event is also occurring. This accompanies the Winter effects with snowfall that generates snow layers.
 
 ### Manual Control
+
 The Winter event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -84,21 +78,21 @@ The Winter event can be manually turned/toggled on and off using the following c
 ```
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Winter is Coming (hidden) | Experience the **Winter** event | Dank World | Be in The Betweenlands when the **Winter** event is active | adventurer /winter\_is\_coming |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
 | https://the-betweenlands.fandom.com/wiki/File:Ambient\_frosty.ogg | N/A | Ambient/Environment | Plays constantly on the surface of The Betweenlands during the Winter event | ambient\_frosty |
 
 History
----------
+-------
 
 * Release 3.8.1: Now only occurs during the last week of December, instead of the entire month.
 * Release 3.7.2: Baubles now generate during the Winter event.

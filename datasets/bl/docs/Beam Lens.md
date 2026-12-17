@@ -2,49 +2,20 @@
 
 *(Not to be confused with Beam Origin or Beam Passage)*
 
-[Aside block] Beam Lens
------------------------
+Infobox: Beam Lens
+------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-6000.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_tower\_beam\_relay  
-mud\_tower\_beam\_lens\_supports
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 6000.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_tower\_beam\_relay  
+  mud\_tower\_beam\_lens\_supports
 
 Beam Lenses ingame
 
@@ -60,7 +31,7 @@ Contents
 * 3 History
 
 Puzzle
---------
+------
 
 Beam Lenses generate, usually with Supports, in specific arrangements throughout the Sludgeon Tower. They are always found oriented downwards by default, but can be reoriented in any of the six different directions by right-clicking them. The order in which they are reoriented when clicked is as follows: Down -> Up -> North -> South -> West -> East.
 
@@ -71,13 +42,13 @@ Beam Lens Supports are different in that they do not direct or reset the beam, b
 The beam must be directed through several Beam Lens and Passages until it reaches the Dungeon Door at the base of the tower, whereupon the door will upon and allow access to the Labyrinthine Vaults of the Sludgeon.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
 | https://the-betweenlands.fandom.com/wiki/File:Beam\_switch.ogg | Beam switches | Blocks | Plays when the Beam Lens is reoriented | beam\_switch |
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

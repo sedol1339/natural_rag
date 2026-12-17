@@ -2,48 +2,19 @@
 
 *Not to be confused with Fences.*
 
-[Aside block] Fence Gates
--------------------------
+Infobox: Fence Gates
+--------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-10.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Varies
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 10.0
+* **Tool**: Hand or Axe
+* **Renewable**: Varies
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Fence Gates ingame
 
@@ -58,7 +29,7 @@ Contents
 * 4 History
 
 Types
--------
+-----
 
 This is the list of Fence Gates available and their IDs:
 
@@ -74,7 +45,7 @@ This is the list of Fence Gates available and their IDs:
 | Weedwood Plank Fence Gate | weedwood\_plank \_fence\_gate |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -87,12 +58,12 @@ Crafting Recipes
 | Rotten Plank Fence Gate | Rotten Planks (2) + Weedwood Stick (4) |  |
 
 Fuel
-------
+----
 
 Fence Gates can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per fence gate block.
 
 History
----------
+-------
 
 * Beta 3.5.0: Added Rotten Plank Fence Gate.
 * Release 3.4.0: Added Hearthgrove Plank and Nibbletwig Plank Fence Gates.

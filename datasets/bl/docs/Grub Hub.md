@@ -2,48 +2,19 @@
 
 A Grub Hub is used to farm Silk Grubs from Weedwood Bushes.
 
-[Aside block] Grub Hub
-----------------------
+Infobox: Grub Hub
+-----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-2
-
-### Blast Resistance
-
-15
-
-### Tool
-
-Any Axe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-grub\_hub
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 2
+* **Blast Resistance**: 15
+* **Tool**: Any Axe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: grub\_hub
 
 Contents
 --------
@@ -54,14 +25,14 @@ Contents
 * 4 Trivia
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Grub Hub | Weedwood Planks (2) + Small Animated Spirit Tree Face Mask (4) + Filtered Silt Glass Jar |  |
 
 Usage
--------
+-----
 
 A Grub Hub surrounded by Weedwood Bushes.
 
@@ -72,11 +43,11 @@ The hub only has one internal inventory slot. If allowed to fill before running 
 The Grub Hub will interact with Hoppers, Syrmorite Hoppers, and Water Filters.
 
 History
----------
+-------
 
 * Release 3.9.0: Added.
 
 Trivia
---------
+------
 
 * Its name is likely a reference to the american fast food delivery service "Grubhub", which was heavily mocked throughout 2020 for its poorly-recieved "Delivery Dance" commercial.

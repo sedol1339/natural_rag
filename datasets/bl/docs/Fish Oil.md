@@ -2,32 +2,18 @@
 
 **Fish Oil** is a liquid that can be acquired by Steeping Anadia Remains with Clean Water.
 
-[Aside block] Fish Oil
-----------------------
+Infobox: Fish Oil
+-----------------
 
 * Fluid
 * Weedwood Bucket
 * Syrmorite Bucket
 
-### Type
-
-Liquid
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-bl\_bucket\_fish\_oil
+* **Type**: Liquid
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: bl\_bucket\_fish\_oil
 
 Contents
 --------
@@ -39,16 +25,17 @@ Contents
 * 3 History
 
 Crafting
-----------
+--------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Fish Oil** | Anadia Remains (4) + Clean Water |  |
 
 Uses
-------
+----
 
 ### Crafting uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Treated Weedwood Planks | Weedwood Planks (8) + Bucket of Fish Oil |  |
@@ -59,6 +46,7 @@ Uses
 | Treated Rotten Planks | Rotten Planks (8) + Bucket of Fish Oil |  |
 
 ### Steeping uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Dull Lavender Dye | Ground Blue Eyed Grass + **Fish Oil** |  |
@@ -78,6 +66,6 @@ Uses
 |  |  |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Introduced.

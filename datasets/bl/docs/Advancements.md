@@ -18,7 +18,7 @@ Contents
 * 9 History
 
 Adventurer
-------------
+----------
 
 This tree pertains to the steps needed to get to The Betweenlands, as well as exploring and discovering new things within the dimension.
 
@@ -56,7 +56,7 @@ This tree pertains to the steps needed to get to The Betweenlands, as well as ex
 | The Vinyl Countdown (hidden) | Collect all Betweenlands music discs | Gambling Addict | Same as description | adventurer /the\_vinyl\_coutndown |
 
 Survivalist
--------------
+-----------
 
 This tree pertains to survival necessities and mechanics in The Betweenlands.
 
@@ -78,7 +78,7 @@ This tree pertains to survival necessities and mechanics in The Betweenlands.
 | Onions Have Layers, Tools Alike | Coat your tools against Corrosion | Hardware Laundry | Craft any corrodable Betweenlands Equipment with Scabyst | survivalist /onions\_have\_layers |
 
 Craftsman
------------
+---------
 
 This tree pertains to certain crafting elements in The Betweenlands.
 
@@ -107,7 +107,7 @@ This tree pertains to certain crafting elements in The Betweenlands.
 | Dye Hard | Create every dye color using a Steeping Pot | Paint Job | Get all 16 varieties of Dyes in your inventory (does not have to be at the same time) | dye\_hard |
 
 Miner
--------
+-----
 
 This tree pertains to cave mining in The Betweenlands.
 
@@ -121,7 +121,7 @@ This tree pertains to cave mining in The Betweenlands.
 | Rock Bottom | Enter the Pitstone Caves | Advanced Darkness | Enter the Lake Cavern layer | miner /rock\_bottom |
 
 Farmer
---------
+------
 
 This tree pertains to the Betweenlands Farming system.
 
@@ -147,7 +147,7 @@ This tree pertains to the Betweenlands Farming system.
 | Grubhub Inc. | Awaken a Grub Hub using Pheromone Extract | Multicore Threading | Right-click on a Grub Hub with some Pheromone Extract in hand | grubhub\_inc |
 
 Fighter
----------
+-------
 
 This tree pertains to combat elements and fighting mobs and bosses in The Betweenlands.
 
@@ -177,7 +177,7 @@ This tree pertains to combat elements and fighting mobs and bosses in The Betwee
 | Banshees in the Barriers | Defeat a Barrishee | Chopping Boy | Same as description | fighter /banshess\_in\_the\_barriers |
 
 Herbalist
------------
+---------
 
 This tree pertains to the Betweenlands Herblore system, as well as other adjacent processes.
 
@@ -191,12 +191,12 @@ This tree pertains to the Betweenlands Herblore system, as well as other adjacen
 | A Kind Heart After All | Release a test-Gecko | Screw PETA | Break a Gecko Cage with a Gecko inside of it | herbalist /a\_kind\_heart |
 
 Trivia
---------
+------
 
 * The advancement Onions Have Layers, Tools Alike is a direct reference to the 2001 dreamworks film, Shrek. At one point the main character, Shrek, tells his sidekick Donkey that ogres are like onions, saying: "Ogres are like onions, onions have layers, ogres have layers".
 
 History
----------
+-------
 
 * Release 3.9.0: Added the Percolation Station, Omega 3s, I'll Treat You Right, Paint Job, Let It Shine, Dye Hard, Your Bush Smells, Moving Day, Multicore Threading, Grubhub Inc., Steep Learning Curve, Tea Bagging, You Can't See Me, and Home Remedy Extraordinaire Advancements.
 * Release 3.8.0: Added the Shake It Off, The Vinyl Countdown, I Think You've Urned This, Banshees in the Barriers, Fertile Soil, Bountiful Barnacles, Premium Produce, Uh Oh, Stinky, Sacrifices Were Made, Teach a Man to Fish, Fishy Business, Jar O' Worms, Net Fish and Chill, Fish Guts, Authentic Flavor, Nature's Purifier, Aquaman and It's A Trap! Advancements.

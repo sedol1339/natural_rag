@@ -1,23 +1,12 @@
 # Marsh
 
-[Aside block] Marsh
--------------------
+Infobox: Marsh
+--------------
 
-### Dimension
-
-The Betweenlands
-
-### Grass Color
-
-#627017
-
-### Foliage Color
-
-#63B581
-
-### Water Color
-
-#485E18
+* **Dimension**: The Betweenlands
+* **Grass Color**:  #627017
+* **Foliage Color**:  #63B581
+* **Water Color**:  #485E18
 
 **Marshes** are Betweenlands biomes characterized by small, very flat landmasses scattered in Swamp Water, with large quantities of tall, reedy grasses and sparse Weedwood Trees.
 
@@ -38,9 +27,10 @@ Contents
 * 6 History
 
 Variants
-----------
+--------
 
 ### Marsh 0
+
 Map Color
 
 The Marsh 0 landscape
@@ -48,6 +38,7 @@ The Marsh 0 landscape
 The **Marsh 0** biome contains larger and more patchy landmasses, with larger pools of Swamp Water separating them.
 
 ### Marsh 1
+
 Map Color
 
 The Marsh 1 landscape
@@ -55,7 +46,7 @@ The Marsh 1 landscape
 The **Marsh 1** biome contains smaller and more fragmented landmasses, with smaller pools of Swamp Water separating them.
 
 Composition
--------------
+-----------
 
 Both Marsh biomes consist of:
 
@@ -86,7 +77,7 @@ Both Marsh biomes consist of:
 * Menhir, rarely
 
 Mobs
-------
+----
 
 The following mobs can spawn naturally on the surface in both Marsh biomes:
 
@@ -102,7 +93,7 @@ The following mobs can spawn naturally on the surface in both Marsh biomes:
 Marsh biomes are also some of the only biomes that the Dreadful Peat Mummy can be summoned in.
 
 Structures
-------------
+----------
 
 The following structures can generate in both Marsh biomes:
 
@@ -113,7 +104,7 @@ The following structures can generate in both Marsh biomes:
 * Wight Fortress, rarely
 
 Gallery
----------
+-------
 
 A Marsh 0 with a Shrine.
 
@@ -130,7 +121,7 @@ Betweenlands Showcase- Marsh
 A video of the old Marsh from the 1.7.10 versions.
 
 History
----------
+-------
 
 * Release 3.8.0: Smoldering Peat and Betweenstone Pebbles now generate in Marsh biomes.
 * Release 3.6.0: Chiromaw Greebling Riders (later renamed to Greebling Riders) now spawn in Marsh biomes.

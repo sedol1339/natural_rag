@@ -2,50 +2,21 @@
 
 *Not to be confused with Double Swamp Tallgrass.*
 
-[Aside block] Swamp Tallgrass
------------------------------
+Infobox: Swamp Tallgrass
+------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-0.0
-
-### Tool
-
-None
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-Yes
-
-### ID
-
-swamp\_tallgrass  
-items\_plant\_drop/28  
-items\_crushed/2
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 0.0
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: Yes
+* **ID**: swamp\_tallgrass  
+  items\_plant\_drop/28  
+  items\_crushed/2
 
 Swamp Tallgrass ingame
 
@@ -65,7 +36,7 @@ Contents
 * 9 History
 
 Coloration
-------------
+----------
 
 Swamp Tallgrass takes on different foliage colors depending on what biome it is in. The grass color is:
 
@@ -77,39 +48,39 @@ Swamp Tallgrass takes on different foliage colors depending on what biome it is 
 * #2AFF00 to  #50A040 in Swamplands biomes
 
 Collection
-------------
+----------
 
 Swamp Tallgrass must be harvested with Syrmorite Shears to be collected. When harvested with a Sickle, it instead drops Swamp Tallgrass Blades, which can then be ground into Ground Swamp Tallgrass.
 
 Growing
----------
+-------
 
 Swamp Tallgrass will grow to adjacent plant-supporting blocks when on top of composted Dug Swamp Dirt, Dug Swamp Grass, Dug Purified Swamp Dirt, or Dug Purified Swamp Grass. However, its growth will halt if the composted block it is growing on becomes decayed, or if its compost is depleted after enough harvests.
 
 Potting
----------
+-------
 
 Swamp Tallgrass can be placed decoratively inside of Mud Brick Flower Pots with a right-click. It can then be taken out by right-clicking the pot again.
 
 Compostability
-----------------
+--------------
 
 Swamp Tallgrass has a compost process time of 6 minutes and 40 seconds and a compost amount of 5. Visit the Compost page for more information regarding the composting mechanic.
 
 Events
---------
+------
 
 Placed Swamp Tallgrass will take on alternative textures during the Spook and Winter seasonal events.
 
 Grinding Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Swamp Tallgrass | Swamp Tallgrass Blades + Pestle (1 use) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -117,7 +88,7 @@ Advancements
 | I'm a Druid | Harvest ingredients using your Sickle | Herbalist | Break any of these plants, fungi, or corals with a Sickle | herbalist /im\_a\_druid |
 
 History
----------
+-------
 
 * Release 3.3.0:
   + Now has biome coloration.

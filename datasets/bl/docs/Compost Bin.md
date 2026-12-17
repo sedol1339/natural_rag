@@ -1,45 +1,18 @@
 # Compost Bin
 
-[Aside block] Compost Bin
--------------------------
+Infobox: Compost Bin
+--------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-2
-
-### Blast Resistance
-
-15
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-compost\_bin
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 2
+* **Blast Resistance**: 15
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: compost\_bin
 
 The Compost Bin in-game
 
@@ -60,17 +33,19 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Compost Bin** | Weedwood Planks (5) + Syrmorite Ingot (2) |  |
 
 Properties
-------------
+----------
 
 ### Composting
+
 The Compost Bin can be opened and closed with left-click. While open, it can be right-clicked with compostable items to put them inside. The number of items that can be put in is limited depending on their compost value, although the items do not all have to be the same. Attempting to put a non-compostable item in the Bin will display the message, "This item is not compostable". When the Bin is full, it will not accept any more items, and display the message, "The compost bin is full."
 
 Once the lid is closed, the items inside will begin composting, indicated by the green particles emitting from the Bin. Items take a varying amount of time to compost depending on the item, and if there are multiple items inside with different time values, they will finish independently of each other. Each item will also yield a different amount of Compost depending on the item, so the amount of compost collected depends on the items composted.
@@ -80,6 +55,7 @@ When the bin is finished composting, the items will convert to a layer of compos
 If the Compost Bin is destroyed while composting, items that have not finished will be recovered, but any finished compost will be lost.
 
 ### Compost Times & Amounts
+
 The following is a list of all compostable blocks and items, the amount of time they take to compost, and the compost value they add to the Bin. One Compost item is produced every 25 value points. This means having a total value between 1 and 25 will produce one Compost, between 26 and 50 will produce two Compost, and so on.
 
 One Compost Bin can hold a maximum of 20 items at a time, but will also stop accepting items if the total compost value of the items inside reaches or exceeds 400.
@@ -180,13 +156,14 @@ Compost Values
 Players can add their own compostable items in the recipes.json in the config.
 
 Uses
-------
+----
 
 ### Fuel
+
 The Compost Bin can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per bin block.
 
 History
----------
+-------
 
 * Release 3.3.6:
   + Now opened by left-clicking.

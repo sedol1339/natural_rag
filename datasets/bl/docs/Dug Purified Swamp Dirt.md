@@ -2,49 +2,22 @@
 
 *(Not to be confused with Dug Swamp Dirt)*
 
-[Aside block] Dug Purified Swamp Dirt
--------------------------------------
+Infobox: Dug Purified Swamp Dirt
+--------------------------------
 
 * Normal
 * Composted
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-0.5
-
-### Blast Resistance
-
-2.5
-
-### Tool
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-dug\_purified\_swamp\_dirt *(data values 0-1)*
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: 0.5
+* **Blast Resistance**: 2.5
+* **Tool**:
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: dug\_purified\_swamp\_dirt *(data values 0-1)*
 
 Dug Purified Swamp Dirt in-game
 
@@ -68,18 +41,21 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Digging
+
 Dug Purified Swamp Dirt is created by right-clicking on the top of Purified Swamp Dirt with a Betweenlands Shovel.
 
 Properties
-------------
+----------
 
 ### Composting
+
 Right-clicking on Dug Purified Swamp Dirt with Compost will fill the hole in the dirt with compost, allowing crops to be planted on it and plants to grow on it.
 
 ### Plant Support
+
 Dug Purified Swamp Dirt supports the placement and growth of basic plants. In addition, it supports the spread of Swamp Grass, which will turn it into Dug Purified Swamp Grass.
 
 When composted, Dug Purified Swamp Dirt supports the growth of White Pear Plants by planting White Pear Seeds, Yellow Dotted Fungus by planting Spores, and Aspectrus Plants by planting Aspectrus Seeds on a Rubber Tree Plank Fence on top of it.
@@ -89,17 +65,18 @@ Composted Dug Purified Swamp Dirt also allows basic plants placed on it to grow 
 Note that the compost inside the Dug Purified Swamp Dirt will be depleted after enough crop or plant harvests from it. It will also revert to regular Dug Swamp Dirt after three harvests of a fully grown plant. Letting grass spread over the block first will turn it into Dug Purified Swamp Grass, which lasts for six harvests.
 
 ### Decay
+
 Dug Purified Swamp Dirt that is not composted will eventually revert to regular Purified Swamp Dirt if it is left unfilled.
 
 Unlike Dug Swamp Dirt and Dug Swamp Grass, composted Dug Purified Swamp Dirt will never decay, and crops growing on it will never decay either.
 
 Drops
--------
+-----
 
 Dug Purified Swamp Dirt drops Swamp Dirt when broken. The block itself cannot be collected in Survival Mode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -109,7 +86,7 @@ Advancements
 | A Vine Bush | Collect and plant White Pear Seeds | Mr. Compost | Have White Pear Seeds in your inventory; Plant them on composted and undecayed Dug Swamp Dirt, Dug Swamp Grass, **Dug Purified Swamp Dirt**, or Dug Purified Swamp Grass | farmer /a\_vine\_bush |
 
 History
----------
+-------
 
 * Release 3.4.0: Now reverts to regular Dug Swamp Dirt after three harvests of a fully grown plant.
 * Release 3.3.0: Added Advancements.

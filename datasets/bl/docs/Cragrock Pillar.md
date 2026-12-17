@@ -1,47 +1,18 @@
 # Cragrock Pillar
 
-[Aside block] Cragrock Pillar
------------------------------
+Infobox: Cragrock Pillar
+------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-cragrock\_pillar
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: cragrock\_pillar
 
 Cragrock Pillars ingame
 
@@ -54,13 +25,13 @@ Contents
 * 2 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Cragrock Pillar** (2) | Smooth Cragrock (2) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

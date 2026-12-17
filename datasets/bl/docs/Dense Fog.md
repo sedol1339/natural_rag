@@ -1,19 +1,11 @@
 # Dense Fog
 
-[Aside block] Dense Fog
------------------------
+Infobox: Dense Fog
+------------------
 
-### Duration
-
-4:10 - 8:20
-
-### Delay Time
-
-25:00 - 33:20
-
-### ID
-
-dense\_fog
+* **Duration**: 4:10 - 8:20
+* **Delay Time**: 25:00 - 33:20
+* **ID**: dense\_fog
 
 *"Surrounding me, unending spirits, gazing ominously."*
 
@@ -32,7 +24,7 @@ Contents
 * 4 History
 
 Effects
----------
+-------
 
 Dense Fog in a Marsh biome, with a silhouette
 
@@ -45,6 +37,7 @@ In Marsh biomes, fog during the event will become even thicker and lighter than 
 A certain Simulacrum effect will only activate while this event is active.
 
 ### Prediction
+
 The Wind Chime forecast visual for the Dense Fog event
 
 The Dense Fog event can be predicted up to 5 minutes before it starts by a Wind Chime, or up to 10 minutes before if it is attuned to the event.
@@ -56,6 +49,7 @@ When forecasting, a forecast visual will emanate from the Wind Chime, and a uniq
 | https://the-betweenlands.fandom.com/wiki/File:Chimes\_dense\_fog.ogg | N/A | Blocks | Plays when a Wind Chime forecasts the Dense Fog event | chimes\_dense\_fog |
 
 ### Manual Control
+
 The Dense Fog event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -63,7 +57,7 @@ The Dense Fog event can be manually turned/toggled on and off using the followin
 ```
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -71,14 +65,14 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Ambient\_dense\_fog.ogg | N/A | N/A | Unused (ambient\_dense\_fog) | N/A |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | In the Air Tonight | Predict a weather event with windchimes | All Over Again | Be near a Wind Chime when it detects an upcoming Event and chimes | craftsman /feel\_it\_coming |
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Can now be predicted ahead of time by a Wind Chime.

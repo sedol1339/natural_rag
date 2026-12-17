@@ -2,9 +2,10 @@
 
 The following is a list of all officially released Betweenlands downloads, as well as a summary of their changelogs.
 
-| Version History | | |
-| --- | --- | --- |
+Version History
+
 | **Mod Version** | **Minecraft Version** | **Summary** |
+| --- | --- | --- |
 | **Release 3.9.6 (7 April 2023)** | 1.12.2 | Location title bug fix |
 | **Release 3.9.5 (22 January 2023)** | 1.12.2 | Music API for Eternal Melodies addon |
 | **Release 3.9.2 - 3.9.4 (21 January 2023)** | 1.12.2 | Silky Pebble and Clutch of Pheromone Thoraxes, more changes and bug fixes |

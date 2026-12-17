@@ -1,47 +1,18 @@
 # Animator
 
-[Aside block] Animator
-----------------------
+Infobox: Animator
+-----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-10.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-animator
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 10.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: animator
 
 The Animator ingame
 
@@ -62,14 +33,14 @@ Contents
 * 6 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Animator** | Weedwood Planks (3) + Weedwood Stick (2) + Betweenstone (3) + Wight's Heart |  |
 
 How to Use
-------------
+----------
 
 The Animator's interface can be accessed with right-click. Animating requires the following items:
 
@@ -88,28 +59,28 @@ If the animation process is canceled midway or the Animator runs out of Sulfur, 
 Once the animation process is complete, the Life Crystal fuel's charge will drain. If the result is an item, it can be retrieved from the same middle slot in the interface. If it is an entity, it will be spawned directly on top of the Animator.
 
 Animating Recipes
--------------------
+-----------------
 
 To view all default Animating recipes, visit the Animating page.
 
 Players can add their own Animating recipes in the recipes.json in the config.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Gambling Addict | Animate way too many Item Scrolls | Ruined It | Animate 15 Item Scrolls in the **Animator** (does *not* include Fabricated Scrolls) | adventurer /gambling\_addict |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
 | https://the-betweenlands.fandom.com/wiki/File:Animator.ogg | Animator hums | Blocks | Plays constantly when the Animator is animating | animator |
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Life Crystal Fragments can now be used in place of Life Crystals.

@@ -2,24 +2,13 @@
 
 Map Color
 
-[Aside block] Coarse Islands
-----------------------------
+Infobox: Coarse Islands
+-----------------------
 
-### Dimension
-
-The Betweenlands
-
-### Grass Color
-
-#6BC44E
-
-### Foliage Color
-
-#A8A800 to  #A87800
-
-### Water Color
-
-#1B3944
+* **Dimension**: The Betweenlands
+* **Grass Color**:  #6BC44E
+* **Foliage Color**:  #A8A800 to  #A87800
+* **Water Color**:  #1B3944
 
 **Coarse Islands** are Betweenlands biomes characterized by large, steep islands with their shores rising a block above the surrounding Swamp Water, with some Weedwood and Sap Trees and several Giant Roots intertwining throughout the biome.
 
@@ -37,9 +26,10 @@ Contents
 * 6 History
 
 Variants
-----------
+--------
 
 ### Raised Isles
+
 Map Color
 
 The Raised Isles landscape
@@ -47,7 +37,7 @@ The Raised Isles landscape
 The **Raised Isles** biome contains mostly the same terrain as the regular Coarse Islands biome, except that some of the Giant Roots reach much higher than usual and clusters of them may be holding up Raised Islands in the sky. These islands can contain some unique features, including Chiromaw Matriarch Nests inhabited by Chiromaw Matriarchs, and have unique ambience.
 
 Composition
--------------
+-----------
 
 Both Coarse Islands and Raised Isles biomes consist of:
 
@@ -77,7 +67,7 @@ Raised Isles biomes additionally consist of:
 * Rootman Simulacrum, rarely on the Giant Roots holding up Raised Islands (all variants)
 
 Mobs
-------
+----
 
 The following mobs can spawn naturally on the surface in both Coarse Islands and Raised Isles biomes:
 
@@ -97,7 +87,7 @@ The following mobs can spawn naturally on the surface in both Coarse Islands and
 * Chiromaw
 
 Structures
-------------
+----------
 
 The following structures can generate in both Coarse Islands and Raised Isles biomes:
 
@@ -113,7 +103,7 @@ Raised Isles biomes can additionally generate the following structures:
 * Chiromaw Matriarch Nest, uncommonly on top of Raised Islands
 
 Gallery
----------
+-------
 
 A Coarse Islands with several Giant Roots.
 
@@ -136,7 +126,7 @@ Betweenlands Showcase- Coarse Islands
 A video of the old Coarse Islands from the 1.7.10 versions.
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Betweenstone Pebbles now generate in Coarse Islands and Raised Isles biomes.

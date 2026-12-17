@@ -20,11 +20,12 @@ Contents
 * 7 History
 
 Process
----------
+-------
 
 The Herblore Book details a list of Aspects and Ground Items, along with other info.
 
 ### What You'll Need
+
 The following are some items that you'll need before getting started:
 
 * Herblore Book: Crafted with Amate Paper and Lurker Skin. The Herblore Book is an in-game list of Aspects, Ground Items, and Infusions, along with their properties. It starts out empty, but will note which Ground Items have which Aspects when Gecko Testing while in your inventory.
@@ -39,11 +40,13 @@ There are also a couple of utility blocks needed in this 'first' stage of Herblo
 There is a plethora of different plants you can find on your journey.
 
 ### Gathering Plant Items
+
 To start out, explore the Betweenlands and gather various plants. Different types of plants will spawn in different biomes. When broken with the Sickle, plants will drop their corresponding Plant Item, the part of the plant used in Herblore. Although it may also be wise to collect the entire plant as well (Syrmorite Shears), to farm more of them later on.
 
 Players should also take a Net and look for Geckos, which spawn in Swamplands and Coarse Islands biomes.
 
 ### Gecko Testing
+
 Once Plant Items have been collected, use the Mortar to grind them into Ground Items. Right-click the Gecko Cage with the captured Gecko to put it inside. From there, you can begin Gecko testing.
 
 A Gecko, fed an item containing the Firnalaz aspect, turning it a fiery red color.
@@ -55,6 +58,7 @@ As many items have more than one Aspect, they may need to be tested multiple tim
 The Gecko will need time to recover between tests, and will take 1 damage () for each test, meaning it will die after 6 tests if not healed. Geckos can be healed by feeding them Sap Spit.
 
 ### Creating Infusions
+
 After discovering some Aspects, you can start distilling aspects and brewing infusions. To do this, you will need a few more items:
 
 * Dentrothyst Vials: Crafted with Green Dentrothyst/Orange Dentrothyst and a Rubber Ball. They serve as the containers for Infusions and Aspect Vials.
@@ -75,7 +79,7 @@ The finished Infusion Bucket(s) can then be collected (shift-right-click with an
 Afterwards, a valid Infusion Bucket can then be put into the Alembic, turned into a proper Infusion, and be collected in Dentrothyst Vials. The Infusion obtained will depend on the combination of aspects in the Infusion Bucket used to create it. Invalid/unfinished Infusion Buckets will instead yield a varying amount of Aspect Vials, which can be used again in the Infuser to combine the correct aspects together for an infusion.
 
 Effects of Aspects on Infusions
----------------------------------
+-------------------------------
 
 Besides determining the type of Infusion, Aspects also affect Potency and Duration. Aspects in Infusion Buckets and Aspect Vials have a specified amount, shown in their tooltip, which determine the traits of the results:
 
@@ -86,24 +90,24 @@ Besides determining the type of Infusion, Aspects also affect Potency and Durati
 Aspectrus Plants.
 
 Farming Aspects
------------------
+---------------
 
 Optionally, should you continue to use Herblore, you may find it helpful to farm your Aspects. Plants can be farmed with basic plant farming, but Aspects can also be grown directly with Aspectrus Plants after obtaining Aspect Vials from brewing.
 
 This can be done by placing an Aspect Vial in a Censer, imbuing any nearby Aspectrus Plants with that Aspect. When the plant is finished growing, it will drop Aspectrus Fruit imbued with the corresponding Aspect. The fruit can be used as another brewing ingredient that is much easier to obtain, although each fruit will only contain 0.25 of an Aspect.
 
 Storing Aspects
------------------
+---------------
 
 Dentrothyst Vials or Aspect Vials can be placed directly on the ground for easy storage. Placed vials can be filled or emptied by right-clicking or shift-right-clicking them with an empty Vial or Aspect Vial of the same type, depositing or removing 0.10 Aspect per click. Each Vial can hold up to 5.0 of an Aspect.
 
 Infusion Recipes
-------------------
+----------------
 
 See the Infusing page for a list of recipes. Additionally, see the Infusions page for more information on their effects.
 
 Video
--------
+-----
 
 A couple of videos by To Asgaard explaining the entire Herblore process:
 
@@ -114,7 +118,7 @@ How To Betweenlands Infusion Brewing Betweenlands
 (outdated)
 
 History
----------
+-------
 
 * Alpha 3.0.0: Reintroduced.
 * Beta 2.0.0: Temporarily removed.

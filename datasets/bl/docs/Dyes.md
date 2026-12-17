@@ -2,8 +2,8 @@
 
 :   *Not to be confused with Dyes (fluid).*
 
-[Aside block] Dyes
-------------------
+Infobox: Dyes
+-------------
 
 * Dull Lavender
 * Maroon
@@ -22,26 +22,11 @@
 * Midnight Purple
 * Pewter Grey
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-dye *(data values 0-15)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: dye *(data values 0-15)*
 **Dyes** are items used in making various dyed blocks and items, primarily for decorative purposes.
 
 There are 16 varieties of Dye, which are a different selection of colors from vanilla Dyes. They are for the most part made using certain Ground Items, and are obtained through a slightly more complicated process via steeping.
@@ -57,21 +42,23 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Collection
+
 Any Dye item can be collected by right-clicking a Steeping Pot containing the corresponding Dye fluid with a Weedwood Bowl. Each bowl collects 250 mB worth of fluid, meaning that every steeping process yields up to 4 Dye items.
 
 See the Steeping page for more information on how to make Dye fluids.
 
 List of Dyes
---------------
+------------
 
 The following is a list of all Dyes, their Steeping ingredients, and the color they correspond to (including their hex values).
 
-| Dyes | | |
-| --- | --- | --- |
+Dyes
+
 | **Dye** | **Steeping Ingredients** | **Color** |
+| --- | --- | --- |
 | **Brown Rust Dye** | Fish Oil (1000 mB) +  Ground Copper Iris | #AC5B3B |
 | **Cadmium Green Dye** | Fish Oil (1000 mB) +  Ground Poison Ivy | #21683F |
 | **Camelot Magenta Dye** | Fish Oil (1000 mB) +  Ground Milkweed | #8E2751 |
@@ -90,9 +77,10 @@ The following is a list of all Dyes, their Steeping ingredients, and the color t
 | **Vivid Tangerine Dye** | Fish Oil (1000 mB) +  Ground Marsh Hibiscus | #FF8C8C |
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding Dyed Mud Brick Shingles (8) | Any **Dye** (empty Weedwood Bowl is left behind) + Mud Brick Shingles (8) |  |
@@ -103,6 +91,6 @@ Uses
 | Corresponding Item Frame | Shapeless: Any **Dye** (empty Weedwood Bowl is left behind) + Champagne Item Frame |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Introduced.

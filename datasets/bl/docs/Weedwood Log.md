@@ -2,48 +2,19 @@
 
 *Not to be confused with Weedwood.*
 
-[Aside block] Weedwood Log
---------------------------
+Infobox: Weedwood Log
+---------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-10.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-log\_weedwood
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 10.0
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: log\_weedwood
 
 Weedwood Logs ingame
 
@@ -61,24 +32,24 @@ Contents
 * 7 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding **Weedwood Log** (4) | Matching **Weedwood Log** (4) |  |
 
 Fuel
-------
+----
 
 Either variant of Weedwood Log can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per log.
 
 Events
---------
+------
 
 Placed Weedwood Logs will take on alternative textures during the Spook and Winter seasonal events.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -90,21 +61,21 @@ Crafting Uses
 | Weedwood Chip Path (4) | Ground Weedwood Bark (3) |  |
 
 Grinding Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Weedwood Bark | Any **Weedwood Log** + Pestle (1 use) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Getting Harder Wood | Collect wood in The Betweenlands | Craftsman | Have Weedwood, a **Weedwood Log**, a Rubber Tree Log, a Sap Tree Log, Giant Root, a Hearthgrove Log, or a Nibbletwig Log in your inventory | craftsman /getting\_harder\_wood |
 
 History
----------
+-------
 
 * Release 3.8.0: Added new texture variations.
 * Release 3.3.0:

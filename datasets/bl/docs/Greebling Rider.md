@@ -1,27 +1,15 @@
 # Greebling Rider
 
-[Aside block] Greebling Rider
------------------------------
+Infobox: Greebling Rider
+------------------------
 
-### Health
+* **Health**: 5 
+* **Damage**: 4 
+* **Drops**:  Simple Slingshot (0-1)
 
-5 
-### Damage
-
-4 
-### Drops
-
-Simple Slingshot (0-1)
-
-Chiromaw Wing (0-1)
-
-### Experience
-
-1
-
-### ID
-
-chiromaw\_greebling\_rider
+  Chiromaw Wing (0-1)
+* **Experience**: 1
+* **ID**: chiromaw\_greebling\_rider
 
 **Greebling Riders** are neutral mobs that can be found in any biome in the Betweenlands, but mostly only at high altitudes.
 
@@ -34,19 +22,19 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 Greebling Riders are Greeblings riding Chiromaws. The Greebling wields a Simple Slingshot, which it has a chance of dropping upon death.
 
 Behavior
-----------
+--------
 
 As neutral mobs, Greebling Riders will target anything that attacks them, retaliating by pelting their assailants with Betweenstone Pebbles. However, if the player is afflicted with Stench, they will attack on sight. Additionally, the riders will cause mischief by attacking puller mobs for airborne Draetons. This makes them a hazard for players traveling the skies by airship, as they will continue to attack until all puller mobs have been killed, slowing the Draeton or even leaving it unable to move. If these pebbles hit the craft itself, they may also cause leakages. Greebling Riders will also target nearby Chiromaw Matriarchs. Riders will not fire at targets that are near them, prioritizing moving away from their targets over attacking them.
 
 Upon being killed, the Greebling will use a Volarpad to glide down, before vanishing into a burst of leaves after a few seconds. It will also vanish if it collides with a block or if a player gets too close to it.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -58,7 +46,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Greebling\_hey.ogg | Greebling whistles | Hostile | Plays when a Greebling Rider becomes aggressive. | greebling\_hey |
 
 History
----------
+-------
 
 * Release 3.8.0: Now act aggressive towards players afflicted with Stench.
 * Release 3.7.1: Updated Spawn Egg colors.

@@ -1,46 +1,22 @@
 # Olm
 
-[Aside block] Olm
------------------
+Infobox: Olm
+------------
 
-### Health
+* **Health**: 8 
+* **Drops**: none
+* **Experience**: 0
+* **Entity ID**: olm
 
-8 
-### Drops
+Infobox: Olm (item)
+-------------------
 
-none
-
-### Experience
-
-0
-
-### Entity ID
-
-olm
-
-[Aside block] Olm (item)
-------------------------
-
-### Type
-
-Other
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### Item ID
-
-critter   
- {Entity:{id:”thebetweenlands:olm”}}
+* **Type**: Other
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **Item ID**: critter   
+   {Entity:{id:”thebetweenlands:olm”}}
 
 **Olms** are a passive mob that spawns in the Lake Cavern layer.
 
@@ -53,17 +29,17 @@ Contents
 * 4 History
 
 Catching
-----------
+--------
 
 Olms can be caught with a Net.
 
 Feeding
----------
+-------
 
 Olms can be fed Snot once a day to produce an Olm Egg Cluster.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -71,7 +47,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Olm\_hurt\_1.ogg   https://the-betweenlands.fandom.com/wiki/File:Olm\_hurt\_2.ogg   https://the-betweenlands.fandom.com/wiki/File:Olm\_hurt\_3.ogg | Olm hurts | Neutral | Plays when an Olm is damaged. | olm\_hurt |
 
 History
----------
+-------
 
 * Release 3.8.1: Added hurt and death sounds.
 * Release 3.8.0: Introduced.

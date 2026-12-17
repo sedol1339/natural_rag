@@ -1,46 +1,18 @@
 # Trimming Table
 
-[Aside block] Trimming Table
-----------------------------
+Infobox: Trimming Table
+-----------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-?
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-fish\_trimming\_table
-
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: ?
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: fish\_trimming\_table
 The **Trimming Table** is used to process Anadia, Silt Crabs, and Bubbler Crabs.
 
 Contents
@@ -55,27 +27,31 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Trimming Table** | Smooth Betweenstone Slab + Weedwood Log |  |
 
 Properties
-------------
+----------
 
 ### Trimming
+
 A Bone Axe is required to operate the Trimming Table.
 
 ### Trimming Outputs
+
 Trimming a Bubbler Crab or Silt Crab results in 2 Crab Claws and 2 Crabsticks.
 
 Trimming an Anadia has a variety of potential outputs. After chopping a fish, 3 outputs are shown. After taking the desired outputs, the player can choose to void the rest in exchange for Anadia Remains.
 
-| Anadia Trimming | | |
-| --- | --- | --- |
+Anadia Trimming
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Based on Anadia body type*   1 Roll | | |
 | If Skittish body type | | |
 | **Raw Anadia Meat** **(Smoked Anadia Meat if Smoked)** | 1-5 (Based on Anadia size) | 1/3 (33%) |
@@ -126,14 +102,14 @@ Trimming an Anadia has a variety of potential outputs. After chopping a fish, 3 
 | **Ascent Upgrade** | 1 | 3/40 (7.5%) |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Fish Guts | Craft and use a Trimming Table | Fishy Business | Remove an item from an output slot of a Trimming Table | craftsman /fish\_guts |
 
 History
----------
+-------
 
 * Release 3.8.1: Renamed to Trimming Table.
 * Release 3.8.0: Introduced.

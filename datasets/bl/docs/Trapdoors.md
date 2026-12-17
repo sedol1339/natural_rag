@@ -1,49 +1,20 @@
 # Trapdoors
 
-[Aside block] Trapdoors
------------------------
+Infobox: Trapdoors
+------------------
 
-### Transparency
-
-Varies
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0 (Syrmorite)  
-15.0 (All Others)
-
-### Tool
-
-Wooden: Hand or Axe  
-All Others: Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Varies
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0 (Syrmorite)  
+  15.0 (All Others)
+* **Tool**: Wooden: Hand or Axe  
+  All Others: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Trapdoors ingame
 
@@ -58,7 +29,7 @@ Contents
 * 4 History
 
 Types
--------
+-----
 
 This is the list of Trapdoors available, their IDs, and how they can be opened:
 
@@ -74,7 +45,7 @@ This is the list of Trapdoors available, their IDs, and how they can be opened:
 | Weedwood Trapdoor | weedwood\_trapdoor | Can be opened and closed manually or with redstone activation. |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -87,12 +58,12 @@ Crafting Recipes
 | Scabyst Trapdoor (2) | Scabyst (6) |  |
 
 Fuel
-------
+----
 
 Wooden Trapdoors can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per trapdoor block.
 
 History
----------
+-------
 
 * Release 3.4.0: Added Hearthgrove Plank, Nibbletwig Plank, and Scabyst Trapdoors.
 * Release 3.3.0: Added Giant Root Plank Trapdoor.

@@ -2,23 +2,13 @@
 
 *Not to be confused with Boulder Sprite or Ash Sprite.*
 
-[Aside block] Root Sprite
--------------------------
+Infobox: Root Sprite
+--------------------
 
-### Health
-
-5 
-### Drops
-
-See Drops
-
-### Experience
-
-1
-
-### ID
-
-root\_sprite
+* **Health**: 5 
+* **Drops**: See Drops
+* **Experience**: 1
+* **ID**: root\_sprite
 
 **Root Sprites** are small, passive root creatures that spawn on Giant Roots.
 
@@ -33,29 +23,30 @@ Contents
 * 6 History
 
 Animating Recipe
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Spawns **Root Sprite** | Root Pod + Sulfur (10) + Life Crystal (5% charge) |  |
 
 Description
--------------
+-----------
 
 Root Sprites run away when a player get too close, displaying leaf particles.
 
 Root Sprites are attracted to Sporelings.
 
 Drops
--------
+-----
 
 The drops from Root Sprites are derived from the root\_sprite loot table.
 
 The following is a list of all of the items that can be dropped by Root Sprites, including their rolls, quantities, and weights.
 
-| **Root Sprite** Drops | | |
-| --- | --- | --- |
+**Root Sprite** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Root Pod** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -70,7 +61,7 @@ The following is a list of all of the items that can be dropped by Root Sprites,
 Visit the Loot Tables page for more information on loot.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -79,14 +70,14 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Root\_sprite\_living\_1.ogg https://the-betweenlands.fandom.com/wiki/File:Root\_sprite\_living\_2.ogg https://the-betweenlands.fandom.com/wiki/File:Root\_sprite\_living\_3.ogg | Root Sprite whines | Neutral | Plays when a Root Sprite is idle. | root\_sprite\_living |
 
 Trivia
---------
+------
 
 * The Root Sprite is one of three sprite mobs in the game, the other two being the Ash Sprite and the Boulder Sprite.
 * The Root Sprite is currently the only sprite mob in the game that is passive, and the only one to actively avoid the player.
   + The Root Sprite is also currently the only sprite mob to spawn on the surface.
 
 History
----------
+-------
 
 * Release 3.7.1: Updated Spawn Egg colors.
 * Release 3.4.0: Introduced.

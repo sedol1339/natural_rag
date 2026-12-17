@@ -2,53 +2,26 @@
 
 *(Not to be confused with Cave Moss or Edge Moss)*
 
-[Aside block] Moss
-------------------
+Infobox: Moss
+-------------
 
 * Normal
 * Spook
 * Winter
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-0.2
-
-### Blast Resistance
-
-1
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-Yes
-
-### ID
-
-moss  
-dead\_moss  
-items\_plant\_drop *(data value 30)*  
-items\_crushed *(data value 38)*
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: 0.2
+* **Blast Resistance**: 1
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: Yes
+* **ID**: moss  
+  dead\_moss  
+  items\_plant\_drop *(data value 30)*  
+  items\_crushed *(data value 38)*
 
 Moss in-game
 
@@ -76,20 +49,23 @@ Contents
 * 6 History
 
 Obtaining
------------
+---------
 
 ### Smelting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Dead Moss** + 0.1 XP | **Moss** + Any fuel |  |
 
 ### Generation
+
 Normal Moss generates in patches in Swamplands and Patchy Islands biomes and the Swamplands Clearing sub-biome, as well as underground in the Cavern and Lake Cavern layers. It also generates on natural Giant Roots and Idol Head Statues.
 
 Properties
-------------
+----------
 
 ### Coloration
+
 Moss takes on different foliage colors depending on what biome it is in. The foliage color is:
 
 * #48B518 if in the inventory
@@ -102,28 +78,33 @@ Moss takes on different foliage colors depending on what biome it is in. The fol
 * #52AF5A in Swamplands Clearing biomes
 
 ### Growth and Decay
+
 Regular Moss naturally goes through cycles of growth, spreading to nearby blocks slowly over time and eventually dying out.
 
 Dead Moss does not grow.
 
 ### Igniting
+
 Moss can be used to create fire by holding right-click on either its placed or dropped form with an Octine Ingot. Moss that is adjacent to or on a Block of Octine will also catch fire, although this fire will not spread to further Moss blocks.
 
 ### Events
+
 Placed Moss will take on alternative textures during the Spook and Winter seasonal events, which are not affected by biome foliage colors.
 
 Drops
--------
+-----
 
 Moss drops nothing when broken. The block itself must be broken with Syrmorite Shears to be collected. When broken with a Sickle, it instead drops a Moss (item).
 
 Uses
-------
+----
 
 ### Compostability
+
 Regular Moss has a compost process time of 7 minutes and 30 seconds and a compost amount of 6. Dead Moss has a compost process time of 2 minutes and 30 seconds and a compost amount of 6. Visit the Compost page for more information regarding the composting mechanic.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Mossy Betweenstone Bricks | **Moss** or Moss (item) + Betweenstone Bricks |  |
@@ -134,12 +115,13 @@ Regular Moss has a compost process time of 7 minutes and 30 seconds and a compos
 | Swamp Talisman | **Moss** or Moss (item) + Slimy Bone + Life Crystal (full charge) |  |
 
 ### Grinding Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Moss | Moss (item) + Pestle (1 use) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -148,7 +130,7 @@ Advancements
 | I'm a Druid | Harvest ingredients using your Sickle | Herbalist | Break any of these plants, fungi, or corals with a Sickle | herbalist /im\_a\_druid |
 
 History
----------
+-------
 
 * Release 3.9.4: Changed Moss growth to be more friendly to world
 * Beta 3.5.0: Added Dead variant.

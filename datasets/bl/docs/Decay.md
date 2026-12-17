@@ -5,7 +5,7 @@ A victim under the effects of decay. Notice their HUD.
 **Decay** is a survival mechanic that affects any players in The Betweenlands dimension.
 
 Description
--------------
+-----------
 
 The decay bar is represented as a line of Sap Balls () above the player's hunger bar. Simply existing in the dimension slowly causes it to decrease at a relatively constant rate similar to hunger, although this can be accelerated slightly in combat or by standing in Heavy Rain or Swamp Water, and greatly by hazards such as an Elixir of Decay, Stagnant Water, and Lampreys.
 
@@ -14,7 +14,7 @@ As decay points drop, the player's maximum health is reduced, down to a minimum 
 Like hunger, decay has exhaustion and saturation values that decrease under similar conditions.
 
 Preventing Decay
-------------------
+----------------
 
 Although high levels of decay can be extremely dangerous, prevention is relatively simple. The most reliable method is to avoid threats that decrease decay such as swimming or combat as much as possible until the player can find a Sap Tree to harvest Balls of Sap, items which restore decay by 2 points () when eaten. These trees can be found in Swamplands, Patchy Islands, and Coarse Islands biomes. *(More on Basic Guide to Survival)*
 

@@ -1,19 +1,11 @@
 # Lake Cavern
 
-[Aside block] Lake Cavern
--------------------------
+Infobox: Lake Cavern
+--------------------
 
-### Type
-
-Natural
-
-### Generation
-
-Anywhere between the Cavern layer and bedrock
-
-### Water Color
-
-#131844 (fades in from the surface down to Y=15)
+* **Type**: Natural
+* **Generation**: Anywhere between the Cavern layer and bedrock
+* **Water Color**:  #131844 (fades in from the surface down to Y=15)
 
 A huge Lake Cavern with Underground Ruins
 
@@ -35,7 +27,7 @@ Contents
 * 7 History
 
 Composition
--------------
+-----------
 
 The Lake Cavern layer consists of:
 
@@ -53,22 +45,22 @@ The Lake Cavern layer consists of:
 * Stagnant Water, in uncommon pools
 
 Mobs
-------
+----
 
 Swamp Hags, Wights, Infestations, Stalkers, and Chiromaws can spawn down here, Anglers, Cave Fish and Cave Jellyfish in the water, and rarely Harlequin Toads if the above biome supports them.
 
 Structures
-------------
+----------
 
 Underground Ruins and Underground Oases can generate somewhat uncommonly down here, and Tar Pool Dungeons more rarely.
 
 Loot
-------
+----
 
 Pots uncommonly spawn in these caves as treasure, using cave\_pot as their loot table.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -76,7 +68,7 @@ Advancements
 | Rock Bottom | Enter the Pitstone Caves | Advanced Darkness | Enter the **Lake Cavern** layer | miner /rock\_bottom |
 
 Sounds
---------
+------
 
 ambient\_cave: https://the-betweenlands.fandom.com/wiki/File:CaveAmbience.ogg
 ambient\_cave\_spook\_1: https://the-betweenlands.fandom.com/wiki/File:Ambient\_cave\_spook\_1.ogg
@@ -84,7 +76,7 @@ ambient\_cave\_spook\_2: https://the-betweenlands.fandom.com/wiki/File:Ambient\_
 ambient\_cave\_spook\_3: https://the-betweenlands.fandom.com/wiki/File:Ambient\_cave\_spook\_3.ogg
 
 History
----------
+-------
 
 * Beta 3.5.0: Pot loot table changed from common\_pot\_loot to cave\_pot.
 * Release 3.3.1: Added new ambient tracks.

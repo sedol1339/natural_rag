@@ -1,45 +1,18 @@
 # Infuser
 
-[Aside block] Infuser
----------------------
+Infobox: Infuser
+----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-2
-
-### Blast Resistance
-
-15
-
-### Tool
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-infuser
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 2
+* **Blast Resistance**: 15
+* **Tool**:
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: infuser
 
 The Infuser in-game
 
@@ -62,17 +35,19 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Infuser** | Octine Ingot (5) + Pestle + Weedwood Stick (2) |  |
 
 Properties
-------------
+----------
 
 ### Infusing
+
 To begin the process of infusing, the Infuser must be placed directly above Smoldering Peat. Smoldering Peat can be created in the Betweenlands by placing or dropping Moss, Cave Moss, Lichen, or Thorns (or the corresponding dropped Plant Item or Ground Item), then holding down right-click on it with an Octine Ingot. The ingot will cause the plant to slowly build up flame until it turns into a fire block, without consuming the ingot in the process. Next you douce the fire, and you will see a steam effect rise from the floor. It is advised to light the fire on an infinitely fire-sustaining block, such as Peat. Additionally, a Fire Charge can be used, of which will be consumed, but will still create fire nonetheless.
 
 Next, Swamp Water must be put inside the Infuser, using either a Weedwood or Syrmorite Bucket. Up to three buckets worth of water can be added. An Infuser can also collect rainwater from the Betweenlands over time, as long as it is exposed to the sky during the Heavy Rain event. As long as the fire below is lit, the water will slowly heat up to a boiling temperature, but will cool down twice as fast if the fire is extinguished. It is recommended that all intended water buckets be put into the Infuser at the same time, because each bucket added after the water has already begun heating will reduce its current temperature by a third.
@@ -90,14 +65,17 @@ The resulting Infusion Buckets, when distilled in an Alembic, will yield a certa
 If the Aspect combination is invalid, if the mixture is collected before it is finished infusing, or if it is collected after it becomes overdone, the resulting Infusion Buckets will instead yield Aspect Vials when distilled in the Alembic. One Aspect Vial will be yielded per Aspect present in the mixture, and its amount depends on the total amount of that particular Aspect in the original ingredients.
 
 ### Infusion Aspect Combinations
+
 The following is a list of all Aspect combinations that utilize the Infuser to create the Infusion Buckets needed to make Infusions.
 
 Aspects colored in red text act as "strength" modifiers, meaning the more of that aspect is in the combination, the more potent its effect is. Aspects colored in blue text act as "duration" modifiers, meaning the more of that aspect is in the combination, the longer lasting its effect is.
 
 #### Elixirs
-| Elixir Aspect Combinations | |
-| --- | --- |
+
+Elixir Aspect Combinations
+
 | **Elixir** | **Aspect Combination** |
+| --- | --- |
 | Elixir of Decay | Yeowynn (Health) + Ordaniis (Enhance) + Dayuniis (Mind) + Byariis (Corruption) |
 | Elixir of Draining | Yeowynn (Health) + Ordaniis (Enhance) + Byariis (Corruption) |
 | Elixir of Feasting | Yeowynn (Health) + Ordaniis (Enhance) + Celawynn (Stomach) |
@@ -112,9 +90,11 @@ Aspects colored in red text act as "strength" modifiers, meaning the more of tha
 | Toughskin Elixir | Azuwynn (Muscle) + Yeowynn (Health) + Celawynn (Stomach) |
 
 #### Brews
-| Brew Aspect Combinations | |
-| --- | --- |
+
+Brew Aspect Combinations
+
 | **Brew** | **Aspect Combination** |
+| --- | --- |
 | Blindman's Brew | Freiwynn (Vision) + Dayuniis (Mind) + Ordaniis (Enhance) + Geoliirgaz (Void) + Byariis (Corruption) |
 | Brew of the Cat's Eye | Freiwynn (Vision) + Dayuniis (Mind) + Ordaniis (Enhance) + Geoliirgaz (Void) |
 | Drunkard's Brew | Freiwynn (Vision) + Dayuniis (Mind) + Ordaniis (Enhance) + Firnalaz (Fire) + Byariis (Corruption) |
@@ -125,9 +105,11 @@ Aspects colored in red text act as "strength" modifiers, meaning the more of tha
 | Swiftarm Brew | Azuwynn (Muscle) + Dayuniis (Mind) + Yunugaz (Wind) + Ordaniis (Enhance) |
 
 #### Draughts
-| Draught Aspect Combinations | |
-| --- | --- |
+
+Draught Aspect Combinations
+
 | **Draught** | **Aspect Combination** |
+| --- | --- |
 | Basilisk Draught | Azuwynn (Muscle) + Fergalaz (Earth) + Dayuniis (Mind) + Yihinren (Form) + Yunugaz (Wind) + Byariis (Corruption) |
 | Draught of Sagittarius | Freiwynn (Vision) + Dayuniis (Mind) + Byariis (Corruption) + Ordaniis (Enhance) + Armaniis (Desire) |
 | Draught of the Fogged Mind | Dayuniis (Mind) + Freiwynn (Vision) + Geoliirgaz (Void) + Ordaniis (Enhance) + Yunugaz (Wind) + Byariis (Corruption) |
@@ -138,14 +120,14 @@ Aspects colored in red text act as "strength" modifiers, meaning the more of tha
 | Weakbow Draught | Freiwynn (Vision) + Dayuniis (Mind) + Ordaniis (Enhance) + Armaniis (Desire) |
 
 Sounds
---------
+------
 
 infuser\_finished:
 
  https://the-betweenlands.fandom.com/wiki/File:InfuserFinished.ogg 
 
 History
----------
+-------
 
 * Release 3.3.10: Now plays an animation and sound when creating an invalid infusion.
 * Release 3.3.5: Now fills up with rain water in the Betweenlands.

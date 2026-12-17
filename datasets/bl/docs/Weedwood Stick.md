@@ -1,28 +1,13 @@
 # Weedwood Stick
 
-[Aside block] Weedwood Stick
-----------------------------
+Infobox: Weedwood Stick
+-----------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 20)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 20)*
 **Weedwood Sticks** are items used in making a wide variety of features, such as fences, torches, tools, and other utilities.
 
 Contents
@@ -38,25 +23,29 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Weedwood Stick** (4) | Weedwood Planks (2) |  |
 
 ### Drops
+
 Weedwood Sticks drop from breaking Weedwood Bushes and the stick variant of Nesting Blocks. They also drop from breaking Dead Weedwood Bushes with a Sickle.
 
 Additionally, Weedwood Sticks can drop from looting Greebling Corpses.
 
 Uses
-------
+----
 
 ### Fuel
+
 Weedwood Sticks can be used as fuel for any Furnace (including the Sulfur Furnace or Dual Sulfur Furnace), smelting 0.5 items per stick.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding Fence (3) | **Weedwood Stick** (2) + Matching Planks or any Weedwood Log (4) |  |
@@ -102,10 +91,11 @@ Weedwood Sticks can be used as fuel for any Furnace (including the Sulfur Furnac
 | Draeton Furnace Upgrade | **Weedwood Stick** (2) + Weedwood Plank Slab (2) + Sulfur Furnace + Syrmorite Ingot |  |
 
 #### Ore Dictionary Uses
+
 Weedwood Sticks can also be used in vanilla and other ore dictionary crafting recipes in place of Sticks.
 
 History
----------
+-------
 
 * Release 3.6.0:
   + Can now drop from breaking the stick variant of Nesting Blocks.

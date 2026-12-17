@@ -4,9 +4,10 @@ The following is a list of all IDs used by Events added by the Betweenlands mod.
 
 All IDs fall under the namespace "thebetweenlands".
 
-| List of Event IDs | |
-| --- | --- |
+List of Event IDs
+
 | **Event** | **ID** |
+| --- | --- |
 | **Auroras** | auroras |
 | **Blood Sky** | blood\_sky |
 | **Dense Fog** | dense\_fog |

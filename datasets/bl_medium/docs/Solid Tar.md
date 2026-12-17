@@ -2,48 +2,19 @@
 
 *Not to be confused with Tar, the liquid form of this block.*
 
-[Aside block] Solid Tar
------------------------
+Infobox: Solid Tar
+------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-tar\_solid
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: tar\_solid
 
 Solid Tar ingame
 
@@ -56,7 +27,7 @@ Contents
 * 2 History
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -65,6 +36,6 @@ Crafting Uses
 | Solid Tar Wall (6) | **Solid Tar** (6) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

@@ -1,28 +1,15 @@
 # Sludge Menace
 
-[Aside block] Sludge Menace
----------------------------
+Infobox: Sludge Menace
+----------------------
 
-### Health
-
-600 ( x 300)
-
-### Damage
-
-Easy: 3-4 
- Normal: 5-6 
- Hard: 8-9 
-### Drops
-
-See Drops
-
-### Experience
-
-7800
-
-### ID
-
-sludge\_menace
+* **Health**: 600 ( x 300)
+* **Damage**: Easy: 3-4 
+   Normal: 5-6 
+   Hard: 8-9 
+* **Drops**: See Drops
+* **Experience**: 7800
+* **ID**: sludge\_menace
 
 The **Sludge Menace** is a boss that spawns at the bottom of the Sludgeon after initially sealing the Pit of Decay.
 
@@ -40,14 +27,14 @@ Contents
 * 9 History
 
 Description
--------------
+-----------
 
 The Sludge Menace appears as a giant, pulsating tentacle that rises out of the Pit of Decay after the Mechanism has been shot down into it. It is the tallest Betweenlands boss so far, reaching 9 blocks at full height.
 
 When music is turned on, the Pit of Decay music track will play during the fight.
 
 Behavior
-----------
+--------
 
 During its boss fight it will deal basic melee damage on contact, along with additional attacks against its adversaries:
 
@@ -61,7 +48,7 @@ During its boss fight it will deal basic melee damage on contact, along with add
 Upon death, the Sludge Menace uses a custom death animation, flailing about before receding into the ground, leaving behind its drops as well as a significant amount of experience.
 
 Strategy
-----------
+--------
 
 As the Sludge Menace can only be faced after traversing through the rest of the Sludgeon, the biggest threat comes with being underprepared for the battle. Players should stock up with extra resources, lots of food, sap, a shield, bows, plenty of arrows, and decently repaired tools and armor, as Sludgeon mobs can quickly damage durability. And if the player runs out of supplies or breaks their gear, they still have to flee back through the Sludgeon, so saving some supplies for this emergency is advised. As these items can take up a lot of inventory space, a Lurker Skin Pouch can be also useful for collecting extra loot along the way.
 
@@ -70,15 +57,16 @@ As for the Menace itself, much of its attacks can be predicted by watching its m
 Once the Sludge Menace is defeated, the ward protecting blocks in the Sludgeon disappears, meaning players can simply dig back to the surface without having to navigate back through the Sludgeon again.
 
 Drops
--------
+-----
 
 The drops from the Sludge Menace are derived from the sludge\_menace loot table.
 
 The following is a list of all of the items that can be dropped by the Sludge Menace, including their rolls, quantities, and weights.
 
-| **Sludge Menace** Drops | | |
-| --- | --- | --- |
+**Sludge Menace** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ring of Dispersion** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -93,14 +81,14 @@ The following is a list of all of the items that can be dropped by the Sludge Me
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Not a Boss...? | Seal the Pit of Decay and defeat the Sludge Menace | Secret of the Crypt | Kill the Sludge Menace | fighter /not\_a\_boss |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -112,19 +100,19 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Sludge\_menace\_spit\_1.ogg   https://the-betweenlands.fandom.com/wiki/File:Sludge\_menace\_spit\_2.ogg   https://the-betweenlands.fandom.com/wiki/File:Sludge\_menace\_spit\_3.ogg | Sludge Menace spits | Hostile | Plays when the Sludge Menace uses its spit attack. | sludge\_menace\_spit |
 
 Gallery
----------
+-------
 
 The Sludge Menace in its boss room
 
 Video
--------
+-----
 
 The Betweenlands - Enter the Sludgeon (The Pit of Decay)
 
 A video by Eric4bz covering the Sludge Menace boss fight
 
 History
----------
+-------
 
 * Release 3.7.3: Remastered Music track.
 * Release 3.7.1: Updated Spawn Egg colors.

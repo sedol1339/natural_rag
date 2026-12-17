@@ -1,17 +1,11 @@
 # Idol Head Statue
 
-[Aside block] Idol Head Statue
-------------------------------
+Infobox: Idol Head Statue
+-------------------------
 
-### Type
-
-?
-
-### Generation
-
-Patchy Islands
-
- Map Icon
+* **Type**: ?
+* **Generation**: Patchy Islands
+ Map Icon  
 
 The second Idol Head Statue variant
 
@@ -34,7 +28,7 @@ Contents
 * 4 History
 
 Composition
--------------
+-----------
 
 Idol Head Statues consist of:
 
@@ -50,19 +44,19 @@ Idol Head Statues consist of:
 * Weedwood Chest, buried near the bottom of the statue
 
 Loot
-------
+----
 
 The Chest inside an Idol Head Statue uses idol\_heads\_chest as its loot table.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Idolised | Discover an Idol Head | Dank World | Enter the world location of an **Idol Head Statue** | adventurer /idolised |
 
 History
----------
+-------
 
 * Beta 3.5.0: Chest loot table changed from common\_chest\_loot to idol\_heads\_chest.
 * Release 3.4.0: Now appears on Amate Maps with an icon.

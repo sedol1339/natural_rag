@@ -1,47 +1,18 @@
 # Worm Pillar
 
-[Aside block] Worm Pillar
--------------------------
+Infobox: Worm Pillar
+--------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-worm\_dungeon\_pillar
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: worm\_dungeon\_pillar
 
 Worm Pillars ingame
 
@@ -55,7 +26,7 @@ Contents
 * 3 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -63,11 +34,11 @@ Crafting Recipes
 | Corresponding Worm Pillar Cap (4) | Mud Bricks or Sludgy Mud Bricks (8) + Mud Brick |  |
 
 Notes
--------
+-----
 
 * Unlike other pillars available in the Betweenlands, Worm Pillars are the same size as a regular block, and cannot be rotated.
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

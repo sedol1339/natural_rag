@@ -13,23 +13,23 @@ Contents
 * 4 History
 
 Mod-Specific
---------------
+------------
 
 * The Betweenlands - The main worldspace of the mod.
 
 Vanilla
----------
+-------
 
 * The Nether - No changes currently, only lore implications.
 * The Overworld - Added Druid Circles to swamps.
 
 Planned
----------
+-------
 
 * The Prime Wight's Domain - The arena for the upcoming Prime Wight boss battle.
 * The Snail Realm - A planned Easter Egg dimension.
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced The Betweenlands.

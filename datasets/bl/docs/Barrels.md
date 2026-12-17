@@ -1,56 +1,27 @@
 # Barrels
 
-[Aside block] Weedwood Barrel Syrmorite Barrel
-----------------------------------------------
+Infobox: Weedwood Barrel   Syrmorite Barrel
+-------------------------------------------
 
-### Transparency
-
-?
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-?
-
-### Tool
-
-Hand or Axe (Weedwood)  
-Hand or Pickaxe (Syrmorite)
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64) (When Empty)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-weedwood\_barrel  
-syrmorite\_barrel
+* **Transparency**: ?
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: ?
+* **Tool**: Hand or Axe (Weedwood)  
+  Hand or Pickaxe (Syrmorite)
+* **Renewable**: Yes
+* **Stackable**: Yes (64) (When Empty)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: weedwood\_barrel  
+  syrmorite\_barrel
 
 *(Not to be confused with Vanilla Minecraft's Barrel)*
 
 **Barrels** are craftable utility blocks used to store and carry liquids.
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -58,7 +29,7 @@ Crafting Recipes
 | Syrmorite Barrel | Syrmorite Ingot (8) + Weedwood Barrel |  |
 
 How to Use
-------------
+----------
 
 Right-clicking on a Barrel with a Bucket or Vial of almost any liquid will fill the Barrel by one level. The liquid can be retrieved again by Right-clicking the Barrel with an empty Bucket or Vial respectively.
 
@@ -67,6 +38,6 @@ Right-clicking the Barrel without a bucket will bring up an interface showing ho
 Barrels can store up to eight buckets worth of liquid; Swamp Water, Stagnant Water, Tar, Rubber, Shallowbreath, Bottled Fog, and even vanilla water and lava, although lava can only be stored in Syrmorite Barrels. The only liquids that can't be stored in a Barrel are milk and Infusions. When picked up, a barrel will retain the liquid held inside of it, allowing it to be placed again without losing its contents.
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

@@ -2,54 +2,25 @@
 
 *This is about the smooth Slopes exclusive to the mod. For the normal stairs, see Stairs.*
 
-[Aside block] Slopes
---------------------
+Infobox: Slopes
+---------------
 
-### Transparency
-
-Partial
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-Thatch: 2.5  
-Compacted Mud: 5.0  
-Mud Brick: 30.0
-
-### Tool
-
-Compacted Mud: None  
-Thatch: Hand or Axe  
-Mud Brick Shingle:  
-Any Pickaxe
-
-### Renewable
-
-Thatch: Yes  
-All Others: No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Partial
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: Thatch: 2.5  
+  Compacted Mud: 5.0  
+  Mud Brick: 30.0
+* **Tool**: Compacted Mud: None  
+  Thatch: Hand or Axe  
+  Mud Brick Shingle:  
+  Any Pickaxe
+* **Renewable**: Thatch: Yes  
+  All Others: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Slopes ingame
 
@@ -63,19 +34,20 @@ Contents
 * 3 History
 
 Types
--------
+-----
 
 This is the list of Slopes available, their IDs, and any additional sources they may have to being crafted:
 
-| Slopes | | |
-| --- | --- | --- |
+Slopes
+
 | **Slope** | **ID** | **Other Sources** |
+| --- | --- | --- |
 | Compacted Mud Slope | compacted\_mud\_slope | Sludgeon (Winding Walkways), Sludge Worm Ground Spawners during Heavy Rain, Crypt Crawler Ground Spawners during Blood Sky |
 | Mud Brick Shingle Roof | mud\_brick\_roof | Sludgeon (Crypt Tunnels) |
 | Thatch Roof | thatch\_roof | N/A |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -84,7 +56,7 @@ Crafting Recipes
 | Mud Brick Shingle Roof (4) | Mud Brick (6) |  |
 
 History
----------
+-------
 
 * Release 3.6.0: Compacted Mud Slopes now generate as part of Sludge Worm Ground Spawners during Heavy Rain.
 * Beta 3.5.0:

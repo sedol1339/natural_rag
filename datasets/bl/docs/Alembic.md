@@ -1,47 +1,18 @@
 # Alembic
 
-[Aside block] Alembic
----------------------
+Infobox: Alembic
+----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-alembic
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: alembic
 
 The Alembic ingame
 
@@ -55,14 +26,14 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Alembic** | Cragrock (2) + Octine Ingot (2) + Green Dentrothyst + Green Dentrothyst Vial |  |
 
 How to Use
-------------
+----------
 
 To begin the process of distilling, simply right-click the Alembic with an Infusion Bucket, derived from the results of an Infuser. The contents of the bucket will be transferred to the larger still container of the Alembic, which will begin slowly distilling and transferring to the smaller receiving vial. The Alembic will emit steam and flame particles during this process as well.
 
@@ -72,7 +43,7 @@ Once the distilling process is complete, the result can be obtained by right-cli
 * If distilling any other mixture, it will yield Aspect Vials, one per Aspect included, the amount in each depending on the total amount of that Aspect in the original bucket (there is a 15% loss of each Aspect when distilling this way).
 
 History
----------
+-------
 
 * Alpha 3.0.0: Reintroduced recipe and functionality.
 * Beta 2.0.0: Recipe and functionality temporarily removed.

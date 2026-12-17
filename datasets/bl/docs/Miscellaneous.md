@@ -3,7 +3,7 @@
 The following is a list of various miscellaneous elements of the Betweenlands mod.
 
 Recipes
----------
+-------
 
 * Animating
 * Crafting
@@ -12,7 +12,7 @@ Recipes
 * Purifying
 
 Tutorials
------------
+---------
 
 * How to Get There
 * Basic Guide to Survival
@@ -26,7 +26,7 @@ Tutorials
 * Event IDs
 
 Other
--------
+-----
 
 * Version History
 * Lore

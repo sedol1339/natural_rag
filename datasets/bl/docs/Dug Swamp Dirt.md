@@ -2,50 +2,23 @@
 
 *(Not to be confused with Dug Purified Swamp Dirt)*
 
-[Aside block] Dug Swamp Dirt
-----------------------------
+Infobox: Dug Swamp Dirt
+-----------------------
 
 * Normal
 * Composted
 * Decayed Composted
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-0.5
-
-### Blast Resistance
-
-2.5
-
-### Tool
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-dug\_swamp\_dirt *(data values 0-2)*
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: 0.5
+* **Blast Resistance**: 2.5
+* **Tool**:
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: dug\_swamp\_dirt *(data values 0-2)*
 
 Dug Swamp Dirt in-game
 
@@ -71,18 +44,21 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Digging
+
 Dug Swamp Dirt is created by right-clicking on the top of Swamp Dirt or Coarse Swamp Dirt with a Betweenlands Shovel.
 
 Properties
-------------
+----------
 
 ### Composting
+
 Right-clicking on Dug Swamp Dirt with Compost will fill the hole in the dirt with compost, allowing crops to be planted on it and plants to grow on it.
 
 ### Plant Support
+
 Dug Swamp Dirt supports the placement and growth of basic plants. In addition, it supports the spread of Swamp Grass, which will turn it into Dug Swamp Grass.
 
 When composted, Dug Swamp Dirt supports the growth of White Pear Plants by planting White Pear Seeds, Yellow Dotted Fungus by planting Spores, and Aspectrus Plants by planting Aspectrus Seeds on a Rubber Tree Plank Fence on top of it.
@@ -92,6 +68,7 @@ Composted Dug Swamp Dirt also allows basic plants placed on it to grow to other 
 Note that the compost inside the Dug Swamp Dirt will be depleted after enough crop or plant harvests from it.
 
 ### Decay
+
 Dug Swamp Dirt that is not composted will eventually revert to regular Swamp Dirt if it is left unfilled.
 
 Composted Dug Swamp Dirt has a random chance to become decayed. The decay will spread to other nearby non-purified composted blocks and halt the growth of any plants growing on them. Any mature crops growing on them will eventually decay as well, causing them to drop nothing but seeds.
@@ -99,12 +76,12 @@ Composted Dug Swamp Dirt has a random chance to become decayed. The decay will s
 Decay can be temporarily cured by right-clicking the affected Dug Swamp Dirt with Plant Tonic. One Plant Tonic is capable of curing a five-by-five area of composted blocks.
 
 Drops
--------
+-----
 
 Dug Swamp Dirt drops Swamp Dirt when broken. The block itself cannot be collected in Survival Mode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -115,7 +92,7 @@ Advancements
 | A Vine Bush | Collect and plant White Pear Seeds | Mr. Compost | Have White Pear Seeds in your inventory; Plant them on composted and undecayed **Dug Swamp Dirt**, Dug Swamp Grass, Dug Purified Swamp Dirt, or Dug Purified Swamp Grass | farmer /a\_vine\_bush |
 
 History
----------
+-------
 
 * Release 3.7.2: Updated top textures.
 * Release 3.7.0: Updated textures.

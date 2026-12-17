@@ -2,48 +2,19 @@
 
 *(Not to be confused with its dyed counterpart, Dyed Filtered Silt Glass.)*
 
-[Aside block] Filtered Silt Glass
----------------------------------
+Infobox: Filtered Silt Glass
+----------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-?
-
-### Tool
-
-None
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-filtered\_silt\_glass
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: ?
+* **Tool**: None
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: filtered\_silt\_glass
 
 Filtered Silt Glass in game
 
@@ -60,31 +31,33 @@ Contents
 * 4 History
 
 Obtaining
------------
+---------
 
 ### Smelting recipes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Filtered Silt Glass** + 0.3 XP | Filtered Silt + Any fuel |  |
 
 ### Purifying recipes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Filtered Silt Glass** | Any Dyed Filtered Silt Glass |  |
 
 Usage
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Filtered Silt Glass Jar | **Filtered Silt Glass** (6) |  |
 
 Collection
-------------
+----------
 
 When harvested normally, Filtered Silt Glass drops nothing. The blocks themselves must be harvested with a Silk Touch tool or a Silky Pebble to be collected.
 
 History
----------
+-------
 
 * Release 3.8.0: Introduced.

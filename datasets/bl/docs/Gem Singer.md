@@ -1,31 +1,14 @@
 # Gem Singer
 
-[Aside block] Gem Singer
-------------------------
+Infobox: Gem Singer
+-------------------
 
-### Type
-
-Equipment
-
-### Durability
-
-32
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-gem\_singer
+* **Type**: Equipment
+* **Durability**: 32
+* **Renewable**: No
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: gem\_singer
 
 The sound ripple
 
@@ -40,7 +23,7 @@ Contents
 * 4 History
 
 Locating Ores
----------------
+-------------
 
 Right-clicking with a Gem Singer will cause it to begin tracking the nearest Middle Gem Ore or Life Crystal Ore if it is within a large range around the player. If an ore is found, the location of the ore will be pinpointed after a varying delay by a sound ripple that can be seen through blocks and emits a sound in response to the initial sound made upon using the Gem Singer. The sound ripple will be visible for a few seconds before disappearing.
 
@@ -49,12 +32,12 @@ As soon as it finds an ore, the Gem Singer will receive an enchanted glint and c
 Shift right-clicking a Gem Singer that is tracking an ore will cause it to stop tracking that ore. Right-clicking the Gem Singer again will cause it to track a different ore within range instead.
 
 Repairing
------------
+---------
 
 Unlike most other equipment with durability, there is no way to repair a damaged Gem Singer.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -62,6 +45,6 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Gem\_singer\_echo.ogg | Middle Gem echoes back | Ambient/Environment | Plays when an ore is detected by the Gem Singer. | gem\_singer\_echo |
 
 History
----------
+-------
 
 * Release 3.4.0: Introduced.

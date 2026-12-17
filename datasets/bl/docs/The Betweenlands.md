@@ -18,12 +18,12 @@ Contents
 * 8 History
 
 Lore
-------
+----
 
 During the time when the light in The Overworld had just begun to shine and the flames of The Nether had just begun to burn, there existed a dimension which is little other than a void of nothingness. But out of nowhere, a giant inter-dimensional rift appeared and energy seeped into it, giving it potential for life to populate and grow in this dimension. A race of NPCs inhabited it, including a powerful Druid. He and his followers worked to twist the Nether's evil into a weapon of peace. However, when they opened the portal in this dimension, evil surged out into it. This caused the NPCs to become Wights. The Druid himself became the Prime Wight, and he now wielded power over this dimension. He caused the Betweenlands to become a swampy, deathly land, as it is now. After much time, a traveler (the player) found their way to the dimension.
 
 Features
-----------
+--------
 
 The Betweenlands is so foul that Players will decay simply by living in it. The dimension has no daylight cycle of its own, although it experiences some effects from the Overworld's daylight cycle through the periodic Rift event. Additionally, several blocks and items from the Overworld are nullified:
 
@@ -42,14 +42,14 @@ Ground Dried Swamp Reed must be used in place of Bone Meal to fertilize plants a
 Players must use Moss Beds in place of normal Beds to set their spawn point in the Betweenlands. However, since there is no proper daylight cycle, players cannot sleep in Moss Beds to skip any "night", not even through the Rift event.
 
 How to Access
----------------
+-------------
 
 The Betweenlands can be accessed by creating a Portal Tree, which contains four portals to the dimension. For more information on how to access the dimension, visit the How to get there page.
 
 The Betweenlands' sky
 
 Environment
--------------
+-----------
 
 A tunnel leading into a small Limestone Cave, with Thorns growing on the side.
 
@@ -64,6 +64,7 @@ The Lake Caverns, or Pitstone layer of The Betweenlands. It houses Valonite Ore,
 The Betweenlands features many trees and wood types. Small Weedwood Trees are often most ubiquitous, although there are also many other variations. Sap Trees, Rubber Trees, Hearthgrove Trees, Nibbletwig Trees, Hollow Logs, and Giant Roots, as well as the rare Spirit Tree boss.
 
 ### Caves
+
 Sea level in the Betweenlands is y=121, meaning caves in the dimension are much deeper. They are also very dark, with a black fog completely covering anything too far away from the player. Betweenlands caves are also split up into two layers, the upper Caverns and the lower Lake Caverns, each with different resources available. The caves themselves are often wide, interconnected, and filled with underground flora and dripping stalactites, along with echoing cave ambiance and occasional hostile mobs.
 
 The dimension has many ores, such as Sulfur Ore, Slimy Bone Ore, Octine Ore, Syrmorite Ore, Valonite Ore, and Life Crystal Ore.
@@ -71,7 +72,7 @@ The dimension has many ores, such as Sulfur Ore, Slimy Bone Ore, Octine Ore, Syr
 Caves are also interspersed with occasional structures you can explore.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -89,13 +90,13 @@ Advancements
 | Herbalist | Herbal testing | -- | Enter **The Betweenlands** | herbalist /root |
 
 Sounds
---------
+------
 
 SwampAmbience: https://the-betweenlands.fandom.com/wiki/File:SwampAmbience.ogg
 WaterAmbience: https://the-betweenlands.fandom.com/wiki/File:WaterAmbience.ogg
 
 Videos
---------
+------
 
 The Betweenlands Mod - Official Trailer -1
 
@@ -104,7 +105,7 @@ Betweenlands World
 Betweenlands Ambience
 
 History
----------
+-------
 
 * Release 3.3.9:
   + Added config to let players start in the Betweenlands.

@@ -1,28 +1,13 @@
 # Ancient Remnant
 
-[Aside block] Ancient Remnant
------------------------------
+Infobox: Ancient Remnant
+------------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 47)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 47)*
 **Ancient Remnants** are material items used to make a few advanced features, such as censers.
 
 Contents
@@ -36,20 +21,23 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Ancient Remnant** (9) | Ancient Remnant Block |  |
 
 ### Drops
+
 Ancient Remnants can drop from Crypt Crawlers upon death.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ancient Remnant Block | **Ancient Remnant** (9) |  |
@@ -58,7 +46,7 @@ Uses
 | Draeton Burner | **Ancient Remnant** (5) + Censer + Undying Embers |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Added crafting recipe.
 * Beta 3.5.0: Introduced.

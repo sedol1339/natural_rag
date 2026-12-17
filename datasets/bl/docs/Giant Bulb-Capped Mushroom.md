@@ -2,17 +2,12 @@
 
 *Not to be confused with Bulb-Capped Mushroom or Bulb-Capped Mushrooms.*
 
-[Aside block] Giant Bulb-Capped Mushroom
-----------------------------------------
+Infobox: Giant Bulb-Capped Mushroom
+-----------------------------------
 
-### Type
-
-?
-
-### Generation
-
-Patchy Islands  
-Underground Oasis
+* **Type**: ?
+* **Generation**: Patchy Islands  
+  Underground Oasis
 
 **Giant Bulb-Capped Mushrooms** are natural structures that generate in Patchy Islands biomes, as well as rarely within Underground Oases. They are the most reliable source of the glowing mushroom variety.
 
@@ -24,7 +19,7 @@ Contents
 * 3 History
 
 Composition
--------------
+-----------
 
 Giant Bulb-Capped Mushrooms consist of:
 
@@ -33,12 +28,12 @@ Giant Bulb-Capped Mushrooms consist of:
 * Bulb-Capped Mushroom Cap, as the cap block
 
 Growing
----------
+-------
 
 Giant Bulb-Capped Mushrooms cannot be grown.
 
 History
----------
+-------
 
 * Beta 2.0.0: Can now be found in Underground Oases.
 * **Beta 1.0.0**: Introduced.

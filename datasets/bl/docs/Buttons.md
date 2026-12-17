@@ -1,47 +1,18 @@
 # Buttons
 
-[Aside block] Buttons
----------------------
+Infobox: Buttons
+----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-2.5
-
-### Tool
-
-None
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 2.5
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Buttons ingame
 
@@ -56,7 +27,7 @@ Contents
 * 4 History
 
 Types
--------
+-----
 
 This is the list of Buttons available, their IDs, and their trigger functionalities:
 
@@ -67,7 +38,7 @@ This is the list of Buttons available, their IDs, and their trigger functionalit
 | Weedwood Plank Button | weedwood\_plank \_button | Can be triggered by hand or with arrows. Active for 1.5 seconds. |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -75,11 +46,11 @@ Crafting Recipes
 | Betweenstone Button | Smooth Betweenstone |  |
 
 Functionality
----------------
+-------------
 
 Like vanilla Buttons, Betweenlands Buttons are capable of being pressed with a right-click, outputting redstone current for a specific amount of time after being pressed.
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

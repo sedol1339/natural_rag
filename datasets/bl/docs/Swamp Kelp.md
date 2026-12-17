@@ -1,69 +1,29 @@
 # Swamp Kelp
 
-[Aside block] Swamp Kelp
-------------------------
+Infobox: Swamp Kelp
+-------------------
 
 * Normal
 * Top
 
-### Transparency
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 0.1
+* **Blast Resistance**: 500
+* **Tool**: None required
+* **Renewable**: Yes
+* **Flammable**: No
+* **Block ID**: swamp\_kelp
 
-Yes
+Infobox: Swamp Kelp (item)
+--------------------------
 
-### Luminance
-
-No
-
-### Hardness
-
-0.1
-
-### Blast Resistance
-
-500
-
-### Tool
-
-None required
-
-### Renewable
-
-Yes
-
-### Flammable
-
-No
-
-### Block ID
-
-swamp\_kelp
-
-[Aside block] Swamp Kelp (item)
--------------------------------
-
-### Type
-
-Material
-
-### Tooltip
-
-Used in: Mortar, Compost Bin
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-Yes
-
-### Item ID
-
-swamp\_kelp\_item
+* **Type**: Material
+* **Tooltip**: Used in: Mortar, Compost Bin
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: Yes
+* **Item ID**: swamp\_kelp\_item
 
 Swamp Kelp in-game
 
@@ -92,60 +52,70 @@ Contents
 * 6 History
 
 Obtaining
------------
+---------
 
 ### Generation
+
 Swamp Kelp generates underwater in Coarse Islands, Raised Isles, and Deep Waters biomes.
 
 ### Loot
+
 Swamp Kelp items can be found as Loot from Pots of Chance in Underwater Ruins.
 
 Properties
-------------
+----------
 
 ### Particles
+
 Small particles resembling water bugs will occasionally swim around Swamp Kelp.
 
 ### Growing
+
 Swamp Kelp will naturally grow upwards, and will grow infinitely up to the surface of the water, where it will stop growing.
 
 ### Breaking
+
 Breaking a lower part of a Swamp Kelp growth will break all parts above it as well.
 
 Drops
--------
+-----
 
 When broken, Swamp Kelp drops a **Swamp Kelp** item. The blocks themselves cannot be collected.
 
 Item Properties
------------------
+---------------
 
 ### Planting
+
 Swamp Kelp items can be used to plant Swamp Kelp on plant-supporting blocks that are in Swamp Water, as well as directly above itself under the same conditions.
 
 Uses
-------
+----
 
 ### Compostability
+
 Swamp Kelp items can be composted in a Compost Bin. They have a compost process time of 4 minutes and 10 seconds and a compost amount of 3. Visit the Compost page for more information regarding the composting mechanic.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Sushi (3) | **Swamp Kelp (item)** (3) + Raw Anadia Meat (3) + Ground Lichen (3) |  |
 
 ### Smelting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Fried Swamp Kelp + 0.1 XP | **Swamp Kelp (item)** + Any fuel |  |
 
 ### Grinding Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Swamp Kelp | **Swamp Kelp (item)** + Pestle (1 use) |  |
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Updated textures.

@@ -1,45 +1,18 @@
 # Censer
 
-[Aside block] Censer
---------------------
+Infobox: Censer
+---------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-2
-
-### Blast Resistance
-
-10
-
-### Tool
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-censer
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 2
+* **Blast Resistance**: 10
+* **Tool**:
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: censer
 
 The **Censer** is a utility block used to spread certain effects across an area.
 
@@ -56,17 +29,19 @@ Contents
 * 4  History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Censer** | Ancient Remnant (5) + Mud Bricks (3) + Cremains |  |
 
 Properties
-------------
+----------
 
 ### Censing
+
 The Censer interface. Each part is colour-coded based on the coloured text to the left.
 
 The interface can be accessed by right-clicking the Censer:
@@ -85,6 +60,7 @@ The Censer emitting a field of Bottled Fog.
 The Censer emitting a small cloud of Plant Tonic.
 
 ### Effects
+
 * Sap Ball: (1 item to fill, lasts indefinitely, but duration depletes by half per decay point restored) Emits a small brown puff and slowly heals Decay in a large area (32x18x32).
 * Weeping Blue Petal: (1 item to fill, lasts indefinitely, but duration depletes by 1/6th per 2 decay points restored) Emits a small blue puff and slowly heals decay in a large area (32x18x32).
 * Plant Tonic: (1 item to fill, \_\_ minute duration when full) Emits a small brown cloud and prevents crops from decaying and removes existing decay in a medium area (16x5x16).
@@ -97,14 +73,15 @@ The Censer emitting a small cloud of Plant Tonic.
   + Can be imbued with a Bark Amulet. For that, place the Bark Amulet in the left slot, then right-click the Censer with a Swamp Water Bucket. It will show the life of the mobs the same way as it would do if you were wearing it.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Draeton Burner | **Censer** + Undying Embers + Ancient Remnant (5) |  |
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

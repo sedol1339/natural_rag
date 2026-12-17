@@ -1,33 +1,19 @@
 # Gallery Frame
 
-[Aside block] Gallery Frame
----------------------------
+Infobox: Gallery Frame
+----------------------
 
 * Small
 * Large
 * Very Large
 
-### Type
-
-Other
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-gallery\_frame\_small  
-gallery\_frame\_large  
-gallery\_frame\_very\_large
+* **Type**: Other
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: gallery\_frame\_small  
+  gallery\_frame\_large  
+  gallery\_frame\_very\_large
 
 **Gallery Frames** are decorative items, placeable as entities, that depict fan-made artwork for the Betweenlands mod. In a sense, they are the Betweenlands equivalent of vanilla Paintings.
 
@@ -46,9 +32,10 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Small Gallery Frame** | Weedwood Stick (8) + Lurker Skin |  |
@@ -56,12 +43,14 @@ Obtaining
 | **Very Large Gallery Frame** | **Large Gallery Frame** (4) |  |
 
 Properties
-------------
+----------
 
 ### Placement
+
 Like vanilla Paintings, Gallery Frames can be placed on the sides of most blocks if space is available, and will break if their supporting blocks are covered or removed.
 
 ### Displaying Artwork
+
 The Gallery Manager tool in use
 
 Unlike vanilla Paintings, Gallery Frames are initially blank when placed. Right-clicking on them opens an interface where the player can select the artwork they want to display, either by scrolling through the available selections, choosing a random selection, or searching for the artwork's title, artist, or description with a search bar. If available, the interface will also display the current artwork's title, author, brief description, and a link to the full sized image. Lengthy descriptions may be cut off by the edge of the screen. All three sizes of Gallery Frame can each display the same selection of artwork, just in different sizes.
@@ -73,6 +62,7 @@ On the technical side, new artwork entries are committed to a separate GitHub br
 A Gallery Frame can be broken and collected back by punching it.
 
 #### Artwork Submission
+
 More info from the Discord server on how to submit your own artwork to the gallery:
 
 > "Ever wanted to make your mark on The Betweenlands? Well now you can, kind of! With all the fantastic fanart that we receive, we have decided to create a new decorative painting block that acts like an in-game fanart gallery, and now we need your submissions to fill it up. So here's how its gonna work:
@@ -88,11 +78,13 @@ More info from the Discord server on how to submit your own artwork to the galle
 > **Important:** by submitting your fanart to this competition using the hashtag #BetweenlandsGallery you are consenting to your work being used in the mod and hosted on our GitHub repository and for your username to be credited. If you wish you can also give us a source URL/link to be added to the ingame gallery! There is no final deadline to this competition, rather we will continually add to the gallery whenever we see a piece of artwork that we like. So good luck! We look forward to seeing what you guys create The submissions are also posted in the new #the-gallery channel."
 
 #### List of Current Submissions
+
 The following is a list of all gallery submissions currently in the mod, including the title, artist, description, and source URL (if available):
 
-| Gallery Submissions | | | |
-| --- | --- | --- | --- |
+Gallery Submissions
+
 | **Title** | **Artwork** | **Artist** | **Description** |
+| --- | --- | --- | --- |
 | **Caverns of the Betweenlands** (Source) |  | Владимир | N/A |
 | **Riftless Night** (Source) |  | Støne | Are they fireflies? Orbs? Or those mysterious glowing spheres that seem to disappear as you approach? Could be a fiery lotus out on the lake... Hm... |
 | **Betweenlands Winter** (Source) |  | baguchan | N/A |
@@ -204,7 +196,7 @@ The following is a list of all gallery submissions currently in the mod, includi
 | **On Primal Wings** |  | AASMinecrafter | N/A |
 
 History
----------
+-------
 
 * Release 3.5.1: Pictures are now only loaded into memory when necessary.
 * Beta 3.5.0: Introduced.

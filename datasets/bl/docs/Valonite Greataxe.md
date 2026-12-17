@@ -1,39 +1,16 @@
 # Valonite Greataxe
 
-[Aside block] Valonite Greataxe
--------------------------------
+Infobox: Valonite Greataxe
+--------------------------
 
-### Type
-
-Equipment
-
-### Speed
-
-0.7
-
-### Damage
-
-9 
-### Durability
-
-5000
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-valonite\_greataxe
-
+* **Type**: Equipment
+* **Speed**: 0.7
+* **Damage**: 9 
+* **Durability**: 5000
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: valonite\_greataxe
 The **Valonite Greataxe** is a weapon that functions similar to the Ancient Battle Axe.
 
 Contents
@@ -46,19 +23,19 @@ Contents
 * 5 Middle Gems
 
 Crafting
-----------
+--------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Valonite Greataxe** | Valonite Shard (2) + Valonite Axe + Weedwood Stick (2) |  |
 
 Usage
--------
+-----
 
 The **Valonite Greataxe** slowly sweeps across an arc, breaking any wooden blocks in the player's path. It has a sweep attack nearly identical to that of a sword, dealing 1 damage to entities hit by it.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, the **Valonite Greataxe** can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -67,7 +44,7 @@ Like most other equipment with durability, the **Valonite Greataxe** can be repa
 | Fully repairs **Valonite Greataxe** | Damaged **Valonite Greataxe** + Sulfur (25-49) + Life Crystal (42-83% charge) |  |
 
 Corrosion
------------
+---------
 
 The **Valonite Greataxe** made in a "Good as new!" state of corrosion, with 0/255 corrosion points. Simply having it in your inventory will cause it to start corroding; using and swinging it as well as being in water will increase the rate of corrosion. Corrosion decreases the damage output and mining effectiveness.
 
@@ -90,7 +67,7 @@ Finally, a corroded tool can be applied with Sap Spit to directly remove up to 2
 | Removes Corrosion from **Valonite Greataxe** (85 points per item) | Corroded **Valonite Greataxe** + Sap Spit (1-8) |  |
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, a **Valonite Greataxe** can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The type of gem equipped can be seen visibly on the axe, and in the tooltip of all tools. The bonuses provided can be seen on the gem's own tooltip.
 

@@ -5,7 +5,7 @@ The Betweenlands has its own configuration file that can be used to toggle and a
 To access the config folder, go into your computer's search tab or file navigator and type %AppData%. When the folder list comes up, navigate to Roaming/.minecraft/config/thebetweenlands.
 
 Configurable Options
-----------------------
+--------------------
 
 You can edit specific options and IDs in the file called "config.cfg", found in the thebetweenlands config folder; open this file using Notepad or another text program. The base options you can edit are as follows:
 
@@ -24,7 +24,7 @@ You can edit specific options and IDs in the file called "config.cfg", found in 
 * "Frequency of druid circles": Sets the number of tries per chunk that the Overworld attempts to generate Druid Circles in swamp-type biomes. It can be set to any number; the number of tries decreases as number increases. Default (normal) generation is 100.
 
 Custom Recipes
-----------------
+--------------
 
 The Betweenlands adds a way for users to add recipes to the machines it adds. The compatible machines are: the Purifier, Mortar, Compost Bin, Animator, and Dark Druid Altar.
 

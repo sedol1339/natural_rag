@@ -1,7 +1,7 @@
 # Anadia
 
-[Aside block] Anadia
---------------------
+Infobox: Anadia
+---------------
 
 * Brown
 * Green
@@ -14,26 +14,15 @@
 * Fantail
 * Longtail
 
-### Health
+* **Health**: 7-11 
+   (Based on Anadia Size)
+* **Drops**:  Raw Anadia Meat   
+    Cooked Anadia Meat (if killed by fire)
+* **Experience**: 0
+* **Entity ID**: anadia
 
-7-11 
- (Based on Anadia Size)
-
-### Drops
-
-Raw Anadia Meat   
-  Cooked Anadia Meat (if killed by fire)
-
-### Experience
-
-0
-
-### Entity ID
-
-anadia
-
-[Aside block] Anadia (item)
----------------------------
+Infobox: Anadia (item)
+----------------------
 
 * Skittish Cliptail Grazer
 * Slender Fantail Thumphead
@@ -41,25 +30,11 @@ anadia
 
 Normal, Deepwater, Rotten, Smoked
 
-### Type
-
-Other
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### Item ID
-
-anadia
+* **Type**: Other
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **Item ID**: anadia
 
 Contents
 --------
@@ -72,7 +47,7 @@ Contents
 * 4 History
 
 Appearance
-------------
+----------
 
 Anadia come in a variety of sizes, 4 mob colors, and have 27 model variations made from a combination of traits.
 
@@ -81,16 +56,18 @@ The colors are determined by where or how the Anadia spawned - Green Anadia spaw
 Each Anadia is named after its traits with a 3 part name consisting of their body type (Skittish, Slender, Stubby,) tail type (Cliptail, Longtail, Fantail,) and head type (Grazer, Prowler, Thumphead.) This also affects their loot in the Trimming Table.
 
 ### Catching
+
 A Weedwood Fishing Rod and Net is required to catch an Anadia. A fishing minigame takes place once an Anadia has been hooked. Victory comes if you escape the crab and get the Anadia to the right side of the bar.
 
 Processing
-------------
+----------
 
 Once an Anadia is caught, it can be Smoked, processed in a Trimming Table, or released like other critters.
 
-| Anadia Trimming | | |
-| --- | --- | --- |
+Anadia Trimming
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Based on Anadia body type*   1 Roll | | |
 | If Skittish body type | | |
 | **Raw Anadia Meat** **(Smoked Anadia Meat if Smoked)** | 1-5 (Based on Anadia size) | 1/3 (33%) |
@@ -141,10 +118,11 @@ Once an Anadia is caught, it can be Smoked, processed in a Trimming Table, or re
 | **Ascent Upgrade** | 1 | 3/40 (7.5%) |
 
 ### Rotting
+
 Anadia in item form will rot over time. This is shown through the “status” tooltip, in which the Anadia will progress through “Freshly Caught,” “Starting to Ripen,” “Getting Smelly,” and finally, “Rotten.” The Anadia can be Smoked or contained as a mob to preserve it. Once the Anadia is Rotten, it is considered “dead” and can no longer be placed back into the world. Rotten Anadia only give Anadia Remains in the Trimming Table. Having a rotten Anadia in the inventory will also afflict Stench on the player.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -152,6 +130,6 @@ Advancements
 | Uh Oh, Stinky | Use a Fumigant to remove your stench | Hardcore Munchies | Use a Fumigant while affected with Stench. | survivalist /uh\_oh\_stinky |
 
 History
----------
+-------
 
 * Release 3.8.0: Introduced.

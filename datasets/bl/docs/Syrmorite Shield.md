@@ -1,34 +1,15 @@
 # Syrmorite Shield
 
-[Aside block] Syrmorite Shield
-------------------------------
+Infobox: Syrmorite Shield
+-------------------------
 
-### Type
-
-Equipment
-
-### Damage
-
-10 
-### Durability
-
-1800
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-syrmorite\_shield
+* **Type**: Equipment
+* **Damage**: 10 
+* **Durability**: 1800
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: syrmorite\_shield
 
 Syrmorite Shield when held by the player
 
@@ -47,26 +28,26 @@ Contents
 * 8 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Shield** | Syrmorite Ingot (7) |  |
 
 Crypt Crawlers
-----------------
+--------------
 
 Crypt Crawler chiefs spawn equipped with a Syrmorite Shield. The shield has a chance to drop when the Crypt Crawler chief is killed.
 
 Blocking
-----------
+--------
 
 Like any shield, the Syrmorite Shield can be held up to block melee and ranged attacks from the front. The player receives a small amount of knockback upon blocking. The shield can be temporarily disabled by an axe attack. If the player is inflicted with Slugarm Brew, then attacks will not be blocked.
 
 The Syrmorite Shield grants the player the unique ability to charge into their enemies by holding down shift while blocking with it, then letting go of shift. The player will speed forward, dealing damage to any mobs that they contact from the front and knocking them back greatly. The longer the shield is charged before releasing, the further the player will charge before stopping, up to a maximum of 4 seconds. Note that doing this causes the player to consume hunger at a much faster than usual rate.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged Syrmorite Shield can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -75,7 +56,7 @@ Like most other equipment with durability, a damaged Syrmorite Shield can be rep
 | Fully repairs **Syrmorite Shield** | Damaged **Syrmorite Shield** + Sulfur (6-12) + Life Crystal (6-25% charge) |  |
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, the Syrmorite Shield can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The type of gem equipped can be seen in its tooltip. The bonuses provided can be seen on the gem's own tooltip.
 
@@ -84,12 +65,12 @@ As with most equipment, the Syrmorite Shield can be equipped with a Middle Gem�
 | Applies corresponding Middle Gem to **Syrmorite Shield** | **Syrmorite Shield** + Any Middle Gem |  |
 
 Corrosion
------------
+---------
 
 The Syrmorite Shield does not corrode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -97,7 +78,7 @@ Advancements
 | Crowd Control | Knock back three Swamp Hags in a row with a **Syrmorite Shield** | Shield Wall | Use the **Syrmorite Shield**'s charging ability to hit one or more Swamp Hags three times in the same charge attack | fighter /crowd\_control |
 
 History
----------
+-------
 
 * Beta 3.5.0: Can now be equipped by Crypt Crawler chiefs.
 * Release 3.4.0: Can now be equipped with a Middle Gem.

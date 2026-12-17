@@ -2,50 +2,21 @@
 
 *This is about the block forms of Mud Brick. For the item, see Mud Brick. Not to be confused with Carved Mud Bricks, Carved Mud Bricks Edge, or Runged Mud Bricks. For other bricks, see Bricks (disambiguation).*
 
-[Aside block] Mud Bricks
-------------------------
+Infobox: Mud Bricks
+-------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_bricks  
-mud\_bricks\_carved  
-/10-13
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_bricks  
+  mud\_bricks\_carved  
+  /10-13
 
 Mud Bricks ingame
 
@@ -60,7 +31,7 @@ Contents
 * 4 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -68,12 +39,12 @@ Crafting Recipes
 | Corresponding Sludgy Mud Bricks | **Mud Bricks** or Sludgy Mud Bricks + Sludge Ball |  |
 
 Plant Support
----------------
+-------------
 
 Normal Mud Bricks support the placement and growth of basic plants.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -87,7 +58,7 @@ Crafting Uses
 | Censer | **Mud Bricks** (3) + Ancient Remnant (5) + Cremains |  |
 
 History
----------
+-------
 
 * Beta 3.5.0:
   + Added Sludgy variants.

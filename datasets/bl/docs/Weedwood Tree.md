@@ -2,19 +2,14 @@
 
 *(Not to be confused with the Giant Weedwood Tree or the Rotten Weedwood Tree)*
 
-[Aside block] Weedwood Tree
----------------------------
+Infobox: Weedwood Tree
+----------------------
 
-### Type
-
-?
-
-### Generation
-
-Swamplands  
-Patchy Islands  
-Coarse Islands  
-Marsh
+* **Type**: ?
+* **Generation**: Swamplands  
+  Patchy Islands  
+  Coarse Islands  
+  Marsh
 
 Submerged Weedwood Trees in a Patchy Islands biome
 
@@ -27,7 +22,7 @@ They are generally around 20 blocks tall and around 19 blocks wide, featuring a 
 Weedwood Trees are important as the main source of the wood materials needed to craft many of the blocks and items in the Betweenlands.
 
 Composition
--------------
+-----------
 
 Weedwood Trees consist of:
 
@@ -37,7 +32,7 @@ Weedwood Trees consist of:
 * Poison Ivy, occasionally hanging from the branches
 
 History
----------
+-------
 
 * Alpha 3.2.0: Reduced Poison Ivy generation on the trees.
 * Beta 2.0.0: No longer uses Weedwood Bark; now uses Weedwood Logs with bark texture on all sides for every outside part of the tree.

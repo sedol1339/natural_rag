@@ -1,33 +1,18 @@
 # Tar Beast
 
-[Aside block] Tar Beast
------------------------
+Infobox: Tar Beast
+------------------
 
-### Health
-
-100 ( x 50)
-
-### Damage
-
-Contact Easy: 4 
-Contact Normal: 6 
-Contact Hard: 9 
-Tar Explosion: 4 
-- 20 ()+  
-Suffocation: 1 () per tick
-
-### Drops
-
-See Drops
-
-### Experience
-
-20
-
-### ID
-
-tar\_beast
-
+* **Health**: 100 ( x 50)
+* **Damage**: Contact Easy: 4 
+  Contact Normal: 6 
+  Contact Hard: 9 
+  Tar Explosion: 4 
+  - 20 ()+  
+  Suffocation: 1 () per tick
+* **Drops**: See Drops
+* **Experience**: 20
+* **ID**: tar\_beast
 **Tar Beasts** are hulking monsters that spawn within pools of Tar in Sludge Plains and rarely Swamplands biomes. They also spawn from Tar Beast Spawners in Tar Pool Dungeons. If a Wight contacts Tar, it will transform into a Tar Beast after a few seconds.
 
 Contents
@@ -42,7 +27,7 @@ Contents
 * 7 History
 
 Description
--------------
+-----------
 
 Tar Beasts are hunched-over humanoids composed of tar with red eyes, an elongated right forelimb, and dripping faces. Their texture is animated like flowing tar, and they drag themselves to move using their arm. When damaged they take no knockback. In addition to dealing basic melee damage, Tar Beasts have two special attacks which they periodically use:
 
@@ -54,20 +39,21 @@ Both of these attacks create sound effects. In addition, running into the Tar Be
 Tar Beasts have a chance to spawn applied with a random Amulet, which will give it Middle Gem Circle benefits depending on the type applied. This amulet will not drop upon their death.
 
 Strategy
-----------
+--------
 
 Tar Beasts are extremely difficult mobs to face even when prepared, and one should take fighting them seriously. Try to keep a reasonable distance from the beast and shoot it with arrows from a Weedwood Bow. Its explosion attack is strong but can be blocked entirely with a shield, while its suction attack can be avoided as long as you aren't too close; and both of these attacks have brief warning signs to show they are about to happen so you can prepare. Another thing to note is that a Shockwave Sword makes it very easy to keep distance between you and the tar beast. Lastly, Never fight more than one at a time, however; that is sure to bring you to a swift end.
 
 Drops
--------
+-----
 
 The drops from Tar Beasts are derived from the tar\_beast loot table.
 
 The following is a list of all of the items that can be dropped by Tar Beasts, including their rolls, quantities, and weights.
 
-| **Tar Beast** Drops | | |
-| --- | --- | --- |
+**Tar Beast** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Tar Beast Heart** | 1 | 1/9 (11.11%) (if killed by player) |
 | **Tar Drip** | 1-2 (+1-2 per Looting level) | 8/9 (88.89%) |
@@ -81,19 +67,19 @@ The following is a list of all of the items that can be dropped by Tar Beasts, i
 Visit the Loot Tables page for more information on loot.
 
 Notes
--------
+-----
 
 * There cannot be more than one Tar Beast per regional difficulty level in a single biome at the same time. To spawn, they need a 4x4x2 area of Tar.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Fearless Fighter | Slay a Swamp Hag, a Wight, a **Tar Beast**, a Sludge, and a Peat Mummy | Chopping Boy | Kill a Swamp Hag, Wight, **Tar Beast**, Sludge, and Peat Mummy (does not have to be at the same time) | fighter /fearless\_fighter |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -104,7 +90,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:TarBeastSuck.ogg | Tar Beast inhales | Hostile | Plays while the Tar Beast performs the suck attack. | tar\_beast\_suck |
 
 History
----------
+-------
 
 * Release 3.7.1: Increased experience drop from 5 to 20.
 * Release 3.7.0: Now spawns if a Wight contacts Tar.

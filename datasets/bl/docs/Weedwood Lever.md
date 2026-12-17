@@ -1,47 +1,18 @@
 # Weedwood Lever
 
-[Aside block] Weedwood Lever
-----------------------------
+Infobox: Weedwood Lever
+-----------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-2.5
-
-### Tool
-
-None
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-weedwood\_lever
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 2.5
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: weedwood\_lever
 
 The Weedwood Lever ingame
 
@@ -55,18 +26,18 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Weedwood Lever** | Weedwood Stick + Any Weedwood Log |  |
 
 Functionality
----------------
+-------------
 
 Like the vanilla Lever, the Weedwood Lever is capable of being toggled on and off with a right-click, outputting redstone current when it is on.
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

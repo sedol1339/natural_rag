@@ -1,50 +1,21 @@
 # Lichen
 
-[Aside block] Lichen
---------------------
+Infobox: Lichen
+---------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-1.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-Yes
-
-### ID
-
-lichen  
-dead\_lichen  
-items\_plant\_drop/17  
-items\_crushed/34
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 1.0
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: Yes
+* **ID**: lichen  
+  dead\_lichen  
+  items\_plant\_drop/17  
+  items\_crushed/34
 
 Lichen ingame
 
@@ -63,43 +34,43 @@ Contents
 * 8 History
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Dead Lichen + 0.1 XP | **Lichen** + Any fuel |  |
 
 Growth and Decay
-------------------
+----------------
 
 Regular Lichen naturally goes through cycles of growth, spreading to nearby blocks slowly over time and eventually dying out.
 
 Dead Lichen does not grow.
 
 Collection
-------------
+----------
 
 Lichen must be harvested with Syrmorite Shears to be collected. When harvested with a Sickle, it instead drops a Lichen Clump, which can then be ground into Ground Lichen.
 
 Compostability
-----------------
+--------------
 
 Regular Lichen has a compost process time of 7 minutes and 30 seconds and a compost amount of 6. Dead Lichen has a compost process time of 2 minutes and 30 seconds and a compost amount of 6. Visit the Compost page for more information regarding the composting mechanic.
 
 Igniting
-----------
+--------
 
 Lichen can be used to create fire by holding right-click on either its placed or dropped form with an Octine Ingot. Lichen that is adjacent to or on a Block of Octine will also catch fire, although this fire will not spread to further Lichen blocks.
 
 Grinding Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Lichen | Lichen Clump + Pestle (1 use) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -108,7 +79,7 @@ Advancements
 | I'm a Druid | Harvest ingredients using your Sickle | Herbalist | Break any of these plants, fungi, or corals with a Sickle | herbalist /im\_a\_druid |
 
 History
----------
+-------
 
 * Beta 3.5.0: Added Dead variant.
 * Release 3.3.0: Added Advancements.

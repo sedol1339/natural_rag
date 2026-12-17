@@ -1,7 +1,7 @@
 # Samite Canvas Panel
 
-[Aside block] Samite
---------------------
+Infobox: Samite
+---------------
 
 * Dull Lavender
 * Maroon
@@ -19,56 +19,26 @@
 * Midnight Purple
 * Pewter Grey
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-?
-
-### Tool
-
-None
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-samite\_canvas\_panel
-
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: ?
+* **Tool**: None
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: samite\_canvas\_panel
 **Samite Canvas Panels** are dyed decoration blocks. There are 16 colors, one for each dye. Panes will connect to adjacent panels.
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding **Samite Canvas Panel** | Any Samite + Weedwood Stick (4) |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Introduced

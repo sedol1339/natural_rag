@@ -1,52 +1,23 @@
 # Middle Gem Blocks
 
-[Aside block] Middle Gem Blocks
--------------------------------
+Infobox: Middle Gem Blocks
+--------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (12)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-aqua\_middle  
-\_gem\_block  
-crimson\_middle  
-\_gem\_block  
-green\_middle  
-\_gem\_block
+* **Transparency**: No
+* **Luminance**: Yes (12)
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: aqua\_middle  
+  \_gem\_block  
+  crimson\_middle  
+  \_gem\_block  
+  green\_middle  
+  \_gem\_block
 
 Middle Gem Blocks ingame
 
@@ -60,7 +31,7 @@ Contents
 * 3 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -69,7 +40,7 @@ Crafting Recipes
 | Green Middle Gem Block | Green Middle Gem (9) |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -78,6 +49,6 @@ Crafting Uses
 | Green Middle Gem (9) | Green Middle Gem Block |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

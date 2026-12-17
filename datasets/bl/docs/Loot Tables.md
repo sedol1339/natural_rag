@@ -100,7 +100,7 @@ Contents
 * 6 History
 
 Explanation of Loot Tables
-----------------------------
+--------------------------
 
 There are several key terms used to determine items within a loot table.
 
@@ -109,6 +109,7 @@ There are several key terms used to determine items within a loot table.
 * "**Weight**" refers to how likely the item is to be called per roll when compared to the total weight of items in the selection (in general, the smaller the weight number, the rarer the item is).
 
 ### Shared Loot
+
 Some loot pools also use a custom *Shared Loot* system that can determine guaranteed or minimum/maximum loot for an entire location.
 
 * "**Shared Pools**" are where the items that can be shared per location are designated and pulled from. Rolls in Shared Pools apply to the collective inventories for an entire location that are using the same loot table, not for each individual inventory.
@@ -118,26 +119,30 @@ Some loot pools also use a custom *Shared Loot* system that can determine guaran
 See shared\_loot\_pool\_test for an example of a loot table with shared loot, or this GitHub issue for more detailed information regarding shared loot.
 
 Animator
-----------
+--------
 
 These loot tables are used by Item Scrolls in the Animator to determine what random item they turn into.
 
 ### fabricated\_scroll
+
 Used by Fabricated Scrolls in the Animator
 
-| Fabricated Scroll Random Items | | |
-| --- | --- | --- |
+Fabricated Scroll Random Items
+
 | **Random Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Item Scroll Loot** (see scroll) | 1 | 3/5 (60%) |
 | **Loot Scraps** | 1-3 | 2/5 (40%) |
 
 ### scroll
+
 Used by Item Scrolls in the Animator
 
-| Item Scroll Random Items | | |
-| --- | --- | --- |
+Item Scroll Random Items
+
 | **Random Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Octine Ingot** | 5-12 | 20/193 (10.36%) |
 | **Syrmorite Ingot** | 5-12 | 20/193 (10.36%) |
@@ -157,25 +162,29 @@ Used by Item Scrolls in the Animator
 | **Music Disc Loot** (see music\_disc) | 1 | 5/193 (2.59%) |
 
 Entities
-----------
+--------
 
 These loot tables are used by entities, primarily Mobs, to determine their potential drops or other item-based factors.
 
 ### anadia
+
 Used by Anadia
 
-| Anadia Drops | | |
-| --- | --- | --- |
+Anadia Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if killed by player: | | |
 | **Raw Anadia Meat** **( Cooked Anadia Meat if killed while on fire)** | 1 | 1/1 (100%) |
 
 ### anadia\_head, anadia\_body, anadia\_tail, anadia\_treasure
+
 Used by Anadia items in the Trimming Table
 
-| Anadia Trimming | | |
-| --- | --- | --- |
+Anadia Trimming
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Based on Anadia body type*   1 Roll | | |
 | If Skittish body type | | |
 | **Raw Anadia Meat** **(Smoked Anadia Meat if Smoked)** | 1-5 (Based on Anadia size) | 1/3 (33%) |
@@ -226,11 +235,13 @@ Used by Anadia items in the Trimming Table
 | **Ascent Upgrade** | 1 | 3/40 (7.5%) |
 
 ### angler
+
 Used by Anglers
 
-| Angler Drops | | |
-| --- | --- | --- |
+Angler Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-1 Rolls, if killed by player: | | |
 | **Angler Tooth** | 0-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -243,20 +254,24 @@ Used by Anglers
 | **Mince Pie** | 1 | 1/5 (20%) |
 
 ### ash\_sprite
+
 Used by Ash Sprites
 
-| Ash Sprite Drops | | |
-| --- | --- | --- |
+Ash Sprite Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Cremains** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 
 ### barrishee
+
 Used by the Barrishee
 
-| Barrishee Drops | | |
-| --- | --- | --- |
+Barrishee Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Rune Door Key** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -266,16 +281,19 @@ Used by the Barrishee
 | **Life Crystal (26 charge)** | 1 | 1/7 (14.29%) |
 
 ### blind\_cave\_fish
+
 Used by Blind Cave Fish
 
 *This loot table contains no content.*
 
 ### blood\_snail
+
 Used by Blood Snails
 
-| Blood Snail Drops | | |
-| --- | --- | --- |
+Blood Snail Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Raw Snail Flesh** **( Seared Snail Flesh if killed by fire)** | 0-1 (+0-1 per Looting level) | 1/1 (100%) |
 | 1 Roll: | | |
@@ -292,11 +310,13 @@ Used by Blood Snails
 | **Mince Pie** | 1 | 1/5 (20%) |
 
 ### boulder\_sprite
+
 Used by Boulder Sprites
 
-| Boulder Sprite Drops | | |
-| --- | --- | --- |
+Boulder Sprite Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if head has at least 2 stalactites: | | |
 | **Stalactite** | 1 | 1/1 (100%) |
 | 1 Roll, if head has at least 4 stalactites: | | |
@@ -326,11 +346,13 @@ Used by Boulder Sprites
 | **Valonite Ore** | 1 | 2/61 (3.28%) |
 
 ### bubbler\_crab\_trimming\_1, bubbler\_crab\_trimming\_2, bubbler\_crab\_trimming\_3
+
 Used by Bubbler Crabs in the Trimming Table
 
-| Crab Trimming Loot | | |
-| --- | --- | --- |
+Crab Trimming Loot
+
 | **Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | Slot 1, 1 Roll | | |
 | **Crab Claw** | 1 | 1/1 (100%) |
 | Slot 2, 1 Roll | | |
@@ -339,11 +361,13 @@ Used by Bubbler Crabs in the Trimming Table
 | **Crab Claw** | 1 | 1/1 (100%) |
 
 ### chiromaw
+
 Used by Chiromaws (untamed)
 
-| Chiromaw Drops | | |
-| --- | --- | --- |
+Chiromaw Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Chiromaw Wing** | 0-1 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -356,11 +380,13 @@ Used by Chiromaws (untamed)
 | **Mince Pie** | 1 | 1/7 (14.29%) |
 
 ### chiromaw\_hatchling
+
 Used for feeding items to growing Chiromaw Hatchlings
 
-| Chiromaw Hatchling Feeding Items | | |
-| --- | --- | --- |
+Chiromaw Hatchling Feeding Items
+
 | **Feeding Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls: | | |
 | **Raw Anadia Meat** | 1 | 1/10 (10%) |
 | **Silt Crab Claw** | 1 | 1/10 (10%) |
@@ -374,11 +400,13 @@ Used for feeding items to growing Chiromaw Hatchlings
 | **Raw Snail Flesh** | 1 | 1/10 (10%) |
 
 ### chiromaw\_matriarch
+
 Used by the Chiromaw Matriarch
 
-| Chiromaw Matriarch Drops | | |
-| --- | --- | --- |
+Chiromaw Matriarch Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Chirobarb Erupter** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -393,11 +421,13 @@ Used by the Chiromaw Matriarch
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 ### crypt\_crawler
+
 Used by Crypt Crawlers
 
-| Crypt Crawler Drops | | |
-| --- | --- | --- |
+Crypt Crawler Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Reed Rope** | 1 | 35/102 (34.31%) |
 | **Syrmorite Nugget** | 1 | 15/102 (14.71%) |
@@ -421,11 +451,13 @@ Used by Crypt Crawlers
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 ### dark\_druid
+
 Used by Dark Druids
 
-| Dark Druid Drops | | |
-| --- | --- | --- |
+Dark Druid Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-1 Rolls: | | |
 | **Swamp Talisman Piece** | 1 | 1/5 (20%) (if no duplicates in inventory *or* not killed by player) |
 | **Swamp Talisman Piece** | 1 | 1/5 (20%) (if no duplicates in inventory *or* not killed by player) |
@@ -434,20 +466,24 @@ Used by Dark Druids
 | **Any Swamp Talisman Piece** | 1 | 1/5 (20%) (if all pieces *are* in inventory) |
 
 ### dragonfly
+
 Used by Dragonflies
 
-| Dragonfly Drops | | |
-| --- | --- | --- |
+Dragonfly Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Dragonfly Wing** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 
 ### dreadful\_peat\_mummy
+
 Used by the Dreadful Peat Mummy
 
-| Dreadful Peat Mummy Drops | | |
-| --- | --- | --- |
+Dreadful Peat Mummy Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ring of Summoning** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -462,11 +498,13 @@ Used by the Dreadful Peat Mummy
 | **Mince Pie** | 1 | 1/1 (100%) |
 
 ### emberling
+
 Used by Emberlings
 
-| Emberling Drops | | |
-| --- | --- | --- |
+Emberling Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Octine Nugget** | 1 (+1-3 per Looting level) | 1/1 (100%) |
 | 1-2 Rolls, if killed by player: | | |
@@ -481,11 +519,13 @@ Used by Emberlings
 | **Mince Pie** | 1 | 1/4 (25%) |
 
 ### emberling\_shaman
+
 Used by Emberling Shamans
 
-| Emberling Shaman Drops | | |
-| --- | --- | --- |
+Emberling Shaman Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Undying Embers** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -498,16 +538,19 @@ Used by Emberling Shamans
 | **Mince Pie** | 1 | 1/4 (25%) |
 
 ### firefly
+
 Used by Fireflies
 
 *This loot table contains no content.*
 
 ### fortress\_boss
+
 Used by the Primordial Malevolence
 
-| Primordial Malevolence Drops | | |
-| --- | --- | --- |
+Primordial Malevolence Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ring of Recruitment** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -520,22 +563,26 @@ Used by the Primordial Malevolence
 | **Mince Pie** | 1 | 1/1 (100%) |
 
 ### frog
+
 Used by Frogs
 
-| Frog Drops | | |
-| --- | --- | --- |
+Frog Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Raw Frog's Leg** **( Fried Frog's Leg if killed by fire)** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 1 Roll: | | |
 | **Poison Gland** | 1 (+0-2 per Looting level) | 1/1 (100%) (poison variant only) |
 
 ### gas\_cloud
+
 Used by Shallowbreaths
 
-| Shallowbreath Drops | | |
-| --- | --- | --- |
+Shallowbreath Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls, if killed by player, Spook event only: | | |
 | **Nothing** | N/A | 6/9 (66.67%) |
 | **Blue Candy** | 1 | 1/9 (11.11%) |
@@ -546,16 +593,19 @@ Used by Shallowbreaths
 | **Mince Pie** | 1 | 1/5 (20%) |
 
 ### gecko
+
 Used by Geckos
 
 *This loot table contains no content.*
 
 ### greebling\_coracle
+
 Used for looting Greebling Coracles
 
-| Greebling Coracle Drops | | |
-| --- | --- | --- |
+Greebling Coracle Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Raw Anadia Meat** | 1 | 2/12 (0.17%) |
 | **Tiny Sludge Worm** | 1 | 2/12 (0.17%) |
@@ -581,11 +631,13 @@ Used for looting Greebling Coracles
 | **Fabricated Scroll** | 1 | 1/17 (0.06%) |
 
 ### greebling\_corpse
+
 Used for looting Greebling Corpses
 
-| Greebling Corpse Loot Items | | |
-| --- | --- | --- |
+Greebling Corpse Loot Items
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls: | | |
 | **Betweenstone Pebble** | 1-5 | 10/104 (9.62%) |
 | **Reed Rope** | 1-2 | 10/104 (9.62%) |
@@ -607,15 +659,18 @@ Used for looting Greebling Corpses
 | **Fabricated Scroll** | 1 | 1/104 (0.96%) |
 
 ### jellyfish
+
 Used by Jellyfish and Cave Jellyfish
 Template:Loot/jellyfish
 
 ### large\_sludge\_worm
+
 Used by Large Sludge Worms
 
-| Large Sludge Worm Drops | | |
-| --- | --- | --- |
+Large Sludge Worm Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-3 Rolls: | | |
 | **Sludge Ball** | 1-3 | 8/16 (50%) |
 | **Slimy Bone** | 1-2 | 6/16 (37.5%) |
@@ -630,11 +685,13 @@ Used by Large Sludge Worms
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 ### leech
+
 Used by Leeches
 
-| Leech Drops | | |
-| --- | --- | --- |
+Leech Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-1 Rolls: | | |
 | **Ball of Sap** | 1 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -647,11 +704,13 @@ Used by Leeches
 | **Mince Pie** | 1 | 1/4 (25%) |
 
 ### lurker
+
 Used by Lurkers
 
-| Lurker Drops | | |
-| --- | --- | --- |
+Lurker Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if killed by player: | | |
 | **Lurker Skin** | 1-3 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -664,42 +723,50 @@ Used by Lurkers
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 ### mire\_snail
+
 Used by Mire Snails
 
-| Mire Snail Drops | | |
-| --- | --- | --- |
+Mire Snail Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Raw Snail Flesh** **( Seared Snail Flesh if killed by fire)** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 0-1 Rolls: | | |
 | **Ochre Snail Shell** | 1 | 1/1 (100%) |
 
 ### mire\_snail\_egg
+
 Used by Mire Snail Eggs
 
 *This loot table contains no content.*
 
 ### moving\_spawner\_hole
+
 Used by Worm Holes
 
-| Worm Hole Drops | | |
-| --- | --- | --- |
+Worm Hole Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Nothing** | N/A | 2/3 (66.67%) |
 | **Sludge Worm Egg Sac (item)** | 1 | 1/3 (33.33%) |
 
 ### olm
+
 Used by Olms
 
 *This loot table contains no content.*
 
 ### peat\_mummy
+
 Used by Peat Mummies
 
-| Peat Mummy Drops | | |
-| --- | --- | --- |
+Peat Mummy Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if killed by player and *not* summoned by boss: | | |
 | **Nothing** | N/A | 8/15 (53.33%) |
 | **Shimmerstone** | 1 | 6/15 (40%) |
@@ -715,11 +782,13 @@ Used by Peat Mummies
 | **Mince Pie** | 1 | 1/1 (100%) |
 
 ### pyrad
+
 Used by Pyrads
 
-| Pyrad Drops | | |
-| --- | --- | --- |
+Pyrad Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Sulfur** | 1 (+1-3 per Looting level) | 1/1 (100%) |
 | 1-3 Rolls: | | |
@@ -737,11 +806,13 @@ Used by Pyrads
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 ### rock\_snot
+
 Used by Rock Snots
 
-| Rock Snot Drops | | |
-| --- | --- | --- |
+Rock Snot Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Snot** | 1 (+0-1 per looting level) | 1/1 (100%) |
 | 1 Roll: | | |
@@ -751,11 +822,13 @@ Used by Rock Snots
 | **Rocksnot Pod** | 1 | 1/1 (100%) |
 
 ### root\_sprite
+
 Used by Root Sprites
 
-| Root Sprite Drops | | |
-| --- | --- | --- |
+Root Sprite Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Root Pod** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -768,20 +841,24 @@ Used by Root Sprites
 | **Aspectrus Seeds** | 1 | 1/33 (3.03%) |
 
 ### shambler
+
 Used by Shamblers
 
-| Shambler Drops | | |
-| --- | --- | --- |
+Shambler Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Shambler Tongue** | 0-1 (+0-1 per Looting level) | 1/1 (100%) |
 
 ### silt\_crab
+
 Used by Silt Crabs
 
-| Silt Crab Drops | | |
-| --- | --- | --- |
+Silt Crab Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Crab Claw** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -794,11 +871,13 @@ Used by Silt Crabs
 | **Mince Pie** | 1 | 1/6 (16.67%) |
 
 ### silt\_crab\_trimming\_1, silt\_crab\_trimming\_2, silt\_crab\_trimming\_3
+
 Used by Silt Crabs in the Trimming Table
 
-| Crab Trimming Loot | | |
-| --- | --- | --- |
+Crab Trimming Loot
+
 | **Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | Slot 1, 1 Roll | | |
 | **Crab Claw** | 1 | 1/1 (100%) |
 | Slot 2, 1 Roll | | |
@@ -807,11 +886,13 @@ Used by Silt Crabs in the Trimming Table
 | **Crab Claw** | 1 | 1/1 (100%) |
 
 ### sludge
+
 Used by Sludges and Smol Sludges
 
-| Sludge and Smol Sludge Drops | | |
-| --- | --- | --- |
+Sludge and Smol Sludge Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-2 Rolls: | | |
 | **Sludge Ball** | 1 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -824,11 +905,13 @@ Used by Sludges and Smol Sludges
 | **Mince Pie** | 1 | 1/6 (16.67%) |
 
 ### sludge\_menace
+
 Used by the Sludge Menace
 
-| Sludge Menace Drops | | |
-| --- | --- | --- |
+Sludge Menace Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ring of Dispersion** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -841,11 +924,13 @@ Used by the Sludge Menace
 | **Mince Pie** | 1 | 1/1 (100%) |
 
 ### small\_sludge\_worm
+
 Used by Small Sludge Worms
 
-| Small Sludge Worm Drops | | |
-| --- | --- | --- |
+Small Sludge Worm Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-1 Rolls: | | |
 | **Sludge Ball** | 1 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -858,11 +943,13 @@ Used by Small Sludge Worms
 | **Mince Pie** | 1 | 1/4 (25%) |
 
 ### spirit\_tree\_face\_large
+
 Used by the Large Spirit Tree Face of a Spirit Tree
 
-| Large Spirit Tree Face Drops | | |
-| --- | --- | --- |
+Large Spirit Tree Face Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Bark Amulet** | 1 | 1/1 (100%) |
 | 1 Roll, if at 1.4 Wisp strength or higher: | | |
@@ -886,11 +973,13 @@ Used by the Large Spirit Tree Face of a Spirit Tree
 | **Spirit Tree Sapling** | 1 | 1/2 (50%) |
 
 ### spirit\_tree\_face\_small
+
 Used by the Small Spirit Tree Faces of a Spirit Tree
 
-| Small Spirit Tree Face Drops | | |
-| --- | --- | --- |
+Small Spirit Tree Face Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Nothing** | N/A | 2/3 (66.67%) |
 | **Sap Spit** | 1 (+0-1 per Looting level) | 1/3 (33.33%) |
@@ -899,20 +988,24 @@ Used by the Small Spirit Tree Faces of a Spirit Tree
 | **Small Spirit Tree Face Mask** | 1 | 1/9 (11.11%) |
 
 ### sporeling
+
 Used by Sporelings
 
-| Sporeling Drops | | |
-| --- | --- | --- |
+Sporeling Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 0-2 Rolls: | | |
 | **Spores** | 1 (+0-1 per Looting level) | 1/1 (100%) |
 
 ### swamp\_hag
+
 Used by Swamp Hags
 
-| Swamp Hag Drops | | |
-| --- | --- | --- |
+Swamp Hag Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Slimy Bone** | 1-2 (+0-1 per Looting level) | 1/1 (100%) |
 | 2 Rolls, if killed by player, Spook event only: | | |
@@ -925,11 +1018,13 @@ Used by Swamp Hags
 | **Mince Pie** | 1 | 1/3 (33.33%) |
 
 ### tar\_beast
+
 Used by Tar Beasts
 
-| Tar Beast Drops | | |
-| --- | --- | --- |
+Tar Beast Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Tar Beast Heart** | 1 | 1/9 (11.11%) (if killed by player) |
 | **Tar Drip** | 1-2 (+1-2 per Looting level) | 8/9 (88.89%) |
@@ -941,20 +1036,24 @@ Used by Tar Beasts
 | **Mince Pie** | 1 | 1/1 (100%) |
 
 ### tarminion
+
 Used by Tarminions
 
-| Tarminion Drops | | |
-| --- | --- | --- |
+Tarminion Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Inanimate Tarminion** | 1 | 1/1 (100%) |
 
 ### termite
+
 Used by Termites
 
-| Termite Drops | | |
-| --- | --- | --- |
+Termite Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls, if killed by player, Spook event only: | | |
 | **Nothing** | N/A | 10/13 (76.92%) |
 | **Blue Candy** | 1 | 1/13 (7.69%) |
@@ -965,11 +1064,13 @@ Used by Termites
 | **Mince Pie** | 1 | 1/7 (14.29%) |
 
 ### tiny\_sludge\_worm
+
 Used by Tiny Sludge Worms
 
-| Tiny Sludge Worm Drops | | |
-| --- | --- | --- |
+Tiny Sludge Worm Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if squashed: | | |
 | **Nothing** | N/A | 50/51 (98.04%) |
 | **Valonite Splinter** | 1 | 1/51 (1.96%) |
@@ -983,31 +1084,37 @@ Used by Tiny Sludge Worms
 | **Mince Pie** | 1 | 1/4 (25%) |
 
 ### tiny\_sludge\_worm\_helper
+
 Used by Tiny Sludge Worm Helpers
 
 *This loot table contains no content.*
 
 ### toad
+
 Used by Harlequin Toads
 
 *This loot table contains no content.*
 
 ### wall\_lamprey
+
 Used by Lampreys
 
 *This loot table contains no content.*
 
 ### wall\_living\_root
+
 Used by Living Roots
 
 *This loot table contains no content.*
 
 ### wight
+
 Used by Wights
 
-| Wight Drops | | |
-| --- | --- | --- |
+Wight Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if killed by player: | | |
 | **Nothing** | N/A | 2/3 (66.67%) |
 | **Wight's Heart** | 1 (+0-1 per Looting level) | 1/3 (33.33%) |
@@ -1021,16 +1128,18 @@ Used by Wights
 | **Mince Pie** | 1 | 1/2 (50%) |
 
 Loot
-------
+----
 
 These loot tables are used by blocks, primarily Pots, Urns, and Chests, to determine their random loot.
 
 ### cave\_pot
+
 Used by Pots in the Cavern and Lake Cavern layers
 
-| Cave Pot drops | | |
-| --- | --- | --- |
+Cave Pot drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Reed Rope** | 1-3 | 45/233 (19.31%) |
 | **Sulfur** | 2-4 | 40/233 (17.17%) |
@@ -1055,11 +1164,13 @@ Used by Pots in the Cavern and Lake Cavern layers
 | **Bone Wayfinder** | 1 | 6/233 (2.58%) |
 
 ### chiromaw\_nest\_scattered\_loot
+
 Used for scattered items found in Chiromaw Matriarch Nests
 
-| Scattered Chiromaw Nest Drops | | |
-| --- | --- | --- |
+Scattered Chiromaw Nest Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2 Rolls: | | |
 | **Crimson Middle Gem** | 1 | 1/40 (2.5%) |
 | **Aqua Middle Gem** | 1 | 1/40 (2.5%) |
@@ -1075,11 +1186,13 @@ Used for scattered items found in Chiromaw Matriarch Nests
 | **Orange Dentrothyst Shard** | 1 | 5/40 (12.5%) |
 
 ### cragrock\_tower\_chest
+
 Used by Chests in Cragrock Towers
 
-| Cragrock Tower Chest | | |
-| --- | --- | --- |
+Cragrock Tower Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool*  0-1 Rolls per location: | | |
 | **Explorer's Entries: The Tower** | 1 | 1/1 (100%) |
 | 1 Roll per inventory: | | |
@@ -1151,11 +1264,13 @@ Used by Chests in Cragrock Towers
 | **Reed Rope** | 4-8 | 10/20 (50%) |
 
 ### cragrock\_tower\_pot
+
 Used by Pots in Cragrock Towers
 
-| Cragrock Tower Pot | | |
-| --- | --- | --- |
+Cragrock Tower Pot
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool* 1 Roll per location: | | |
 | **Explorer's Entries: The Tower** | 1 | 1/1 (100%) |
 | 1 Roll per inventory: | | |
@@ -1187,11 +1302,13 @@ Used by Pots in Cragrock Towers
 | **Reed Rope** | 11-18 | 35/530 (6.6%) |
 
 ### deepman\_simulacrum\_offerings
+
 Used by Offering Tables found next to Deepman Simulacra
 
-| Simulacrum Offerings | | |
-| --- | --- | --- |
+Simulacrum Offerings
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ball of Sap** | 1 | 1/7 (14.29%) |
 | **Reed Donut** | 1 | 1/7 (14.29%) |
@@ -1202,11 +1319,13 @@ Used by Offering Tables found next to Deepman Simulacra
 | **Spirit Fruit** | 1 | 1/7 (14.29%) |
 
 ### idol\_heads\_chest
+
 Used by Chests in Idol Head Statues
 
-| Idol Head Chest | | |
-| --- | --- | --- |
+Idol Head Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 6-8 Rolls (+1-2 Bonus Rolls): | | |
 | **Pink Marshmallow** | 1 | 24/383 (6.27%) |
 | **Lurker Skin** | 1-2 | 20/383 (5.22%) |
@@ -1238,11 +1357,13 @@ Used by Chests in Idol Head Statues
 | **Explorer's Hat** | 1 | 4/383 (1.04%) |
 
 ### lake\_cavern\_simulacrum\_offerings
+
 Used by Offering Tables found next to Lake Cavern Simulacra
 
-| Simulacrum Offerings | | |
-| --- | --- | --- |
+Simulacrum Offerings
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ball of Sap** | 1 | 1/7 (14.29%) |
 | **Reed Donut** | 1 | 1/7 (14.29%) |
@@ -1253,11 +1374,13 @@ Used by Offering Tables found next to Lake Cavern Simulacra
 | **Spirit Fruit** | 1 | 1/7 (14.29%) |
 
 ### marsh\_ruins\_pot
+
 Used by Pots in Marsh Ruins
 
-| Marsh Ruins Pot | | |
-| --- | --- | --- |
+Marsh Ruins Pot
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Reed Rope** | 1-3 | 40/277 (14.44%) |
 | **Sulfur** | 2-4 | 35/277 (12.64%) |
@@ -1283,11 +1406,13 @@ Used by Pots in Marsh Ruins
 | **Bone Wayfinder** | 1 | 6/277 (2.17%) |
 
 ### music\_disc
+
 Used by other loot tables for Music Disc loot
 
-| Music Disc Loot | | |
-| --- | --- | --- |
+Music Disc Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Legendary Disc** | 1 | 1/14 (7.14%) |
 | **Tribeman's Disc** | 1 | 1/14 (7.14%) |
@@ -1305,11 +1430,13 @@ Used by other loot tables for Music Disc loot
 | **Music Disc** | 1 | 1/14 (7.14%) |
 
 ### present\_loot
+
 Used by Presents from the Winter event
 
-| Present Loot | | |
-| --- | --- | --- |
+Present Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Mince Pie** | 3-8 | 66/214 (30.84%) |
 | **Christmas Pudding** | 3-8 | 66/214 (30.84%) |
@@ -1318,20 +1445,24 @@ Used by Presents from the Winter event
 | **Coal** | 1 | 1/214 (0.56%) |
 
 ### puffshroom
+
 Used for shearing Puffshrooms
 
-| Puffshroom Loot | | |
-| --- | --- | --- |
+Puffshroom Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls, if sheared: | | |
 | **Puffshroom Tendril** | 1 | 1/1 (100%) |
 
 ### rootman\_simulacrum\_offerings
+
 Used by Offering Tables found next to Rootman Simulacra
 
-| Simulacrum Offerings | | |
-| --- | --- | --- |
+Simulacrum Offerings
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ball of Sap** | 1 | 1/7 (14.29%) |
 | **Reed Donut** | 1 | 1/7 (14.29%) |
@@ -1342,11 +1473,13 @@ Used by Offering Tables found next to Rootman Simulacra
 | **Spirit Fruit** | 1 | 1/7 (14.29%) |
 
 ### sludge\_plains\_ruins\_urn
+
 Used by Urns in Sludge Plains Ruins
 
-| Sludge Ruins Urn | | |
-| --- | --- | --- |
+Sludge Ruins Urn
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Mud Brick** | 1-3 | 40/267 (14.98%) |
 | **Sulfur** | 2-4 | 35/267 (13.11%) |
@@ -1372,11 +1505,13 @@ Used by Urns in Sludge Plains Ruins
 | **Bone Wayfinder** | 1 | 6/267 (2.25%) |
 
 ### sludge\_worm\_dungeon\_barrishee\_chest
+
 Used by Chests in the Barrishee Lair of the Sludgeon
 
-| Sludgeon Barrishee Chest | | |
-| --- | --- | --- |
+Sludgeon Barrishee Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool*  1 Roll per location: | | |
 | **Critter Cruncher** | 1 | 1/1 (100%) |
 | *Shared Pool*  1-2 Rolls per location: | | |
@@ -1433,11 +1568,13 @@ Used by Chests in the Barrishee Lair of the Sludgeon
 | **Mud Brick** | 2-4 | 10/30 (33.33%) |
 
 ### sludge\_worm\_dungeon\_chest
+
 Used by Chests in the Labyrinthine Vaults of the Sludgeon
 
-| Sludgeon Chest | | |
-| --- | --- | --- |
+Sludgeon Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool*  1 Roll per location: | | |
 | **Critter Cruncher** | 1 | 1/1 (100%) |
 | *Shared Pool*  1-2 Rolls per location: | | |
@@ -1500,11 +1637,13 @@ Used by Chests in the Labyrinthine Vaults of the Sludgeon
 | **Mud Brick** | 2-4 | 10/30 (33.33%) |
 
 ### sludge\_worm\_dungeon\_crypt\_urn
+
 Used by Urns and Dungeon Alcoves in the Crypt of the Sludgeon
 
-| Sludgeon Crypt Urn | | |
-| --- | --- | --- |
+Sludgeon Crypt Urn
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Amulet Socket** | 1 | 80/1016 (7.87%) |
 | **Item Scroll** | 1 | 94/1016 (9.25%) |
@@ -1532,11 +1671,13 @@ Used by Urns and Dungeon Alcoves in the Crypt of the Sludgeon
 | **Mud Brick** | 2-4 | 35/1016 (3.44%) |
 
 ### sludge\_worm\_dungeon\_item\_shelf
+
 Used by Item Shelves in the Labyrinthine Vaults of the Sludgeon
 
-| Sludgeon Item Shelf | | |
-| --- | --- | --- |
+Sludgeon Item Shelf
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-3 Rolls: | | |
 | **Nothing** | N/A | 120/253 (47.43%) |
 | **Green Dentrothyst Vial** (clean or dirty) | 1 | 25/253 (9.88%) |
@@ -1549,11 +1690,13 @@ Used by Item Shelves in the Labyrinthine Vaults of the Sludgeon
 | **Herblore Book** | 1 | 8/253 (3.16%) |
 
 ### sludge\_worm\_dungeon\_urn
+
 Used by Urns and Dungeon Alcoves in the Sludgeon Tower, Labyrinthine Vaults, and Barrishee Lair of the Sludgeon
 
-| Sludgeon Urn Drops | | |
-| --- | --- | --- |
+Sludgeon Urn Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Roll: | | |
 | **Amulet Socket** | 1 | 15/530 (2.83%) |
 | **Item Scroll** | 1 | 29/530 (5.47%) |
@@ -1581,11 +1724,13 @@ Used by Urns and Dungeon Alcoves in the Sludgeon Tower, Labyrinthine Vaults, and
 | **Mud Brick** | 2-4 | 35/530 (6.6%) |
 
 ### spawner\_chest
+
 Used by Chests in Shrines
 
-| Spawner Chest | | |
-| --- | --- | --- |
+Spawner Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 7-10 Rolls (+1-2 Bonus Rolls): | | |
 | **Pink Marshmallow** | 1 | 24/414 (5.8%) |
 | **Lurker Skin** | 1-2 | 20/414 (4.83%) |
@@ -1618,11 +1763,13 @@ Used by Chests in Shrines
 | **Explorer's Hat** | 1 | 4/414 (0.97%) |
 
 ### tar\_pool\_pot
+
 Used by Pots in Tar Pool Dungeons
 
-| Tar Pool Pot | | |
-| --- | --- | --- |
+Tar Pool Pot
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 2-3 Rolls: | | |
 | **Tar Drip** | 1-3 | 28/307 (9.12%) |
 | **Green Dentrothyst Shard** | 3-6 | 15/307 (4.89%) |
@@ -1642,11 +1789,13 @@ Used by Pots in Tar Pool Dungeons
 | **Ring of Gathering** | 1 | 8/307 (2.61%) |
 
 ### underground\_ruins\_pot
+
 Used by Pots in Underground Ruins
 
-| Underground Ruins Pot | | |
-| --- | --- | --- |
+Underground Ruins Pot
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-3 Rolls: | | |
 | **Reed Rope** | 2-4 | 40/309 (12.94%) |
 | **Sulfur** | 3-6 | 35/309 (11.33%) |
@@ -1674,11 +1823,13 @@ Used by Pots in Underground Ruins
 | **Bone Wayfinder** | 1 | 8/309 (2.59%) |
 
 ### wight\_fortress\_chest
+
 Used by Chests in the Wight Fortress
 
-| Wight Fortress Chest | | |
-| --- | --- | --- |
+Wight Fortress Chest
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool*  0-1 Rolls per location: | | |
 | **Explorer's Entries: The Fortress** | 1 | 1/1 (100%) |
 | 1 Roll per inventory: | | |
@@ -1747,11 +1898,13 @@ Used by Chests in the Wight Fortress
 | **Reed Rope** | 4-8 | 10/20 (50%) |
 
 ### wight\_fortress\_pot
+
 Used by Pots in the Wight Fortress
 
-| Wight Fortress Pot | | |
-| --- | --- | --- |
+Wight Fortress Pot
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool* 1 Roll per location: | | |
 | **Explorer's Entries: The Fortress** | 1 | 1/1 (100%) |
 | 1 Roll per inventory: | | |
@@ -1783,16 +1936,18 @@ Used by Pots in the Wight Fortress
 | **Reed Rope** | 11-18 | 35/530 (6.6%) |
 
 Unused
---------
+------
 
 These loot tables are not used anywhere in the mod, but exist in the files.
 
 ### common\_pot\_loot
+
 *Unused* (used by Pots in Caverns/Lake Caverns, Ruins, and Underground Ruins in worlds from before Beta 3.5.0)
 
-| Common Pot Loot | | |
-| --- | --- | --- |
+Common Pot Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-2 Rolls: | | |
 | **Reed Rope** | 1-3 | 45/233 (19.31%) |
 | **Sulfur** | 2-4 | 40/233 (17.17%) |
@@ -1817,11 +1972,13 @@ These loot tables are not used anywhere in the mod, but exist in the files.
 | **Amulet Socket** | 1 | 2/233 (0.86%) |
 
 ### common\_chest\_loot
+
 *Unused* (used by Chests in Idol Head Statues in worlds from before Beta 3.5.0)
 
-| Common Chest Loot | | |
-| --- | --- | --- |
+Common Chest Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 4-6 Rolls (+1-2 Bonus Rolls): | | |
 | **Syrmorite Nugget** | 4-16 | 25/396 (6.31%) |
 | **Octine Nugget** | 4-16 | 25/396 (6.31%) |
@@ -1851,11 +2008,13 @@ These loot tables are not used anywhere in the mod, but exist in the files.
 | **Valonite Shard** | 1 | 6/396 (1.52%) |
 
 ### dungeon\_pot\_loot
+
 *Unused* (used by Pots in Tar Pool Dungeons, Cragrock Towers, and the Wight Fortress in worlds from before Beta 3.5.0)
 
-| Dungeon Pot Loot | | |
-| --- | --- | --- |
+Dungeon Pot Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1-3 Rolls: | | |
 | **Syrmorite Nugget** | 4-16 | 28/282 (9.93%) |
 | **Octine Nugget** | 4-16 | 28/282 (9.93%) |
@@ -1875,11 +2034,13 @@ These loot tables are not used anywhere in the mod, but exist in the files.
 | **Orange Dentrothyst Shard** | 1-3 | 5/282 (1.77%) |
 
 ### dungeon\_chest\_loot
+
 *Unused* (used by Chests in Shrines, Cragrock Towers, and the Wight Fortress in worlds from before Beta 3.5.0)
 
-| Dungeon Chest Loot | | |
-| --- | --- | --- |
+Dungeon Chest Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 4-8 Rolls (+1-2 Bonus Rolls): | | |
 | **Ball of Sap** | 4-12 | 28/271 (10.33%) |
 | **Pink Marshmallow** | 1 | 26/271 (9.59%) |
@@ -1912,11 +2073,13 @@ These loot tables are not used anywhere in the mod, but exist in the files.
 | **Explorer's Hat** | 1 | 4/265 (1.51%) |
 
 ### shared\_loot\_pool\_test
+
 *Unused* (was used to test the shared loot pool system)
 
-| Shared Loot Pool Test Loot | | |
-| --- | --- | --- |
+Shared Loot Pool Test Loot
+
 | **Loot Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | *Shared Pool* 0-1 Rolls per location: | | |
 | **Gem Singer** | 1 | 1/1 (100%) |
 | *Shared Pool* 1-3 Rolls per location: | | |
@@ -1930,7 +2093,7 @@ These loot tables are not used anywhere in the mod, but exist in the files.
 | **Betweenstone** | 1-8 | 1/1 (100%) |
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Added underwater\_ruins\_pot Loot table.

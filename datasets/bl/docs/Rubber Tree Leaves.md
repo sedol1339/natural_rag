@@ -1,47 +1,18 @@
 # Rubber Tree Leaves
 
-[Aside block] Rubber Tree Leaves
---------------------------------
+Infobox: Rubber Tree Leaves
+---------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-1.0
-
-### Tool
-
-Hand or Sword
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-Yes
-
-### ID
-
-leaves\_rubber\_tree
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 1.0
+* **Tool**: Hand or Sword
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: Yes
+* **ID**: leaves\_rubber\_tree
 
 Rubber Tree Leaves ingame
 
@@ -59,7 +30,7 @@ Contents
 * 7 History
 
 Coloration
-------------
+----------
 
 Rubber Tree Leaves take on different foliage colors depending on what biome they are in. The foliage color is:
 
@@ -73,34 +44,34 @@ Rubber Tree Leaves take on different foliage colors depending on what biome they
 * #52AF5A in Swamplands Clearing biomes
 
 Particles
------------
+---------
 
 Small leaf particles will fall around Rubber Tree Leaves.
 
 Decay
--------
+-----
 
 Like other leaves, natural Rubber Tree Leaves spontaneously decay and disappear when they receive a block tick if they are not connected to any living wood block.
 
 Rubber Tree Leaves placed by the player will never naturally decay.
 
 Collection
-------------
+----------
 
 When decayed or harvested normally, Rubber Tree Leaves usually drop nothing, but have a chance to drop a Rubber Tree Sapling. The leaf blocks themselves must be harvested with Syrmorite Shears to be collected.
 
 Compostability
-----------------
+--------------
 
 Rubber Tree Leaves have a compost process time of 9 minutes and 10 seconds and a compost amount of 4. Visit the Compost page for more information regarding the composting mechanic.
 
 Events
---------
+------
 
 Placed Rubber Tree Leaves will take on alternative textures during the Spook and Winter seasonal events.
 
 History
----------
+-------
 
 * Release 3.3.0: Now have biome coloration.
 * Alpha 3.1.0: Now have an alternative texture for the Winter event.

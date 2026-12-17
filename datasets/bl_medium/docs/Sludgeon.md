@@ -1,16 +1,10 @@
 # Sludgeon
 
-[Aside block] Sludgeon
-----------------------
+Infobox: Sludgeon
+-----------------
 
-### Type
-
-?
-
-### Generation
-
-Sludge Plains Clearing
-
+* **Type**: ?
+* **Generation**: Sludge Plains Clearing
  Map Icon
 
 **The Sludgeon** is a massive tower/dungeon structure that generates in Sludge Plains Clearing biomes.
@@ -42,7 +36,7 @@ Contents
 * 8 History
 
 Composition
--------------
+-----------
 
 The Sludgeon Tower:
 
@@ -98,11 +92,12 @@ The Labyrinthine Vaults:
 * Tall Sludgecreep
 
 Sludgeon Tower
-----------------
+--------------
 
 To enter the underground part, the player needs to complete a puzzle to open the door that leads to the main part of the dungeon. First the player needs to light the 4 braziers at the top of the tower, activating the Beam Origin, which will continuously shoot an energy beam at the Beam Lens below it. Beam Lenses can be reoriented in any of the six different directions by right-clicking them. The order in which they are reoriented when clicked is as follows: Down -> Up -> North -> South -> West -> East. The beam must be redirected through several Beam Lenses and Passages until it reaches the Dungeon Door at the base of the tower, where the door will then open and allow access to the Labyrinthine Vaults of the Sludgeon.
 
 ### Lighting the Braziers
+
 To light the Braziers at the top of the Sludgeon Tower, the player needs to start a fire the same way as they would anywhere else:
 
 * Drop (Q) Moss, Cave Moss, Lichen, or Thorn items on top of the Brazier, then hold right click with an Octine Ingot.
@@ -112,7 +107,7 @@ To light the Braziers at the top of the Sludgeon Tower, the player needs to star
 Four Emberling Shamans will also spawn - one on each brazier - when the Beam Origin activates.
 
 Labyrinthine Vaults
----------------------
+-------------------
 
 The Labyrinthine Vaults consist of a giant maze with 7 layers under the Slugeon, each filled with unique mobs and traps. Loot is also scattered inside them, in the forms Urns of Chance, and more rarely Chests and Shelves.
 
@@ -121,27 +116,35 @@ In order to navigate through each layer, the player needs to open each Dungeon D
 The labyrinthine vaults are exactly 32 blocks by 32 blocks long, not counting the crypt crawler tunnels that surround them. A dungeon door to the next layer is always on the opposite corner of the staircase leading down from the previous floor.
 
 ### First Layer
+
 The first layer comes right after entering the Sludgeon by solving the Beam puzzle at the top. It's filled with Worm Holes that continuously spawn Tiny Sludge Worms, although these holes can be "killed" with normal attacks. Scattered throughout this layer, the player can find some Broken Mud Tiles that will turn into Stagnant Water when walked on, although this can be avoided by sneaking over them.
 
 ### Second Layer
+
 The second layer is a layer filled with Shamblers and more Worm Holes, as well as the aforementioned Broken Mud Tiles on the floor. Other than the different mobs, it is mostly the same as the first layer.
 
 ### Third Layer
+
 The third layer is filled with Lampreys, Sludge Worm Egg Sacs, Broken Mud Tiles, as well as Spike Traps on the floor and walls.
 
 ### Fourth Layer
+
 The fourth layer is filled with Sludge Jet Turrets and more Broken Mud Tiles on the floor.
 
 #### **Barrishee Lair**
+
 On the fourth layer, there is also a secret door leading to a special room, the Barrishee lair. When unlocking the false Dungeon Door, a Barrishee will spawn, blocking the way to its lair. Once killed, the area behind the Barrishee is revealed - a small room with an Ancient Battle Axe sticking out of the mud and a loot chest which contains the Ring of Gathering, along with some other valuables.
 
 ### Fifth Layer
+
 The fifth layer is filled with Living Roots and Splodeshrooms, a dangerous fungus that explodes in a gas cloud, briefly inflicting Blindness and Decay on anyone caught in the gas. As before, there are also Broken Mud Tiles on the ground. Puffshrooms are the other new addition to this layer; mobs that emerge from the ground and will emit glowing spores, knocking the player's items out from their hands if they touch the cloud. Syrmorite Shears can be used to kill them and harvest Puffshroom Tendrils, an excellent food source.
 
 ### Sixth Layer
+
 The sixth layer is filled with Crypt Crawlers and Living Roots. In addition, the Carved Rotten Bark from the arches will sometimes fall, hurting the player and dealing extra damage to their helmet.
 
 ### Crypt
+
 In this layer, there is also an extra Dungeon Door that leads to the crypt tunnels and winding corridors. Unlocking it will cause numerous Crypt Crawlers to push it over and attack the player. Heading inside the player will have to travel through 2 block wide corridors with many slopes and levels, made mostly of Compacted Mud with some roots and other various plants dotting the sides. Many Crypt Crawlers will assault the player as they move through these tunnels.
 
 sixth layer
@@ -151,12 +154,13 @@ Upon reaching the end of these tunnels, the player will find themselves in a sli
 In addition, this is also one of two floors where vials of Bottled Fog can be collected for use in farming.
 
 ### Seventh Layer
+
 This layer is the last layer of the Labyrinthine Vaults. It contains only Moving Walls and Puffshrooms, no other features. Moving Walls are indestructible and cannot be blocked by any player-placed blocks or fallen Carved Rotten Bark. Should a player or any creature be crushed by one, it will deal immense damage, possibly lethal to all entities in general, before moving the other way. This can sometimes be irritating, as the Dungeon Door would usually have one in its path, crushing those who attempt to input a code. It is recommended one keeps the Rune Door Key on-hand for this door in particular, although it is possible one may not have enough time to put it in and expect to go through (the animation leaves the door solid until it eventually finishes).
 
 This is one of two floors where Bottled Fog can be collected for use in farming.
 
 Pit of Decay
---------------
+------------
 
 The Pit of Decay is the final room of the **Sludgeon**, and is also the room where the player can fight the Sludge Menace.
 
@@ -176,7 +180,7 @@ Once the player has dropped the device five stages, the machine will fall onto t
 Defeating the Sludge Menace will complete the dungeon and remove the block protection over the entire **Sludgeon**. This will also remove the Moving Walls and stop Sludgeon mobs from spawning.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -184,7 +188,7 @@ Advancements
 | A Real Poopy Experience | Enter the Labyrinthine Vaults | Light The Braziers | Enter the world location of the Labyrinthine Vaults of the **Sludgeon** | adventurer /a\_real\_poopy\_experience |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -197,7 +201,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Chain.ogg | Chain moves | N/A | Unused | chain |
 
 Videos
---------
+------
 
 The Betweenlands - Enter the Sludgeon (Tower Puzzle)
 
@@ -216,6 +220,6 @@ Enter the Sludgeon - Addendum
 A video by Eric4bz with additional tips on the Sludgeon
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

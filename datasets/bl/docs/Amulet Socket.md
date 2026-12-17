@@ -1,32 +1,14 @@
 # Amulet Socket
 
-[Aside block] Amulet Socket
----------------------------
+Infobox: Amulet Socket
+----------------------
 
-### Type
-
-Material
-
-### Tooltip
-
-Used in: Mortar
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 38)*
-
+* **Type**: Material
+* **Tooltip**: Used in: Mortar
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 38)*
 **Amulet Sockets** are items primarily used in making equipable amulets.
 
 Contents
@@ -41,9 +23,10 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Animating Recipes
+
 Amulet Sockets have a chance to be found as treasure from animating Item Scrolls or Fabricated Scrolls.
 
 | Result | Ingredients | Recipe |
@@ -52,6 +35,7 @@ Amulet Sockets have a chance to be found as treasure from animating Item Scrolls
 | **Amulet Socket** (10/193 weight \* 3/5) | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |
 
 ### Loot
+
 Amulet Sockets can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underground Ruins, Tar Pool Dungeons, Cragrock Towers, and the Wight Fortress.
@@ -60,20 +44,22 @@ Amulet Sockets can be found as Loot from:
 * Weedwood Chests in Idol Head Statues, Shrines, Cragrock Towers, the Wight Fortress, and the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Amulet (empty) | **Amulet Socket** + Reed Rope (5) |  |
 
 ### Grinding Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Loot Scraps | **Amulet Socket** + Pestle (1 use) |  |
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Decreased weight from Item Scrolls.

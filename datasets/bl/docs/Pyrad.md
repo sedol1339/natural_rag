@@ -1,30 +1,16 @@
 # Pyrad
 
-[Aside block] Pyrad
--------------------
+Infobox: Pyrad
+--------------
 
-### Health
-
-60 ( x 30)
-
-### Damage
-
-Pyrad Flame: 5 
-Contact Easy: 4 
-Contact Normal: 6 
-Contact Hard: 9 
-### Drops
-
-See Drops
-
-### Experience
-
-0
-
-### ID
-
-pyrad
-
+* **Health**: 60 ( x 30)
+* **Damage**: Pyrad Flame: 5 
+  Contact Easy: 4 
+  Contact Normal: 6 
+  Contact Hard: 9 
+* **Drops**: See Drops
+* **Experience**: 0
+* **ID**: pyrad
 **Pyrads** are tree spirits that can spawn around Giant Weedwood Trees and from Monster Spawners in Cragrock Towers and the Wight Fortress.
 
 Contents
@@ -39,7 +25,7 @@ Contents
 * 7 History
 
 Description
--------------
+-----------
 
 Pyrads appear as a sort of 'nature spirit' with glowing eyes and markings, runic plates, and a staff on its back.
 
@@ -52,20 +38,21 @@ After a while, if there are no players or other targets nearby, the Pyrad will r
 They have a custom death animation when killed, causing them to 'deactivate' and drop to the ground, sinking some into whatever ground they have come into contact with, before vanishing in a small burst of leaves.
 
 Strategy
-----------
+--------
 
 Pyrads can be dangerous due to their ability to shoot multiple fireballs at once, allowing them to shower a large area. Using a shield is highly recommended, as it can effectively mitigate all damage from their flames. If you don't have a shield, try hiding behind blocks whenever they shoot to avoid the projectiles, and put out any fires you come across to minimize taken damage. This can be difficult if there are multiple Pyrads nearby, as some can shoot while others are charging. Another method may be to bring a bucket of water to put out the fire should you be set alight.
 
 Drops
--------
+-----
 
 The drops from Pyrads are derived from the pyrad loot table.
 
 The following is a list of all of the items that can be dropped by Pyrads, including their rolls, quantities, and weights.
 
-| **Pyrad** Drops | | |
-| --- | --- | --- |
+**Pyrad** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Sulfur** | 1 (+1-3 per Looting level) | 1/1 (100%) |
 | 1-3 Rolls: | | |
@@ -85,14 +72,14 @@ The following is a list of all of the items that can be dropped by Pyrads, inclu
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Environmentalist | Get a **Pyrad** angry by hitting its tree | That's Some Big Wood | Awaken a nearby sleeping **Pyrad** by breaking a block that is part of a Giant Weedwood Tree | adventurer /environmentalist |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -101,13 +88,13 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:PyradLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:PyradLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:PyradLiving3.ogg | Pyrad breathes | Hostile | Plays when a Pyrad is awake. | pyrad\_living |
 
 Trivia
---------
+------
 
 * The name 'Pyrad' is a portmanteau of the words 'Pyro' (the fire quality) and 'Dryad' (the nature quality).
 * The Pyrad's working name during development was the Floating Flamme.
 
 History
----------
+-------
 
 * Release 3.3.0: Added Advancement.
 * Beta 2.0.0:

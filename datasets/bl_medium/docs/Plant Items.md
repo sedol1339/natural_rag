@@ -1,35 +1,17 @@
 # Plant Items
 
-[Aside block] Plant Items
--------------------------
+Infobox: Plant Items
+--------------------
 
-### Type
-
-Herblore - Material
-
-### Tooltip
-
-*Most Plant Items*:  
-Used in: Mortar, Compost Bin  
-*Nettle Leaf*:  
-Used in: Mortar, Compost Bin, Silk Bundle, Steeping Pot
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-Yes
-
-### ID
-
-items\_plant\_drop *(data values 0-47)*
-
+* **Type**: Herblore - Material
+* **Tooltip**: *Most Plant Items*:  
+  Used in: Mortar, Compost Bin  
+  *Nettle Leaf*:  
+  Used in: Mortar, Compost Bin, Silk Bundle, Steeping Pot
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: Yes
+* **ID**: items\_plant\_drop *(data values 0-47)*
 **Plant Items** are a variety of items sourced from plants, fungi, or corals from The Betweenlands. They are primarily used in making Ground Items, which are then used to make Infusion Buckets, and then Infusions and Aspect Vials from there.
 
 Contents
@@ -50,29 +32,33 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Leaf (3) | Fallen Leaves |  |
 
 ### Drops
+
 Most Plant Items drop from breaking their corresponding plant source with a Sickle. Some plant items, specifically Black Hat Mushroom items, Bulb-Capped Mushrooms, Flathead Mushroom items, Tangled Roots/Giant Root, Swamp Kelp items, and Weedwood Logs/Dry Bark, do not require a Sickle to be collected from their source.
 
 Most Plant Items can also drop from Root Sprites, *except* for items which do not require a Sickle from their normal source.
 
 ### Loot
+
 Plant Items from plants based in the Sludgeon, specifically Cryptweed Blades, Edge Leaf items, Edge Moss Clumps, Edge Shroom Gills, Pale Grass Blades, Rotbulb Stalks, and String Root Fibers, can be found as Loot from Item Shelves in the Labyrinthine Vaults of the Sludgeon.
 
 List of Plant Items
----------------------
+-------------------
 
 The following is a list of all Plant Items, including the plants, fungi, and corals that drop them, their Herblore Book descriptions, and any additional information about the specific item, organized alphabetically. This list includes items that have a separate page due to bearing a unique usage, but does *not* include other kinds of materials used to make Ground Items (Angler Tooth, Crimson Snail Shell, Dried Swamp Reed, Middle Gems, and Ochre Snail Shell).
 
-| Plant Items | | |
-| --- | --- | --- |
+Plant Items
+
 | **Plant Item** | **Source** | **Herblore Book Description** |
+| --- | --- | --- |
 | **Algae Clump** | Algae | Large patches of Algae can be found quite commonly in any biome on the surface of the water. |
 | **Arrow Arum Leaf** | Arrow Arum | Arrow Arum is a leafy plant that grows in the wet Marsh biomes of The Betweenlands. |
 | **Black Hat Mushroom (item)** | Black Hat Mushroom | Black Hat Mushrooms can be found scattered about everywhere in Swamplands biomes. |
@@ -129,15 +115,18 @@ The following is a list of all Plant Items, including the plants, fungi, and cor
 | **Weedwood Log** or  **Dry Bark** | Weedwood Tree or Hollow Log | Weedwood Bark grows around the soft wood inside Weedwood Trees. It can also be derived from the Hollow Logs found scattered about Swamplands, Marsh, and Sludge Plains biomes. |
 
 Uses
-------
+----
 
 ### Compostability
+
 Most Plant Items have a compost process time of 3 minutes and 20 seconds and a compost amount of 3. Swamp Kelp items have a compost process time of 4 minutes and 10 seconds and a compost amount of 3. Black Hat Mushroom items, Flathead Mushroom items, Bulb-Capped Mushrooms, and Tangled Roots have a compost process time of 6 minutes and 40 seconds and a compost amount of 5. Visit the Compost page for more information regarding the composting mechanic.
 
 ### Igniting
+
 Moss items, Cave Moss items, Lichen Clumps, and Thorn Branches can be used to create fire by holding down right-click on their dropped form with an Octine Ingot.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Mossy Betweenstone Bricks | **Moss (item)** or **Cave Moss (item)** + Betweenstone Bricks |  |
@@ -151,17 +140,19 @@ Moss items, Cave Moss items, Lichen Clumps, and Thorn Branches can be used to cr
 | Volarkite | **Volarpad Leaf** (3) + Reed Rope (2) + Weedwood Stick (2) |  |
 
 ### Grinding Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Corresponding Ground Item | Any **Plant Item** + Pestle (1 use) |  |
 
 ### Steeping Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Nettle Tea (fluid) (1000 mB) | Silk Bundle (containing **Nettle Leaf** (3)) + Clean Water (1000 mB) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -169,7 +160,7 @@ Advancements
 | Quest for Fire | Set Peat on fire | Pyromaniac | Set a block of Peat on fire by setting Moss, Cave Moss, Lichen, or Thorns on fire on top of it, using the same Octine Ingot method as in Pyromaniac | survivalist /quest\_for\_fire |
 
 History
----------
+-------
 
 * Release 3.8.0: Added Leaf recipe.
 * Beta 3.5.0: Added Cryptweed Blades, Edge Leaf (item), Edge Moss Clump, Edge Shroom Gills, Pale Grass Blades, Rotbulb Stalk, and String Root Fibers.

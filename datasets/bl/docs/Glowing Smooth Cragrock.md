@@ -2,51 +2,22 @@
 
 *Not to be confused with Smooth Cragrock, the normal form of this block.*
 
-[Aside block] Glowing Smooth Cragrock
--------------------------------------
+Infobox: Glowing Smooth Cragrock
+--------------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (12) (active only)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-inactive\_glowing  
-\_smooth\_cragrock  
-glowing\_smooth  
-\_cragrock
+* **Transparency**: No
+* **Luminance**: Yes (12) (active only)
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: inactive\_glowing  
+  \_smooth\_cragrock  
+  glowing\_smooth  
+  \_cragrock
 
 Glowing Smooth Cragrock ingame
 
@@ -62,17 +33,17 @@ Contents
 * 3 History
 
 Tower Completion
-------------------
+----------------
 
 Each floor of the Cragrock Tower contains one block of Glowing Smooth Cragrock, initially in an "Inactive" state that does not produce light. Once all of the Monster Spawners in the tower have been destroyed and all mobs spawned from them have been killed, every Glowing Smooth Cragrock block in the tower will light up and become active, signifying that the tower has been completely conquered.
 
 Trivia
---------
+------
 
 * Glowing Smooth Cragrock appears to depict a Wisp.
 
 History
----------
+-------
 
 * Alpha 3.0.0: Now lights up when the entire tower is conquered, rather than for each room.
 * Beta 2.0.0:

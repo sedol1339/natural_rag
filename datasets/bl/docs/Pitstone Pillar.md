@@ -1,47 +1,18 @@
 # Pitstone Pillar
 
-[Aside block] Pitstone Pillar
------------------------------
+Infobox: Pitstone Pillar
+------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-pitstone\_pillar
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: pitstone\_pillar
 
 Pitstone Pillars ingame
 
@@ -54,13 +25,13 @@ Contents
 * 2 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Pitstone Pillar** (2) | Smooth Pitstone (2) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

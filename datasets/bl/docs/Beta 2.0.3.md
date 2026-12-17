@@ -3,7 +3,7 @@
 **Beta 2.0.3** was an update to the **Betweenlands** for Minecraft 1.10.2 that was released on May 4, 2017. It added some new blocks, some missing features from the 1.7.10 version, and many bug fixes.
 
 Changelog
------------
+---------
 
 * Fixed vanilla Torch not turning into Damp Torch when placed from offhand
 * Fixed inventory of chests sometimes resetting when creating double chest

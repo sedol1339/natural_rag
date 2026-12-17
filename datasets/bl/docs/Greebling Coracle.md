@@ -1,23 +1,12 @@
 # Greebling Coracle
 
-[Aside block] Greebling Coracle
--------------------------------
+Infobox: Greebling Coracle
+--------------------------
 
-### Health
-
-20 ( x 10)
-
-### Drops
-
-See Drops
-
-### Experience
-
-0
-
-### ID
-
-greebling\_coracle
+* **Health**: 20 ( x 10)
+* **Drops**: See Drops
+* **Experience**: 0
+* **ID**: greebling\_coracle
 
 Contents
 --------
@@ -28,16 +17,17 @@ Contents
 * 4 History
 
 Behavior
-----------
+--------
 
 Greebling Coracles are passive mobs that paddle across the water. They stay away from the player and vanish when they get too close, leaving their coracle behind. The coracle can be looted by right clicking it. After at most 3 clicks or a few moments, the coracle will sink. Projectiles will bounce off Greebling Coracles but still cause them to vanish.
 
 Drops
--------
+-----
 
-| Greebling Coracle Drops | | |
-| --- | --- | --- |
+Greebling Coracle Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Raw Anadia Meat** | 1 | 2/12 (0.17%) |
 | **Tiny Sludge Worm** | 1 | 2/12 (0.17%) |
@@ -63,7 +53,7 @@ Drops
 | **Fabricated Scroll** | 1 | 1/17 (0.06%) |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -73,6 +63,6 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Greebling\_vanish.ogg | Greebling vanishes | Neutral | Plays when a greebling disappears | greebling\_vanish |
 
 History
----------
+-------
 
 * **Release 3.8.0**: Introduced

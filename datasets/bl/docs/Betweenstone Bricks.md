@@ -2,55 +2,26 @@
 
 *Not to be confused with Betweenstone Bricks Mirage. For other bricks, see Bricks (disambiguation).*
 
-[Aside block] Betweenstone Bricks
----------------------------------
+Infobox: Betweenstone Bricks
+----------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-betweenstone  
-\_bricks  
-mossy  
-\_betweenstone  
-\_bricks  
-cracked  
-\_betweenstone  
-\_bricks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: betweenstone  
+  \_bricks  
+  mossy  
+  \_betweenstone  
+  \_bricks  
+  cracked  
+  \_betweenstone  
+  \_bricks
 
 Betweenstone Bricks ingame
 
@@ -65,7 +36,7 @@ Contents
 * 4 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -73,14 +44,14 @@ Crafting Recipes
 | Mossy Betweenstone Bricks | **Betweenstone Bricks** + Moss or Moss (item) or Cave Moss or Cave Moss (item) |  |
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Cracked Betweenstone Bricks + 0.1 XP | **Betweenstone Bricks** + Any fuel |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -89,6 +60,6 @@ Crafting Uses
 | Corresponding Betweenstone Brick Wall (6) | **Betweenstone Bricks** or Mossy Betweenstone Bricks or Cracked Betweenstone Bricks (6) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

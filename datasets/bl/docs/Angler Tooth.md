@@ -1,32 +1,14 @@
 # Angler Tooth
 
-[Aside block] Angler Tooth
---------------------------
+Infobox: Angler Tooth
+---------------------
 
-### Type
-
-Material
-
-### Tooltip
-
-Used in: Mortar
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 21)*
-
+* **Type**: Material
+* **Tooltip**: Used in: Mortar
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 21)*
 **Angler Teeth** are items primarily used in making arrows and fishing spears.
 
 They can be ground into Ground Angler Tooth.
@@ -44,23 +26,27 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Water Filtering
+
 Angler Teeth can be obtained from filtering Swamp Water with a Mesh Strainer in the Water Filter.
 
 ### Drops
+
 Angler Teeth can drop from Anglers upon death if killed by a player.
 
 They can also drop from looting Greebling Coracles.
 
 ### Loot
+
 Angler Teeth can be found as Loot from Pots of Chance in Underwater Ruins.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Smoking Rack | **Angler Tooth** + Weedwood Stick (6) + Reed Rope |  |
@@ -70,12 +56,13 @@ Uses
 | Fishing Spear | **Angler Tooth** + Weedwood Stick (2) |  |
 
 ### Grinding Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Ground Angler Tooth | **Angler Tooth** + Pestle (1 use) |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Can now be obtained from filtering Swamp Water in the Water Filter.
 * Release 3.8.0:

@@ -1,48 +1,19 @@
 # Betweenstone Pillar
 
-[Aside block] Betweenstone Pillar
----------------------------------
+Infobox: Betweenstone Pillar
+----------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-betweenstone  
-\_pillar
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: betweenstone  
+  \_pillar
 
 Betweenstone Pillars ingame
 
@@ -55,13 +26,13 @@ Contents
 * 2 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Betweenstone Pillar** (2) | Smooth Betweenstone (2) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

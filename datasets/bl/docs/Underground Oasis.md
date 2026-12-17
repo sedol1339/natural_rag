@@ -1,16 +1,11 @@
 # Underground Oasis
 
-[Aside block] Underground Oasis
--------------------------------
+Infobox: Underground Oasis
+--------------------------
 
-### Type
-
-?
-
-### Generation
-
-Cavern  
-Lake Cavern
+* **Type**: ?
+* **Generation**: Cavern  
+  Lake Cavern
 
 An Underground Oasis with a Giant Bulb-Capped Mushroom
 
@@ -27,7 +22,7 @@ Contents
 * 4 History
 
 Composition
--------------
+-----------
 
 Underground Oases consist of:
 
@@ -42,16 +37,16 @@ Underground Oases consist of:
 * Monster Spawner, in the center of the cave
 
 Mobs
-------
+----
 
 The Monster Spawner in an Underground Oasis is capable of spawning Swamp Hags, Wights, Blood Snails, Termites, or Leeches.
 
 Structures
-------------
+----------
 
 Giant Bulb-Capped Mushrooms can rarely spawn within Underground Oases.
 
 History
----------
+-------
 
 * Beta 2.0.0: Introduced.

@@ -1,47 +1,18 @@
 # Hearthgrove Planks
 
-[Aside block] Hearthgrove Planks
---------------------------------
+Infobox: Hearthgrove Planks
+---------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-hearthgrove\_planks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: hearthgrove\_planks
 
 Hearthgrove Planks ingame
 
@@ -56,19 +27,19 @@ Contents
 * 4 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Hearthgrove Planks** (4) | Any Hearthgrove Log or Tarred Hearthgrove Log |  |
 
 Fuel
-------
+----
 
 Hearthgrove Planks can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per plank block.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -80,6 +51,6 @@ Crafting Uses
 | Hearthgrove Plank Trapdoor (2) | **Hearthgrove Planks** (6) |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Introduced.

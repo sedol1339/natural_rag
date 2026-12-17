@@ -2,32 +2,19 @@
 
 *Not to be confused with the Dreadful Peat Mummy.*
 
-[Aside block] Peat Mummy
-------------------------
+Infobox: Peat Mummy
+-------------------
 
-### Health
-
-110 ( x 55)
-
-### Damage
-
-Contact Easy: 4 
-Contact Normal: 6 
-Contact Hard: 9 
-Charge Easy: 5 
-Charge Normal: 9 
-Charge Hard: 14 
-### Drops
-
-See Drops
-
-### Experience
-
-12
-
-### ID
-
-peat\_mummy
+* **Health**: 110 ( x 55)
+* **Damage**: Contact Easy: 4 
+  Contact Normal: 6 
+  Contact Hard: 9 
+  Charge Easy: 5 
+  Charge Normal: 9 
+  Charge Hard: 14 
+* **Drops**: See Drops
+* **Experience**: 12
+* **ID**: peat\_mummy
 
 *"...and here you have your peat mummy, a vicious creature of pure malice that can send the most adventurous of ye' back into your scrawny holes."*
 
@@ -52,7 +39,7 @@ Contents
 * 8 History
 
 Description
--------------
+-----------
 
 Peat Mummies appear as mummified, bloody skeletons crawling on all fours. They spawn submerged within an area of 3x3x2 blocks, where the top layer is made of Mud or Peat.
 
@@ -61,28 +48,31 @@ When a player comes within six blocks, they will rise out of the mud and slowly 
 A Peat Mummy Rider.
 
 ### Peat Mummy Rider
+
 Peat Mummies can also spawn with a Swamp Hag riding them as a jockey. The Swamp Hag will throw Tiny Sludge Worms at the player. While riding the Peat Mummy, the Swamp Hag can still be possessed by a Wight, though this will hurt the Peat Mummy.
 
 Strategy
-----------
+--------
 
 Peat Mummies are generally slow, but can easily catch the player off-guard when they surface. If the player gets stuck in Mud or Peat while fleeing, they can deal considerable damage, as they have a lot of health and cannot be knocked back. Because of this, players should consider sticking to ranged attacks, especially Basilisk Arrows to freeze them in place, while also being mindful of their surroundings as to not get stuck. Rubber Boots can also be worn to prevent this.
 
 Bark Amulets can also be equipped to see a buried mummy before the player gets too close, as its health is still shown even while buried. Submerged Peat Mummies can then safely be killed from a distance, as their hitbox is still present, and they won't react to damage.
 
 ### Shimmerstone Distraction
+
 Shimmerstones can be thrown with right-click to distract a Peat Mummy from its target. When thrown, any Peat Mummy within a considerable distance will run towards the item, hovering over it for a few seconds, before collecting it. Distracted Peat Mummies also completely ignore attacks, allowing them to be killed safely. After the stone is picked up, they will become hostile again.
 
 Drops
--------
+-----
 
 The drops from Peat Mummies are derived from the peat\_mummy loot table.
 
 The following is a list of all of the items that can be dropped by Peat Mummies, including their rolls, quantities, and weights.
 
-| **Peat Mummy** Drops | | |
-| --- | --- | --- |
+**Peat Mummy** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll, if killed by player and *not* summoned by boss: | | |
 | **Nothing** | N/A | 8/15 (53.33%) |
 | **Shimmerstone** | 1 | 6/15 (40%) |
@@ -100,7 +90,7 @@ The following is a list of all of the items that can be dropped by Peat Mummies,
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -108,7 +98,7 @@ Advancements
 | Fearless Fighter | Slay a Swamp Hag, a Wight, a Tar Beast, a Sludge, and a **Peat Mummy** | Chopping Boy | Kill a Swamp Hag, Wight, Tar Beast, Sludge, and **Peat Mummy** (does not have to be at the same time) | fighter /fearless\_fighter |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -119,21 +109,21 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:PeatMummyLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:PeatMummyLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:PeatMummyLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:PeatMummyLiving4.ogg https://the-betweenlands.fandom.com/wiki/File:PeatMummyLiving5.ogg | Peat Mummy snarls | Hostile | Plays randomly when a Peat Mummy is alive. | peat\_mummy\_living |
 
 Video
--------
+-----
 
 An animation by Timinations depicting an encounter with a Peat Mummy:
 
 Minecraft Animation- Peat Mummies (Betweenlands)
 
 Gallery
----------
+-------
 
 A Peat Mummy crawling out of the mud in a Sludge Plains.
 
 A Peat Mummy Rider preparing to throw a Tiny Sludge Worm.
 
 History
----------
+-------
 
 * Release 3.8.0: Riders will now only throw worms after the mummy has dug out.
 * Release 3.7.1: Increased experience drop from 5 to 12.

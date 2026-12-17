@@ -2,48 +2,19 @@
 
 *For other bricks, see Bricks (disambiguation).*
 
-[Aside block] Pitstone Bricks
------------------------------
+Infobox: Pitstone Bricks
+------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-pitstone\_bricks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: pitstone\_bricks
 
 Pitstone Bricks ingame
 
@@ -57,14 +28,14 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Pitstone Bricks** (4) | Pitstone (4) |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -75,6 +46,6 @@ Crafting Uses
 | Scabyst Lined Pitstone (4) | **Pitstone Bricks** (6) + Scabyst (3) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

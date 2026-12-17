@@ -1,47 +1,18 @@
 # Smooth Pitstone
 
-[Aside block] Smooth Pitstone
------------------------------
+Infobox: Smooth Pitstone
+------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-smooth\_pitstone
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: smooth\_pitstone
 
 Smooth Pitstone ingame
 
@@ -55,14 +26,14 @@ Contents
 * 3 History
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Smooth Pitstone** + 0.1 XP | Pitstone + Any fuel |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -73,6 +44,6 @@ Crafting Uses
 | Pitstone Pillar (2) | **Smooth Pitstone** (2) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

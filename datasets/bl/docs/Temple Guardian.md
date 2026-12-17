@@ -2,24 +2,13 @@
 
 ***Note: The following content is NOT currently properly implemented in the mod. Information is highly susceptible to being false, incomplete, and/or otherwise inapplicable.***
 
-[Aside block] Temple Guardian
------------------------------
+Infobox: Temple Guardian
+------------------------
 
-### Health
-
-N/A
-
-### Drops
-
-N/A
-
-### Experience
-
-N/A
-
-### ID
-
-?
+* **Health**: N/A
+* **Drops**: N/A
+* **Experience**: N/A
+* **ID**: ?
 
 A Berserker Temple Guardian
 
@@ -34,7 +23,7 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 Temple Guardians are sentient temple statues wielding various weaponry and possessing red eyes. When not attacking, they will sit still in a specific pose, acting as a statue. When the player comes near they will come alive and proceed to attack. They have different types of attacks depending on their variation. In addition, they have a chance to have a Middle Gem Circle modifier applied to them, which can alter their abilities and the strategy one uses to defeat them.
 
@@ -45,13 +34,13 @@ Ranged Guardian: Armed with a ranged weapon. The guardian's movement and health 
 Berserker Guardian: Armed with two hammers. To attack, it storms in a straight line directly at the player with great speed, dealing a large amount of melee damage if it hits you. It will keep running this direction until it hits something or reaches the initial location of the player, when it has a short cooldown before attacking again.
 
 Trivia
---------
+------
 
 * The "TempleGuardianMeleeLiving2" sound that Melee Guardians sometimes make, if you listen closely, sounds like the guardian is saying "kill it".
 * The original pots of chance seem to have been made for the temple.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -62,7 +51,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:TempleGuardianBerserkerLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:TempleGuardianBerserkerLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:TempleGuardianBerserkerLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:TempleGuardianBerserkerLiving4.ogg | N/A | Hostile Creatures | Plays randomly from the Berserker Variant | temple\_guardian\_berserker\_living |
 
 History
----------
+-------
 
 * Beta 2.0.0: Temporarily removed.
 * **Beta 1.0.0**: Introduced Melee and Berserker variations.

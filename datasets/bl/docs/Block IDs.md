@@ -4,9 +4,10 @@ The following is a list of all IDs used by Blocks added by the Betweenlands mod.
 
 All IDs fall under the namespace "thebetweenlands".
 
-| List of Block IDs | |
-| --- | --- |
+List of Block IDs
+
 | **Block** | **ID** |
+| --- | --- |
 | **Alembic** | alembic |
 | **Algae** | algae |
 | **Connected Amate Paper Pane** | amate\_paper\_pane\_1 |

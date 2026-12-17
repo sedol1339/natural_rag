@@ -1,47 +1,18 @@
 # Purifier
 
-[Aside block] Purifier
-----------------------
+Infobox: Purifier
+-----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-Yes (While active)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-purifier
+* **Transparency**: Yes
+* **Luminance**: Yes (While active)
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: purifier
 
 The Purifier ingame
 
@@ -60,14 +31,14 @@ Contents
 * 6 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Purifier** | Weedwood Planks (5) + Octine Ingot (3) |  |
 
 How to Use
-------------
+----------
 
 The purifying interface can be accessed by right-clicking the Purifier. Purifying requires the following items:
 
@@ -84,28 +55,28 @@ Due to how Corrosion in the Betweenlands works, corrodable items that are inside
 Once the purifying process is complete, 1 Sulfur and 250 mB of Swamp Water will have been consumed, and the resulting item can be retrieved from the right slot of the interface.
 
 Purifying Recipes
--------------------
+-----------------
 
 To view all default purifying recipes, visit the Purifying page.
 
 You can add your own purifying recipes in the recipes.json in the config.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Hardware Laundry | Purify your tools | Survivalist | Purify any corroded and uncoated Betweenlands Equipment in the **Purifier**, and take it out of the output slot | survivalist /hardware\_laundry |
 
 Sounds
---------
+------
 
 purifier:
 
  https://the-betweenlands.fandom.com/wiki/File:Purifier.ogg 
 
 History
----------
+-------
 
 * Release 3.3.5: Now fills up with rain water in the Betweenlands.
 * Release 3.3.2:

@@ -1,28 +1,13 @@
 # Valonite Shard
 
-[Aside block] Valonite Shard
-----------------------------
+Infobox: Valonite Shard
+-----------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 19)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 19)*
 **Valonite Shards** are valuable items primarily used in making tools, shields, armor, and sickles.
 
 Contents
@@ -38,15 +23,17 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Valonite Shard** | Valonite Splinter (9) |  |
 | **Valonite Shard** (9) | Block of Valonite |  |
 
 ### Animating Recipes
+
 Valonite Shards have a chance to be found as treasure from animating Item Scrolls or Fabricated Scrolls.
 
 | Result | Ingredients | Recipe |
@@ -55,9 +42,11 @@ Valonite Shards have a chance to be found as treasure from animating Item Scroll
 | **Valonite Shard** (1-3) (12/193 weight \* 3/5) | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |
 
 ### Drops
+
 Valonite Shards drop from breaking Valonite Ore with an Octine Pickaxe or better.
 
 ### Loot
+
 Valonite Shards can be found as Loot from:
 
 * Pots of Chance in Cragrock Towers and the Wight Fortress.
@@ -68,9 +57,10 @@ Valonite Shards can be found as Loot from:
 They can also be found as scattered items in Chiromaw Matriarch Nests.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Block of Valonite | **Valonite Shard** (9) |  |
@@ -89,7 +79,7 @@ Uses
 | Sickle | **Valonite Shard** (3) + Weedwood Stick + Reed Rope |  |
 
 History
----------
+-------
 
 * Release 3.6.0: Can now be found as scattered items in Chiromaw Matriarch Nests.
 * Beta 3.5.0:

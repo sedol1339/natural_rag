@@ -11,7 +11,7 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 Sparks charging into a lightning bolt
 
@@ -28,21 +28,21 @@ Lightning will also frequently strike around a Draeton flying in a Thunderstorm,
 Thunderstorm can be manually triggered using the following command: /blevent <toggle/on/off> thebetweenlands:thunderstorm
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Thunderstruck! (hidden) | Fly into **lightning** while using a Volarkite or riding a Draeton | Dank World | Be struck by Betweenlands **Lightning** that naturally formed near the player while they were in the air | adventurer /thunderstruck |
 
 Gallery
----------
+-------
 
 A bolt of lightning. Note the fire it creates.
 
 A bolt of lightning
 
 History
----------
+-------
 
 * Release 3.7.2: Added Advancement.
 * Release 3.6.0: Event reworked, now using custom Lightning with new sounds, renderer and mechanics.

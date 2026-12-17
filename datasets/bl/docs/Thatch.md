@@ -1,47 +1,18 @@
 # Thatch
 
-[Aside block] Thatch
---------------------
+Infobox: Thatch
+---------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-2.5
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-thatch
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 2.5
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: thatch
 
 Thatch ingame
 
@@ -55,14 +26,14 @@ Contents
 * 3 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Thatch** (4) | Dried Swamp Reed (4) |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -70,7 +41,7 @@ Crafting Uses
 | Thatch Roof (4) | **Thatch** (6) |  |
 
 History
----------
+-------
 
 * Beta 2.0.1: Reintroduced.
 * Beta 2.0.0: Temporarily removed.

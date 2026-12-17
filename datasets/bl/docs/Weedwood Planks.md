@@ -1,47 +1,18 @@
 # Weedwood Planks
 
-[Aside block] Weedwood Planks
------------------------------
+Infobox: Weedwood Planks
+------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-weedwood\_planks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: weedwood\_planks
 
 Weedwood Planks ingame
 
@@ -56,7 +27,7 @@ Contents
 * 4 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -64,12 +35,12 @@ Crafting Recipes
 | **Weedwood Planks** (4) | Weedwood |  |
 
 Fuel
-------
+----
 
 Weedwood Planks can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per plank block.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -104,6 +75,6 @@ Crafting Uses
 | Weedwood Rowboat Lantern Upgrade | **Weedwood Planks** (3) + Weedwood Plank Slab (3) + Reed Rope (2) + Firefly (item) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

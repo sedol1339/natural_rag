@@ -1,19 +1,11 @@
 # Cavern
 
-[Aside block] Cavern
---------------------
+Infobox: Cavern
+---------------
 
-### Type
-
-Natural
-
-### Generation
-
-Anywhere between the surface and Lake Cavern layers
-
-### Water Color
-
-#131844 (fades in from the surface down)
+* **Type**: Natural
+* **Generation**: Anywhere between the surface and Lake Cavern layers
+* **Water Color**:  #131844 (fades in from the surface down)
 
 A large descending Cavern with Limestone
 
@@ -37,7 +29,7 @@ Contents
 * 7 History
 
 Composition
--------------
+-----------
 
 The Cavern layer consists of:
 
@@ -58,29 +50,29 @@ The Cavern layer consists of:
   Simulacrums, rarely in the various levels.
 
 Mobs
-------
+----
 
 Swamp Hags, Wights, Chiromaws, Infestations, Stalkers and Boulder Sprites can spawn down here, and rarely Harlequin Toads if the above biome supports them.
 
 Structures
-------------
+----------
 
 Underground Oases can generate down here somewhat uncommonly, and Tar Pool Dungeons more rarely.
 
 Loot
-------
+----
 
 Pots uncommonly spawn in these caves as treasure, using cave\_pot as their loot table.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Advanced Darkness | Enter a cave | Miner | Enter the **Cavern** or Lake Cavern layer | miner /advanced\_darkness |
 
 Sounds
---------
+------
 
 ambient\_cave: https://the-betweenlands.fandom.com/wiki/File:CaveAmbience.ogg
 ambient\_cave\_spook\_1: https://the-betweenlands.fandom.com/wiki/File:Ambient\_cave\_spook\_1.ogg
@@ -88,7 +80,7 @@ ambient\_cave\_spook\_2: https://the-betweenlands.fandom.com/wiki/File:Ambient\_
 ambient\_cave\_spook\_3: https://the-betweenlands.fandom.com/wiki/File:Ambient\_cave\_spook\_3.ogg
 
 History
----------
+-------
 
 * Beta 3.5.0: Pot loot table changed from common\_pot\_loot to cave\_pot.
 * Release 3.4.0: Added Boulder Sprites to mob spawns.

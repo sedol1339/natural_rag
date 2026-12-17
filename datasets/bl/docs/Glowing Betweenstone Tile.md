@@ -2,48 +2,19 @@
 
 *Not to be confused with Betweenstone Tiles. For other tiles, see Tiles (disambiguation).*
 
-[Aside block] Glowing Betweenstone Tile
----------------------------------------
+Infobox: Glowing Betweenstone Tile
+----------------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (12)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-glowing\_betweenstone\_tile
+* **Transparency**: No
+* **Luminance**: Yes (12)
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: glowing\_betweenstone\_tile
 
 The Glowing Betweenstone Tile ingame
 
@@ -55,6 +26,6 @@ Contents
 * 1 History
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

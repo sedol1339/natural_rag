@@ -2,48 +2,19 @@
 
 *For other tiles, see Tiles (disambiguation).*
 
-[Aside block] Pitstone Tiles
-----------------------------
+Infobox: Pitstone Tiles
+-----------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-pitstone\_tiles
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: pitstone\_tiles
 
 Pitstone Tiles ingame
 
@@ -56,13 +27,13 @@ Contents
 * 2 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Pitstone Tiles** (4) | Smooth Pitstone (4) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

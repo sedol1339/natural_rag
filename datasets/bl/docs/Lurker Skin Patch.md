@@ -1,32 +1,18 @@
 # Lurker Skin Patch
 
-[Aside block] Lurker Skin Patch
--------------------------------
+Infobox: Lurker Skin Patch
+--------------------------
 
-### Type
-
-Other
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (16)
-
-### Compostable
-
-No
-
-### ID
-
-lurker\_skin\_patch
+* **Type**: Other
+* **Renewable**: Yes
+* **Stackable**: Yes (16)
+* **Compostable**: No
+* **ID**: lurker\_skin\_patch
 
 The **Lurker Skin Patch** is a material used to patch leakages on a damaged Draeton.
 
 Crafting
-----------
+--------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

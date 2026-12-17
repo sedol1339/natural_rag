@@ -2,40 +2,18 @@
 
 :   *Not to be confused with Sap Spit.*
 
-[Aside block] Ball of Sap
--------------------------
+Infobox: Ball of Sap
+--------------------
 
-### Type
-
-Consumable - Material
-
-### Tooltip
-
-Heals decay  
-Used in: Censer, Silk Bundle, Steeping Pot
-
-### Restores
-
-2 decay 
-### Saturation
-
-0.4 (decay)
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-sap\_ball
+* **Type**: Consumable - Material
+* **Tooltip**: Heals decay  
+  Used in: Censer, Silk Bundle, Steeping Pot
+* **Restores**: 2 decay 
+* **Saturation**: 0.4 (decay)
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: sap\_ball
 
 **Balls of Sap** are consumable items that are the primary source of restoring decay.
 
@@ -57,19 +35,22 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Filtering Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Ball of Sap** | Using Bubbler Crab: Sludge Ball + Anadia Remains |  |
 
 ### Drops
+
 Balls of Sap drop from breaking any Sap Tree Log.
 
 They can also drop from Leeches upon death.
 
 ### Loot
+
 Balls of Sap can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underground Ruins, Cragrock Towers, and the Wight Fortress.
@@ -79,20 +60,23 @@ Balls of Sap can be found as Loot from:
 * Offering Tables that sometimes generate next to Simulacra throughout The Betweenlands.
 
 Properties
-------------
+----------
 
 ### Consuming
+
 When consumed, Balls of Sap restore 2 decay and 0.4 decay saturation.
 
 They are not affected by Food Sickness.
 
 Uses
-------
+----
 
 ### Censing
+
 Balls of Sap can be used as an effect source for the Censer. When fueled, this will slowly restore the decay bar of any player in a 65x65x19 area around the Censer, at a rate of 1 decay () restored every 5 seconds. The effect is indicated by a small brown puff. Each Ball of Sap can restore decay up to 2 times for a total of 2 decay (), and will not be used up until this decay restoration is absorbed.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Sap Jello | Shapeless: **Ball of Sap** + Sludge Jello |  |
@@ -100,24 +84,26 @@ Balls of Sap can be used as an effect source for the Censer. When fueled, this w
 | Fumigant | Shapeless: **Ball of Sap** + Limestone Flux + Ground Swamp Kelp |  |
 
 ### Filtering Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Sludge Ball | Using Silt Crab: **Ball of Sap** + Anadia Remains |  |
 
 ### Steeping Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Swamp Broth (fluid) (1000 mB) | Silk Bundle (containing **Ball of Sap** + Raw Snail Flesh + Flathead Mushroom (item)) + Clean Water (1000 mB) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | A Cure | Collect **Balls of Sap** | Survivalist | Have a **Ball of Sap** in your inventory | survivalist /a\_cure |
 
 History
----------
+-------
 
 * Release 3.8.0: Added filtering recipe.
 * Release 3.7.0: Can now be found on Offering Tables that sometimes generate next to Simulacra throughout the Betweenlands.

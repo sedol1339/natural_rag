@@ -1,32 +1,14 @@
 # Reed Rope
 
-[Aside block] Reed Rope
------------------------
+Infobox: Reed Rope
+------------------
 
-### Type
-
-Material
-
-### Tooltip
-
-Used in: Compost Bin
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-Yes
-
-### ID
-
-items\_misc *(data value 7)*
-
+* **Type**: Material
+* **Tooltip**: Used in: Compost Bin
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: Yes
+* **ID**: items\_misc *(data value 7)*
 **Reed Ropes** are items used in making buckets, nets, bows, and a variety of other features.
 
 Contents
@@ -42,31 +24,36 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Reed Rope** (4) | Swamp Reed (item) (3) |  |
 
 ### Drops
+
 Reed Ropes can drop from Crypt Crawlers upon death.
 
 They can also drop from looting Greebling Corpses and Greebling Coracles.
 
 ### Loot
+
 Reed Ropes can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underground Ruins, Cragrock Towers, and the Wight Fortress.
 * Weedwood Chests in Idol Head Statues, Shrines, Cragrock Towers, the Wight Fortress, and the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Compostability
+
 Reed Ropes can be composted in a Compost Bin. They have a compost process time of 6 minutes and 40 seconds and a compost amount of 5. Visit the Compost page for more information regarding the composting mechanic.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Ladder (3) | **Reed Rope** (4) + Weedwood Stick (3) |  |
@@ -99,7 +86,7 @@ Reed Ropes can be composted in a Compost Bin. They have a compost process time o
 | Draeton Anchor Upgrade | **Reed Rope** + Syrmorite Ingot (3) + Grappling Hook |  |
 
 History
----------
+-------
 
 * Release 3.8.0: Can now drop from looting Greebling Coracles.
 * Release 3.6.0: Can now drop from looting Greebling Corpses.

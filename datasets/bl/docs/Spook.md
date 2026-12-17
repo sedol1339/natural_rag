@@ -2,20 +2,12 @@
 
 *(Not to be confused with Blood Sky)*
 
-[Aside block] Spook
--------------------
+Infobox: Spook
+--------------
 
-### Duration
-
-From October 23 - 31
-
-### Delay Time
-
-N/A
-
-### ID
-
-spook
+* **Duration**: From October 23 - 31
+* **Delay Time**: N/A
+* **ID**: spook
 
 The spooky face in the sky
 
@@ -33,7 +25,7 @@ Contents
 * 4 History
 
 Effects
----------
+-------
 
 When the Spook event first starts, text will appear above the player's HUD, saying "You feel a chill in the air...the haunting season has begun!"
 
@@ -60,6 +52,7 @@ In addition to the texture changes, the sky will turn a foggy orange color, and 
 While the Spook event is primarily aesthetic, there is one gameplay change: Most neutral and hostile mobs from the Betweenlands will have a chance to drop one of three Candies if killed by a player.
 
 ### Manual Control
+
 The Spook event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -67,21 +60,21 @@ The Spook event can be manually turned/toggled on and off using the following co
 ```
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | 3spoopy5me (hidden) | Experience the **Spook** event | Dank World | Be in The Betweenlands when the **Spook** event is active | adventurer /3spoopy5me |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
 | https://the-betweenlands.fandom.com/wiki/File:Ambient\_spoopy.ogg | N/A | Ambient/Environment | Plays constantly in The Betweenlands during the Spook event | ambient\_spoopy |
 
 History
----------
+-------
 
 * Release 3.7.0: Sludges and Smol Sludges now have Jack o'Lanterns as heads during the Spook event.
 * Release 3.3.9: Added event textures to Poison Ivy and Rubber Tree Logs.

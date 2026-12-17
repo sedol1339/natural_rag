@@ -2,24 +2,13 @@
 
 Map Color
 
-[Aside block] Patchy Islands
-----------------------------
+Infobox: Patchy Islands
+-----------------------
 
-### Dimension
-
-The Betweenlands
-
-### Grass Color
-
-#1FC66D to  #1FC63D
-
-### Foliage Color
-
-#00AD7C
-
-### Water Color
-
-#184220
+* **Dimension**: The Betweenlands
+* **Grass Color**:  #1FC66D to  #1FC63D
+* **Foliage Color**:  #00AD7C
+* **Water Color**:  #184220
 
 **Patchy Islands** are Betweenlands biomes characterized by lush, low-lying islands surrounded by Swamp Water, with flat shores of Silt, several Weedwood, Hearthgrove, and Sap Trees, and Giant Bulb-Capped Mushrooms dotted about.
 
@@ -33,7 +22,7 @@ Contents
 * 5 History
 
 Composition
--------------
+-----------
 
 Patchy Islands biomes consist of:
 
@@ -61,7 +50,7 @@ Patchy Islands biomes consist of:
 * Menhir, rarely
 
 Mobs
-------
+----
 
 The following mobs can spawn naturally on the surface in Patchy Islands biomes:
 
@@ -86,7 +75,7 @@ The following mobs can spawn naturally on the surface in Patchy Islands biomes:
 * Emberling, only on Hearthgrove Logs, rarely
 
 Structures
-------------
+----------
 
 The following structures can generate in Patchy Islands biomes:
 
@@ -99,7 +88,7 @@ The following structures can generate in Patchy Islands biomes:
 * Underwater Ruins, partially or entirely submerged in the water, rarely
 
 Gallery
----------
+-------
 
 Another view of Patchy Islands.
 
@@ -116,7 +105,7 @@ Betweenlands Cinematic- Patchy Islands
 A video of the old Patchy Islands from the 1.7.10 versions.
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Betweenstone Pebbles and Underwater Ruins now generate in Patchy Islands biomes.

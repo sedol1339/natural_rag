@@ -2,54 +2,25 @@
 
 *Not to be confused with Urn of Chance.*
 
-[Aside block] Pot of Chance
----------------------------
+Infobox: Pot of Chance
+----------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-Regular Pot: 1.2  
-Tar Pot: 4.5
-
-### Blast Resistance
-
-Regular Pot: 2.0  
-Tar Pot: 30.0
-
-### Tool
-
-Regular Pot:  
-Hand or Pickaxe  
-Tar Pot:  
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-loot\_pot  
-tar\_loot\_pot
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: Regular Pot: 1.2  
+  Tar Pot: 4.5
+* **Blast Resistance**: Regular Pot: 2.0  
+  Tar Pot: 30.0
+* **Tool**: Regular Pot:  
+  Hand or Pickaxe  
+  Tar Pot:  
+  Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: loot\_pot  
+  tar\_loot\_pot
 
 Pots of Chance ingame
 
@@ -68,14 +39,14 @@ Contents
 * 4 History
 
 Collecting Loot
------------------
+---------------
 
 Each Pot of Chance will drop one or more items from a location-based loot table when broken. Be careful, as there is a chance that an urn will also spawn a small Termite when broken by the player, which will proceed to attack. If a Swamp Water or water block is above the pot, it will spawn a Silt Crab or Bubbler Crab instead. Items can also be extracted one by one with a shift right click. Items can also be stored by right clicking the pot with the desired item. A pot can store up to 3 stacks of items.
 
 Note that regular Pots of Chance can be broken by hand but are most effectively broken with a pickaxe. However, Tar Pots of Chance require a pickaxe to be broken.
 
 Loot
-------
+----
 
 The loot in Pots of Chance is derived from six loot tables:
 
@@ -92,14 +63,14 @@ Visit the Loot Tables page for the contents of these loot tables.
 The Pots of Chance themselves cannot be collected in any way.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Pothead | Loot 10 **Pots of Chance** | Dank World | Break 10 **Pots of Chance** or **Tar Pots of Chance** | adventurer /pothead |
 
 History
----------
+-------
 
 * Release 3.8.1: Loot Pots broken underwater now spawn a Silt or Bubbler Crab instead of a Termite.
 * Release 3.8.0: Added mud pots.

@@ -1,33 +1,19 @@
 # Weedwood Rowboat
 
-[Aside block] Weedwood Rowboat
-------------------------------
+Infobox: Weedwood Rowboat
+-------------------------
 
 * Rowboat
 * Tarred Rowboat
 * Lantern Upgrade
 
-### Type
-
-Other
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-weedwood\_rowboat  
-weedwood\_rowboat{attributes:{isTarred:1b}}  
-weedwood\_rowboat\_upgrade\_lantern
+* **Type**: Other
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: weedwood\_rowboat  
+  weedwood\_rowboat{attributes:{isTarred:1b}}  
+  weedwood\_rowboat\_upgrade\_lantern
 
 A Weedwood Rowboat ingame
 
@@ -50,7 +36,7 @@ Contents
 * 8 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -58,7 +44,7 @@ Crafting Recipes
 | **Weedwood Rowboat Lantern Upgrade** | Weedwood Plank Slab (3) + Reed Rope (2) + Weedwood Planks (3) + Firefly (item) |  |
 
 How to Use
-------------
+----------
 
 Like vanilla boats, the Weedwood Rowboat can be placed by right-clicking it on water, where it can then be mounted with right-click, seating one player, and exited with crouch. Entering the rowboat immediately puts the player in third-person mode (unless disabled in the config), with the player facing the back of the boat. The boat can still be ridden in first person by pressing F5.
 
@@ -71,30 +57,32 @@ A Weedwood Rowboat can be broken and collected by punching it a few times.
 A Tarred Rowboat with a Lantern.
 
 Upgrading
------------
+---------
 
 ### Tarring
+
 Regular Weedwood Rowboats can be difficult to control, as they tend to drift and turn randomly. Right-clicking on a regular Weedwood Boat with Tar Drip will turn it into a Tarred Weedwood Boat, which will stop the boat from drifting randomly, making it easier to control.
 
 ### Lantern
+
 A Weedwood Rowboat Lantern Upgrade can be right-clicked onto the boat to place a lantern at the front, illuminating a small area around it with shaders, similar to the glow of a Firefly.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Draeton | Any **Weedwood Rowboat** + Draeton Balloon (3) + Reed Rope (2) + Syrmorite Ingot (2) + Draeton Burner |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Captain 101 | Obtain a **Weedwood Rowboat** | Dank World | Have a **Weedwood Rowboat** or Tarred Weedwood Rowboat in your inventory | adventurer /captain101 |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -106,14 +94,14 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Ambient\_boat.ogg | N/A | N/A | Unused (ambient\_boat) | N/A |
 
 Video
--------
+-----
 
 Weedwood Boats
 
 An old development video of Weedwood Rowboats in use
 
 History
----------
+-------
 
 * Release 3.6.0:
   + Added Lantern Upgrade.

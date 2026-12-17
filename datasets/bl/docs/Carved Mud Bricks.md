@@ -2,49 +2,20 @@
 
 *Not to be confused with Mud Bricks or Runged Mud Bricks. For other bricks, see Bricks (disambiguation).*
 
-[Aside block] Carved Mud Bricks
--------------------------------
+Infobox: Carved Mud Bricks
+--------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_bricks\_carved  
-/0-9
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_bricks\_carved  
+  /0-9
 
 Carved Mud Bricks ingame
 
@@ -57,7 +28,7 @@ Contents
 * 2 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -65,6 +36,6 @@ Crafting Recipes
 | Switches corresponding **Carved Mud Bricks** variant | **Carved Mud Bricks** or Sludgy Carved Mud Bricks or Carved Mud Bricks Edge or Sludgy Carved Mud Bricks Edge |  |
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

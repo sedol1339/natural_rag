@@ -2,48 +2,19 @@
 
 *Not to be confused with Fences.*
 
-[Aside block] Walls
--------------------
+Infobox: Walls
+--------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-10.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Varies
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 10.0
+* **Tool**: Any Pickaxe
+* **Renewable**: Varies
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Walls ingame
 
@@ -57,13 +28,14 @@ Contents
 * 3 History
 
 Types
--------
+-----
 
 This is the list of Walls available, their IDs, and any additional sources they may have to being crafted:
 
-| Walls | | |
-| --- | --- | --- |
+Walls
+
 | **Wall** | **ID** | **Other Sources** |
+| --- | --- | --- |
 | Betweenstone Wall | betweenstone\_wall | N/A |
 | Betweenstone Brick Wall | betweenstone \_brick\_wall | Marsh Ruins, Tar Pool Dungeons, Wight Fortress |
 | Cracked Betweenstone Brick Wall | cracked\_betweenstone \_brick\_wall | Wight Fortress |
@@ -86,7 +58,7 @@ This is the list of Walls available, their IDs, and any additional sources they 
 | Temple Brick Wall | temple\_brick\_wall | N/A |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -112,7 +84,7 @@ Crafting Recipes
 | Temple Brick Wall (6) | Temple Bricks (6) |  |
 
 History
----------
+-------
 
 * Beta 3.5.0:
   + Added Mud Brick Shingle Wall.

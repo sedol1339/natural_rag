@@ -2,16 +2,11 @@
 
 *Not to be confused with Cragrock Tower.*
 
-[Aside block] Cragrock Spire
-----------------------------
+Infobox: Cragrock Spire
+-----------------------
 
-### Type
-
-Natural
-
-### Generation
-
-Deep Waters
+* **Type**: Natural
+* **Generation**: Deep Waters
 
 A particularly tall Cragrock Spire
 
@@ -24,7 +19,7 @@ Contents
 * 2 History
 
 Composition
--------------
+-----------
 
 Cragrock Spires consist of:
 
@@ -34,7 +29,7 @@ Cragrock Spires consist of:
 * Barnacle Cluster, underwater
 
 History
----------
+-------
 
 * Release 3.8.0: Barnacle Clusters now generate on Cragrock Spires.
 * **Beta 1.0.0**: Introduced.

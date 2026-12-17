@@ -1,27 +1,13 @@
 # Herblore Book
 
-[Aside block] Herblore Book
----------------------------
+Infobox: Herblore Book
+----------------------
 
-### Type
-
-Herblore
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-manual\_hl
+* **Type**: Herblore
+* **Renewable**: No
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: manual\_hl
 
 The inside of the Herblore Book
 
@@ -36,14 +22,14 @@ Contents
 * 4 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Herblore Book** | Lurker Skin (6) + Amate Paper (3) |  |
 
 Navigation & Use
-------------------
+----------------
 
 The Herblore Book can be opened by right-clicking, and contains pages with information about the Aspects and Infusions in the mod, with side tabs to navigate through each major part of the book. Pressing a tab will take the viewer to the corresponding part. Forward and backward arrows are present to turn the pages. Scrolling back and forth will also turn the pages, and pressing Backspace will turn to the previous page.
 
@@ -63,7 +49,7 @@ Each Herblore Book stores an individual collection of Aspect discoveries based o
 | Adds combined discoveries to all **Herblore Books** | **Herblore Book** (2-9) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -71,7 +57,7 @@ Advancements
 | Fully Booked | Completely fill in the **Herblore Book** | Bookworms | Discover all Aspects on all Ground Items | herbalist /fully\_booked |
 
 History
----------
+-------
 
 * Release 3.3.0:
   + Rewrote Infusion descriptions and some ingredient descriptions.

@@ -1,45 +1,18 @@
 # Rubber Tree Planks
 
-[Aside block] Rubber Tree Planks
---------------------------------
+Infobox: Rubber Tree Planks
+---------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-1.75
-
-### Blast Resistance
-
-15
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-rubber\_tree\_planks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: 1.75
+* **Blast Resistance**: 15
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: rubber\_tree\_planks
 
 Rubber Tree Planks in-game
 
@@ -56,20 +29,23 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Rubber Tree Planks** (4) | Rubber Tree Log |  |
 
 Uses
-------
+----
 
 ### Fuel
+
 Rubber Tree Planks can be used as fuel for any Furnace (including the Sulfur Furnace or Dual Sulfur Furnace), smelting 1.5 items per plank block.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Rubber Tree Plank Slab (6) | **Rubber Tree Planks** (3) |  |
@@ -80,7 +56,7 @@ Rubber Tree Planks can be used as fuel for any Furnace (including the Sulfur Fu
 | Rubber Tree Plank Trapdoor (2) | **Rubber Tree Planks** (6) |  |
 
 History
----------
+-------
 
 * Release 3.7.0: Updated texture.
 * **Beta 1.0.0**: Introduced.

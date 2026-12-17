@@ -1,16 +1,11 @@
 # Tar Pool Dungeon
 
-[Aside block] Tar Pool Dungeon
-------------------------------
+Infobox: Tar Pool Dungeon
+-------------------------
 
-### Type
-
-?
-
-### Generation
-
-Cavern  
-Lake Cavern
+* **Type**: ?
+* **Generation**: Cavern  
+  Lake Cavern
 
 A Tar Pool Dungeon in the Lake Cavern layer
 
@@ -35,7 +30,7 @@ Contents
 * 4 History
 
 Composition
--------------
+-----------
 
 Tar Pool Dungeons consist of:
 
@@ -48,17 +43,17 @@ Tar Pool Dungeons consist of:
 * Tar Beast Spawner, at the bottom of the pool
 
 Mobs
-------
+----
 
 The Monster Spawner in a Tar Pool Dungeon always spawns Tar Beasts.
 
 Loot
-------
+----
 
 Tar Pool Dungeon Pots use tar\_pool\_pot as their loot table.
 
 History
----------
+-------
 
 * Beta 3.5.0: Pot loot table changed from dungeon\_pot\_loot to tar\_pool\_pot.
 * Beta 2.0.3: Reimplemented.

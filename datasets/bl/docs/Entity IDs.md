@@ -4,9 +4,10 @@ The following is a list of all IDs used by Mobs and other entities added by the 
 
 All IDs fall under the namespace "thebetweenlands".
 
-| List of Entity IDs | |
-| --- | --- |
+List of Entity IDs
+
 | **Entity** | **ID** |
+| --- | --- |
 | **Anadia** | anadia |
 | **Angler** | angler |
 | **Angry Pebble (thrown)** | angry\_pebble |

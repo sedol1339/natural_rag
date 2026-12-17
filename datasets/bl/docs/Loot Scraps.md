@@ -1,28 +1,13 @@
 # Loot Scraps
 
-[Aside block] Loot Scraps
--------------------------
+Infobox: Loot Scraps
+--------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 48)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 48)*
 **Loot Scraps** are recycled items used in making fabricated scrolls.
 
 Contents
@@ -37,9 +22,10 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Grinding Recipes
+
 Loot Scraps can be ground from various rare Loot items.
 
 | Result | Ingredients | Recipe |
@@ -64,6 +50,7 @@ Loot Scraps can be ground from various rare Loot items.
 | **Loot Scraps** | Staff of the Shadow Walker + Pestle (1 use) |  |
 
 ### Animating Recipe
+
 Attempting to animate a Fabricated Scroll has a chance to "fail", simply returning some of the Loot Scraps used to make it.
 
 | Result | Ingredients | Recipe |
@@ -71,18 +58,20 @@ Attempting to animate a Fabricated Scroll has a chance to "fail", simply returni
 | **Loot Scraps** (1-3) (2/5 weight) | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |
 
 ### Trimming
+
 Loot Scraps can be obtained from trimming any *treasure* Anadia item (that is not rotten) in the Trimming Table. The amount obtained per item depends on the Anadia's Size attribute, with larger sizes yielding more scraps.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Fabricated Scroll | Shapeless: **Loot Scraps** (3) + Amate Paper |  |
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Can now be obtained from trimming a treasure Anadia item in the Trimming Table.

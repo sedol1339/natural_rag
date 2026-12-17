@@ -1,47 +1,18 @@
 # Dentrothysts
 
-[Aside block] Dentrothysts
---------------------------
+Infobox: Dentrothysts
+---------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-dentrothyst
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: dentrothyst
 
 Dentrothysts ingame
 
@@ -60,7 +31,7 @@ Contents
 * 6 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -68,12 +39,12 @@ Crafting Recipes
 | Orange Dentrothyst | Orange Dentrothyst Shard (4) |  |
 
 Collection
-------------
+----------
 
 When harvested normally, Dentrothysts drop 4 Dentrothyst Shards of their corresponding type. The blocks themselves must be harvested with a Silk Touch tool to be collected directly.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -82,7 +53,7 @@ Crafting Uses
 | Orange Dentrothyst Shield | Orange Dentrothyst (6) + Weedwood Stick |  |
 
 Smelting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -90,12 +61,12 @@ Smelting Uses
 | Orange Polished Dentrothyst + 0.3 XP | Orange Dentrothyst + Any fuel |  |
 
 Trivia
---------
+------
 
 * The word "Dentrothyst" is a portmanteau of the words "dendrite" (crystal with a treelike structure) and "amethyst" (a gem).
 
 History
----------
+-------
 
 * Release 3.4.0: Now drop Dentrothyst Shards and can be crafted from them.
 * **Beta 1.0.0**: Introduced.

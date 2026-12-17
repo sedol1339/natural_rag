@@ -2,51 +2,22 @@
 
 *Not to be confused with Pitstone, the regular, natural form of this block.*
 
-[Aside block] Scabyst Lined Pitstone
-------------------------------------
+Infobox: Scabyst Lined Pitstone
+-------------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-scabyst\_pitstone  
-\_dotted  
-scabyst\_pitstone  
-\_horizontal
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: scabyst\_pitstone  
+  \_dotted  
+  scabyst\_pitstone  
+  \_horizontal
 
 Scabyst Lined Pitstone ingame
 
@@ -59,7 +30,7 @@ Contents
 * 2 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -67,6 +38,6 @@ Crafting Recipes
 | **Scabyst Lined Pitstone** (4) | Pitstone Bricks (6) + Scabyst (3) |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Introduced.

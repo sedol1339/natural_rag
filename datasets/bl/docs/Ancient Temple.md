@@ -2,16 +2,11 @@
 
 ***Note: The following content is NOT currently properly implemented in the mod. Information is highly susceptible to being false, incomplete, and/or otherwise inapplicable.***
 
-[Aside block] Ancient Temple
-----------------------------
+Infobox: Ancient Temple
+-----------------------
 
-### Type
-
-?
-
-### Generation
-
-N/A
+* **Type**: ?
+* **Generation**: N/A
 
 The **Ancient Temple** is an upcoming structure. It will feature Temple Guardians.
 
@@ -21,7 +16,7 @@ Contents
 * 1 Composition
 
 Composition
--------------
+-----------
 
 * Temple Bricks and its slab, stair and wall variants
 * Smooth Temple Brick

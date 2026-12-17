@@ -13,7 +13,7 @@ Contents
 * 2 Other
 
 Ground Items
---------------
+------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Ground Items
 | Ground Weedwood Bark | Any Weedwood Log + Pestle (1 use) |  |
 
 Other
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

@@ -2,32 +2,15 @@
 
 *This is about the item used to obtain actual plant blocks. For the item used to collect Plant Items for Herblore, see Sickle.*
 
-[Aside block] Syrmorite Shears
-------------------------------
+Infobox: Syrmorite Shears
+-------------------------
 
-### Type
-
-Equipment
-
-### Durability
-
-238
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-syrmorite\_shears
+* **Type**: Equipment
+* **Durability**: 238
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: syrmorite\_shears
 
 The **Syrmorite Shears** are a tool used to obtain the blocks of the various plants, leaves, and coral in the Betweenlands.
 
@@ -41,14 +24,14 @@ Contents
 * 5 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Shears** | Syrmorite Ingot (2) |  |
 
 Shearing
-----------
+--------
 
 Plants in the Betweenlands can be collected to be placed again by using the Syrmorite Shears to break them.
 
@@ -74,7 +57,7 @@ The Syrmorite Shears function on the same blocks that the vanilla Shears can, as
 Syrmorite Shears can also be used on Puffshrooms, instantly removing the trap from the block and causing it to drop Puffshroom Tendrils.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged pair of Syrmorite Shears can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -83,12 +66,12 @@ Like most other equipment with durability, a damaged pair of Syrmorite Shears ca
 | Fully repairs **Syrmorite Shears** | Damaged **Syrmorite Shears** + Sulfur (6-12) + Life Crystal (6-25% charge) |  |
 
 Corrosion & Middle Gems
--------------------------
+-----------------------
 
 The Syrmorite Shears do not corrode, nor can they be applied with Middle Gems.
 
 History
----------
+-------
 
 * Beta 3.5.0: Can now be used to remove Puffshrooms.
 * Alpha 3.2.0: Can now be fully repaired in an Animator.

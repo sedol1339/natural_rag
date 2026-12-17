@@ -2,17 +2,12 @@
 
 *Not to be confused with Underground Ruins.*
 
-[Aside block] Ruins
--------------------
+Infobox: Ruins
+--------------
 
-### Type
-
-?
-
-### Generation
-
-Marsh  
-Sludge Plains
+* **Type**: ?
+* **Generation**: Marsh  
+  Sludge Plains
 
 Map Icon
 
@@ -34,7 +29,7 @@ Contents
 * 5 History
 
 Marsh Composition
--------------------
+-----------------
 
 A cluster of Marsh Ruins
 
@@ -60,7 +55,7 @@ Marsh Ruins are small arches, pillars, and other constructs that are often clust
 * Climbing Rope, in the rare variant
 
 Sludge Plains Composition
----------------------------
+-------------------------
 
 Sludge Plains Ruins
 
@@ -79,19 +74,19 @@ Sludge Plains Ruins are small, wrecked platforms and houses that are spread out 
 * Urn of Chance, occasionally
 
 Loot
-------
+----
 
 Marsh Ruins Pots use marsh\_ruins\_pot as their loot table. Sludge Plains Ruins Urns use sludge\_plains\_ruins\_urn as their loot table.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Ruined It | Discover some **Ruins** | Dank World | Enter the world location of **Ruins** | adventurer /ruined\_it |
 
 History
----------
+-------
 
 * Beta 3.5.0:
   + No longer use common\_pot\_loot as their loot table.

@@ -12,7 +12,7 @@ Contents
 * 5 History
 
 Where Aspects Are Found
--------------------------
+-----------------------
 
 Aspects as listed inside the Herblore Book
 
@@ -32,7 +32,7 @@ A final item that can contain aspects is Sap Spit, which is obtained from Spirit
 Aspects can be stored within Aspect Vials as well as placed Dentrothyst Vials. Placed vials act as containers that can be filled with Aspect Vials to store up to 5.0 amount of a single Aspect.
 
 Making Use of Aspects
------------------------
+---------------------
 
 Gecko testing
 
@@ -45,13 +45,14 @@ The aspect Byariis (corruption) creates the negative counterpart of an infusion 
 Aspects in Infusion Buckets and Aspect Vials have a specified amount, shown in their tooltip; the resulting number of infusions depends on the sum of all amounts of the mixed aspects. Strength and duration are affected by the amount of two aspects for strength and duration. Which aspects affect duration and/or strength depends on the infusion recipe. Normal infusions have a fixed recipe that doesn't depend on the world seed. Which aspects affect strength and/or duration of the infusion is mentioned in the potion recipe. Special infusions have a random recipe that depends on the world seed. Recipes for said special infusions can be found as loot and will add an Herblore entry when read.
 
 Types of Aspects
-------------------
+----------------
 
 These are all of the Aspects categorized alphabetically, their tier (which determines the general types of ground items they can be found on and in what quantity aspects can be found on an individual item), and what Infusions they can be made into. See the Infusions page for the specific combinations of Aspects required to make each Infusion.
 
-| Aspects | | | |
-| --- | --- | --- | --- |
+Aspects
+
 | **Aspect** | **Tier** | **Used In** | **Herblore Book Description** |
+| --- | --- | --- | --- |
 | Armaniis (Desire) | **II** | Masking Brew, Stenching Brew, Draught of Sagittarius, Weakbow Draught | The aspect that influences the desire of a being or a thought. |
 | Azuwynn (Muscle) | **I** | Elixir of Strength, Elixir of Weakness, Nimblefeet Elixir, Lumbering Elixir, Toughskin Elixir, Poisonsting Elixir, Swiftarm Brew, Slugarm Brew, Spiderbreed Draught, Basilisk Draught, Lightweight Draught, Heavyweight Draught | The aspect that has effect on the muscles. |
 | Byariis (Corruption) | **I** | Elixir of Weakness, Lumbering Elixir, Elixir of Draining, Elixir of Decay, Poisonsting Elixir, Elixir of Starvation, Drunkard's Brew, Masking Brew, Slugarm Brew, Blindman's Brew, Draught of Sagittarius, Basilisk Draught, Heavyweight Draught, Draught of the Fogged Mind | The aspect that changes the nature of anything to its opposite. |
@@ -70,14 +71,14 @@ These are all of the Aspects categorized alphabetically, their tier (which deter
 | Yihinren (Form) | **III** | Spiderbreed Draught, Basilisk Draught, Lightweight Draught, Heavyweight Draught | The aspect that affects both physical and psychological form. |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Fully Booked | Completely fill in the Herblore Book | Bookworms | Discover all **Aspects** on all Ground Items | herbalist /fully\_booked |
 
 History
----------
+-------
 
 * Beta 3.5.0: Added Wodren and Uduriis aspects.
 * Release 3.3.0: Added Advancement.

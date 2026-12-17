@@ -1,27 +1,13 @@
 # Ring of Recruitment
 
-[Aside block] Ring of Recruitment
----------------------------------
+Infobox: Ring of Recruitment
+----------------------------
 
-### Type
-
-Equipment
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-ring\_of\_recruitment
+* **Type**: Equipment
+* **Renewable**: No
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: ring\_of\_recruitment
 
 Equipping/unequipping rings
 
@@ -36,14 +22,14 @@ Contents
 * 4 History
 
 How to Equip
---------------
+------------
 
 The Ring of Recruitment can be right-clicked to equip it onto the player in an invisible slot beside the hotbar. Note that only two rings can be equipped at a time.
 
 The Ring of Recruitment is equipped through the Radial Equipment Menu, which is opened by pressing C (by default). It displays any ring equipped onto the player (in red tab) as well as rings in their inventory (in green tab). A ring can be both equipped and unequipped with a left click, allowing for easy management of ring equipping.
 
 Effect
---------
+------
 
 When equipped, the Ring of Recruitment will provide the player with the ability to recruit most mobs they come across, including passive mobs. This can be done by holding right-click on the mob with an empty hand for a certain amount of seconds (depending on the mob's danger level), using special particles that transfer to the mob. While recruiting, the player's movement speed is significantly reduced, and they will be unable to defend themselves. When recruited, the mob will be bathed in a teal color and be linked to the player by an energy tether. Multiple mobs may be recruited at once, but the number of mobs is limited based on the health and attack damage of each mob. The amount of recruiting "power" left in the ring is indicated by the durability left when in the invisible slot next to the hotbar. If there is not enough power left in the ring, a message will appear above the hotbar saying that the ring doesn't have enough power to recruit the entity.
 
@@ -56,14 +42,14 @@ Recruited mobs can be applied with Amulets, giving them a Middle Gem Circle m
 The Ring of Recruitment can also be used to generate a shield, similar to that of the Primordial Malevolence. While wearing the ring, players can use their primary or secondary ring keybind on any recruited hostile mob to generate a shield. Recruited mobs take damage when shields are generated. Players can have up to 20 shields. Shields block any incoming attack that hits them, but will disappear after being hit. If a player's experience drops too low, their shields will disappear.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | None to Rule Them All | Obtain all Rings | Dank World | Have a Ring of Power, Ring of Ascent, Ring of Gathering, Ring of Summoning, **Ring of Recruitment**, and Ring of Dispersion in your inventory (does not have to be at the same time) | adventurer /none\_to\_rule\_them\_all |
 
 History
----------
+-------
 
 * Release 3.5.3: No longer constantly uses XP, but instead when a recruited mob attacks or is being healed by the ring. The number of recruited mobs is now limited based on health and attack damage of recruited mobs. Recruited mobs can no longer be damaged by their recruiter. Amulets & Amulet Slot can be equipped on recruited mobs.
 * Release 3.3.0: Added Advancement.

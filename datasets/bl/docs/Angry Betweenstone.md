@@ -1,47 +1,18 @@
 # Angry Betweenstone
 
-[Aside block] Angry Betweenstone
---------------------------------
+Infobox: Angry Betweenstone
+---------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-Yes (11)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-angry\_betweenstone
+* **Transparency**: No
+* **Luminance**: Yes (11)
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: angry\_betweenstone
 
 Angry Betweenstone ingame
 
@@ -56,11 +27,11 @@ Contents
 * 2 History
 
 Trivia
---------
+------
 
 * Angry Betweenstone features the logo of Angry Pixel, the development team that created the Betweenlands mod, making it somewhat of an easter egg.
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

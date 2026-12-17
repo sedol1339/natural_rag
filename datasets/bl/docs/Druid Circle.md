@@ -1,15 +1,10 @@
 # Druid Circle
 
-[Aside block] Druid Circle
---------------------------
+Infobox: Druid Circle
+---------------------
 
-### Type
-
-?
-
-### Generation
-
-Overworld Swamp
+* **Type**: ?
+* **Generation**: Overworld Swamp
 
 A Druid Circle on top of a hill
 
@@ -27,7 +22,7 @@ Contents
 * 5 History
 
 Composition
--------------
+-----------
 
 Druid Circles consist of:
 
@@ -37,22 +32,22 @@ Druid Circles consist of:
 * Monster Spawner, under the altar
 
 Assembling the Talisman
--------------------------
+-----------------------
 
 Druid Circles are the source of the Swamp Talisman that is needed to create a Portal Tree to the Betweenlands. Players will need to fight the Dark Druids that spawn around the structure for Swamp Talisman Pieces. Once four different talisman pieces have been obtained, they can be assembled at the Altar in the center of the structure to form the complete Swamp Talisman. See the Dark Druid Altar page for more details.
 
 Mobs
-------
+----
 
 The Monster Spawner underneath the Dark Druid Altar in a Druid Circle spawns Dark Druids. Destroying this spawner will stop further druids from spawning, but it can be recreated by putting four Saplings into the altar, in case more druids are needed for talisman pieces.
 
 Configuration
----------------
+-------------
 
 The frequency at which Druid Circles spawn can be edited in the config.
 
 History
----------
+-------
 
 * Release 3.3.12: No longer has block protection.
 * Release 3.3.9: Spawner can now be recreated using Saplings.

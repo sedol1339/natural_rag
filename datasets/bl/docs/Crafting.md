@@ -31,7 +31,7 @@ Contents
 * 8 Other Items
 
 Natural Blocks
-----------------
+--------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Natural Blocks
 | Corresponding Weedwood Log (4) | Matching Weedwood Log (4) |  |
 
 Manufactured Blocks
----------------------
+-------------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ Manufactured Blocks
 | Corresponding Worm Pillar Cap (4) | Mud Bricks or Sludgy Mud Bricks (8) + Mud Brick |  |
 
 ### Slabs
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Slab (6) | Weedwood Planks (3) |  |
@@ -151,6 +152,7 @@ Manufactured Blocks
 | Temple Brick Slab (6) | Temple Bricks (3) |  |
 
 ### Stairs
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Stairs (4) | Weedwood Planks (6) |  |
@@ -185,6 +187,7 @@ Manufactured Blocks
 | Temple Brick Stairs (4) | Temple Bricks (6) |  |
 
 ### Slopes
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Thatch Roof (4) | Thatch (6) |  |
@@ -192,6 +195,7 @@ Manufactured Blocks
 | Mud Brick Shingle Roof (4) | Mud Brick (6) |  |
 
 ### Fences
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Fence (3) | Weedwood Planks (4) + Weedwood Stick (2) |  |
@@ -203,6 +207,7 @@ Manufactured Blocks
 | Rotten Plank Fence (3) | Rotten Planks (4) + Weedwood Stick (2) |  |
 
 ### Walls
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Betweenstone Wall (6) | Betweenstone (6) |  |
@@ -227,7 +232,7 @@ Manufactured Blocks
 | Temple Brick Wall (6) | Temple Bricks (6) |  |
 
 Utility Blocks
-----------------
+--------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -263,6 +268,7 @@ Utility Blocks
 | Wind Chime | Reed Rope (2) + Ancient Remnant (4) + Orange Dentrothyst Shard |  |
 
 ### Doors
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Door (3) | Weedwood Planks (6) |  |
@@ -274,6 +280,7 @@ Utility Blocks
 | Scabyst Door (3) | Scabyst (6) |  |
 
 ### Trapdoors
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Trapdoor (2) | Weedwood Planks (6) |  |
@@ -285,6 +292,7 @@ Utility Blocks
 | Scabyst Trapdoor (2) | Scabyst (6) |  |
 
 ### Fence Gates
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Fence Gate | Weedwood Planks (2) + Weedwood Stick (4) |  |
@@ -296,6 +304,7 @@ Utility Blocks
 | Rotten Plank Fence Gate | Rotten Planks (2) + Weedwood Stick (4) |  |
 
 ### Pressure Plates
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Pressure Plate | Weedwood Planks (2) |  |
@@ -303,13 +312,14 @@ Utility Blocks
 | Syrmorite Pressure Plate | Syrmorite Ingot (2) |  |
 
 ### Buttons
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Plank Button | Weedwood Planks |  |
 | Betweenstone Button | Smooth Betweenstone |  |
 
 Material Items
-----------------
+--------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -337,7 +347,7 @@ Material Items
 | Weedwood Stick (4) | Weedwood Planks (2) |  |
 
 Consumables
--------------
+-----------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -354,7 +364,7 @@ Consumables
 | White Pear Jello | Sludge Jello + White Pear |  |
 
 Equipment
------------
+---------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -376,6 +386,7 @@ Equipment
 | Simple Slingshot | Reed Rope (2) + Weedwood Stick |  |
 
 ### Weedwood
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Living Weedwood Shield | Weedwood Shield + Small Animated Spirit Tree Face Mask |  |
@@ -388,6 +399,7 @@ Equipment
 | Weedwood Sword | Weedwood Planks (2) + Weedwood Stick |  |
 
 ### Lurker Skin
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Lurker Skin Boots | Lurker Skin (4) |  |
@@ -397,6 +409,7 @@ Equipment
 | Lurker Skin Shield | Lurker Skin (6) + Weedwood Stick |  |
 
 ### Slimy Bone
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Bone Axe | Slimy Bone (3) + Weedwood Stick (2) |  |
@@ -410,6 +423,7 @@ Equipment
 | Bone Sword | Slimy Bone (2) + Weedwood Stick |  |
 
 ### Octine
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Octine Arrow (4) | Octine Ingot + Weedwood Stick + Dragonfly Wing |  |
@@ -420,6 +434,7 @@ Equipment
 | Octine Sword | Octine Ingot (2) + Weedwood Stick |  |
 
 ### Syrmorite
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Syrmorite Boots | Syrmorite Ingot (4) |  |
@@ -431,6 +446,7 @@ Equipment
 | Syrmorite Shield | Syrmorite Ingot (7) |  |
 
 ### Valonite
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Valonite Axe | Valonite Axe (3) + Weedwood Stick (2) |  |
@@ -445,7 +461,7 @@ Equipment
 | Valonite Sword | Valonite Shard (2) + Weedwood Stick |  |
 
 Herblore Items
-----------------
+--------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -458,7 +474,7 @@ Herblore Items
 | Sickle | Valonite Shard (3) + Weedwood Stick + Reed Rope |  |
 
 Other Items
--------------
+-----------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

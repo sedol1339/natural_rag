@@ -1,19 +1,11 @@
 # Heavy Rain
 
-[Aside block] Heavy Rain
-------------------------
+Infobox: Heavy Rain
+-------------------
 
-### Duration
-
-6:40 - 10:50
-
-### Delay Time
-
-50:00 - 1:31:40
-
-### ID
-
-heavy\_rain
+* **Duration**: 6:40 - 10:50
+* **Delay Time**: 50:00 - 1:31:40
+* **ID**: heavy\_rain
 
 **Heavy Rain** is a weather event that can occur semi-uncommonly in The Betweenlands. While visually and mechanically similar to Rain in The Overworld, it also consists of various exclusive gameplay changes.
 
@@ -31,7 +23,7 @@ Contents
 * 4 History
 
 Effects
----------
+-------
 
 Torches will extinguish during the event
 
@@ -49,9 +41,11 @@ There are several additional, significant gameplay changes during the Heavy Rain
 * A certain Simulacrum effect will only activate while this event is active.
 
 ### Sub-Event
+
 The Thunderstorm sub-event can only occur while the Heavy Rain event is also occurring. This accompanies the Heavy Rain effects with occasional Lightning strikes that thrash the landscape.
 
 ### Prediction
+
 The Wind Chime forecast visual for the Heavy Rain event
 
 The Heavy Rain event can be predicted up to 5 minutes before it starts by a Wind Chime, or up to 10 minutes before if it is attuned to the event.
@@ -63,6 +57,7 @@ When forecasting, a forecast visual will emanate from the Wind Chime, and a uniq
 | https://the-betweenlands.fandom.com/wiki/File:Chimes\_heavy\_rain.ogg | N/A | Blocks | Plays when a Wind Chime forecasts the Heavy Rain event | chimes\_heavy\_rain |
 
 ### Manual Control
+
 The Heavy Rain event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -70,7 +65,7 @@ The Heavy Rain event can be manually turned/toggled on and off using the followi
 ```
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -81,14 +76,14 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Rain\_mount.ogg | N/A | Ambient/Environment | Plays constantly in The Betweenlands when a player using a Volarkite or inside a Draeton is exposed to Heavy Rain | rain\_mount |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | In the Air Tonight | Predict a weather event with windchimes | All Over Again | Be near a Wind Chime when it detects an upcoming Event and chimes | craftsman /feel\_it\_coming |
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Sulfur Torches will now become extinguished when exposed to Heavy Rain, but can be relit.

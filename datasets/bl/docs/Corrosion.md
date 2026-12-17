@@ -15,7 +15,7 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 While in the dimension, Tools and Weapons (encompassing Shovels, Pickaxes, Axes, Swords and other melee weapons, Bows, the Simple Slingshot, and the Sickle) from the Betweenlands will slowly corrode over time. Note that non-Betweenlands equipment does not corrode.
 
@@ -32,11 +32,12 @@ As items corrode, equipment attack damage and block breaking effectiveness are g
 The probability of a corrodable item corroding in any given second is 4.88%. If the player is in water it is 13.98%, and if the player is currently using or swinging the item the previously stated probabilities are multiplied by 1.025, becoming 5% and 14.33% respectively. The higher a tool's corrosion level, the closer the probability is to being halved.
 
 Preventing Corrosion
-----------------------
+--------------------
 
 There are three primary ways of preventing or removing Corrosion.
 
 ### Purification
+
 Purifier
 
 Corroded items can be "purified" within a Purifier, at the cost of Sulfur and some Swamp Water. Purifying an item resets its corrosion value back to 0. Any Scabyst coating on the item will not be removed in the process.
@@ -46,6 +47,7 @@ Corroded items can be "purified" within a Purifier, at the cost of Sulfur and so
 | Removes **Corrosion** from corresponding Tool or Weapon | Any corroded Tool or Weapon + Sulfur + Swamp Water (250 mB) |  |
 
 ### Coating
+
 Scabyst
 
 Corrodable items can also be coated with Scabyst to keep the item's Corrosion from increasing any further until the Scabyst coating eventually wears off. Coated items can still have their corrosion level *decreased* by other methods, without removing any Scabyst coating on the item in the process.
@@ -64,6 +66,7 @@ Each piece of Scabyst applied to the equipment gives it 75 coating points, and a
 | Coats corresponding Tool or Weapon (75 points per piece) | Any corrodable Tool or Weapon + Scabyst (1-8) |  |
 
 ### Direct Removal
+
  File:LargeSapSpit.png 
 
 Sap Spit
@@ -77,6 +80,7 @@ Each item of Sap Spit applied to the equipment removes 85 Corrosion points, and 
 | Removes **Corrosion** from corresponding Tool or Weapon (85 points per item) | Any corroded Tool or Weapon + Sap Spit (1-8) |  |
 
 ### Other Methods
+
 Only items in a *player's inventory* have the chance to corrode. Items do not corrode if they are inside a container, such as a Weedwood Chest, but will resume corroding upon being taken out.
 
 Betweenlands equipment will also stop corroding if the player leaves The Betweenlands dimension or enters Creative Mode.
@@ -84,7 +88,7 @@ Betweenlands equipment will also stop corroding if the player leaves The Between
 Combining equipment in the Crafting grid also resets the resulting tool's Corrosion value to 0.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -92,7 +96,7 @@ Advancements
 | Onions Have Layers, Tools Alike | Coat your tools against **Corrosion** | Hardware Laundry | Craft any **corrodable** Betweenlands Equipment with Scabyst | survivalist /onions\_have\_layers |
 
 History
----------
+-------
 
 * Release 3.4.0: Corrosion can now be removed using Sap Spit.
 * Release 3.3.0: Added Advancements.

@@ -13,7 +13,7 @@ Contents
 * 2 Other
 
 Mobs
-------
+----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Mobs
 | Rocksnot Pod | Snot + Sulfur (10) + Life Crystal (5% charge) |  |
 
 Other
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

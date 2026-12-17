@@ -1,36 +1,24 @@
 # Cave Jellyfish
 
-[Aside block] Cave Jellyfish
-----------------------------
+Infobox: Cave Jellyfish
+-----------------------
 
-### Health
-
-5 
-### Damage
-
-Easy/Normal: 2 
-Hard: 4 
-### Drops
-
-Glowing Goop
-
-### Experience
-
-0
-
-### ID
-
-jellyfish\_cave
+* **Health**: 5 
+* **Damage**: Easy/Normal: 2 
+  Hard: 4 
+* **Drops**: Glowing Goop
+* **Experience**: 0
+* **ID**: jellyfish\_cave
 
 **Cave Jellyfish** are aggressive mobs that spawn in the Lake Cavern layer.
 
 Behavior
-----------
+--------
 
 Cave Jellyfish will swarm around the player and deal electrical damage. The more Cave Jellyfish are nearby, the faster they can attack.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -39,6 +27,6 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Jellyfish\_zap\_1.ogg https://the-betweenlands.fandom.com/wiki/File:Jellyfish\_zap\_2.ogg https://the-betweenlands.fandom.com/wiki/File:Jellyfish\_zap\_3.ogg | Electrical Zap | Neutral | Plays when a Cave Jellyfish deals damage. | jellyfish\_zap |
 
 History
----------
+-------
 
 * **Release 3.8.0**: Introduced.

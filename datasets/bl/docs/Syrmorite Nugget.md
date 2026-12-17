@@ -1,28 +1,13 @@
 # Syrmorite Nugget
 
-[Aside block] Syrmorite Nugget
-------------------------------
+Infobox: Syrmorite Nugget
+-------------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 41)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 41)*
 **Syrmorite Nuggets** are items used in making syrmorite ingots.
 
 Contents
@@ -40,28 +25,34 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Nugget** (9) | Syrmorite Ingot |  |
 
 ### Smelting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Syrmorite Nugget** + 0.1 XP | Any Syrmorite Armor piece + Any fuel |  |
 
 ### Trimming
+
 Syrmorite Nuggets can be obtained from trimming a *treasure* Anadia item with Skittish body type (that is not rotten) in the Trimming Table. The amount obtained per item depends on the Anadia's Size attribute, with larger sizes yielding more nuggets.
 
 ### Water Filtering
+
 Syrmorite Nuggets can be obtained from filtering Stagnant Water with a Mesh Strainer in the Water Filter.
 
 ### Drops
+
 Syrmorite Nuggets can drop occasionally from Crypt Crawlers upon death.
 
 ### Loot
+
 Syrmorite Nuggets can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underwater Ruins, Underground Ruins, Tar Pool Dungeons, Cragrock Towers, and the Wight Fortress.
@@ -72,15 +63,16 @@ Syrmorite Nuggets can be found as Loot from:
 They can also be found as scattered items in Chiromaw Matriarch Nests.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Syrmorite Ingot | **Syrmorite Nugget** (9) |  |
 
 History
----------
+-------
 
 * Release 3.9.0:
   + Can now only be obtained from trimming a treasure Anadia if Skittish body type.

@@ -1,17 +1,11 @@
 # Spirit Tree
 
-[Aside block] Spirit Tree
--------------------------
+Infobox: Spirit Tree
+--------------------
 
-### Type
-
-Natural
-
-### Generation
-
-Swamplands Clearing
-
- Map Icon
+* **Type**: Natural
+* **Generation**: Swamplands Clearing
+ Map Icon   
 
 The Large Face of the tree
 
@@ -45,12 +39,12 @@ Contents
 * 11 History
 
 Generation & Spawning
------------------------
+---------------------
 
 One Spirit Tree will always generate in the center of the Swamplands Clearing sub-biome. The Small Spirit Tree Faces continually spawn on the roots of the tree, while the Large Spirit Tree Face spawns on the main trunk.
 
 Composition
--------------
+-----------
 
 Spirit Trees consist of:
 
@@ -62,60 +56,48 @@ Spirit Trees consist of:
 * Wisp, on top of some of the pedestals (unprotected)
 
 Behavior
-----------
+--------
 
-[Aside block] Spirit Tree Face
-------------------------------
+Infobox: Spirit Tree Face
+-------------------------
 
-### Health
-
-Small: 20 
-Large: 600 ( x 300)
-
-### Damage
-
-Default wisp strength:  
-Small Sap Spit: 3 
-Large Sap Spit: 4 
-Root Spit Easy: 7 
-Root Spit Normal: 12 
-Root Spit Hard: 18  
-
-Root Wave: 10 
-### Drops
-
-Small:  
- Sap Spit  
- Small Spirit Tree Face Mask  
-Large:  
- Bark Amulet  
- Large Spirit Tree Face Mask  
- Spirit Tree Sapling  
-*(See Drops for more info)*
-
-### Experience
-
-Small: 4  
-Large:  
-Minimum wisp strength: 150  
-Default wisp strength: 300  
-Maximum wisp strength: 2100
-
-### ID
-
-spirit\_tree\_face\_small  
-spirit\_tree\_face\_large
-
+* **Health**: Small: 20 
+  Large: 600 ( x 300)
+* **Damage**: Default wisp strength:  
+  Small Sap Spit: 3 
+  Large Sap Spit: 4 
+  Root Spit Easy: 7 
+  Root Spit Normal: 12 
+  Root Spit Hard: 18  
+  
+  Root Wave: 10 
+* **Drops**: Small:  
+   Sap Spit  
+   Small Spirit Tree Face Mask  
+  Large:  
+   Bark Amulet  
+   Large Spirit Tree Face Mask  
+   Spirit Tree Sapling  
+  *(See Drops for more info)*
+* **Experience**: Small: 4  
+  Large:  
+  Minimum wisp strength: 150  
+  Default wisp strength: 300  
+  Maximum wisp strength: 2100
+* **ID**: spirit\_tree\_face\_small  
+  spirit\_tree\_face\_large
 Spirit Trees can manifest two types of faces across its bark to attack intruders: Small and Large.
 
 Both Small and Large Faces take additional damage when hit with an Axe, but are unsusceptible to Lava or drowning.
 
 ### Small Spirit Tree Face
+
 **Small Spirit Tree Faces** act as supporting sentries, and spawn on both the main trunk and the surrounding roots of the tree. They have a couple variants with slightly different appearances. They can disappear and reappear on any side of a connected Spirit Tree Log, often doing so to reach a position where they can target the player. Their eyes and mouth glow before shooting Sap Spit projectiles at players nearby, even if they are too far away to hit. If killed, they will respawn after a while as long as the Large Spirit Tree Face remains alive.
 
 If the block a Small Spirit Tree Face is on is somehow removed, or if it otherwise ends up in an invalid position, it will drop to the ground and attempt to teleport to a nearby Spirit Tree Log.
 
 ### Large Spirit Tree Face
+
 The **Large Spirit Tree Face** is the main boss, and can be found on the tree's trunk, occasionally disappearing and reappearing on other sides of it. It has a high amount of health and uses the same Sap Spit attack as the smaller faces, on top of three additional attacks:
 
 * **Root Spit**: If the player gets too close, it will eventually start to suck in air for a few seconds before spitting out several rounds of root spikes at a relatively short range but dealing extreme damage.
@@ -123,7 +105,7 @@ The **Large Spirit Tree Face** is the main boss, and can be found on the tree's 
 * **Root Entanglement**: A small bundle of roots will appear directly below the player. If they do not move out of the way in time, the roots will shoot out and entangle the player, immobilizing them for a short period.
 
 Effects of Wisps
-------------------
+----------------
 
 A Spirit Tree with maximum Wisps
 
@@ -134,20 +116,22 @@ This system is determined by a "wisp strength" value that starts at 1.0 with the
 The current wisp strength value is denoted visually by the glow colour of the Spirit Tree Faces.
 
 ### Removing Wisps
+
 Removing naturally generated Wisps will gradually decrease the wisp strength value, down to a minimum of 0.5. A wisp strength value below 1.0 results in attacks being slower and dealing less damage, but also reduces the experience the Large Face drops by `(300 * strength value)`. Note that naturally generated Wisps can only be removed if the Large Spirit Tree Face is above 50% health, and Wisps placed by the player cannot be removed at all.
 
 ### Adding Wisps
+
 Adding additional Wisps onto empty pedestals will gradually increase the wisp strength value, up to a maximum of 2.0. A wisp strength value above 1.0 results in attacks being faster and dealing more damage, but also increases the experience the Large Face drops by `(300 * (1 + (strength value - 1) * 6))`. Higher wisp strengths also means that there is a chance for more Spirit Tree Saplings to drop from the Large Face - each 0.2 strength above 1.0 results in an additional chance for a sapling to drop, more likely the higher the strength is, up to maximum possible saplings at a strength of 1.95. A wisp strength of 1.4 or higher results in the Large Spirit Tree Face Mask dropping as well.
 
 Strategy
-----------
+--------
 
 The Spirit Tree uses a large number of attacks that can be overwhelming at first. Ranged combat is the safest for dodging projectiles and roots, but Axes also deal considerable melee damage if the player can get close, especially an Octine Axe due to its additional fire damage. Having a Shield is also useful to block the tree's constant projectiles.
 
 Covering the roots surrounding the tree with blocks can also be a viable way to avoid the Small Faces' attacks while attacking the Large Face. As the Large Face will not despawn nor regenerate health, players who find themselves unequipped for the fight can always flee and return later.
 
 Aftermath
------------
+---------
 
 Upon defeating the Large Spirit Tree Face, the Tree's block protection ward will disappear, new Small Faces will stop spawning, and the tree and the area around it will start to decay.
 
@@ -160,7 +144,7 @@ If left unchecked, the decay will spread until it has consumed the entire Swampl
 Once the Large Face has been defeated, the Spirit Tree's icon on an Amate Map will be accompanied by a check mark.
 
 Growing
----------
+-------
 
 The small friendly tree grown from saplings
 
@@ -171,16 +155,18 @@ Friendly Small Spirit Tree Faces can be given Amulets, giving them a Middle Gem 
 Spirit Trees grown from saplings do not appear with a map icon on an Amate Map.
 
 Drops
--------
+-----
 
 The drops from Small and Large Spirit Tree Faces are derived from two loot tables: spirit\_tree\_face\_small and spirit\_tree\_face\_large, respectively. On top of that, Spirit Fruit can also be dropped from the tree's leaves when broken.
 
 The following is a list of all of the items that can be dropped by Small and Large Spirit Tree Faces, including their rolls, quantities, and weights.
 
 ### spirit\_tree\_face\_small
-| Small Spirit Tree Face Drops | | |
-| --- | --- | --- |
+
+Small Spirit Tree Face Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Nothing** | N/A | 2/3 (66.67%) |
 | **Sap Spit** | 1 (+0-1 per Looting level) | 1/3 (33.33%) |
@@ -189,9 +175,11 @@ The following is a list of all of the items that can be dropped by Small and Lar
 | **Small Spirit Tree Face Mask** | 1 | 1/9 (11.11%) |
 
 ### spirit\_tree\_face\_large
-| Large Spirit Tree Face Drops | | |
-| --- | --- | --- |
+
+Large Spirit Tree Face Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Bark Amulet** | 1 | 1/1 (100%) |
 | 1 Roll, if at 1.4 Wisp strength or higher: | | |
@@ -217,14 +205,14 @@ The following is a list of all of the items that can be dropped by Small and Lar
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Illegal Logging | Defeat a **Spirit Tree** | Chopping Boy | Kill the Large Spirit Tree Face of a **Spirit Tree** | fighter /illegal\_logging |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -239,7 +227,7 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Spirit\_tree\_spikes.ogg | Spikes shoot out | Hostile | Plays during the spike wave. | spirit\_tree\_spikes |
 
 History
----------
+-------
 
 * Release 3.5.5: Friendly Small Spirit Tree Faces can now be fed Compost to heal them and produce Sap Spit.
 * Release 3.4.7: Small Spirit Tree Faces now no longer instantly despawn when collided with another entity or being in an invalid position; instead they drop to the ground and teleport to nearby Spirit Tree Logs if available.

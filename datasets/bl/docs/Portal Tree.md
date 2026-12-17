@@ -1,19 +1,13 @@
 # Portal Tree
 
-[Aside block] Portal Tree
--------------------------
+Infobox: Portal Tree
+--------------------
 
-### Type
-
-?
-
-### Generation
-
-From using the  
-Swamp Talisman  
-on any Sapling
-
- Map Icon
+* **Type**: ?
+* **Generation**: From using the  
+  Swamp Talisman  
+  on any Sapling
+ Map Icon  
 
 A side of the Portal Tree, with a portal
 
@@ -40,7 +34,7 @@ Contents
 * 6 History
 
 Composition
--------------
+-----------
 
 The Portal Tree consists of:
 
@@ -49,7 +43,7 @@ The Portal Tree consists of:
 * Weedwood Leaves, as the leaf block on whole trees
 
 Tree Portal
--------------
+-----------
 
 In the case that a newly generated Portal Tree created from going to or from the Betweenlands does not have enough space, the tree will be replaced by a smaller Tree Portal. This is a four-by-three frame of Portal Frame blocks with a single portal in its center, and a small base of more Portal Frames below it.
 
@@ -58,7 +52,7 @@ A Tree Portal can also be created by building the same four-by-three frame of Po
 Both naturally generated and artificially created Tree Portals will still appear with a map icon on an Amate Map.
 
 Portal Linking
-----------------
+--------------
 
 Two Tree Portals can be linked together between any other dimension and The Betweenlands using the Swamp Talisman. This requires that both portals are within 1500 blocks relative of each other in terms of the coordinates in both dimensions. Two linked Tree Portals will always transport players and other entities to each other, regardless of what portal they originally transported to.
 
@@ -67,7 +61,7 @@ First, right-click on the initial Tree Portal (whether it be the main Portal Tre
 A Tree Portal cannot be linked to itself, nor to another portal in the same dimension, and one of the portals must be in The Betweenlands. Additionally, right-clicking with a linked talisman anywhere, no matter whether it successfully links the portals or not, will cause it to become unlinked again. The maximum portal linking distance can be adjusted in the config.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -75,7 +69,7 @@ Advancements
 | Dank World | Step through the **Portal Tree** | Give Me That | Enter The Betweenlands | adventurer /dank\_world |
 
 Sounds
---------
+------
 
 portal: https://the-betweenlands.fandom.com/wiki/File:Portal.ogg
 portal\_activate: https://the-betweenlands.fandom.com/wiki/File:PortalActivate.ogg
@@ -83,7 +77,7 @@ portal\_travel: https://the-betweenlands.fandom.com/wiki/File:PortalTravel.ogg
 portal\_trigger: https://the-betweenlands.fandom.com/wiki/File:PortalTrigger.ogg
 
 History
----------
+-------
 
 * Release 3.4.0: Now appears on Amate Maps with an icon.
 * Release 3.3.9:

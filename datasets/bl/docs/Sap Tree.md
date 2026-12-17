@@ -1,17 +1,12 @@
 # Sap Tree
 
-[Aside block] Sap Tree
-----------------------
+Infobox: Sap Tree
+-----------------
 
-### Type
-
-?
-
-### Generation
-
-Swamplands  
-Patchy Islands  
-Coarse Islands
+* **Type**: ?
+* **Generation**: Swamplands  
+  Patchy Islands  
+  Coarse Islands
 
 A couple of Sap Trees in a Swamplands biome
 
@@ -27,7 +22,7 @@ Contents
 * 3 History
 
 Composition
--------------
+-----------
 
 Sap Trees consist of:
 
@@ -35,11 +30,11 @@ Sap Trees consist of:
 * Sap Tree Leaves, as the leaf block
 
 Growing
----------
+-------
 
 Sap Trees can be grown with Sap Tree Saplings.
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

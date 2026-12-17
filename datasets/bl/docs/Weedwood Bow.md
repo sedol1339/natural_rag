@@ -2,37 +2,16 @@
 
 *For other bows, see Bow (disambiguation).*
 
-[Aside block] Weedwood Bow
---------------------------
+Infobox: Weedwood Bow
+---------------------
 
-### Type
-
-Tool
-
-### Damage
-
-2-10 (-)
-
-### Durability
-
-600
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-weedwood\_bow
-
+* **Type**: Tool
+* **Damage**: 2-10 (-)
+* **Durability**: 600
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: weedwood\_bow
 The **Weedwood Bow** is a ranged weapon available in the Betweenlands.
 
 Contents
@@ -47,21 +26,21 @@ Contents
 * 7 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Weedwood Bow** | Weedwood Stick (3) + Reed Rope (3) |  |
 
 Shooting
-----------
+--------
 
 Like a regular Bow, the Weedwood Bow can be held to be drawn back and released to shoot the currently prioritized arrow, using some durability. The further the bow is pulled back, the faster and further the released arrow travels and the more damage it deals. Its pullback time is about the same as a regular Bow's.
 
 The Weedwood Bow can shoot a variety of different types of arrows: Angler Tooth Arrows, Poisoned Angler Tooth Arrows, Octine Arrows, Shock Arrows, Basilisk Arrows, Chiromaw Barbs, and Sludge Worm Arrows.
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged Weedwood Bow can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -70,7 +49,7 @@ Like most other equipment with durability, a damaged Weedwood Bow can be repaire
 | Fully repairs **Weedwood Bow** | Damaged **Weedwood Bow** + Sulfur (3-6) + Life Crystal (4-13% charge) |  |
 
 Corrosion
------------
+---------
 
 The Weedwood Bow is made in a "Good as new!" state of corrosion, with 0/255 corrosion points. Simply having it in your inventory will cause it to start corroding; using it as well as being in water will increase its rate of corrosion. Corrosion decreases its maximum pullback power.
 
@@ -95,7 +74,7 @@ Finally, a corroded Weedwood Bow can be applied with Sap Spit to directly remove
 Visit the Mechanics page for more details on corrosion.
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, the Weedwood Bow can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The type of gem equipped can be seen in its tooltip. The bonuses provided can be seen on the gem's own tooltip.
 
@@ -104,13 +83,13 @@ As with most equipment, the Weedwood Bow can be equipped with a Middle Gem as 
 | Applies corresponding Middle Gem to **Weedwood Bow** | **Weedwood Bow** + Any Middle Gem |  |
 
 Notes
--------
+-----
 
 * If the player drinks a Draught of Sagittarius, they will be able to see the path the arrow will travel from their Weedwood Bow. On the other hand, if they are afflicted by a Weakbow Draught, their Weedwood Bow's maximum range will be severely reduced.
 * If the player drinks a Swiftarm Brew, their Weedwood Bow's pullback time will be drastically reduced.
 
 History
----------
+-------
 
 * Release 3.4.0: Can now be applied with Sap Spit to remove corrosion.
 * Alpha 3.2.0: Can now be fully repaired in an Animator.

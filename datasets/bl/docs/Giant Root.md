@@ -2,17 +2,12 @@
 
 *This is about the structure form of Giant Root. For the block, see Giant Root (block).*
 
-[Aside block] Giant Root
-------------------------
+Infobox: Giant Root
+-------------------
 
-### Type
-
-?
-
-### Generation
-
-Coarse Islands  
-Raised Isles
+* **Type**: ?
+* **Generation**: Coarse Islands  
+  Raised Isles
 
 A tall, arching Giant Root
 
@@ -31,7 +26,7 @@ Contents
 * 4 History
 
 Composition
--------------
+-----------
 
 Giant Roots consist of:
 
@@ -42,12 +37,12 @@ Giant Roots consist of:
 * Hanger, hanging from the bottom (unseeded)
 
 Mobs
-------
+----
 
 Root Sprites occasionally spawn on Giant Roots. Sporelings can also spawn on the Shelf Fungus found around the roots.
 
 Growing
----------
+-------
 
 While natural Giant Roots cannot be grown, smaller formations of them can be grown from Root Pods. These formations consist of:
 
@@ -60,7 +55,7 @@ While natural Giant Roots cannot be grown, smaller formations of them can be gro
 * Shoots, occasionally in patches
 
 History
----------
+-------
 
 * Release 3.4.0:
   + Now spawns Root Sprites.

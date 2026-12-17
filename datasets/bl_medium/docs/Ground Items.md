@@ -1,37 +1,19 @@
 # Ground Items
 
-[Aside block] Ground Items
---------------------------
+Infobox: Ground Items
+---------------------
 
-### Type
-
-Herblore - Material
-
-### Tooltip
-
-*Most Ground Items*:  
-Used in: Gecko Cage, Infuser, Compost Bin  
-*Ground Algae, Angler Tooth, Arrow Arum, Blue Eyed Grass, Button Bush, Copper Iris, Crimson Snail Shell, Deep Water Coral, Golden Club, Marsh Hibiscus, Marsh Marigold, Milkweed, Mire Coral, Ochre Snail Shell, Pale Grass, Pickerel Weed, Poison Ivy, and Swamp Kelp*:  
-Used in: Gecko Cage, Infuser, Compost Bin, Silk Bundle, Steeping Pot  
-*Ground Betweenstone Pebble*:  
-Used in: Compost Bin
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-Yes
-
-### ID
-
-items\_crushed *(data values 0-61)*
-
+* **Type**: Herblore - Material
+* **Tooltip**: *Most Ground Items*:  
+  Used in: Gecko Cage, Infuser, Compost Bin  
+  *Ground Algae, Angler Tooth, Arrow Arum, Blue Eyed Grass, Button Bush, Copper Iris, Crimson Snail Shell, Deep Water Coral, Golden Club, Marsh Hibiscus, Marsh Marigold, Milkweed, Mire Coral, Ochre Snail Shell, Pale Grass, Pickerel Weed, Poison Ivy, and Swamp Kelp*:  
+  Used in: Gecko Cage, Infuser, Compost Bin, Silk Bundle, Steeping Pot  
+  *Ground Betweenstone Pebble*:  
+  Used in: Compost Bin
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: Yes
+* **ID**: items\_crushed *(data values 0-61)*
 **Ground Items** are items sourced from various other items from The Betweenlands. They are primarily used in creating Infusion Buckets with the Infuser, which can then be distilled into Infusions or Aspect Vials. Many are also used in making Drinkable Brews and Dyes.
 
 Contents
@@ -53,9 +35,10 @@ Contents
 * 6 History
 
 Obtaining
------------
+---------
 
 ### Grinding Recipes
+
 Ground Items are made by grinding other materials, such as Plant Items harvested with the Sickle, mob drops, or Middle Gems.
 
 | Result | Ingredients | Recipe |
@@ -71,9 +54,10 @@ Ground Items are made by grinding other materials, such as Plant Items harvested
 | **Ground Betweenstone Pebble** | Betweenstone Pebble + Pestle (1 use) |  |
 
 Properties
-------------
+----------
 
 ### Aspects
+
 Every Ground Item (*except* for Ground Betweenstone Pebbles) contains one or more Aspects, although these are not immediately displayed to the player and must first be discovered through testing a Gecko in a Gecko Cage. The Aspects discovered on a Ground Item can be viewed by holding Shift while hovering over the item in the inventory, displaying each Aspect's type, icon, and decimal amount value.
 
 The types of Aspects found on a Ground Item are randomized based on world seed, with the exception of a few items:
@@ -86,13 +70,14 @@ Note that the Aspects of these items still have to be discovered normally to be 
 Each Ground Item also has a rarity tier that determines the tier of the Aspects they contain. For example, Tier I items will only contain Tier I Aspects. The number of Aspects that can be found on each item also generally follows its tier (more common plants tend to have greater numbers of lower tier Aspects, while rarer plants have fewer numbers of higher tier Aspects).
 
 List of Ground Items
-----------------------
+--------------------
 
 The following is a list of all Ground Items, including their source items, rarity tiers, the number of Aspects found on them, and their Herblore Book descriptions, organized alphabetically. This list includes items that have a separate page due to bearing a unique usage.
 
-| Ground Items | | | | |
-| --- | --- | --- | --- | --- |
+Ground Items
+
 | **Ground Item** | **Source** | **Aspect Tier** | **Aspect Count** | **Herblore Book Description** |
+| --- | --- | --- | --- | --- |
 | **Ground Algae** | Algae Clump | **I** | **3** | Large patches of Algae can be found quite commonly in any biome on the surface of the water. |
 | **Ground Angler Tooth** | Angler Tooth | **II** | **2** | Angler Teeth are dropped by Anglers, which can be found lurking in the murky waters of The Betweenlands. |
 | **Ground Aqua Middle Gem** | Aqua Middle Gem | **II** | **1** (Byrginaz) | Aqua Middle Gems are one of three Middle Gem types that can be found stuck in Mud. |
@@ -157,27 +142,33 @@ The following is a list of all Ground Items, including their source items, rarit
 | **Ground Weedwood Bark** | Weedwood Log or  Dry Bark | **I** | **3** | Weedwood Bark grows around the soft wood inside Weedwood Trees. It can also be derived from the Hollow Logs found scattered about Swamplands, Marsh, and Sludge Plains biomes. |
 
 Uses
-------
+----
 
 ### Testing
+
 Any Ground Item containing Aspects can be right-clicked on a Gecko in a Gecko Cage to feed it, discovering one of the item's Aspects in the process. An Herblore Book must also be in the player's inventory to record the results. When experimenting with an item, a message will display in chat, noting how the Gecko reacts, and an entry in the Herblore Book will also be added/updated on the ingredient and aspect. A second message will display to indicate whether more testing is required to learn the remaining Aspects, or if all Aspects on the item have been discovered.
 
 ### Infusing
+
 Any Ground Item containing Aspects can be right-clicked on an Infuser filled with Swamp Water to add it as an Infusing ingredient. Combining ingredients in the Infuser process and collecting the resulting brew yields an Infusion Bucket with the total Aspects and amount values of the combination. These Infusion Buckets can then be distilled in the Alembic to produce Infusions or Aspect Vials, depending on whether the mixture was valid or not. Aspect Vials can be used as single-Aspect alternatives to Ground Items, as the Aspect they contain is isolated from other potentially unwanted Aspects and already known without the need to experiment with Geckos.
 
 ### Compostability
+
 All Ground Items have a compost process time of 3 minutes and 20 seconds and a compost amount of 3. Visit the Compost page for more information regarding the composting mechanic.
 
 ### Igniting
+
 Ground Moss, Cave Moss, Lichen, and Thorns can be used to create fire by holding right-click on their dropped form with an Octine Ingot.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Weedwood Chip Path (4) | **Ground Weedwood Bark** (3) |  |
 | Sushi (3) | **Ground Lichen** (3) + Swamp Kelp (item) (3) + Raw Anadia Meat (3) |  |
 
 ### Steeping Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Dull Lavender Dye (fluid) (1000 mB) | Silk Bundle (containing **Ground Blue Eyed Grass**) + Fish Oil (1000 mB) |  |
@@ -201,7 +192,7 @@ Ground Moss, Cave Moss, Lichen, and Thorns can be used to create fire by holding
 | Shell Stock (fluid) (1000 mB) | Silk Bundle (containing **Ground Crimson Snail Shell** + **Ground Ochre Snail Shell** + Raw Snail Flesh) + Clean Water (1000 mB) |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -210,7 +201,7 @@ Advancements
 | Screw PETA | Test an ingredient on a caged Gecko | I'm A Druid | Successfully test any **Ground Item** on a Gecko in a Gecko Cage | herbalist /screw\_peta |
 
 History
----------
+-------
 
 * Release 3.8.0: Added Ground Betweenstone Pebble.
 * Beta 3.5.0: Added Ground Cryptweed, Ground Edge Leaf, Ground Edge Moss, Ground Edge Shroom, Ground Pale Grass, Ground Rotbulb, and Ground String Roots.

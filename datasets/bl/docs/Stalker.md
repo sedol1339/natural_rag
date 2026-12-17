@@ -1,28 +1,15 @@
 # Stalker
 
-[Aside block] Stalker
----------------------
+Infobox: Stalker
+----------------
 
-### Health
-
-40 (x20)
-
-### Damage
-
-Easy: 4 
- Normal: 6 
- Hard: 7 
-### Drops
-
-None
-
-### Experience
-
-30
-
-### ID
-
-stalker
+* **Health**: 40 (x20)
+* **Damage**: Easy: 4 
+   Normal: 6 
+   Hard: 7 
+* **Drops**: None
+* **Experience**: 30
+* **ID**: stalker
 
 **Stalkers** are opportunistic hostile mobs that follow their targets while avoiding their sight, waiting for the right chance to strike. They spawn uncommonly in the Lake Cavern layer.
 
@@ -36,12 +23,12 @@ Contents
 * 5 History
 
 Appearance
-------------
+----------
 
 Stalkers appear as spider-like, slightly humanoid creatures with six limbs, a large black eye, and a gaping segmented jaw lined with rows of black teeth. They also blink periodically, revealing four additional normally hidden eyes along the side of their heads.
 
 Behavior
-----------
+--------
 
 Once they find a target, Stalkers will slowly approach them, climbing across walls, floors and ceilings, attempting to stay out of the player's sight, quickly scurrying away if they can be seen.
 
@@ -52,7 +39,7 @@ Stalkers will attempt to find their way to the ceiling directly above their targ
 When their health drops below half and there is at least eight blocks between them and the player, they may screech, calling as many as four other Stalkers to their aid - all in their aggressive state. However, their call can be interrupted by attacking the Stalker as it screeches.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -62,13 +49,13 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Stalker\_screech.ogg | Stalker calls for help | Hostile | Plays when the Stalker summons lesser Stalkers. | stalker\_screech |
 
 Trivia
---------
+------
 
 * At least three previous versions of the Stalker's model were made, all of which were lost due to crashes or corrupted files.
 * The final version of the model was created after its AI was coded - a Peat Mummy was used to test it, which is why the Stalker bears some similarities to them.
 
 History
----------
+-------
 
 * Release 3.7.1:
   + Updated Spawn Egg colors.

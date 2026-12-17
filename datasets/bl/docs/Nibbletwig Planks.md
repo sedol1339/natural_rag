@@ -1,47 +1,18 @@
 # Nibbletwig Planks
 
-[Aside block] Nibbletwig Planks
--------------------------------
+Infobox: Nibbletwig Planks
+--------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-nibbletwig\_planks
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Hand or Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: nibbletwig\_planks
 
 Nibbletwig Planks ingame
 
@@ -56,19 +27,19 @@ Contents
 * 4 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Nibbletwig Planks** (4) | Any Nibbletwig Log |  |
 
 Fuel
-------
+----
 
 Nibbletwig Planks can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per plank block.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -80,6 +51,6 @@ Crafting Uses
 | Nibbletwig Plank Trapdoor (2) | **Nibbletwig Planks** (6) |  |
 
 History
----------
+-------
 
 * Release 3.4.0: Introduced.

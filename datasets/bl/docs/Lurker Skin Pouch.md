@@ -1,32 +1,18 @@
 # Lurker Skin Pouch
 
-[Aside block] Lurker Skin Pouch
--------------------------------
+Infobox: Lurker Skin Pouch
+--------------------------
 
 * Small
 * Medium
 * Large
 * Extra Large
 
-### Type
-
-Equipment
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-lurker\_skin\_pouch
+* **Type**: Equipment
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: lurker\_skin\_pouch
 
 Inside a Lurker Skin Pouch (upgraded once)
 
@@ -44,7 +30,7 @@ Contents
 * 3 History
 
 Crafting
-----------
+--------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -53,7 +39,7 @@ Crafting
 | Dyed **Lurker Skin Pouch** | Any Dye + **Lurker Skin Pouch** |  |
 
 How to Use
-------------
+----------
 
 The Lurker Skin Pouch can be opened by right-clicking on the item or with a hotkey (G by default, prioritizes any equipped pouch first). It provides additional inventory slots with which one can store items inside like a chest and open again when needed; only, it is stored in an item you can carry around. For convenience, shift right-clicking the pouch on an inventory storage block, such as a chest, will deposit as many items as possible from the pouch into the block.
 
@@ -64,7 +50,7 @@ When shift-right clicked, the pouch will open an interface where a custom name f
 The Lurker Skin Pouch can optionally be equipped using the Radial Equipment Menu, which is opened by pressing C (by default). It displays any pouch equipped onto the player (in red tab) as well as pouches in their inventory (in green tab). A pouch can be both equipped and unequipped with a left click, allowing for easy management of pouch equipping. Equipped pouches appear in an invisible slot beside the hotbar and render on the side of the player, and can still be directly accessed with the G hotkey. However, note that only one pouch can be equipped at a time.
 
 History
----------
+-------
 
 * Release 3.9.0: Added dyed variants
 * Release 3.8.0: Lurker Skin Pouch upgrade sizes now have unique textures

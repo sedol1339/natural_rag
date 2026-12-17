@@ -2,48 +2,19 @@
 
 *This article is about the wall alcoves which can contain urns. For the urns themselves, see Urn of Chance.*
 
-[Aside block] Dungeon Alcove
-----------------------------
+Infobox: Dungeon Alcove
+-----------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-2.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_brick\_alcove
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 2.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_brick\_alcove
 
 Dungeon Alcoves ingame
 
@@ -60,12 +31,12 @@ Contents
 * 4 History
 
 Collecting Loot
------------------
+---------------
 
 Urns that are in Dungeon Alcoves can be instantly broken by left-clicking the alcove containing them. Each urn will drop one or more items from a location-based loot table when broken. Be careful, as there is a chance that an alcove urn will also spawn an Ash Sprite when broken. The urns can also be broken off of alcoves by a screaming Barrishee, in which case the Ash Sprite will always spawn.
 
 Loot
-------
+----
 
 The loot in the Dungeon Alcove urns is derived from two loot tables:
 
@@ -75,11 +46,11 @@ The loot in the Dungeon Alcove urns is derived from two loot tables:
 Visit the Loot Tables page for the contents of these loot tables.
 
 Collection
-------------
+----------
 
 Dungeon Alcoves without urns drop nothing when harvested. The blocks themselves cannot be collected in any way.
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

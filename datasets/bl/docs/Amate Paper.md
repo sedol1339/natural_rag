@@ -1,28 +1,13 @@
 # Amate Paper
 
-[Aside block] Amate Paper
--------------------------
+Infobox: Amate Paper
+--------------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 32)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 32)*
 **Amate Paper** is an item primarily used in making panes, books, and maps.
 
 Contents
@@ -37,19 +22,22 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Amate Paper** (9) | Dry Bark (3) |  |
 
 ### Drops
+
 Amate Paper can drop uncommonly from Crypt Crawlers upon death.
 
 It can also drop from looting Greebling Corpses.
 
 ### Loot
+
 Amate Paper can be found as Loot from:
 
 * Urns of Chance in Sludge Plains Ruins and the Sludgeon Tower, Labyrinthine Vaults, Barrishee Lair, and Crypt of the Sludgeon.
@@ -57,9 +45,10 @@ Amate Paper can be found as Loot from:
 * Weedwood Chests in the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Connected Amate Paper Pane | **Amate Paper** + Weedwood Stick (4) |  |
@@ -69,7 +58,7 @@ Uses
 | Empty Amate Map | **Amate Paper** (8) + Any Middle Gem |  |
 
 History
----------
+-------
 
 * Release 3.6.0: Can now drop from looting Greebling Corpses.
 * Beta 3.5.0:

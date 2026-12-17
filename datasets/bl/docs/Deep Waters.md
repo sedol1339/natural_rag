@@ -2,24 +2,13 @@
 
 Map Color
 
-[Aside block] Deep Waters
--------------------------
+Infobox: Deep Waters
+--------------------
 
-### Dimension
-
-The Betweenlands
-
-### Grass Color
-
-#E5F745
-
-### Foliage Color
-
-#E5F745
-
-### Water Color
-
-#1B3944
+* **Dimension**: The Betweenlands
+* **Grass Color**:  #E5F745
+* **Foliage Color**:  #E5F745
+* **Water Color**:  #1B3944
 
 **Deep Waters** are Betweenlands biomes characterized by large, deep seas of Swamp Water, broken occasionally by tall Spires of Cragrock.
 
@@ -33,7 +22,7 @@ Contents
 * 5 History
 
 Composition
--------------
+-----------
 
 Deep Waters biomes consist of:
 
@@ -53,7 +42,7 @@ Deep Waters biomes consist of:
 * Menhir, rarely on land, including on Cragrock Spires
 
 Mobs
-------
+----
 
 The following mobs can spawn naturally on the surface in Deep Waters biomes:
 
@@ -73,7 +62,7 @@ The following mob can spawn in the Lake Cavern layer, but only when it is below 
 * Cave Jellyfish, in water
 
 Structures
-------------
+----------
 
 The following structures can generate in Deep Waters biomes:
 
@@ -81,7 +70,7 @@ The following structures can generate in Deep Waters biomes:
 * Underwater Ruins, partially or entirely submerged in the water, rarely
 
 Gallery
----------
+-------
 
 A Deep Waters with several Anglers and a Lurker.
 
@@ -98,7 +87,7 @@ Betweenlands Showcase- Deep Waters
 A video of the old Deep Waters from the 1.7.10 versions.
 
 History
----------
+-------
 
 * Release 3.8.0:
   + Betweenstone Pebbles, Barnacle Clusters, and Underwater Ruins now generate in Deep Waters biomes.

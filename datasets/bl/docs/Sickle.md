@@ -2,32 +2,15 @@
 
 *This is about the item used to collect Plant Items for Herblore. For the item used to obtain actual plant blocks, see Syrmorite Shears.*
 
-[Aside block] Sickle
---------------------
+Infobox: Sickle
+---------------
 
-### Type
-
-Herblore
-
-### Durability
-
-2500
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-sickle
+* **Type**: Herblore
+* **Durability**: 2500
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: sickle
 
 The **Sickle** is a special tool that is used to harvest items from the various plants and coral of the Betweenlands for the Herblore process.
 
@@ -43,14 +26,14 @@ Contents
 * 7 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Sickle** | Valonite Shard (3) + Weedwood Stick + Reed Rope |  |
 
 Harvesting Plants
--------------------
+-----------------
 
 When the Sickle is used instead of something else to break a plant in the Betweenlands, the plant will drop its corresponding Plant Item. This item can then be ground into its corresponding Ground Item, which can then be used to make Infusions or can be separated into Aspect Vials.
 
@@ -75,7 +58,7 @@ The Sickle affects the following plants, fungi, and coral when used to mine them
 * Water Weeds, Weedwood Bush
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, a damaged Sickle can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -84,7 +67,7 @@ Like most other equipment with durability, a damaged Sickle can be repaired to f
 | Fully repairs **Sickle** | Damaged **Sickle** + Sulfur (7-16) + Life Crystal (11-25% charge) |  |
 
 Corrosion
------------
+---------
 
 The Sickle is made in a "Good as new!" state of corrosion, with 0/255 corrosion points. Simply having it in your inventory will cause it to start corroding; using it as well as being in water will increase its rate of corrosion. Corrosion decreases the chance for a plant item to be obtained from mining a plant.
 
@@ -109,19 +92,19 @@ Finally, a corroded Sickle can be applied with Sap Spit to directly remove up to
 Visit the Mechanics page for more details on corrosion.
 
 Middle Gems
--------------
+-----------
 
 The Sickle cannot be applied with Middle Gems.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | I'm a Druid | Harvest ingredients using your **Sickle** | Herbalist | Break any of these plants, fungi, or corals with a **Sickle** | herbalist /im\_a\_druid |
 
 History
----------
+-------
 
 * Release 3.4.0: Can now be applied with Sap Spit to remove corrosion.
 * Release 3.3.0: Added Advancement.

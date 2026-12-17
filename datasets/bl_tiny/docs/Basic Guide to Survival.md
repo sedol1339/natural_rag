@@ -21,14 +21,16 @@ Contents
 * 2 The Next Steps
 
 Getting Started
------------------
+---------------
 
 ### Overworld Items
+
 There are certain items that do not function in the dimension. Any non-Betweenlands food and potions (besides Rotten Flesh) brought into the dimension immediately turns into Rotten Food and Tainted Potions respectively. Attempting to place Torches in the dimension will cause them to extinguish into Damp Torches, which do not provide light. Tools and weapons can be brought but are much less effective while in the dimension, as any non-Betweenlands tools are slower and creatures are resistant to non-Betweenlands weapons. Clocks, Compasses, Vanilla Beds, Bone Meal, and Flint and Steel also do not work as they normally would as the environment is too damp and corrupted, though there are some alternatives available for their functions.
 
 Assuming you get there through a Portal Tree, you can get a head start by using the Weedwood in the tree's floor to make tools. The Betweenlands has its own versions of most vanilla items, so players can choose to enter as prepared or unprepared as they want, although remember you can always return to the Overworld for more if you wish. Later on, one can also craft a Swamp Talisman in case they loose the starting tree.
 
 ### Basic Mechanics
+
 *(More info is available on each mechanic's corresponding page)*
 
 While in the Betweenlands, players have a have a Decay bar that gradually inflicts Slowness and reduces maximum health as it depletes. It can be refilled with Balls of Sap from Sap Trees, or Weeping Blue Petals from Weeping Blue flowers. These items can be obtained in the swamp biome.
@@ -40,6 +42,7 @@ Most Betweenlands foods are affected by Food Sickness, requiring the player to e
 Deep Waters
 
 ### First Resources
+
 When you first enter, it is recommended to survey your surroundings. Most biomes within the Betweenlands contain the necessary materials to get started, but some are more difficult to traverse or contain more dangerous enemies, such as the Deep Waters and Sludge Plains biomes. Others, such as the Coarse Islands, Raised Isles, Patchy Islands, and Swamplands biomes, are more beginner-friendly. In any case, it is useful to take note of whatever resources or hazards you find in the surrounding environment.
 
 Sludge Plains
@@ -53,6 +56,7 @@ Swamp Reed is most common in areas such as these.
 Swamp Hags are common hostile mobs that are easy to kill and drop Slimy Bones, which are used for better tools and armour. Slimy Bones can also be found as Slimy Bone Ore underground, spawning commonly close to the surface.
 
 ### Food
+
 There are plenty of food sources in the Betweenlands. Beware that most foods are affected by Food Sickness, so it is a good idea to look for and consume multiple sources of food. Black Hat and Flathead Mushrooms, Balls of Sap, and Chiromaw Wings are exempt from this mechanic. Food can also be farmed.
 
 * Swamplands biomes are covered in two types of mushrooms: Black Hat Mushrooms and Flathead Mushrooms. These mushrooms can be harvested and will provide minimal amounts of hunger points, but will also inflict the negative Hunger status effect, similar to vanilla Rotten Flesh.
@@ -69,6 +73,7 @@ There are plenty of food sources in the Betweenlands. Beware that most foods are
 Mud can blend in with the environment. Be careful!
 
 ### Biomes
+
 The Betweenlands has multiple Biomes with unique resources.
 
 * Swamplands biomes have a decent landmass and relatively thick groups of Weedwood, Rubber, and Nibbletwig Trees.
@@ -82,6 +87,7 @@ Hollowing out a Weedwood tree can provide plenty of space for a starter house, a
 While traversing the dimension, be careful not to be poisoned by Poison Ivy, stung by Nettle, or get stuck in Mud, as it will slow you down, and possibly summon a Peat Mummy.
 
 ### Rift Cycle
+
 Instead of a traditional daylight cycle, the Betweenlands contains a Rift that occasionally opens and closes, letting in whatever light is available in The Overworld at the time for random intervals spanning several minutes. While the Rift cycle does little to affect mob spawns or behaviour, taking note of the state of the Rift can help you to understand how the natural sky light of the surface correlates, and plan expeditions accordingly.
 
 The Betweenlands is at its darkest when there is absolutely no Rift in the sky. It is very difficult to see at this time, even with several light sources.
@@ -94,7 +100,7 @@ When the Rift is close to opening or closing, you will hear rumbles from the sky
 The size of the Rift does not have any effect on the amount of light it produces.
 
 The Next Steps
-----------------
+--------------
 
 When a suitable location is found, players can set up a base of operations and craft a Moss Bed to set their spawn.
 

@@ -9,7 +9,7 @@ Contents
 * 4 Trivia
 
 The Story of The Betweenlands
--------------------------------
+-----------------------------
 
 In the beginning, when the Overworld's light was just beginning to shine and the eternal flames of the Nether had just begun to burn, a vast empty space lay between the two realms, floating within the Void.
 
@@ -108,13 +108,14 @@ The name of that bold adventurer will be passed down through generations, undyin
 (player name), you have saved the world.
 
 Lore Scraps
--------------
+-----------
 
 These writings are found on Lore Scraps encountered in the mod.
 
-| Lore Scraps | |
-| --- | --- |
+Lore Scraps
+
 | **Name** | **Writing** |
+| --- | --- |
 | Lurking Shadows |  |
 | Mutants of Terror |  |
 | Note from a Fallen Shadow |  |
@@ -127,14 +128,14 @@ These writings are found on Lore Scraps encountered in the mod.
 | Explorer's Entries: The Fortress |  |
 
 Video
--------
+-----
 
 The following is a fan animation by Timinations depicting an interpretation of the story of the Betweenlands:
 
 Minecraft Animation - The Prime Wight (Betweenlands)
 
 Trivia
---------
+------
 
 * The writing on the lore scraps was written by user WightofShadows. The scrap textures themselves were created by MrCompost.
   + The Lore Scrap "Note from a Fallen Shadow" directly references WightofShadows.

@@ -2,53 +2,24 @@
 
 *This is about the normal Stairs. For the smooth slopes exclusive to the mod, see Slopes.*
 
-[Aside block] Stairs
---------------------
+Infobox: Stairs
+---------------
 
-### Transparency
-
-Partial
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-Rotten: 12.0  
-Other Wooden: 15.0  
-Limestone: 24.0  
-All Others: 30.0
-
-### Tool
-
-Wooden:  
-Hand or Axe  
-All Others: Any Pickaxe
-
-### Renewable
-
-Varies
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Partial
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: Rotten: 12.0  
+  Other Wooden: 15.0  
+  Limestone: 24.0  
+  All Others: 30.0
+* **Tool**: Wooden:  
+  Hand or Axe  
+  All Others: Any Pickaxe
+* **Renewable**: Varies
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Stairs ingame
 
@@ -63,13 +34,14 @@ Contents
 * 4 History
 
 Types
--------
+-----
 
 This is the list of Stairs available, their IDs, and any additional sources they may have to being crafted:
 
-| Stairs | | |
-| --- | --- | --- |
+Stairs
+
 | **Stairs** | **ID** | **Other Sources** |
+| --- | --- | --- |
 | Betweenstone Stairs | betweenstone\_stairs | N/A |
 | Betweenstone Brick Stairs | betweenstone \_brick\_stairs | Marsh Ruins, Shrines, Wight Fortress |
 | Cracked Betweenstone Brick Stairs | cracked\_betweenstone \_brick\_stairs | Wight Fortress |
@@ -102,7 +74,7 @@ This is the list of Stairs available, their IDs, and any additional sources they
 | Weedwood Plank Stairs | weedwood\_plank\_stairs | Marsh Ruins |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -138,12 +110,12 @@ Crafting Recipes
 | Temple Brick Stairs (4) | Temple Bricks (6) |  |
 
 Fuel
-------
+----
 
 Wooden Stairs can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per slab block.
 
 History
----------
+-------
 
 * Beta 3.5.0:
   + Added Rotten Plank, Sludgy Mud Brick, and Mud Brick Shingle Stairs.

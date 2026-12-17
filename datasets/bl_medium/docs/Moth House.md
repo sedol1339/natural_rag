@@ -2,48 +2,19 @@
 
 A Moth House is used to farm Silk Thread.
 
-[Aside block] Moth House
-------------------------
+Infobox: Moth House
+-------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-1.5
-
-### Blast Resistance
-
-15
-
-### Tool
-
-Any Axe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-moth\_house
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 1.5
+* **Blast Resistance**: 15
+* **Tool**: Any Axe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: moth\_house
 
 Contents
 --------
@@ -54,14 +25,14 @@ Contents
 * 4 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Moth House | Thatch (3) + Weedwood Stick (2) + Reed Rope + Weedwood Plank Slab (2) + Weedwood Chest |  |
 
 Usage
--------
+-----
 
 Right-click the moth house with Silk Grubs to fill it with grubs. A Moth House can hold up to 6 grubs. Each grub can produce a max of 3 Silk Threads. This means a Moth House can only have 18 Silk Threads at once.
 
@@ -72,7 +43,7 @@ Lanterns placed in a 7x7x7 area around the Moth House will boost production spee
 The Moth House will interact with Hoppers and Syrmorite Hoppers.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -80,6 +51,6 @@ Advancements
 | Multicore Threading | Use lanterns to boost a Moth House's production speed | Moving Day | Max out a Moth House's production with 3 Lanterns | farmer/multicore\_threading |
 
 History
----------
+-------
 
 * Release 3.9.0: Added.

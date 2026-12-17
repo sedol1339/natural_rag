@@ -2,51 +2,22 @@
 
 *Not to be confused with Wall Candle. For other brick-related blocks and items, see Bricks (disambiguation).*
 
-[Aside block] Mud Brick Flower Pot
-----------------------------------
+Infobox: Mud Brick Flower Pot
+-----------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-Yes (13) (Candle  
-only, when lit)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-1.5
-
-### Tool
-
-None
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_flower\_pot  
-mud\_flower  
-\_pot\_candle
+* **Transparency**: Yes
+* **Luminance**: Yes (13) (Candle  
+  only, when lit)
+* **Hardness**: ?
+* **Blast Resistance**: 1.5
+* **Tool**: None
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_flower\_pot  
+  mud\_flower  
+  \_pot\_candle
 
 Mud Brick Flower Pots ingame
 
@@ -65,7 +36,7 @@ Contents
 * 6 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -73,12 +44,12 @@ Crafting Recipes
 | Mud Brick Flower Pot with Candle | **Mud Brick Flower Pot** + Sulfur Torch |  |
 
 Placement
------------
+---------
 
 Mud Brick Flower Pots can only be placed on the top of most blocks. Breaking the block a Mud Brick Flower Pot is sitting on will cause the pot to break as well.
 
 Potting
----------
+-------
 
 The Mud Brick Flower Pot functions similarly to the vanilla Flower Pot in that it can be right-clicked with certain plants to place them inside.
 
@@ -103,19 +74,19 @@ A potted Mud Brick Flower Pot can be right-clicked to remove the plant from the 
 Potted plants will take on coloration determined on the biome. This reflects the same color if it was placed in said biome.
 
 Candle
---------
+------
 
 A Mud Brick Flower Pot with Candle can be crafted, or created by right-clicking a placed empty Mud Brick Flower Pot with a Sulfur Torch. This turns the pot into a light source that can be right-clicked to toggle the light on and off. The pot cannot hold plants in this form.
 
 The Mud Brick Flower Pot with Candle can be left-clicked to take the candle out and retrieve the Sulfur Torch. The pot and torch will drop separately if the block the pot is placed on is removed.
 
 Providing Light
------------------
+---------------
 
 When lit, Mud Brick Flower Pots with Candles provide a light level of 13, which is slightly less light than both vanilla Torches and Sulfur Torches. They will not burn out in The Betweenlands, nor do they become extinguished when exposed to rain from the Heavy Rain event.
 
 History
----------
+-------
 
 * Release 3.7.0: Candle variant now generates next to Simulacra.
 * Beta 3.5.0: Candle variant now generates as part of the Sludgeon.

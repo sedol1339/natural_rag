@@ -1,7 +1,7 @@
 # Amphibious Armor
 
-[Aside block] Amphibious Armor
-------------------------------
+Infobox: Amphibious Armor
+-------------------------
 
 * Armor
 * Electric
@@ -12,49 +12,27 @@
 * Triggerstone
 * Linkstone
 
-### Type
-
-Equipment
-
-### Armor Toughness
-
-0   
- **With Upgrades:**   
- Helmet/Boots: 1.5   
- Chestplate/Leggings: 2.5
-
-### Armor
-
-Helmet: 1 
-Chestplate: 3  
-
-Leggings: 2 
-Boots: 1 
-### Durability
-
-Helmet: 132  
-Chestplate: 192  
-Leggings: 180  
-Boots: 156
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-amphibious\_helmet  
-amphibious\_chestplate  
-amphibious\_leggings  
-amphibious\_boots
+* **Type**: Equipment
+* **Armor Toughness**: 0   
+   **With Upgrades:**   
+   Helmet/Boots: 1.5   
+   Chestplate/Leggings: 2.5
+* **Armor**: Helmet: 1 
+  Chestplate: 3  
+  
+  Leggings: 2 
+  Boots: 1 
+* **Durability**: Helmet: 132  
+  Chestplate: 192  
+  Leggings: 180  
+  Boots: 156
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: amphibious\_helmet  
+  amphibious\_chestplate  
+  amphibious\_leggings  
+  amphibious\_boots
 
 **Amphibious Armor** is an armor that allows the player to mimic the powers of aquatic life.
 
@@ -71,7 +49,7 @@ Contents
 * 8 History
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -83,12 +61,12 @@ Crafting Recipes
 | switch between Biopathic Triggerstone and Linkstone | Biopathic Linkstone or Triggerstone |  |
 
 Stats
--------
+-----
 
 A full set of Amphibious Armor provides 7 armor points, or 3.5 armor icons, and absorbs 28% of damage from the player at the expense of durability. Aside from block breaking speed, the armor provides the same set bonuses as Lurker Skin Armor.
 
 Upgrades
-----------
+--------
 
 Amphibious Armor can be upgraded with upgrades obtained from Fishing, Anadia Parts, or  Middle Gems. Each upgrade has a **durability** of 64.
 
@@ -116,7 +94,7 @@ Use a Biopathic Trigger or Toggle to activate or toggle the upgrades.
 | Sap Spit | Any | Reduces rate of Decay. |
 
 Repairing
------------
+---------
 
 Like most other equipment with durability, any damaged piece of Amphibious Armor can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge is in the animation process.
 
@@ -125,24 +103,24 @@ Like most other equipment with durability, any damaged piece of Amphibious Armor
 | Fully repairs corresponding **Amphibious Armor** piece | Any damaged **Amphibious Armor** piece + Sulfur (4-8) + Life Crystal (4-13% charge) |  |
 
 Middle Gems
--------------
+-----------
 
 Applying Middle Gems to this armor set is different from other sets. Multiple same-colored Middle Gems can be applied to each armor piece through the upgrade menu, rather than combining them in a crafting grid. The type of gem equipped can be seen visibly on the armor as well as in its tooltip. The bonuses provided can be seen on the gem's own tooltip.
 
 Corrosion
------------
+---------
 
 Amphibious Armor does not corrode.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Aquaman | Obtain a full set of Amphibious Armor | Fish Guts | Obtain a full set of Amphibious Armor | craftsman /aquaman |
 
 History
----------
+-------
 
 * Release 3.8.1:
   + Sap Spit is now used in Amphibious Armor for a decay decrease instead of Anadia Scales

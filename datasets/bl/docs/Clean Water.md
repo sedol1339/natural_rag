@@ -2,36 +2,22 @@
 
 **Clean Water** is a liquid that can be acquired by filtering Swamp Water through a Water Filter. It can be collected from the Barrel it filters into with a Weedwood or Syrmorite Bucket, and used in a Steeping Pot for steeping Fish Oil, as well as cooking a variety of Drinkable Brews. Clean Water cannot be placed.
 
-[Aside block] Clean Water
--------------------------
+Infobox: Clean Water
+--------------------
 
 * Liquid
 * Weedwood Bucket
 * Syrmorite Bucket
 
-### Type
-
-Liquid
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-bl\_bucket   
- clean water
+* **Type**: Liquid
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: bl\_bucket   
+   clean water
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -48,6 +34,6 @@ Crafting Uses
 | Witch Tea | Chiromaw Wing + Tiny Sludge Worm + Raw Frog's Leg + Yellow Dotted Fungus + **Clean Water** |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Introduced.

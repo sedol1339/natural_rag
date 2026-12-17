@@ -7,7 +7,7 @@ Getting to the Betweenlands is not an easy task. Decent gear is recommended (pre
 The Druid Circle
 
 Obtaining a Swamp Talisman
-----------------------------
+--------------------------
 
 The first step is to locate a Swamp biome in the Overworld. There, you may find a Druid Circle, a small circle of runed stone spires with a mysterious altar in the center.
 
@@ -20,7 +20,7 @@ Finally, right-click the altar and place the 4 pieces in each corner slot. The a
 The Portal Tree
 
 Creating a Portal
--------------------
+-----------------
 
 From there, creating a portal is easy. Place any sapling in a flat, wide area (remove nearby tall grass too), and right-click the sapling with the Swamp Talisman. The Portal Tree will generate around the sapling, complete with four portals to the Betweenlands. (Note that the Tree is quite large, so don't create it near anything too important)
 
@@ -31,4 +31,4 @@ All that's left is to dive into the portal to start your adventure in this dark,
 *(For tips on getting started in the dimension itself, see the Basic Guide to Survival)*
 
 Gallery
----------
+-------

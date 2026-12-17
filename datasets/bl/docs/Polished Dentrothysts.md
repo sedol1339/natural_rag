@@ -1,48 +1,19 @@
 # Polished Dentrothysts
 
-[Aside block] Polished Dentrothysts
------------------------------------
+Infobox: Polished Dentrothysts
+------------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-1.5
-
-### Tool
-
-None
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-polished  
-\_dentrothyst
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 1.5
+* **Tool**: None
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: polished  
+  \_dentrothyst
 
 Polished Dentrothysts ingame
 
@@ -57,7 +28,7 @@ Contents
 * 4 History
 
 Smelting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -65,12 +36,12 @@ Smelting Recipes
 | Orange Polished Dentrothyst + 0.3 XP | Orange Dentrothyst + Any fuel |  |
 
 Collection
-------------
+----------
 
 When harvested normally, Polished Dentrothysts drop nothing. The blocks themselves must be harvested with a Silk Touch tool to be collected.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -80,7 +51,7 @@ Crafting Uses
 | Orange Polished Dentrothyst Shield | Orange Polished Dentrothyst (6) + Weedwood Stick |  |
 
 History
----------
+-------
 
 * Beta 2.0.0: The color is now before the word 'polished'.
 * **Beta 1.0.0**: Introduced, with the color after the word 'polished' for their names.

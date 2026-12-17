@@ -2,20 +2,12 @@
 
 *(Not to be confused with Spook)*
 
-[Aside block] Blood Sky
------------------------
+Infobox: Blood Sky
+------------------
 
-### Duration
-
-16:40 - 23:20
-
-### Delay Time
-
-6:56:40 - 12:30:00
-
-### ID
-
-blood\_sky
+* **Duration**: 16:40 - 23:20
+* **Delay Time**: 6:56:40 - 12:30:00
+* **ID**: blood\_sky
 
 The **Blood Sky** is a gameplay-centered event that can occur rarely in The Betweenlands. It consists of dangerous changes to mob spawning and attributes, as well as ambience.
 
@@ -31,7 +23,7 @@ Contents
 * 5 History
 
 Effects
----------
+-------
 
 Swamp Hags gain enhanced spawn rates and are much more dangerous during the event
 
@@ -48,6 +40,7 @@ Several major changes related to mobs will occur during the Blood Sky event:
 * Tunnel Entrances will generate randomly over time in the ground throughout the surface landscape. These entrances will start spawning Crypt Crawlers when a player comes near, and will spawn several before disappearing.
 
 ### Prediction
+
 The Wind Chime forecast visual for the Blood Sky event
 
 The Blood Sky event can be predicted up to 5 minutes before it starts by a Wind Chime, or up to 10 minutes before if it is attuned to the event.
@@ -59,6 +52,7 @@ When forecasting, a forecast visual will emanate from the Wind Chime, and a uniq
 | https://the-betweenlands.fandom.com/wiki/File:Chimes\_blood\_sky.ogg | N/A | Blocks | Plays when a Wind Chime forecasts the Blood Sky event | chimes\_blood\_sky |
 
 ### Manual Control
+
 The Blood Sky event can be manually turned/toggled on and off using the following command:
 
 ```
@@ -66,7 +60,7 @@ The Blood Sky event can be manually turned/toggled on and off using the followin
 ```
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -74,21 +68,21 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:Ambient\_blood\_sky.ogg | N/A | Ambient/Environment | Plays constantly in The Betweenlands during the Blood Sky event | ambient\_blood\_sky |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | In the Air Tonight | Predict a weather event with windchimes | All Over Again | Be near a Wind Chime when it detects an upcoming Event and chimes | craftsman /feel\_it\_coming |
 
 Video
--------
+-----
 
 The following is a fan animation by Timinations depicting the Blood Sky event:
 
 Minecraft Animation- Blood Sky (Betweenlands)
 
 History
----------
+-------
 
 * Release 3.7.2:
   + Can now be predicted ahead of time by a Wind Chime.

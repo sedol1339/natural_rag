@@ -1,31 +1,14 @@
 # Volarkite
 
-[Aside block] Volarkite
------------------------
+Infobox: Volarkite
+------------------
 
-### Type
-
-Equipment
-
-### Durability
-
-300
-
-### Renewable
-
-Yes
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-volarkite
+* **Type**: Equipment
+* **Durability**: 300
+* **Renewable**: Yes
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: volarkite
 
 Gliding with the Volarkite
 
@@ -43,14 +26,14 @@ Contents
 * 5 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Volarkite** | Volarpad or Volarpad Leaf (3) + Reed Rope (2) + Weedwood Stick (2) |  |
 
 How to Use
-------------
+----------
 
 The player can right-click with the Volarkite to begin holding it, and if they are in the air at that time they will begin to glide in the direction they are facing. The player can still walk around while holding the kite as they normally would, as long as their feet are on solid ground.
 
@@ -61,12 +44,12 @@ If a player using a Volarkite glides closely above a heat source, such as fire, 
 The Volarkite's durability will drain over time as it is being used, and it will run out after about five minutes of being active. Pressing shift or selecting something else in the hotbar will cause the player to stop using the Volarkite, and it has a one-second cooldown before it can be used again.
 
 Repairing
------------
+---------
 
 Unlike most other equipment with durability, there is no way to repair a damaged Volarkite.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -74,7 +57,7 @@ Advancements
 | Thunderstruck! (hidden) | Fly into lightning while using a **Volarkite** or riding a Draeton | Dank World | Be struck by Betweenlands Lightning that naturally formed near the player while they were in the air | adventurer /thunderstruck |
 
 History
----------
+-------
 
 * Release 3.7.2: Added Thunderstruck! Advancement.
 * Release 3.6.0: Added Up, Up and Away Advancement.

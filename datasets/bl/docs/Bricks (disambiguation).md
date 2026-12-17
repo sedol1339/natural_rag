@@ -3,9 +3,10 @@
 "Bricks" refers to many different blocks and items. This disambiguation page lists all brick block and item variants added in the mod.
 
 Blocks
---------
+------
 
 ### **Manufactured**
+
 * Betweenstone Bricks: Decorative brick blocks for Betweenstone.
 * Cragrock Bricks: Decorative brick blocks for Cragrock.
 * Limestone Bricks: Decorative brick blocks for Limestone.
@@ -21,12 +22,14 @@ Blocks
 * Mud Brick Shingle Roof: Decorative stair-like blocks for Mud Brick Shingles.
 
 ### **Generated**
+
 * Betweenstone Bricks Mirage: Blocks that look ordinary but can be passed through.
 * Possessed Block: A block housing a terrifying jumpscare, found in the Wight Fortress.
 * Mud Brick Spike Trap: Blocks that house deadly spikes, found in the Sludgeon.
 * Runged Mud Bricks: Brown brick blocks that can be climbed on, found in the Sludgeon.
 
 ### **Unimplemented**
+
 * Bloody Temple Brick: A decorative bloodstained variant of Temple Bricks.
 * Bronze Circle Brick: A decorative block notifying an idol type found in Ancient Temples.
 * Chiseled Temple Brick: A decorative carved variant of Temple Bricks.
@@ -38,7 +41,8 @@ Blocks
 * Temple Bricks: A unique, decorative brick block found in Ancient Temples.
 
 Items
--------
+-----
 
 ### **Materials**
+
 * Mud Brick: Used to make various Mud Brick blocks.

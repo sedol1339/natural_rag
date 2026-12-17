@@ -1,51 +1,22 @@
 # Slabs
 
-[Aside block] Slabs
--------------------
+Infobox: Slabs
+--------------
 
-### Transparency
-
-Full: No  
-Half: Partial
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Compacted Mud: None  
-Thatch and Wooden:  
-Hand or Axe  
-All Others: Any Pickaxe
-
-### Renewable
-
-Varies
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Full: No  
+  Half: Partial
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Compacted Mud: None  
+  Thatch and Wooden:  
+  Hand or Axe  
+  All Others: Any Pickaxe
+* **Renewable**: Varies
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Slabs ingame
 
@@ -62,13 +33,14 @@ Contents
 * 6 History
 
 Types
--------
+-----
 
 This is the list of Slabs available, their IDs, and any additional sources they may have to being crafted:
 
-| Slabs | | |
-| --- | --- | --- |
+Slabs
+
 | **Slab** | **ID** | **Other Sources** |
+| --- | --- | --- |
 | Betweenstone Slab | betweenstone\_slab | N/A |
 | Betweenstone Brick Slab | betweenstone \_brick\_slab | Marsh Ruins, Shrines, Wight Fortress |
 | Compacted Mud Slab | compacted\_mud\_slab | Sludgeon |
@@ -103,7 +75,7 @@ This is the list of Slabs available, their IDs, and any additional sources they 
 | Weedwood Plank Slab | weedwood\_plank\_slab | Marsh Ruins |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -141,12 +113,12 @@ Crafting Recipes
 | Temple Brick Slab (6) | Temple Bricks (3) |  |
 
 Fuel
-------
+----
 
 Wooden Slabs can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per slab block.
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -165,12 +137,12 @@ Crafting Uses
 | Draeton Furnace Upgrade | Weedwood Plank Slab (2) + Weedwood Stick (2) + Syrmorite Ingot + Sulfur Furnace |  |
 
 Notes
--------
+-----
 
 * Rotten Plank Slabs that generate on the Sludgeon Tower may be rigged as falling blocks, meaning they have a chance to fall if a player walks on or underneath them. A falling block can be indicated by the particles falling from it. The block will become unprotected after it falls.
 
 History
----------
+-------
 
 * Beta 3.5.0:
   + Added Rotten Plank, Compacted Mud, and Sludgy Mud Brick Slabs.

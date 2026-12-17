@@ -1,28 +1,13 @@
 # Sulfur
 
-[Aside block] Sulfur
---------------------
+Infobox: Sulfur
+---------------
 
-### Type
-
-Material
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Compostable
-
-No
-
-### ID
-
-items\_misc *(data value 18)*
-
+* **Type**: Material
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Compostable**: No
+* **ID**: items\_misc *(data value 18)*
 **Sulfur** is an item primarily used in making sulfur torches, and as fuel.
 
 Contents
@@ -40,27 +25,32 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Crafting Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Sulfur** (9) | Block of Sulfur |  |
 
 ### Filtering Recipe
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Sulfur** | Using Silt Crab: Cremains + Anadia Remains |  |
 
 ### Water Filtering
+
 Sulfur can be obtained from filtering Stagnant Water with a Mesh Strainer in the Water Filter.
 
 ### Drops
+
 Sulfur drops from breaking Sulfur Ore with any pickaxe.
 
 It also drops from Pyrads upon death.
 
 ### Loot
+
 Sulfur can be found as Loot from:
 
 * Pots of Chance in the Cavern and Lake Cavern layers, Marsh Ruins, Underwater Ruins, Underground Ruins, Cragrock Towers, and the Wight Fortress.
@@ -69,9 +59,10 @@ Sulfur can be found as Loot from:
 * Weedwood Chests in Idol Head Statues, Shrines, Cragrock Towers, the Wight Fortress, and the Labyrinthine Vaults and Barrishee Lair of the Sludgeon.
 
 Uses
-------
+----
 
 ### Fuel
+
 Sulfur can be used as fuel for any Furnace (including the Sulfur Furnace or Dual Sulfur Furnace), smelting 8 items per piece.
 
 It can also be used as fuel for several other utility blocks:
@@ -81,6 +72,7 @@ It can also be used as fuel for several other utility blocks:
 * For the Censer, providing about 5 minutes and 18 seconds of effect time per piece.
 
 ### Crafting Uses
+
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | Block of Sulfur | **Sulfur** (9) |  |
@@ -88,7 +80,7 @@ It can also be used as fuel for several other utility blocks:
 | Inanimate Angry Pebble | Shapeless: **Sulfur** + Cremains + Betweenstone Pebble (item) |  |
 
 History
----------
+-------
 
 * Release 3.9.0: Can now be obtained from filtering Stagnant Water in the Water Filter.
 * Release 3.8.0:

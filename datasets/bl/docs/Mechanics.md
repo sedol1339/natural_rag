@@ -11,7 +11,7 @@ There are a variety of unique mechanics in the Betweenlands mod.
 * Stench: Certain sources cause the player to smell really, *really* bad.
 
 History
----------
+-------
 
 * Release 3.8.0: Added Stench mechanic.
 * **Beta 1.0.0**: Introduced.

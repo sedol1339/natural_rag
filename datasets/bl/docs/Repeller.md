@@ -1,47 +1,18 @@
 # Repeller
 
-[Aside block] Repeller
-----------------------
+Infobox: Repeller
+-----------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-5.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-repeller
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 5.0
+* **Tool**: Hand or Axe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: repeller
 
 The Repeller, its jar fully filled with Byariis.
 
@@ -58,14 +29,14 @@ Contents
 * 4 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Repeller** | Green Dentrothyst Vial + Weedwood Stick (2) + Cragrock |  |
 
 How to Use
-------------
+----------
 
 The Repeller requires a Shimmerstone to function, which can be deposited with right-click, emitting a shine effect, and taken out by shift-right-clicking with an empty hand. The Repeller must also be fueled with Byariis Aspect by right-clicking their Aspect Vial onto it, which can also be taken out with an empty Dentrothyst Vial. Once fueled, it will create a wavy blue/green shield around itself.
 
@@ -76,12 +47,12 @@ The size of the shield can be changed by right-clicking the Repeller with an emp
 The Repeller can be filled with a maximum of 10.0 Byariis Aspect as fuel, which will deplete very slowly over time. The depletion rate increases with larger shield sizes, as well as with more mobs attempting to breach the shield. The amount of fuel in the Repeller can be viewed visually in its vial. Should the Repeller run out of fuel, the shield will deactivate.
 
 Fuel
-------
+----
 
 The Repeller can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per Repeller.
 
 History
----------
+-------
 
 * Alpha 3.0.0: Reintroduced.
 * Beta 2.0.0: Temporarily removed.

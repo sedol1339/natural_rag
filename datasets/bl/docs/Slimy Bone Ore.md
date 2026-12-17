@@ -1,45 +1,18 @@
 # Slimy Bone Ore
 
-[Aside block] Slimy Bone Ore
-----------------------------
+Infobox: Slimy Bone Ore
+-----------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-1.5
-
-### Blast Resistance
-
-30
-
-### Tool
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-slimy\_bone\_ore
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: 1.5
+* **Blast Resistance**: 30
+* **Tool**:
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: slimy\_bone\_ore
 
 Slimy Bone Ore in-game
 
@@ -55,21 +28,23 @@ Contents
 * 3 History
 
 Obtaining
------------
+---------
 
 ### Generation
+
 Slimy Bone Ore generates relatively commonly underground between Y-layers 128 and 45 within Betweenstone, largely in the Cavern layer.
 
 ### Drops
+
 Slimy Bone Ore can drop uncommonly from Boulder Sprites.
 
 Drops
--------
+-----
 
 Slimy Bone Ore drops a Slimy Bone and 1-4 XP when broken. The block itself must be broken with a Silk Touch tool to be collected.
 
 History
----------
+-------
 
 * Release 3.4.0:
   + Now drops from Boulder Sprites.

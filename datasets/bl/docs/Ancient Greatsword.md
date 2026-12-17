@@ -1,40 +1,18 @@
 # Ancient Greatsword
 
-[Aside block] Ancient Greatsword
---------------------------------
+Infobox: Ancient Greatsword
+---------------------------
 
-### Type
+* **Type**: Tool
+* **Speed**: 1.5
+* **Damage**: 7 
+* **Durability**: 2500
+* **Renewable**: No
+* **Stackable**: No
+* **Compostable**: No
+* **ID**: thebetweenlands:
 
-Tool
-
-### Speed
-
-1.5
-
-### Damage
-
-7 
-### Durability
-
-2500
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-thebetweenlands:
-
-ancient\_greatsword
+  ancient\_greatsword
 
 The **Ancient Greatsword** is a powerful and unique weapon that can be obtained in the Crypt treasure room at the end of the winding walkways and crypt tunnel in the Labyrinthine Vaults. It is one of the 3 legendary weapons that can be obtained in this dungeon, the others being the Ancient Battle Axe and the Predator Bow.
 
@@ -50,12 +28,12 @@ Contents
 * 7 Gallery
 
 Attacking
------------
+---------
 
 The Ancient Greatsword functions similarly to a regular sword and has the same base damage as a Valonite Sword but a slightly lower attack speed and a much longer range. When the sword is in hand, use of the shield is disabled until the player switches to another item. The Swords Attack animation resembles that of the Ancient Battleaxe, however it can strike in a much quicker fashion compared to the Valonite Greataxe and Ancient Battle axe.
 
 Repairing
------------
+---------
 
 A damaged sword can be repaired to full durability through an Animator. The more that needs to be repaired, the greater the cost of fuel and crystal charge in the animation process.
 
@@ -64,7 +42,7 @@ A damaged sword can be repaired to full durability through an Animator. The more
 | Fully repairs **Ancient Greatsword** | Damaged **Ancient Greatsword** + Sulfur (26-47) + Life Crystal (42-83% Charge) |  |
 
 Corrosion
------------
+---------
 
 The Ancient Greatsword is obtained in a "Good as new!" state of corrosion, with 0/255 corrosion points. Simply having it in your inventory will cause it to start corroding; using and swinging it as well as being in water will increase its rate of corrosion. Like with all Betweenlands weapons, corrision decreases its damage output.
 
@@ -87,7 +65,7 @@ Last but not least, a corroded Ancient greatsword can be applied with Sap Spit t
 | Removes Corrosion from **Ancient Greatsword** (85 points per item) | Any corroded **Ancient Greatsword** + Sap Spit (1-8) |  |
 
 Middle Gems
--------------
+-----------
 
 As with most equipment, the Ancient Greatsword can be equipped with a Middle Gem as part of the Middle Gem Circle to apply additional buffs to the player using it. The bonuses provided can be seen on the correlating gem.
 
@@ -96,7 +74,7 @@ As with most equipment, the Ancient Greatsword can be equipped with a Middle Ge
 | Applies Middle Gem to **Ancient Greatsword** | **Ancient Greatsword** + Any Middle Gem |  |
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -104,11 +82,11 @@ Advancements
 | Secret of the Crypt | Obtain the Ancient Greatsword | Chopping Boy | Have an Ancient Greatsword in your inventory | fighter /secret\_of\_the\_crypt |
 
 History
----------
+-------
 
 * Beta 3.5.0 : Introduced.
 
 Gallery
----------
+-------
 
 The Ancient Greatsword in the mud floor of the Crypts final room after the winding walkways. It can be picked up by simply right-clicking on the sword. Despite the sword being submerged in mud, it still is obtained in a "Good as new!" state.

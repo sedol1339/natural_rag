@@ -2,48 +2,19 @@
 
 *Not to be confused with the Sulfur Furnace, the regular version of this block.*
 
-[Aside block] Dual Sulfur Furnace
----------------------------------
+Infobox: Dual Sulfur Furnace
+----------------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-Yes (While active)
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-17.5
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-Yes
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-sulfur\_furnace\_dual
+* **Transparency**: Yes
+* **Luminance**: Yes (While active)
+* **Hardness**: ?
+* **Blast Resistance**: 17.5
+* **Tool**: Any Pickaxe
+* **Renewable**: Yes
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: sulfur\_furnace\_dual
 
 The Dual Sulfur Furnace ingame
 
@@ -61,14 +32,14 @@ Contents
 * 5 History
 
 Crafting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Dual Sulfur Furnace** | Betweenstone (8) + Sulfur Furnace |  |
 
 How to Use
-------------
+----------
 
 The smelting interface can be accessed by right-clicking the Dual Sulfur Furnace. Smelting works nearly identically to smelting in a vanilla Furnace, featuring the usual input, fuel, and output slots to cook or process items into new ones. However, the fuel sources that are used will likely be different when working in the Betweenlands.
 
@@ -76,9 +47,10 @@ The difference between a regular Sulfur Furnace and a Dual Sulfur Furnace is tha
 
 The following is a list of all items from the Betweenlands that can be used as fuel in a Dual Sulfur Furnace, as well as the number of items each is capable of smelting before running out.
 
-| Dual Sulfur Furnace Fuels | |
-| --- | --- |
+Dual Sulfur Furnace Fuels
+
 | **Fuel** | **Smelts per Fuel** |
+| --- | --- |
 | Bulb-Capped Mushroom Cap | 1.5 |
 | Bulb-Capped Mushroom Stalk | 1.5 |
 | Compost Bin | 1.5 |
@@ -120,12 +92,12 @@ While smelting, the Dual Sulfur Furnace will emit light and produce fire, as wel
 In addition, there are new, optional left slots in the Dual Sulfur Furnace interface. These slots are capable of accepting Limestone Flux and give Octine Ore and Syrmorite Ore smelted in their part of the furnace a chance to yield two ingots instead of just one. One Limestone Flux item will always be consumed from this slot whenever the ore is smelted, and the duplication will not work with any other smelted items.
 
 Smelting Recipes
-------------------
+----------------
 
 To view all default smelting recipes, visit the Smelting page.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -133,7 +105,7 @@ Advancements
 | Freebies | Obtain extra ingots using Limestone Flux | Efficiency | Put Limestone Flux in either optional left slot of a **Dual Sulfur Furnace** | craftsman /freebies |
 
 History
----------
+-------
 
 * Release 3.3.0: Added Advancements.
 * Beta 2.0.0: Now has a custom model.

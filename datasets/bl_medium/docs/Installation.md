@@ -12,7 +12,7 @@ Contents
 * 3 Modpack Policy
 
 Installation
---------------
+------------
 
 Installation is relatively simple, generally the same as any other minecraft mod.
 
@@ -21,9 +21,11 @@ There are two ways to download The Betweenlands, through the Curse Forge site, o
 The Official Betweenlands Discord Server also has a support section for questions, along with a list of Frequently Asked Questions pinned in said channel. Please check the FAQ first before asking a question to see if it's already been answered.
 
 ### Forge
+
 You can download the mod from the Curse Forge site, found here, where official releases and updates are uploaded. Simply click Download for the latest build, and then drop the downloaded file into the .minecraft/mods folder like with other mods, and run Minecraft with Forge through the launcher. Although this is a simpler process and provides a more stable version, it is not always the most up-to-date as beta versions of updates are often released on Github first.
 
 ### Github
+
 The mod is also available for download on Github, and development of the mod is committed there whenever it is worked on. If you want to play the absolute latest versions, you can follow these steps (for Windows). Note that this is a lengthier, more confusing process, the version may be more unstable.
 
 This process requires the Java SDK, found here. After installing it, follow these steps to set it up properly:
@@ -38,7 +40,7 @@ This process requires the Java SDK, found here. After installing it, follow thes
 7. Success!
 
 Compatibility
----------------
+-------------
 
 As the Betweenlands is run on Minecraft Forge, it is compatible with almost any other 1.12.2 forge mod. Notable incompatible mods or types of mods are shown below:
 
@@ -46,7 +48,7 @@ As the Betweenlands is run on Minecraft Forge, it is compatible with almost any 
 * Biomes o' Plenty (or any other major biome mod, really): You may experience biome ID conflicts with the Betweenlands's biomes. If this occurs, simply change the IDs in the mod's config to unused IDs and you should be set.
 
 Modpack Policy
-----------------
+--------------
 
 Modpacks are allowed for use with the Betweenlands as long as they are non-profit. However, the mod is primarily built for vanilla, so you should not expect any balancing with mods that you use, and it may break the consistency of the game.
 

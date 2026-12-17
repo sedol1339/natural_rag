@@ -2,16 +2,11 @@
 
 *Not to be confused with surface Ruins.*
 
-[Aside block] Underground Ruins
--------------------------------
+Infobox: Underground Ruins
+--------------------------
 
-### Type
-
-?
-
-### Generation
-
-Lake Cavern
+* **Type**: ?
+* **Generation**: Lake Cavern
 
 A very small, basic Underground Ruin
 
@@ -35,7 +30,7 @@ Contents
 * 3 History
 
 Composition
--------------
+-----------
 
 Underground Ruins consist of:
 
@@ -49,12 +44,12 @@ Underground Ruins consist of:
 * Pot of Chance, occasionally
 
 Loot
-------
+----
 
 Underground Ruins Pots use common\_pot\_loot as their loot table.
 
 History
----------
+-------
 
 * Alpha 3.2.0: Increased generation rate.
 * Alpha 3.0.0: Added world location.

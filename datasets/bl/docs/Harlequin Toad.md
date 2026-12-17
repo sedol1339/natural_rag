@@ -2,29 +2,15 @@
 
 *Not to be confused with Frog.*
 
-[Aside block] Harlequin Toad
-----------------------------
+Infobox: Harlequin Toad
+-----------------------
 
-### Health
-
-60 ( x 30)
-
-### Damage
-
-4 
-(When tamed and ridden)
-
-### Drops
-
-Nothing
-
-### Experience
-
-8
-
-### ID
-
-toad
+* **Health**: 60 ( x 30)
+* **Damage**: 4 
+  (When tamed and ridden)
+* **Drops**: Nothing
+* **Experience**: 8
+* **ID**: toad
 
 **Harlequin Toads** are passive, tamable mobs that can be found in Swamplands biomes, both above and sometimes underground.
 
@@ -37,7 +23,7 @@ Contents
 * 4 History
 
 Description
--------------
+-----------
 
 The joy of riding a toad
 
@@ -49,14 +35,14 @@ Mobs can still deal damage to the player from the toad. However, if attacked or 
 Tamed Harlequin Toads can be applied with Amulets, giving them a Middle Gem Circle modifier that directly affects the player they are assigned to when they are riding it, as well as the toad's own attacks. The number of amulets that they can equip at once can be extended with an Amulet Slot, and amulets can be taken off of them by shift right-clicking them.- NOTE: Amulet Slot extension for this mob is intended but not yet implemented.
 
 Drops
--------
+-----
 
 The drops from Harlequin Toads are derived from the toad loot table. However, this contains no content by default.
 
 Visit the Loot Tables page for more information on loot.
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -65,6 +51,6 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:GiantToadLiving1.ogg https://the-betweenlands.fandom.com/wiki/File:GiantToadLiving2.ogg https://the-betweenlands.fandom.com/wiki/File:GiantToadLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:GiantToadLiving3.ogg https://the-betweenlands.fandom.com/wiki/File:GiantToadLiving4.ogg | Giant Toad croaks | Neutral | Plays randomly while a Harlequin Toad is alive. | giant\_toad\_living |
 
 History
----------
+-------
 
 * Beta 1.0.2: Introduced.

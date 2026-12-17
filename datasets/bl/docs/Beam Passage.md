@@ -2,49 +2,20 @@
 
 *(Not to be confused with Beam Origin, Beam Lens, or Beam Lens Support)*
 
-[Aside block] Beam Passage
---------------------------
+Infobox: Beam Passage
+---------------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-6000.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-mud\_tower  
-\_beam\_tube
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 6000.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: mud\_tower  
+  \_beam\_tube
 
 A Beam Passage ingame
 
@@ -57,7 +28,7 @@ Contents
 * 2 History
 
 Puzzle
---------
+------
 
 Beam Passages generate in specific arrangements throughout the Sludgeon Tower. They are always found oriented vertically with their lens facing Up and Down, and unlike Beam Lenses they cannot be reoriented by right-clicking. They can however be manually oriented horizontally, facing either North and South or East and West.
 
@@ -66,6 +37,6 @@ When the Beam Origin at the top of the tower is activated, it will generate a gr
 The beam must be directed through several Beam Passages and Lens until it reaches the Dungeon Door at the base of the tower, whereupon the door will upon and allow access to the Labyrinthine Vaults of the Sludgeon.
 
 History
----------
+-------
 
 * Beta 3.5.0: Introduced.

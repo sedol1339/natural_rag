@@ -3,9 +3,10 @@
 "Arrow" refers to several different ammunition items shot as projectiles from Bows. This disambiguation page lists all arrow item variants added in the mod.
 
 Items
--------
+-----
 
 ### **Equipment**
+
 * Angler Tooth Arrow: Basic arrows for bows.
 * Basilisk Arrow: Arrows for bows that can "petrify" enemies.
 * Chiromaw Barb: Ammunition for bows with a short stunning effect.

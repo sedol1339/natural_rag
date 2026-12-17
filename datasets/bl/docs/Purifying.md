@@ -13,7 +13,7 @@ Contents
 * 2 Other
 
 Middle Gems
--------------
+-----------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Middle Gems
 | Green Middle Gem | Green Middle Gem Ore + Sulfur + Swamp Water (250 mB) |  |
 
 Other
--------
+-----
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |

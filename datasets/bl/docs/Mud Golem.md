@@ -2,24 +2,13 @@
 
 ***Note: The following content is NOT currently properly implemented in the mod. Information is highly susceptible to being false, incomplete, and/or otherwise inapplicable.***
 
-[Aside block] Mud Golem
------------------------
+Infobox: Mud Golem
+------------------
 
-### Health
-
-N/A
-
-### Drops
-
-N/A
-
-### Experience
-
-N/A
-
-### ID
-
-?
+* **Health**: N/A
+* **Drops**: N/A
+* **Experience**: N/A
+* **ID**: ?
 
 The back of the model, showing the backpack
 

@@ -2,24 +2,13 @@
 
 ***Note: The following content is NOT currently properly implemented in the mod. Information is highly susceptible to being false, incomplete, and/or otherwise inapplicable.***
 
-[Aside block] Prime Wight
--------------------------
+Infobox: Prime Wight
+--------------------
 
-### Health
-
-N/A
-
-### Drops
-
-N/A
-
-### Experience
-
-N/A
-
-### ID
-
-?
+* **Health**: N/A
+* **Drops**: N/A
+* **Experience**: N/A
+* **ID**: ?
 
 *"Once the surge of dark energy had subsided, the once-great Sorcerer opened their eyes. But they did not breathe, for they were no longer truly living. They too had become a Wight, their mind, body and soul corrupted. Their head hung low, with a sad, mournful expression playing across their face. But they did not feel grief... they did not feel anything at all any more. Only burning malice within. The Sorcerer had become the Prime Wight, with an army of Wights to serve and do their bidding. They had got just what they had wanted; they now wielded unimaginable power."*
 

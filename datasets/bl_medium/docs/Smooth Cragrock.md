@@ -2,48 +2,19 @@
 
 *Not to be confused with Glowing Smooth Cragrock, a light-producing form of this block.*
 
-[Aside block] Smooth Cragrock
------------------------------
+Infobox: Smooth Cragrock
+------------------------
 
-### Transparency
-
-No
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-30.0
-
-### Tool
-
-Any Pickaxe
-
-### Renewable
-
-No
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-smooth\_cragrock
+* **Transparency**: No
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 30.0
+* **Tool**: Any Pickaxe
+* **Renewable**: No
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: smooth\_cragrock
 
 Smooth Cragrock ingame
 
@@ -57,14 +28,14 @@ Contents
 * 3 History
 
 Smelting Recipe
------------------
+---------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
 | **Smooth Cragrock** + 0.1 XP | Cragrock + Any fuel |  |
 
 Crafting Uses
----------------
+-------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -75,6 +46,6 @@ Crafting Uses
 | Cragrock Pillar (2) | **Smooth Cragrock** (2) |  |
 
 History
----------
+-------
 
 * **Beta 1.0.0**: Introduced.

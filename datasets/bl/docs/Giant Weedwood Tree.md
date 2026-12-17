@@ -2,18 +2,13 @@
 
 *(Not to be confused with the normal Weedwood Tree or the Rotten Weedwood Tree)*
 
-[Aside block] Giant Weedwood Tree
----------------------------------
+Infobox: Giant Weedwood Tree
+----------------------------
 
-### Type
-
-?
-
-### Generation
-
-Swamplands  
-Coarse Islands  
-Marsh
+* **Type**: ?
+* **Generation**: Swamplands  
+  Coarse Islands  
+  Marsh
 
 Map Icon
 
@@ -37,7 +32,7 @@ Contents
 * 5 History
 
 Description
--------------
+-----------
 
 Around 60 blocks tall and around 70 blocks wide, Giant Weedwood Trees feature a massive trunk with large supporting roots and branches. Each has multiple wide, bushy clusters of leaves that make up their sprawling canopy, drooped with Hangers. They are so large that they significantly darken the area beneath them.
 
@@ -46,7 +41,7 @@ In Swamplands biomes, Giant Weedwood Trees are usually cut off from the base, le
 Even moreso than regular Weedwood Trees, Giant Weedwood Trees are a great source of wood. They are also the main sources of Dentrothyst, a resource used extensively in Herblore, and the only source of Seeded Hangers, which drop White Pear Seeds used to grow White Pear plants.
 
 Composition
--------------
+-----------
 
 Giant Weedwood Trees consist of:
 
@@ -59,12 +54,12 @@ Giant Weedwood Trees consist of:
 * Poison Ivy, occasionally on the bark of stumps only
 
 Mobs
-------
+----
 
 Pyrads occasionally spawn on and around living Giant Weedwood Trees. Sporelings can also spawn on the Shelf Fungus found around the trunks.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
@@ -72,7 +67,7 @@ Advancements
 | Environmentalist | Get a Pyrad angry by hitting its tree | That's Some Big Wood | Awaken a nearby sleeping Pyrad by breaking a block that is part of a **Giant Weedwood Tree** | adventurer /environmentalist |
 
 History
----------
+-------
 
 * Release 3.4.0: Now appears on Amate Maps with an icon.
 * Release 3.3.0:

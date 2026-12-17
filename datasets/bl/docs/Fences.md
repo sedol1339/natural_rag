@@ -2,48 +2,19 @@
 
 *Not to be confused with Walls or Fence Gates.*
 
-[Aside block] Fences
---------------------
+Infobox: Fences
+---------------
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-?
-
-### Blast Resistance
-
-15.0
-
-### Tool
-
-Hand or Axe
-
-### Renewable
-
-Varies
-
-### Stackable
-
-Yes (64)
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-See Types
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: ?
+* **Blast Resistance**: 15.0
+* **Tool**: Hand or Axe
+* **Renewable**: Varies
+* **Stackable**: Yes (64)
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: See Types
 
 Fences ingame
 
@@ -59,13 +30,14 @@ Contents
 * 5 History
 
 Types
--------
+-----
 
 This is the list of Fences available, their IDs, and any additional sources they may have to being crafted:
 
-| Fences | | |
-| --- | --- | --- |
+Fences
+
 | **Fence** | **ID** | **Other Sources** |
+| --- | --- | --- |
 | Giant Root Plank Fence | giant\_root\_plank \_fence | N/A |
 | Hearthgrove Plank Fence | hearthgrove\_plank \_fence | N/A |
 | Nibbletwig Plank Fence | nibbletwig\_plank \_fence | N/A |
@@ -75,7 +47,7 @@ This is the list of Fences available, their IDs, and any additional sources they
 | Weedwood Plank Fence | weedwood\_plank \_fence | Marsh Ruins |
 
 Crafting Recipes
-------------------
+----------------
 
 | Result | Ingredients | Recipe |
 | --- | --- | --- |
@@ -88,17 +60,17 @@ Crafting Recipes
 | Rotten Plank Fence (3) | Rotten Planks (4) + Weedwood Stick (2) |  |
 
 Fuel
-------
+----
 
 Fences can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per fence block.
 
 Farming
----------
+-------
 
 Rubber Tree Plank Fences can be utilized as poles on which Aspectrus Seeds can be planted and grown. A single Aspectrus Plant can grow up to three fences tall.
 
 History
----------
+-------
 
 * Beta 3.5.0: Added Rotten Plank Fence.
 * Release 3.4.0: Added Hearthgrove Plank and Nibbletwig Plank Fences.

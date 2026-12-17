@@ -2,31 +2,18 @@
 
 *Not to be confused with Peat Mummy.*
 
-[Aside block] Dreadful Peat Mummy
----------------------------------
+Infobox: Dreadful Peat Mummy
+----------------------------
 
-### Health
-
-550 ( x 275)
-
-### Damage
-
-Contact Easy: 5 
-Contact Normal: 8 
-Contact Hard: 12 
-Snatch: 3 () per bite  
-Sludge Ball: 8 
-### Drops
-
-See Drops
-
-### Experience
-
-2800
-
-### ID
-
-dreadful\_mummy
+* **Health**: 550 ( x 275)
+* **Damage**: Contact Easy: 5 
+  Contact Normal: 8 
+  Contact Hard: 12 
+  Snatch: 3 () per bite  
+  Sludge Ball: 8 
+* **Drops**: See Drops
+* **Experience**: 2800
+* **ID**: dreadful\_mummy
 
 *"Then take that mummy and make some impossible demon burst open and grow out of its back, and form four gigantic fleshy legs which it uses to drag around said mummy. Absolutely dreadful. No one should have to face such a thing."*
 
@@ -49,7 +36,7 @@ Contents
 * 8 History
 
 Description
--------------
+-----------
 
 The Dreadful Peat Mummy is a terrifying foe, being a regular Peat Mummy with partially severed limbs, a large tongue, no hair, and with fleshy legs sprouting out of its back which it uses to crawl around. It has a custom boss health bar and battle music.
 
@@ -66,20 +53,21 @@ Upon death, the Dreadful Peat Mummy will use a custom death animation, digging i
 The Dreadful Peat Mummy has a chance to spawn applied with a random Amulet, which will give it Middle Gem Circle benefits depending on the type applied. This amulet will not drop upon its death.
 
 Strategy
-----------
+--------
 
 The **Dreadful Peat Mummy** can be very hard to fight, due to its large arsenal of attacks. It is an incredibly fast swimmer, can break blocks in order to close distance with its target, and can summon minions to fight for it. Any crowd control weapons, like the Shockwave Sword for example, are ideal in order to manage the fight with the Peat Mummies. The boss itself is vulnerable to the effect of Basilisk and Poisoned Arrows. Due to its strength, a good armor as well as Middle Gems will help withstand the damage dealt by the boss. When it is on low HP, the player should back off as to not get suffocated in it's death throes.
 
 Drops
--------
+-----
 
 The drops from the Dreadful Peat Mummy are derived from the dreadful\_peat\_mummy loot table.
 
 The following is a list of all of the items that can be dropped by the Dreadful Peat Mummy, including their rolls, quantities, and weights.
 
-| **Dreadful Peat Mummy** Drops | | |
-| --- | --- | --- |
+**Dreadful Peat Mummy** Drops
+
 | **Dropped Item** | **Quantity** | **Weight** |
+| --- | --- | --- |
 | 1 Roll: | | |
 | **Ring of Summoning** | 1 | 1/1 (100%) |
 | 1 Roll: | | |
@@ -96,14 +84,14 @@ The following is a list of all of the items that can be dropped by the Dreadful 
 Visit the Loot Tables page for more information on loot.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | Beating Dead Meat | Defeat a **Dreadful Peat Mummy** | Fearless Fighter | Same as description | fighter /beating\_dead\_meat |
 
 Sounds
---------
+------
 
 | Sound | Subtitles | Source | Description | ID |
 | --- | --- | --- | --- | --- |
@@ -118,10 +106,10 @@ Sounds
 | https://the-betweenlands.fandom.com/wiki/File:DreadfulPeatMummySwipe.ogg | Dreadful Peat Mummy swipes | Hostile | Plays when the Dreadful Peat Mummy breaks blocks. | dreadful\_peat\_mummy\_swipe |
 
 Gallery
----------
+-------
 
 Videos
---------
+------
 
 The Betweenlands - The Dreadful Peat Mummy
 
@@ -132,7 +120,7 @@ Minecraft Animation- Peat Mummies (Betweenlands)
 An animation by Timinations depicting an encounter with a Dreadful Peat Mummy
 
 History
----------
+-------
 
 * Release 3.7.3: Remastered Music track.
 * Release 3.3.0: Added Advancement.

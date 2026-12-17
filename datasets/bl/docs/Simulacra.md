@@ -1,7 +1,7 @@
 # Simulacra
 
-[Aside block] Simulacra
------------------------
+Infobox: Simulacra
+------------------
 
 * Deepman 1
 * Deepman 2
@@ -13,48 +13,19 @@
 * Rootman 2
 * Rootman 3
 
-### Transparency
-
-Yes
-
-### Luminance
-
-No
-
-### Hardness
-
-10
-
-### Blast Resistance
-
-30000
-
-### Tool
-
-Rootman:   
-All Others:
-
-### Renewable
-
-No
-
-### Stackable
-
-No
-
-### Flammable
-
-No
-
-### Compostable
-
-No
-
-### ID
-
-simulacrum\_deepman *(data values 2, 6, 10)*  
-simulacrum\_lake\_cavern *(data values 2, 6, 10)*  
-simulacrum\_rootman *(data values 2, 6, 10)*
+* **Transparency**: Yes
+* **Luminance**: No
+* **Hardness**: 10
+* **Blast Resistance**: 30000
+* **Tool**: Rootman:   
+  All Others:
+* **Renewable**: No
+* **Stackable**: No
+* **Flammable**: No
+* **Compostable**: No
+* **ID**: simulacrum\_deepman *(data values 2, 6, 10)*  
+  simulacrum\_lake\_cavern *(data values 2, 6, 10)*  
+  simulacrum\_rootman *(data values 2, 6, 10)*
 
 Simulacra in-game
 
@@ -76,29 +47,33 @@ Contents
 * 5 History
 
 Obtaining
------------
+---------
 
 ### Generation
+
 Simulacra generate in different parts of the world, depending on their type. Deepman Simulacra generate in the Cavern layer, Lake Cavern Simulacra generate in the Lake Cavern layer, and Rootman Simulacra generate on the Giant Roots holding up Raised Islands in Raised Isles biomes.
 
 Simulacra may generate with lit Mud Brick Flower Pots with Candles nearby, and they may also be found with an Offering Table placed next to them. This table may be empty, or it may contain a Reed Donut, Jam Donut, Weeping Blue Petal, White Pear, Sap Ball, Forbidden Fig, or Spirit Fruit.
 
 Properties
-------------
+----------
 
 ### Breaking
+
 Breaking the Simulacra will play a deep "donk," most likely to spook the player, but has no other noticeable effects. This only plays once when first picked up, however, suggesting that this may be to indicate it is now active (see Effects).
 
 ### Effects
+
 Simulacra *may* have one of many interesting effects, though the player will have to experiment to figure out what kind of Simulacrum they've found. Simulacrum effects are *not* determined by the Simulacrum's type and are randomly chosen. Any effect the Simulacrum has will not be active until after a player has first broken it and placed it down again.
 
 When shift right-clicked while held in the inventory, the Simulacrum will open an interface where a custom name for it can be input and saved, making it easy to organize Simulacra based on their discovered effects.
 
 The following content is a list of Simulacrum effects and is hidden below in a spoiler tab.
 
-| Simulacrum Effects (SPOILER WARNING) | |
-| --- | --- |
+Simulacrum Effects (SPOILER WARNING)
+
 | **Effect Name** | **Description** |
+| --- | --- |
 | None | No effect. |
 | Random | Changes to a random other effect periodically. |
 | Them | Increases "Them" appearances during the Dense Fog event. |
@@ -115,20 +90,21 @@ The following content is a list of Simulacrum effects and is hidden below in a s
 A Simulacrum's effect can also be viewed as a tooltip in the inventory while in Creative Mode.
 
 Uses
-------
+----
 
 ### Fuel
+
 All variants of Rootman Simulacra can be used as fuel for the Sulfur Furnace or Dual Sulfur Furnace, smelting 1.5 items per simulacrum.
 
 Advancements
---------------
+------------
 
 | Advancement | In-game Description | Parent | Actual Requirements | ID |
 | --- | --- | --- | --- | --- |
 | #Blessed (hidden) | Get saved by the Blessed effect from a **Simulacrum** | Survivalist | Activate a certain **Simulacrum** effect | survivalist /hashtag\_blessed |
 
 History
----------
+-------
 
 * Release 3.7.2: Added Advancement.
 * Release 3.7.1:
