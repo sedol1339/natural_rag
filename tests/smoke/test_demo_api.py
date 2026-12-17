@@ -13,7 +13,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from natural_rag.data import RubricsEvaluated
+from natural_rag.data import RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag_evals.__main__ import main
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
 from natural_rag_evals.rest_api_rag.server import APIError, RequestHandler
@@ -391,5 +391,5 @@ class DemoAPITest(unittest.TestCase):
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())
             for index in range(2):
-                verdict = RubricsEvaluated.model_validate_json((evals_dir / f"{index}.json").read_bytes())
-                self.assertTrue(verdict.rubrics["fact"].decision)
+                entry = RAGAnswerAndEvals.model_validate_json((evals_dir / f"{index}.json").read_bytes())
+                self.assertTrue(entry.rubric_evals.rubrics["fact"].decision)

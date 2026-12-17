@@ -8,7 +8,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import urlsplit
 
+from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.dataset import RAGDataset
 from natural_rag_evals.__main__ import main
+from natural_rag_evals.load_results import load_eval_results
 
 
 def completion(verdict):
@@ -75,7 +78,7 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertEqual(create.await_count, len(replies))
         return stderr.getvalue()
 
-    def test_saves_only_verdict_for_each_question(self):
+    def test_saves_evaluated_answer_and_verdict_for_each_question(self):
         second = question(2)
         second["eval_rules"] = {"rubrics": {"criterion-2": RUBRIC["rubrics"]["penalty"]}}
         verdicts = [VERDICT, {"rubrics": {"criterion-2": rubric(False)}}]
@@ -99,9 +102,9 @@ class JudgeAnswersTest(unittest.TestCase):
                 self.assertIs(object_schema["additionalProperties"], False)
             return completion(verdict)
 
-        stderr = self.evaluate([question(0), {"text": "No rubric"}, second], {
-            0: {"answer": "First answer"}, 2: {"answer": "Second answer"},
-        }, [reply, reply], base_url="https://openrouter.ai/api/v1")
+        answers = {0: {"answer": "я" * 1201}, 2: {"answer": "Second answer"}}
+        stderr = self.evaluate([question(0), {"text": "No rubric"}, second], answers, [reply, reply],
+                               base_url="https://openrouter.ai/api/v1")
         self.assertEqual(stderr.splitlines(), [
             "Judge 0/2 (judged: 0, failed: 0)",
             "Judge 1/2 (judged: 1, failed: 0)",
@@ -109,15 +112,17 @@ class JudgeAnswersTest(unittest.TestCase):
         ])
         self.assertEqual({path.name for path in self.evals_dir.iterdir()}, {"0.json", "2.json", ".done"})
         for index, verdict in zip((0, 2), verdicts, strict=True):
-            self.assertEqual(json.loads((self.evals_dir / f"{index}.json").read_text()), verdict)
+            saved = json.loads((self.evals_dir / f"{index}.json").read_text())
+            self.assertEqual(saved["answer"], answers[index]["answer"])
+            self.assertEqual(saved["rubric_evals"], verdict)
 
-    def test_trims_answers_over_1100_characters_before_judging(self):
-        prefix = "я" * 1100
+    def test_dataset_can_select_trimmed_answer_evaluation(self):
+        class_name = RAGAnswerAndEvalsWithTrimmedAnswer.__name__
+        (self.dataset / "eval_class.txt").write_text(class_name + "\n", encoding="utf-8")
+        prefix = "я" * 1200
         long_answer = prefix + "Remove this tail"
-        expected = iter([
-            prefix,
-            prefix + "... (The answer was trimmed. Treat this excerpt as the full answer.)",
-        ])
+        trimmed = prefix + "... (The answer was trimmed. Treat this excerpt as the full answer.)"
+        expected = iter([prefix, trimmed])
 
         def reply(**request):
             prompt = request["messages"][0]["content"]
@@ -129,6 +134,15 @@ class JudgeAnswersTest(unittest.TestCase):
             0: {"answer": prefix}, 1: {"answer": long_answer},
         }, [reply, reply])
         self.assertEqual(json.loads((self.answers_dir / "1.json").read_text())["answer"], long_answer)
+        dataset = RAGDataset.load_from_dir(self.dataset, load_texts=False)
+        results = load_eval_results(self.evals_dir, self.answers_dir, dataset)
+        self.assertIsInstance(results[1], RAGAnswerAndEvalsWithTrimmedAnswer)
+        self.assertEqual(results[1].answer, trimmed)
+        self.assertEqual(results[1].rubric_evals.model_dump(), VERDICT)
+
+        copy_dir = self.dataset.with_name("dataset_copy")
+        dataset.dump_to_dir(copy_dir)
+        self.assertIs(RAGDataset.load_from_dir(copy_dir).eval_class, RAGAnswerAndEvalsWithTrimmedAnswer)
 
     def test_rejects_dataset_without_rubrics_before_judging(self):
         stderr = self.evaluate([{"text": "No rubric", "reference_answers": ["Fact"]}], {
@@ -170,6 +184,6 @@ class JudgeAnswersTest(unittest.TestCase):
         self.evaluate([question(0)], {
             0: {"answer": "", "extra": {"empty_completion": "length"}},
         }, [])
-        verdict = json.loads((self.evals_dir / "0.json").read_text())
+        verdict = json.loads((self.evals_dir / "0.json").read_text())["rubric_evals"]
         self.assertEqual({key: value["decision"] for key, value in verdict["rubrics"].items()},
                          {"reward": False, "penalty": False})

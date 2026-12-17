@@ -250,7 +250,7 @@ def _dashboard_layout(
                 style={"maxHeight": "300px", "overflow": "auto",
                        "whiteSpace": "pre-wrap"},
             ))
-        a_parts.append(html.H6("Generated answer"))
+        a_parts.append(html.H6("Evaluated answer"))
         a_parts.append(dcc.Markdown(entry.answer))
         answer_card = dbc.Card(dbc.CardBody(a_parts), className="mb-3")
 

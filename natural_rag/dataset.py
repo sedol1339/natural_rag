@@ -6,12 +6,16 @@ from typing import Self
 import re
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from natural_rag.data import Question, Document
+from natural_rag.data import Document, Question, RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer
 
 
 AGENT_DESCRIPTION_FILE = 'agent_description.txt'
+EVAL_CLASS_FILE = 'eval_class.txt'
+EVAL_CLASSES: dict[str, type[RAGAnswerAndEvals]] = {
+    cls.__name__: cls for cls in (RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer)
+}
 _REVISION_NAME = re.compile(
     r'(?P<name>.+)(?P<suffix> # (?P<timestamp>[0-9]{4}-[0-9]{2}-[0-9]{2}'
     r'T[0-9]{2}-[0-9]{2}-[0-9]{2}Z)_(?P<number>[0-9]+))(?P<ext>\..*)?'
@@ -73,6 +77,18 @@ class RAGDataset(BaseModel):
     """
 
     agent_description: str | None = None
+    eval_class_name: str = RAGAnswerAndEvals.__name__
+
+    @field_validator('eval_class_name')
+    @classmethod
+    def check_eval_class_name(cls, name: str) -> str:
+        if name not in EVAL_CLASSES:
+            raise ValueError(f'Unknown evaluation class {name!r} in {EVAL_CLASS_FILE}')
+        return name
+
+    @property
+    def eval_class(self) -> type[RAGAnswerAndEvals]:
+        return EVAL_CLASSES[self.eval_class_name]
     
     documents: dict[str, Document] = Field(
         default_factory=dict,
@@ -131,6 +147,7 @@ class RAGDataset(BaseModel):
         - {dir}/questions.yaml contains questions.
         - {dir}/agent_description.txt optionally contains instructions
           for the agent answering questions about the corpus.
+        - {dir}/eval_class.txt optionally names a registered answer and evaluation class.
         - {dir}/docs/{id}.md or .txt contains text, with .md preferred.
         - {dir}/sources/{id}{source_ext} optionally contains original files.
 
@@ -148,6 +165,10 @@ class RAGDataset(BaseModel):
         """
         
         ROOT_DIR = Path(dir)
+        try:
+            eval_class_name = (ROOT_DIR / EVAL_CLASS_FILE).read_text(encoding='utf-8').strip()
+        except FileNotFoundError:
+            eval_class_name = RAGAnswerAndEvals.__name__
         
         qa_yaml_data = yaml.safe_load(
             (ROOT_DIR / qa_path).read_text()
@@ -199,6 +220,7 @@ class RAGDataset(BaseModel):
             documents=selected_docs,
             questions=qa,
             agent_description=load_agent_description(ROOT_DIR),
+            eval_class_name=eval_class_name,
         )
 
     def report_stats(self) -> str:
@@ -286,6 +308,12 @@ class RAGDataset(BaseModel):
             description_path.write_text(self.agent_description.strip() + '\n', encoding='utf-8')
         else:
             description_path.unlink(missing_ok=True)
+
+        eval_class_path = ROOT_DIR / EVAL_CLASS_FILE
+        if self.eval_class is RAGAnswerAndEvals:
+            eval_class_path.unlink(missing_ok=True)
+        else:
+            eval_class_path.write_text(self.eval_class_name + '\n', encoding='utf-8')
         
         documents_to_save: list[Document] = []
         for doc in self.documents.values():

@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from natural_rag.data import RubricsEvaluated, RAGAnswerAndEvals
+from natural_rag.data import RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 
 
 class DashboardTest(unittest.TestCase):
@@ -25,8 +25,9 @@ class DashboardTest(unittest.TestCase):
         dashboard = self.load_dashboard(MagicMock())
         question = SimpleNamespace(eval_rules=SimpleNamespace(rubrics={"fact": object()}))
         datasets = {
-            "small": SimpleNamespace(questions=[question, SimpleNamespace(eval_rules=None)]),
-            "large": SimpleNamespace(questions=[question, question]),
+            "small": SimpleNamespace(questions=[question, SimpleNamespace(eval_rules=None)],
+                                     eval_class=RAGAnswerAndEvalsWithTrimmedAnswer),
+            "large": SimpleNamespace(questions=[question, question], eval_class=RAGAnswerAndEvals),
         }
         verdict = {"rubrics": {"fact": {"decision": True, "reasoning": "Met", "confidence": "high"}}}
         with TemporaryDirectory() as tmp:
@@ -37,12 +38,14 @@ class DashboardTest(unittest.TestCase):
                 dataset_dir.mkdir(parents=True)
                 (dataset_dir / "questions.yaml").touch()
                 (dataset_dir / "corpus_info.yaml").touch()
-            for name, config in (("small", "config"), ("small", "unfinished"), ("unknown", "config")):
+            for name, config in (("small", "config"), ("small", "legacy"), ("small", "unfinished"),
+                                 ("unknown", "config")):
                 run = generated / name / config
                 (run / "answers").mkdir(parents=True)
                 (run / "evals").mkdir()
                 (run / "answers" / "0.json").write_text(json.dumps({"answer": "Answer"}), encoding="utf-8")
-                (run / "evals" / "0.json").write_text(json.dumps(verdict), encoding="utf-8")
+                payload = verdict if config == "legacy" else {"answer": "Evaluated", "rubric_evals": verdict}
+                (run / "evals" / "0.json").write_text(json.dumps(payload), encoding="utf-8")
                 if config != "unfinished":
                     (run / "evals" / ".done").touch()
 
@@ -53,9 +56,12 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(list(runs), ["small"])
         dataset, evals = runs["small"]
         self.assertIs(dataset, datasets["small"])
-        self.assertEqual(list(evals), ["small/config"])
-        self.assertEqual(evals["small/config"][0].answer, "Answer")
-        self.assertTrue(evals["small/config"][0].rubric_evals.rubrics["fact"].decision)
+        self.assertEqual(list(evals), ["small/config", "small/legacy"])
+        self.assertEqual(evals["small/config"][0].answer, "Evaluated")
+        self.assertEqual(evals["small/legacy"][0].answer, "Answer")
+        for entries in evals.values():
+            self.assertIsInstance(entries[0], RAGAnswerAndEvalsWithTrimmedAnswer)
+            self.assertTrue(entries[0].rubric_evals.rubrics["fact"].decision)
 
     def test_pipeline_change_preserves_question(self):
         callbacks = []

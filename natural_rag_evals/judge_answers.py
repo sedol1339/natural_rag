@@ -9,12 +9,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from natural_rag.data import (
-    Question,
-    RAGAnswerAndEvals,
-    RAGAnswerAndEvalsWithTrimmedAnswer,
-    RubricsEvaluated,
-)
+from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals.load_results import load_answer
@@ -109,7 +104,9 @@ def _evaluate_run(args: argparse.Namespace) -> int:
     flag = out / ".done"
     if out.exists():
         flag.unlink(missing_ok=True)
-    questions = RAGDataset.load_from_dir(args.dataset_path, load_texts=False).questions
+    dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
+    questions = dataset.questions
+    eval_class = dataset.eval_class
 
     answers: dict[int, RAGAnswerAndEvals] = {}
     missing: list[int] = []
@@ -121,7 +118,7 @@ def _evaluate_run(args: argparse.Namespace) -> int:
         if saved is None or (not saved.answer and not saved.is_empty_completion):
             missing.append(index)
             continue
-        answers[index] = RAGAnswerAndEvalsWithTrimmedAnswer(
+        answers[index] = eval_class(
             answer=saved.answer,
             rubric_evals=None if saved.answer else RubricsEvaluated.for_empty_answer(rules.rubrics),
         )
@@ -149,7 +146,7 @@ def _evaluate_run(args: argparse.Namespace) -> int:
     out.mkdir(exist_ok=True)
     for index, entry in answers.items():
         assert entry.rubric_evals is not None
-        atomic_write(out / f"{index}.json", entry.rubric_evals.model_dump_json(indent=2) + "\n")
+        atomic_write(out / f"{index}.json", entry.model_dump_json(indent=2) + "\n")
     for path in out.glob("*.json"):
         if path.stem.isascii() and path.stem.isdecimal() and int(path.stem) not in answers:
             path.unlink()
