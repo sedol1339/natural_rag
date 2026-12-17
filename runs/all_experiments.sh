@@ -57,3 +57,16 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
     python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 fi
+
+# Bash-агент с Qwen3.5-9B через OpenRouter.
+if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
+  DATASET_NAME=bl_medium
+  source engines/agent/configs/agent_qwen3_5_9b_bash.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  stop_rest_api
+  OPENAI_API_KEY="${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}" \
+    python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+fi

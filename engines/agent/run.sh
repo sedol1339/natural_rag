@@ -5,7 +5,7 @@ start_agent_sandbox() {
   quota=$(docker info --format '{{.CPUCfsQuota}}') || return
   if [[ $quota == true ]]; then cpu=(--cpus 1); fi
   mkdir -m 700 "$ipc" || return
-  engine_mounts=(--mount "type=bind,src=$ipc,dst=/ipc")
+  engine_docker_args=(--mount "type=bind,src=$ipc,dst=/ipc")
   id=$(docker create --name "$engine_container-sandbox" "${docker_user_args[@]}" \
     --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
     --pids-limit 64 --memory 512m "${cpu[@]}" --ipc none \

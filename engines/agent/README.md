@@ -1,7 +1,7 @@
 # Агент над исходным корпусом
 
 Движок `engines/agent/serve.py` реализует Chat Completions с function calling.
-Конфиги запускают `gigachat-3.1-lightning` через vLLM с поддержкой
+Конфиги agent_gigachat_* запускают `gigachat-3.1-lightning` через vLLM с поддержкой
 `tool_choice=auto`. Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
 Путь к модели можно переопределить через `LLM_MODEL_PATH`, порт — через
 `LLM_PORT` (по умолчанию 8000).
@@ -39,6 +39,13 @@ stop_rest_api
 | agent_gigachat_grep | grep (регулярные выражения rg), read_file, list_files |
 | agent_gigachat_bash | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_gigachat_python | bash и отдельный вызов python |
+| agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
+
+Для Qwen подключите `engines/agent/configs/agent_qwen3_5_9b_bash.sh` и задайте
+`OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте
+`OPENROUTER_PROXY` перед run_rest_api для HTTPS-запросов движка. Прокси судьи
+задаётся отдельно при evaluate. Используйте `--answer-timeout 2400` в infer.
+Блок эксперимента в runs/all_experiments.sh включается через RUN_AGENT_QWEN=1.
 
 Для своего варианта создайте конфиг с уникальным CONFIG_NAME и передайте
 в run_agent_api имена инструментов через запятую. Баш может вызывать Python
