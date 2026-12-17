@@ -37,12 +37,43 @@ prepare_rest_api() {
   vllm_pids=()
   aux_containers=()
   engine_docker_args=()
+  engine_ca_args=()
   engine_container="natural-rag-${runtime_dir##*/}"
   trap 'stop_rest_api "$?"' EXIT
   if [[ $- == *i* ]]; then
     trap 'stop_rest_api 130' INT
     trap 'stop_rest_api 143' TERM
   fi
+  if [[ -n ${MITMPROXY_CA_CERT:-} ]]; then
+    prepare_engine_ca "$MITMPROXY_CA_CERT" || { stop_rest_api 1; return 1; }
+  fi
+}
+
+prepare_engine_ca() {
+  local bundle container_bundle=/run/rag-ca-bundle.pem
+  bundle=$(realpath -m -- "$runtime_dir/ca-bundle.pem") || return
+  python - "$1" "$bundle" <<'PY' || return
+import ssl
+import sys
+from pathlib import Path
+
+certificate, bundle = map(Path, sys.argv[1:])
+try:
+    extra_ca = certificate.read_bytes()
+    if b"PRIVATE KEY-----" in extra_ca:
+        raise ValueError("укажите публичный сертификат, без приватного ключа")
+    ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=extra_ca.decode("ascii"))
+    system_ca = Path(ssl.get_default_verify_paths().cafile or "/etc/ssl/certs/ca-certificates.crt")
+    bundle.write_bytes(system_ca.read_bytes().rstrip() + b"\n" + extra_ca.rstrip() + b"\n")
+    bundle.chmod(0o644)
+except (OSError, ValueError) as error:
+    sys.exit(f"Не удалось подготовить CA-бандл из MITMPROXY_CA_CERT ({certificate}): {error}")
+PY
+  engine_ca_args=(
+    --mount "type=bind,\"src=${bundle//\"/\"\"}\",dst=$container_bundle,readonly"
+    --env "REQUESTS_CA_BUNDLE=$container_bundle"
+    --env "SSL_CERT_FILE=$container_bundle"
+  )
 }
 
 check_vllm() {
@@ -103,7 +134,7 @@ start_vllm() {
 start_engine() {
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
-    "${engine_docker_args[@]}" \
+    "${engine_docker_args[@]}" "${engine_ca_args[@]}" \
     --env OPENAI_API_KEY --env EMBED_API_KEY \
     --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
     --mount "type=bind,\"src=${work_dir//\"/\"\"}\",dst=/work" \
@@ -154,5 +185,6 @@ stop_rest_api() {
       tail -n "$engine_error_log_lines" "$log" >&2 || true
     done
   fi
+  rm -f -- "$runtime_dir/ca-bundle.pem"
   cleanup_engine_runtime "$status"
 }

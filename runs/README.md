@@ -93,6 +93,18 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 срабатывает обработчик выхода. При ручном запуске вызывайте
 `stop_rest_api` и после ошибки клиента.
 
+Чтобы HTTPS-клиенты движка доверяли CA mitmproxy, перед `run_rest_api`
+задайте `MITMPROXY_CA_CERT` с путём к публичному сертификату на хосте Docker:
+
+```bash
+export MITMPROXY_CA_CERT="$HOME/.mitmproxy/mitmproxy-ca-cert.pem"
+```
+
+Общий запуск добавит этот сертификат к системным CA хоста и подключит
+полученный PEM к контейнеру для чтения через `REQUESTS_CA_BUNDLE` и
+`SSL_CERT_FILE`. `stop_rest_api` удалит временный PEM. Маршрут через
+mitmproxy настраивается отдельно.
+
 ## Локальные модели RAGU
 
 [Конфиг GigaChat](../engines/ragu/configs/ragu_gigachat_local.sh) использует
