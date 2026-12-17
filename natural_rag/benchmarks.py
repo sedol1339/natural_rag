@@ -71,13 +71,11 @@ BENCHMARKS: dict[str, Benchmark] = {
             path="datasets/bl",
             language="en",
             docs=752,
-            questions=109,
+            questions=138,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), full",
             agent_description=load_agent_description(DATASET_ROOT / "bl"),
-            notes="Загрузчик читает только questions.yaml (109 вопросов); "
-                  "questions2.yaml — доп. набор для ручных прогонов. "
-                  "Готовится ноутбуками из notebooks/.",
+            notes="Готовится ноутбуками из notebooks/.",
         ),
     ]
 }
