@@ -286,19 +286,28 @@
     music or some kind of mob or event?
 - eval_rules:
     checks:
-      '0':
-        check: Report the lack of an answer.
+      '1':
+        check: 'Answer negatively: 2 foods do not completely prevent food sickness.'
         score: 1
   metadata:
-    reasoning_type: aggregating by negation
+    comment: 'The problem with this question is that the concrete numbers (how much does
+      the food sicknes level decrease) are not described in page "Food Sickness", but
+      they are described in other pages devoted to specific foods, such as Crab Claw,
+      Black Hat/Flathead Mushrooms, Balls of Sap, Chiromaw Wings etc.'
+    reasoning_type: factual reasoning
   reference_answers:
-  - This is not clearly stated in the wiki. Eating a food increasing its sickness
-    counter by 5. Eating a different type of food will bring the sickness level down
-    on the other food, but it is not stated how much.
+  - 'No, you need at least 3 varieties to prevent food enough completely. Eating
+    2 varieties slows down food sickness but it still grows. Math: eating a food
+    increasing its sickness counter by 5. Eating a different type of food will bring
+    the sickness level down on the other food by 3–4. So, 2 foods cycled is not enough,
+    but 3 foods cycled is enough.'
   relevant:
   - doc_id: Food Sickness
     loc:
     - Eating a different type of food will help to bring
+  - doc_id: Crab Claw
+    loc:
+    - Food sickness can be counteracted by
   text: Are 2 varieties of food enough to prevent food sickness?
 - eval_rules:
     checks:
