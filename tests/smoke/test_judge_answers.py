@@ -111,6 +111,25 @@ class JudgeAnswersTest(unittest.TestCase):
         for index, verdict in zip((0, 2), verdicts, strict=True):
             self.assertEqual(json.loads((self.evals_dir / f"{index}.json").read_text()), verdict)
 
+    def test_trims_answers_over_1100_characters_before_judging(self):
+        prefix = "я" * 1100
+        long_answer = prefix + "Remove this tail"
+        expected = iter([
+            prefix,
+            prefix + "... (The answer was trimmed. Treat this excerpt as the full answer.)",
+        ])
+
+        def reply(**request):
+            prompt = request["messages"][0]["content"]
+            answer = prompt.split("System answer: ", 1)[1].split("\n\nRubrics: ", 1)[0]
+            self.assertEqual(answer, next(expected))
+            return completion(VERDICT)
+
+        self.evaluate([question(0), question(1)], {
+            0: {"answer": prefix}, 1: {"answer": long_answer},
+        }, [reply, reply])
+        self.assertEqual(json.loads((self.answers_dir / "1.json").read_text())["answer"], long_answer)
+
     def test_rejects_dataset_without_rubrics_before_judging(self):
         stderr = self.evaluate([{"text": "No rubric", "reference_answers": ["Fact"]}], {
             0: {"answer": "Fact"},

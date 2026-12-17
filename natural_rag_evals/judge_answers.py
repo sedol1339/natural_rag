@@ -9,7 +9,12 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
+from natural_rag.data import (
+    Question,
+    RAGAnswerAndEvals,
+    RAGAnswerAndEvalsWithTrimmedAnswer,
+    RubricsEvaluated,
+)
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals.load_results import load_answer
@@ -116,7 +121,7 @@ def _evaluate_run(args: argparse.Namespace) -> int:
         if saved is None or (not saved.answer and not saved.is_empty_completion):
             missing.append(index)
             continue
-        answers[index] = RAGAnswerAndEvals(
+        answers[index] = RAGAnswerAndEvalsWithTrimmedAnswer(
             answer=saved.answer,
             rubric_evals=None if saved.answer else RubricsEvaluated.for_empty_answer(rules.rubrics),
         )

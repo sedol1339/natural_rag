@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import BaseModel, Field
 
@@ -253,3 +253,17 @@ class RAGAnswerAndEvals(BaseModel):
         if evaluated.rubrics.keys() != rules.rubrics.keys():
             raise ValueError("Judge reply did not match the rubric IDs")
         self.rubric_evals = evaluated
+
+
+class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
+    """Evaluate only the beginning of a long answer."""
+
+    TRIM_ANSWER_SYMBOLS: ClassVar[int] = 1100
+
+    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+        if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
+            self.answer = (
+                self.answer[:self.TRIM_ANSWER_SYMBOLS]
+                + "... (The answer was trimmed. Treat this excerpt as the full answer.)"
+            )
+        await super().evaluate(question, client=client, model=model)
