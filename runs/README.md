@@ -42,10 +42,6 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 ```
 
-Для ручного прогона с записью запросов задайте `RAG_LOG_REQUESTS=1` перед
-`run_rest_api` и вызывайте `run_model_phase index` и `run_model_phase infer`
-с теми же аргументами.
-
 Для оценки готовых ответов достаточно первых четырёх строк и команды
 
 ```bash
@@ -96,31 +92,6 @@ OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTE
 останавливает запущенные процессы vLLM. При ошибке в `all_experiments.sh`
 срабатывает обработчик выхода. При ручном запуске вызывайте
 `stop_rest_api` и после ошибки клиента.
-
-## Логи запросов к моделям
-
-`all_experiments.sh` включает прозрачный перехват для индексации и инференса
-по умолчанию. Нужны Linux с поддержкой Local Capture (ядро 6.8 и новее),
-`/dev/net/tun`, `openssl`, `mitmdump` (проверен 12.3.2) и возможность
-загрузить eBPF через `sudo` без интерактивного ввода пароля.
-Установите mitmproxy через `uv tool install mitmproxy`. Скрипт ищет команду
-в `~/.local/bin` и `PATH`. Путь можно задать через `MITMDUMP_BIN`.
-Для прогона без захвата задайте `RAG_LOG_REQUESTS=0`.
-
-После готовности REST API общий запуск включает Local Capture для PID
-движка на хосте. Сетевые адреса моделей остаются прежними. Каждая фаза
-записывает запросы и ответы к моделям в `requests_index/raw/` или
-`requests_infer/raw/` рядом с `index/`. Новый прогон добавляет файлы
-к имеющимся. Запросы LLM-судьи выполняются после остановки захвата.
-`stop_rest_api` останавливает прокси и удаляет временный CA. При заданном
-`ENGINE_LOG_DIR` диагностика прокси сохраняется в `mitmdump.log`.
-
-Для захвата HTTPS общий запуск создаёт CA на время прогона и подключает его
-к контейнеру для чтения через `REQUESTS_CA_BUNDLE` и `SSL_CERT_FILE`.
-Общий запуск также использует публичный CA mitmproxy с хоста
-Docker, если доступен `~/.mitmproxy/mitmproxy-ca-cert.pem`. Для другого
-пути задайте `MITMPROXY_CA_CERT` перед `run_rest_api`. Пустое значение
-`MITMPROXY_CA_CERT=` отключает подключение CA из домашнего каталога.
 
 ## Локальные модели RAGU
 
