@@ -100,6 +100,7 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
             raise APIError(502, "model requested tools on final step")
         messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": requests})
         for call in requests:
+            tool_started = perf_counter()
             func = call["function"]
             if calls >= options.max_calls:
                 result = {"error": "tool budget exhausted"}
@@ -113,6 +114,10 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
                     result = {"error": "invalid JSON arguments"}
                 else:
                     result = sandbox({"name": func["name"], "args": args})
-            record["tools"].append({"function": func, "result": result})
+            record["tools"].append({
+                "tool_call_id": call["id"], "function": func, "result": result,
+                "start_seconds": tool_started - started,
+                "duration_seconds": perf_counter() - tool_started,
+            })
             messages.append({"role": "tool", "tool_call_id": call["id"],
                              "content": json.dumps(result, ensure_ascii=False)})

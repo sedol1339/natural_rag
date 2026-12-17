@@ -28,31 +28,34 @@ run_agent_api() {
   local llm_path=${LLM_MODEL_PATH:-$models/$llm}
   local llm_port=${LLM_PORT:-8000}
   local gpus=${CUDA_VISIBLE_DEVICES-0}
-  local api_key
-  api_key=$(python -c 'import secrets; print(secrets.token_hex(16))') || return
 
   check_vllm "$llm_path" "$llm_port" || return
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
-  start_vllm "$llm" "$llm_path" "$llm_port" "${LLM_GPUS-$gpus}" "$api_key" \
+  MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
+    serve_model local "$llm" \
     --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
     --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
     --enable-auto-tool-choice --tool-call-parser gigachat3 || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
-  OPENAI_API_KEY=$api_key start_engine --tools "$tools" --llm-model "$llm" \
-    --openai-base-url "http://127.0.0.1:$llm_port/v1" \
+  start_engine --tools "$tools" --llm-model "$llm" \
+    --openai-base-url "$LLM_PROXY_URL/v1" \
     --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}"
 }
 
 run_openrouter_bash_agent() {
   local model=$1
   shift
-  local api_key=${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}
+  local previous= arg
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
   start_agent_sandbox bash || { stop_rest_api 1; return 1; }
-  if [[ -n ${OPENROUTER_PROXY:-} ]]; then
-    engine_docker_args+=(--env https_proxy --env no_proxy= --env NO_PROXY=)
-  fi
-  https_proxy=${OPENROUTER_PROXY:-} OPENAI_API_KEY="$api_key" start_engine \
-    --tools bash --llm-model "$model" --openai-base-url https://openrouter.ai/api/v1 \
+  serve_model openrouter "$model" || return
+  for arg in "$@"; do
+    if [[ $previous == --guide-model && $arg != "$model" ]]; then
+      serve_model openrouter "$arg" || return
+    fi
+    previous=$arg
+  done
+  start_engine \
+    --tools bash --llm-model "$model" --openai-base-url "$LLM_PROXY_URL/v1" \
     --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}" "$@"
 }

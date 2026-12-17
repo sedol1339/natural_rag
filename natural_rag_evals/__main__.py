@@ -11,6 +11,7 @@ import sys
 from typing import Any
 
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
+from natural_rag_evals.llm_http_proxy.client import recording, set_directory
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
 from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
@@ -113,9 +114,11 @@ def run_http_command(args: argparse.Namespace) -> None:
                     raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
                 doc["metadata"]["text_path"] = path
     if args.command == "index":
-        print(json.dumps(client.build(
-            documents, args.params, agent_description=dataset.agent_description,
-        )))
+        with recording("index"):
+            set_directory("index/raw")
+            print(json.dumps(client.build(
+                documents, args.params, agent_description=dataset.agent_description,
+            )))
         return
 
     if health["state"] != "ready":
@@ -167,13 +170,15 @@ def run_http_command(args: argparse.Namespace) -> None:
         raise ValueError("--answers-dir must be a dedicated output directory")
     answers_dir.mkdir(parents=True, exist_ok=True)
     with lock_output(answers_dir / ".infer.lock"):
-        prepare_run(answers_dir, manifest)
-        for i, question in questions:
-            try:
-                params = args.params | question_params.get(str(i), {})
-                save_answer(answers_dir, i, client.answer(index_id, question.text, params))
-            except (EngineAPIError, OSError, ValueError) as exc:
-                raise ValueError(f"Question {i}: {exc}") from exc
+        with recording("infer"):
+            prepare_run(answers_dir, manifest)
+            for i, question in questions:
+                try:
+                    params = args.params | question_params.get(str(i), {})
+                    set_directory(f"infer/{i}/raw")
+                    save_answer(answers_dir, i, client.answer(index_id, question.text, params))
+                except (EngineAPIError, OSError, ValueError) as exc:
+                    raise ValueError(f"Question {i}: {exc}") from exc
         (answers_dir / ".done").touch(exist_ok=False)
     print(f"{len(questions)} answers")
 

@@ -662,6 +662,7 @@ name = "natural-rag"
 version = "0"
 source = { editable = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
@@ -686,6 +687,7 @@ notebooks = [
 requires-dist = [
     { name = "dash", marker = "extra == 'dashboard'", specifier = ">=4.0.0" },
     { name = "dash-bootstrap-components", marker = "extra == 'dashboard'", specifier = ">=2.0.4" },
+    { name = "httpx", specifier = ">=0.27,<1" },
     { name = "httpx", extras = ["socks"], marker = "extra == 'judge'" },
     { name = "ipykernel", marker = "extra == 'notebooks'" },
     { name = "ipywidgets", marker = "extra == 'notebooks'" },

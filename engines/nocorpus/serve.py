@@ -21,7 +21,6 @@ from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_agent_d
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
 
 VERSION = "1"
-CHAT_COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 class NoCorpusServer(EngineServer):
@@ -89,7 +88,7 @@ class NoCorpusServer(EngineServer):
         if self.options.max_completion_tokens is not None:
             payload["max_tokens"] = self.options.max_completion_tokens
         model_request = Request(
-            CHAT_COMPLETIONS_URL,
+            self.options.openai_base_url.rstrip("/") + "/chat/completions",
             data=json_bytes(payload),
             headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
         )
@@ -118,6 +117,7 @@ class NoCorpusServer(EngineServer):
 
 if __name__ == "__main__":
     parser = server_parser(__doc__)
+    parser.add_argument("--openai-base-url", required=True)
     parser.add_argument("--llm-model", required=True, help="OpenRouter model ID without a variant")
     parser.add_argument("--model-timeout", type=int, default=300)
     parser.add_argument("--max-completion-tokens", type=int)
@@ -130,5 +130,5 @@ if __name__ == "__main__":
         parser.error("expected a positive completion token limit")
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
-        parser.error("set OPENAI_API_KEY to the OpenRouter API key")
+        parser.error("set OPENAI_API_KEY for the model endpoint")
     run_server(lambda: NoCorpusServer(args, api_key))

@@ -46,8 +46,6 @@ run_rest_api() {
   fi
   local llm_path=${LLM_MODEL_PATH:-$models/$llm}
   local llm_port=${LLM_PORT:-8000} gpus=${CUDA_VISIBLE_DEVICES-0}
-  local api_key
-  api_key=$(python -c 'import secrets; print(secrets.token_hex(16))') || return
 
   check_vllm "$llm_path" "$llm_port" || return
   prepare_rest_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" || return
@@ -56,11 +54,12 @@ run_rest_api() {
   else
     engine_docker_args+=(--env WIKONTIC_QDRANT_API_KEY)
   fi
-  start_vllm "$llm" "$llm_path" "$llm_port" "${LLM_GPUS-$gpus}" "$api_key" \
+  MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
+    serve_model local "$llm" \
     --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
     --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" || return
 
-  OPENAI_API_KEY=$api_key start_engine \
-    --openai-base-url "http://127.0.0.1:$llm_port/v1" \
+  start_engine \
+    --openai-base-url "$LLM_PROXY_URL/v1" \
     --llm-model "$llm" --answer-model "$llm" --qdrant-url "$qdrant_url"
 }

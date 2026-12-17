@@ -25,6 +25,7 @@ class NoCorpusAPITest(unittest.TestCase):
         with TemporaryDirectory() as tmp, patch.object(serve, "urlopen") as complete:
             options = SimpleNamespace(
                 host="127.0.0.1", port=0, index_dir=Path(tmp) / "index",
+                openai_base_url="http://127.0.0.1:8100/v1/",
                 llm_model="openai/gpt-6.2-sol", model_timeout=300, max_completion_tokens=None,
             )
             answers = Path(tmp) / "answers"
@@ -54,7 +55,7 @@ class NoCorpusAPITest(unittest.TestCase):
                     self.assertFalse((answers / "0.context.json").exists())
                     complete.assert_called_once()
                     request = complete.call_args.args[0]
-                    self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/chat/completions")
+                    self.assertEqual(request.full_url, "http://127.0.0.1:8100/v1/chat/completions")
                     self.assertEqual(json.loads(request.data), {
                         "model": "openai/gpt-6.2-sol",
                         "messages": [
