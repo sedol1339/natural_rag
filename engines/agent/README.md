@@ -1,11 +1,10 @@
 # Агент над исходным корпусом
 
 Движок `engines/agent/serve.py` реализует Chat Completions с function calling.
-Нужен доступный из основной машины OpenAI-совместимый сервер с поддержкой
-`tool_choice=auto`. Конфиги не запускают vLLM. По умолчанию используются
-`https://api.openai.com/v1` и `gpt-4o-mini`. Для авторизации экспортируйте
-`OPENAI_API_KEY`. При внешнем API вопрос, описание корпуса и вывод команд
-передаются провайдеру.
+Конфиги запускают `gigachat-3.1-lightning` через vLLM с поддержкой
+`tool_choice=auto`. Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
+Путь к модели можно переопределить через `LLM_MODEL_PATH`, порт — через
+`LLM_PORT` (по умолчанию 8000).
 
 ## Сборка и запуск
 
@@ -17,14 +16,13 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 python engines/agent/smoke.py
 ```
 
-Пример для уже запущенной локальной модели. Задайте её имя в LLM_MODEL.
+Пример запуска с локальной GigaChat:
 
 ```bash
-export OPENAI_BASE_URL=http://127.0.0.1:8000/v1
-export LLM_MODEL="${LLM_MODEL:?Укажите имя модели на сервере}"
+export MODELS_DIR=/mnt/rag-data/models
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/agent/configs/agent_bash.sh
+source engines/agent/configs/agent_gigachat_bash.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -33,18 +31,18 @@ stop_rest_api
 ```
 
 Для готового индекса пропустите index. Для полной оценки уберите --limit-questions.
-В runs/all_experiments.sh блок agent_bash включается через RUN_AGENT=1.
+В runs/all_experiments.sh блок agent_gigachat_bash включается через RUN_AGENT=1.
 При ручной работе вызывайте stop_rest_api и после ошибки клиента.
 
 | Конфиг | Инструменты модели |
 |---|---|
-| agent_grep | grep (регулярные выражения rg), read_file, list_files |
-| agent_bash | bash с rg, grep, sed, awk, jq и стандартными утилитами |
-| agent_python | bash и отдельный вызов python |
+| agent_gigachat_grep | grep (регулярные выражения rg), read_file, list_files |
+| agent_gigachat_bash | bash с rg, grep, sed, awk, jq и стандартными утилитами |
+| agent_gigachat_python | bash и отдельный вызов python |
 
 Для своего варианта создайте конфиг с уникальным CONFIG_NAME и передайте
 в run_agent_api имена инструментов через запятую. Баш может вызывать Python
-из общего образа. Для строго ограниченного поиска используйте agent_grep.
+из общего образа. Для строго ограниченного поиска используйте agent_gigachat_grep.
 
 ## Индекс и ответы
 

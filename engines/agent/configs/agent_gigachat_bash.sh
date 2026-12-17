@@ -1,4 +1,4 @@
-CONFIG_NAME=agent_bash
+CONFIG_NAME=agent_gigachat_bash
 source engines/agent/run.sh
 
 run_rest_api() {

@@ -19,9 +19,26 @@ start_agent_sandbox() {
 
 run_agent_api() {
   local tools=$1
+  local llm=gigachat-3.1-lightning
+  local models=${MODELS_DIR:-}
+  if [[ -z $models ]]; then
+    printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
+    return 1
+  fi
+  local llm_path=${LLM_MODEL_PATH:-$models/$llm}
+  local llm_port=${LLM_PORT:-8000}
+  local gpus=${CUDA_VISIBLE_DEVICES-0}
+  local api_key
+  api_key=$(python -c 'import secrets; print(secrets.token_hex(16))') || return
+
+  check_vllm "$llm_path" "$llm_port" || return
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
+  start_vllm "$llm" "$llm_path" "$llm_port" "${LLM_GPUS-$gpus}" "$api_key" \
+    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.65}" \
+    --max-model-len 32768 --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
+    --enable-auto-tool-choice --tool-call-parser gigachat3 || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
-  start_engine --tools "$tools" --llm-model "${LLM_MODEL:-gpt-4o-mini}" \
-    --openai-base-url "${OPENAI_BASE_URL:-https://api.openai.com/v1}" \
+  OPENAI_API_KEY=$api_key start_engine --tools "$tools" --llm-model "$llm" \
+    --openai-base-url "http://127.0.0.1:$llm_port/v1" \
     --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}"
 }

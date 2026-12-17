@@ -1,4 +1,4 @@
-CONFIG_NAME=agent_grep
+CONFIG_NAME=agent_gigachat_grep
 source engines/agent/run.sh
 
 run_rest_api() {

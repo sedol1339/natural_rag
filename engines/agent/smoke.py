@@ -45,7 +45,10 @@ source runs/common.sh
 ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1", 0)).getsockname()[1])')
 url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
-source engines/agent/configs/agent_$1.sh
+source engines/agent/configs/agent_gigachat_$1.sh
+# Substitute the test HTTP server for the local model launcher.
+check_vllm() { :; }
+start_vllm() { :; }
 source runs/set_paths.sh
 INDEX_DIR=$TEST_DIR/index
 WORK_DIR=$TEST_DIR/work
@@ -64,7 +67,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Model) as model:
         threading.Thread(target=model.serve_forever, daemon=True).start()
         for mode in ("bash", "grep", "python"):
-            env = dict(os.environ, OPENAI_BASE_URL=f"http://127.0.0.1:{model.server_port}/v1",
+            env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp)
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
             assert (Path(tmp) / mode / ".done").exists()
