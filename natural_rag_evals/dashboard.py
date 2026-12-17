@@ -103,7 +103,12 @@ def _dashboard_layout(
         data=quality_rows,
         active_cell=None,
         fixed_columns={"headers": True, "data": 2},
-        style_table={"overflowX": "auto", "minWidth": "100%"},
+        style_table={
+            "maxHeight": "50vh",
+            "overflowY": "auto",
+            "overflowX": "auto",
+            "minWidth": "100%",
+        },
         style_cell={
             "textAlign": "center",
             "minWidth": "44px",
