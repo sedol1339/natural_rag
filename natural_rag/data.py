@@ -1,8 +1,14 @@
 from __future__ import annotations
+
+import json
+import re
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from openai import AsyncOpenAI
 
 
 class Document(BaseModel):
@@ -165,6 +171,22 @@ class RubricEvaluated(BaseModel):
     ))
 
 
+_RUBRIC_PROMPT = """Evaluate the system answer using the rubrics below.
+Use the reference answers as background. For each rubric, decide whether its text
+applies to the system answer. A penalty rubric gets decision=true if the answer
+contains the mistake described in that rubric. The scores will be calculated separately.
+
+Question: {question}
+Reference answer(s): {references}
+System answer: {answer}
+
+Rubrics: {rules}
+
+Reply with a JSON object with a "rubrics" field keyed by the exact rubric IDs.
+Return one object per ID with "decision" (boolean), "reasoning" (short explanation)
+and "confidence" ("low", "moderate", or "high"). Include every ID exactly once."""
+
+
 class RAGAnswerAndEvals(BaseModel):
     """Container for RAG assistant prompt, answer and evaluation.
     
@@ -182,3 +204,30 @@ class RAGAnswerAndEvals(BaseModel):
     rubric_evals: RubricsEvaluated | None = Field(default=None, description=(
         'Rubric evaluations for the answer.'
     ))
+
+    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+        """Evaluate this answer against the question's rubrics and update it in place."""
+        rules = question.eval_rules
+        if not rules or not rules.rubrics:
+            raise ValueError("Question has no evaluation rubrics")
+
+        references = [str(ref) for ref in [
+            *question.reference_answers, *(question.metadata.get("answer_aliases") or []),
+        ] if str(ref).strip()]
+        prompt = _RUBRIC_PROMPT.format(
+            question=question.text,
+            references=json.dumps(references, ensure_ascii=False),
+            answer=self.answer,
+            rules=rules.model_dump_json(),
+        )
+        response = await client.chat.completions.create(
+            model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
+        )
+        content = response.choices[0].message.content or ""
+        match = re.search(r"\{.*\}", content, re.DOTALL)
+        if not match:
+            raise ValueError("Judge reply did not contain a JSON object")
+        evaluated = RubricsEvaluated.model_validate_json(match[0], strict=True)
+        if evaluated.rubrics.keys() != rules.rubrics.keys():
+            raise ValueError("Judge reply did not match the rubric IDs")
+        self.rubric_evals = evaluated
