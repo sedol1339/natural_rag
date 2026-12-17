@@ -47,6 +47,12 @@ stop_rest_api
 задаётся отдельно при evaluate. Используйте `--answer-timeout 2400` в infer.
 Блок эксперимента в runs/all_experiments.sh включается через RUN_AGENT_QWEN=1.
 
+Для DeepSeek V4.1 Flash 1017 используйте конфиги
+`agent_deepseek_v4_1_flash_1017_bash` и `agent_deepseek_v4_1_flash_1017_bash_llms`.
+Блоки включаются через RUN_AGENT_DEEPSEEK=1 и RUN_AGENT_DEEPSEEK_LLMS=1
+соответственно. Настройки OpenRouter такие же, как для Qwen. В варианте с
+введением его по умолчанию пишет Kimi K3.
+
 Для своего варианта создайте конфиг с уникальным CONFIG_NAME и передайте
 в run_agent_api имена инструментов через запятую. Баш может вызывать Python
 из общего образа. Для строго ограниченного поиска используйте agent_gigachat_grep.

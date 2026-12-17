@@ -42,3 +42,17 @@ run_agent_api() {
     --openai-base-url "http://127.0.0.1:$llm_port/v1" \
     --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}"
 }
+
+run_openrouter_bash_agent() {
+  local model=$1
+  shift
+  local api_key=${OPENROUTER_KEY:?Укажите OPENROUTER_KEY}
+  prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
+  start_agent_sandbox bash || { stop_rest_api 1; return 1; }
+  if [[ -n ${OPENROUTER_PROXY:-} ]]; then
+    engine_docker_args+=(--env https_proxy --env no_proxy= --env NO_PROXY=)
+  fi
+  https_proxy=${OPENROUTER_PROXY:-} OPENAI_API_KEY="$api_key" start_engine \
+    --tools bash --llm-model "$model" --openai-base-url https://openrouter.ai/api/v1 \
+    --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}" "$@"
+}
