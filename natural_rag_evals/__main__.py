@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
-import shutil
 import sys
 from typing import Any
 
@@ -55,13 +54,6 @@ def parse_limit(raw: str) -> int | None:
 
 def prepare_run(answers_dir: Path, manifest: dict[str, Any]) -> None:
     (answers_dir / ".done").unlink(missing_ok=True)
-    for path in answers_dir.iterdir():
-        if path.name == ".infer.lock":
-            continue
-        if not path.is_symlink() and path.is_dir():
-            shutil.rmtree(path)
-        else:
-            path.unlink()
     atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2, allow_nan=False) + "\n")
 
 
@@ -177,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for command, help_text in (
         ("index", "Build an index on the engine server"),
-        ("infer", "Replace the answers for a dataset"),
+        ("infer", "Write answers for selected questions in a dataset"),
     ):
         subcommand = commands.add_parser(command, help=help_text)
         add_dataset_arguments(subcommand)

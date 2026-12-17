@@ -354,10 +354,11 @@ class DemoAPITest(unittest.TestCase):
                     self.assertLessEqual(started, finished)
                     self.assertFalse((answers / "1.json").exists())
                     self.assertFalse((answers / ".done").exists())
-                    (answers / "99.txt").write_text("stale", encoding="utf-8")
+                    existing_file = answers / "99.txt"
+                    existing_file.write_text("saved", encoding="utf-8")
                     summary = self.cli("infer", port, dataset, output)
                     self.assertIn("2 answers", summary)
-                    self.assertFalse((answers / "99.txt").exists())
+                    self.assertEqual(existing_file.read_text(encoding="utf-8"), "saved")
                     self.assertTrue((answers / ".done").is_file())
                     self.assertEqual(
                         json.loads((answers / "1.json").read_text(encoding="utf-8"))["answer"],
@@ -367,6 +368,9 @@ class DemoAPITest(unittest.TestCase):
                     {"index_id": built["index_id"], "question": self.questions[i]["text"], "params": {}}
                     for i in [0, 1, 0, 1]
                 ])
+                second_answer = (answers / "1.json").read_bytes()
+                self.cli("infer", port, dataset, output, "--limit-questions", "1")
+                self.assertEqual((answers / "1.json").read_bytes(), second_answer)
             with self.server(root / "replacement") as port:
                 replacement = json.loads(self.cli("index", port, dataset, output))
                 self.cli("infer", port, dataset, output)
