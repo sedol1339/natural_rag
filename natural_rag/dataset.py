@@ -1,6 +1,8 @@
 from __future__ import annotations
+from collections import defaultdict
+from datetime import date
 from pathlib import Path
-from typing import Self, Literal
+from typing import Self
 import re
 
 import yaml
@@ -10,6 +12,49 @@ from natural_rag.data import Question, Document
 
 
 AGENT_DESCRIPTION_FILE = 'agent_description.txt'
+_REVISION_NAME = re.compile(
+    r'(?P<name>.+)(?P<suffix> # (?P<timestamp>[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    r'T[0-9]{2}-[0-9]{2}-[0-9]{2}Z)_(?P<number>[0-9]+))(?P<ext>\..*)?'
+)
+
+
+def _find_revisions(
+    docs: list[Document],
+    texts_path: Path,
+    sources_path: Path,
+    snapshot_date: date | None,
+) -> dict[str, tuple[str, int, str] | None]:
+    # Scan each parent once and look up complete extensions, including .tar.gz.
+    files_by_parent: dict[Path, dict[tuple[str, str], str]] = defaultdict(dict)
+    for doc in docs:
+        for root, extensions in (
+            (texts_path, ('.md', '.txt')),
+            (sources_path, (doc.source_ext,)),
+        ):
+            base = root / doc.id
+            for ext in extensions:
+                files_by_parent[base.parent][base.name, ext] = doc.id
+
+    latest: dict[str, tuple[str, int, str] | None] = {}
+    cutoff = snapshot_date.isoformat() if snapshot_date is not None else None
+    for parent, files in files_by_parent.items():
+        if not parent.is_dir():
+            continue
+        for path in parent.iterdir():
+            match = _REVISION_NAME.fullmatch(path.name)
+            if match is None:
+                continue
+            doc_id = files.get((match['name'], match['ext'] or ''))
+            if doc_id is None or not path.is_file():
+                continue
+            previous = latest.setdefault(doc_id, None)
+            timestamp = match['timestamp']
+            if cutoff is not None and timestamp[:10] > cutoff:
+                continue
+            revision = (timestamp, int(match['number']), match['suffix'])
+            if previous is None or revision > previous:
+                latest[doc_id] = revision
+    return latest
 
 
 def load_agent_description(directory: Path) -> str | None:
@@ -76,28 +121,29 @@ class RAGDataset(BaseModel):
         corpus_info_path: str = 'corpus_info.yaml',
         texts_dir: str = 'docs',
         sources_dir: str = 'sources',
+        *,
+        snapshot_date: date | str | None = None,
     ) -> Self:
-        """Loads from a dicectory organized as follows:
-        
+        """Load a dataset from a directory organized as follows.
+
         - {dir}/corpus_info.yaml contains info about documents.
-        - {dir}/questions.yaml contains questions (and optionally
-          answer_20).
+        - {dir}/questions.yaml contains questions.
         - {dir}/agent_description.txt optionally contains instructions
           for the agent answering questions about the corpus.
-        - {dir}/docs/{id}.md (or .txt) contain documents
-          (only the documents mentioned in corpus.yaml will be loaded).
-          Will try to load .md, then .txt.
-        - {dir}/sources/{id}{ext} optionally contain documents
-          as sources, such as PDF or HTML (only the documents mentioned
-          in corpus.yaml will be loaded). The extension is a field
-          in the `Document` class.
-          
-        Such a structure enables easy viewing and editing on disk.
-        
-        By default, will load `Document` objects with `.text` and
-        `.source` field filled, if the corresponding files exist. If the
-        corpus is way too large, may skip loading texts with
-        `load_texts=False`. May load sources with `load_sources=False`.
+        - {dir}/docs/{id}.md or .txt contains text, with .md preferred.
+        - {dir}/sources/{id}{source_ext} optionally contains original files.
+
+        For revisions, append ` # YYYY-MM-DDTHH-MM-SSZ_<revision_id>` to
+        the document ID in both filenames, before the extensions. Use the
+        bare ID in the YAML files. Select the latest UTC revision through
+        the end of snapshot_date (a date or YYYY-MM-DD string), or the
+        latest available revision if snapshot_date is None. A larger
+        numeric revision ID breaks timestamp ties. Both files use the
+        selected revision. Omit documents whose first revision is later
+        than snapshot_date. Undated documents are included at any date.
+        Question references must resolve within the selected snapshot.
+
+        Read text files by default and source files with load_sources=True.
         """
         
         ROOT_DIR = Path(dir)
@@ -120,21 +166,33 @@ class RAGDataset(BaseModel):
             for entry in corpus_yaml_data # pyright: ignore[reportUnknownVariableType]
         ]
         
-        if load_texts:
-            for doc in docs:
-                if (path := ROOT_DIR / texts_dir / f'{doc.id}.md').exists():
+        if isinstance(snapshot_date, str):
+            snapshot_date = date.fromisoformat(snapshot_date)
+        texts_path = ROOT_DIR / texts_dir
+        sources_path = ROOT_DIR / sources_dir
+        revisions = _find_revisions(docs, texts_path, sources_path, snapshot_date)
+
+        selected_docs: dict[str, Document] = {}
+        for doc in docs:
+            stem = doc.id
+            if doc.id in revisions:
+                revision = revisions[doc.id]
+                if revision is None:
+                    continue
+                stem += revision[2]
+            if load_texts:
+                if (path := texts_path / f'{stem}.md').exists():
                     doc.text = path.read_text()
-                elif (path := ROOT_DIR / texts_dir / f'{doc.id}.txt').exists():
+                elif (path := texts_path / f'{stem}.txt').exists():
                     doc.text = path.read_text()
-        
-        if load_sources:
-            for doc in docs:
-                rel_path = f'{doc.id}{doc.source_ext}'
-                if (path := ROOT_DIR / sources_dir / rel_path).exists():
+            if load_sources:
+                path = sources_path / f'{stem}{doc.source_ext}'
+                if path.exists():
                     doc.source = path.read_bytes()
-        
+            selected_docs[doc.id] = doc
+
         return cls(
-            documents={doc.id: doc for doc in docs},
+            documents=selected_docs,
             questions=qa,
             agent_description=load_agent_description(ROOT_DIR),
         )
