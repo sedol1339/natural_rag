@@ -17,6 +17,10 @@ Langfuse v4, PostgreSQL, ClickHouse, Redis и MinIO. Веб-интерфейс �
 `viewer@natural-rag.local` и пароль `NR_LANGFUSE_UI_PASSWORD` из файла
 `natural_rag_evals/langfuse/.env`, который скрипт создаёт при первом запуске.
 
+Для прямого доступа с других машин задайте в `.env`
+`NR_LANGFUSE_BIND_ADDRESS=0.0.0.0` и `NR_LANGFUSE_PUBLIC_URL` с адресом,
+который открывают в браузере, включая порт.
+
 В проекте **Natural RAG Requests** откройте **Traces** и выберите запрос.
 У чат-запросов вкладка **Messages** показывает роли, текст и вызовы инструментов.
 Индексация и инференс находятся в отдельных сессиях. Каждый HTTP-запрос —

@@ -2,7 +2,7 @@
 name: natural-rag-langfuse
 
 x-langfuse-env: &langfuse-env
-  NEXTAUTH_URL: http://127.0.0.1:${NR_LANGFUSE_PORT:-3000}
+  NEXTAUTH_URL: ${NR_LANGFUSE_PUBLIC_URL:-http://127.0.0.1:${NR_LANGFUSE_PORT:-3000}}
   DATABASE_URL: postgresql://postgres:${NR_LANGFUSE_DB_PASSWORD:?}@postgres:5432/postgres
   SALT: ${NR_LANGFUSE_SALT:?}
   ENCRYPTION_KEY: ${NR_LANGFUSE_ENCRYPTION_KEY:?}
@@ -42,7 +42,7 @@ services:
     image: docker.langfuse.com/langfuse/langfuse:4.99.0
     depends_on: *langfuse-dependencies
     ports:
-      - "127.0.0.1:${NR_LANGFUSE_PORT:-3000}:3000"
+      - "${NR_LANGFUSE_BIND_ADDRESS:-127.0.0.1}:${NR_LANGFUSE_PORT:-3000}:3000"
     environment:
       <<: *langfuse-env
       HOSTNAME: "0.0.0.0"

@@ -65,7 +65,7 @@ source "$env_file"
 set +a
 export NR_LANGFUSE_PORT="${NR_LANGFUSE_PORT:-3000}"
 
-url="http://127.0.0.1:$NR_LANGFUSE_PORT"
+url="${NR_LANGFUSE_PUBLIC_URL:-http://127.0.0.1:$NR_LANGFUSE_PORT}"
 printf 'Langfuse: %s\n' "$url"
 printf 'Вход: viewer@natural-rag.local. Пароль NR_LANGFUSE_UI_PASSWORD в %s\n' "$env_file"
 
