@@ -2,11 +2,13 @@
   {
     "text": "When does the observatory open?",
     "reference_answers": ["The observatory opens at dusk."],
+    "eval_rules": {"checks": {"fact": {"check": "States that the observatory opens at dusk.", "score": 1}}},
     "relevant": [{"doc_id": "observatory"}]
   },
   {
     "text": "When does the garden close?",
     "reference_answers": ["The garden closes at sunset."],
+    "eval_rules": {"checks": {"fact": {"check": "States that the garden closes at sunset.", "score": 1}}},
     "relevant": [{"doc_id": "garden"}]
   }
 ]

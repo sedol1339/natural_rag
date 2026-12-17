@@ -38,7 +38,7 @@ answers=generated/baseline-http/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
 python -m natural_rag_evals index "${data[@]}" "${api[@]}"
 python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"top_k":5}'
-python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out generated/baseline-http/bl_tiny/eval_results.json
+python -m natural_rag_evals evaluate "${data[@]}" --answers-dir "$answers" --out generated/baseline-http/bl_tiny/evals
 ```
 
 Для `POST /v1/index` передаётся пустой объект параметров. Необязательное

@@ -50,7 +50,7 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" \
   --params '{"query_engine":"decision","decision_options":{"select_hops":1}}'
-"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/ragu-http-run/demo/eval_results.json
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/ragu-http-run/demo/evals
 ```
 
 | Операция | Параметры `--params` |
@@ -121,7 +121,7 @@ python -m natural_rag_evals infer "${common[@]}" \
 
 python -m natural_rag_evals evaluate --dataset-path "$dataset" \
   --answers-dir "$output/dm_h2p30_na/answers" \
-  --out "$output/dm_h2p30_na/eval_results.json"
+  --out "$output/dm_h2p30_na/evals"
 ```
 
 | Вариант | Параметры запроса |

@@ -1,28 +1,46 @@
-"""Load saved evaluation reports into Natural RAG data models."""
+"""Load saved answers and checklist verdicts into Natural RAG data models."""
 
-from __future__ import annotations
-
-import json
 from pathlib import Path
 
+from pydantic import BaseModel, JsonValue
+
 from natural_rag.data import ChecklistEvaluated, RAGAnswerAndEvals
+from natural_rag.dataset import RAGDataset
 
 
-def load_eval_results(path: str | Path) -> dict[int, RAGAnswerAndEvals]:
-    report = json.loads(Path(path).read_text(encoding="utf-8"))
-    return parse_eval_results(report)
+class SavedAnswer(BaseModel):
+    answer: str
+    extra: JsonValue = None
+
+    @property
+    def is_empty_completion(self) -> bool:
+        return isinstance(self.extra, dict) and self.extra.get("empty_completion") in ("length", "stop")
 
 
-def parse_eval_results(report: dict) -> dict[int, RAGAnswerAndEvals]:
+def load_answer(answers_dir: Path, index: int) -> SavedAnswer | None:
+    try:
+        data = (answers_dir / f"{index}.json").read_bytes()
+    except FileNotFoundError:
+        return None
+    saved = SavedAnswer.model_validate_json(data, strict=True)
+    saved.answer = saved.answer.strip()
+    return saved
+
+
+def load_eval_results(
+    evals_dir: Path, answers_dir: Path, dataset: RAGDataset,
+) -> dict[int, RAGAnswerAndEvals]:
     results = {}
-    for row in report["rows"]:
-        q_idx = row["q_idx"]
-        if q_idx in results:
-            raise ValueError(f"Duplicate question index in evaluation report: {q_idx}")
-        evals = None
-        if "checks" in row:
-            evals = ChecklistEvaluated.model_validate({"checks": row["checks"]}, strict=True)
-        elif row.get("status") == "empty_answer" and row.get("method") == "rubric":
-            evals = ChecklistEvaluated.for_empty_answer(row["eval_rules"]["checks"])
-        results[q_idx] = RAGAnswerAndEvals(answer=row["answer"], evals=evals)
+    for index, question in enumerate(dataset.questions):
+        rules = question.eval_rules
+        if not rules or not rules.checks:
+            continue
+        saved = load_answer(answers_dir, index)
+        if saved is None:
+            raise ValueError(f"Missing answer for question {index}")
+        data = (evals_dir / f"{index}.json").read_bytes()
+        evaluated = ChecklistEvaluated.model_validate_json(data, strict=True)
+        if evaluated.checks.keys() != rules.checks.keys():
+            raise ValueError(f"Checklist IDs for question {index} do not match the dataset")
+        results[index] = RAGAnswerAndEvals(answer=saved.answer, evals=evaluated)
     return results

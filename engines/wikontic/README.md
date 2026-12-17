@@ -98,7 +98,7 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" index "${data[@]}" "${api[@]}" --params '{"mode":"dynamic","language":"ru"}'
 "${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --startup-timeout 120 \
   --params '{"hop_depth":1}'
-"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/wikontic-http-run/bl_tiny/eval_results.json
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/wikontic-http-run/bl_tiny/evals
 ```
 
 Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается

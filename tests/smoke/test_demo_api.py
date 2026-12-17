@@ -13,6 +13,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from natural_rag.data import ChecklistEvaluated
 from natural_rag_evals.__main__ import main
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
 from natural_rag_evals.rest_api_rag.server import APIError, RequestHandler
@@ -377,20 +378,18 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], replacement["index_id"])
 
-            async def judge_correct(rows, *_):
-                for row in rows:
-                    self.assertEqual(row["method"], "reference")
-                    self.assertEqual(row["references"], [row["answer"]])
-                    row.update(status="judged", judge_correct=True, judge_reason="Matches the reference")
+            async def judge_correct(answers, questions, *_):
+                for index, entry in answers.items():
+                    self.assertEqual(questions[index].reference_answers, [entry.answer])
+                    entry.evals = ChecklistEvaluated(checks={
+                        "fact": {"decision": True, "reasoning": "Matches the reference", "confidence": "high"},
+                    })
 
-            report_path = root / "metrics" / "scores.json"
+            evals_dir = root / "evals"
             with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
-                self.cli("evaluate", None, dataset, output, "--out", str(report_path))
+                self.cli("evaluate", None, dataset, output, "--out", str(evals_dir))
                 judge.assert_awaited_once()
-            report = json.loads(report_path.read_text(encoding="utf-8"))
-            self.assertTrue(report_path.with_suffix(".json.done").is_file())
-            self.assertEqual(report["summary"]["n_answers"], 2)
-            self.assertEqual(report["summary"]["n_missing"], 0)
-            self.assertEqual(report["summary"]["n_judged"], 2)
-            self.assertEqual(report["summary"]["judge_accuracy"], 1.0)
-            self.assertEqual([row["q_idx"] for row in report["rows"]], [0, 1])
+            self.assertTrue((evals_dir / ".done").is_file())
+            for index in range(2):
+                verdict = ChecklistEvaluated.model_validate_json((evals_dir / f"{index}.json").read_bytes())
+                self.assertTrue(verdict.checks["fact"].decision)

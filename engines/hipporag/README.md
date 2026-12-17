@@ -32,7 +32,7 @@ answers=generated/hippo-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8082)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers"
-"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/hippo-http-01/bl_tiny/eval_results.json
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/hippo-http-01/bl_tiny/evals
 ```
 
 Для `POST /v1/index` передавайте `params: {}` и при необходимости

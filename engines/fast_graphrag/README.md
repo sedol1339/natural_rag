@@ -28,7 +28,7 @@ answers=generated/fast-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8081)
 "${client[@]}" index "${data[@]}" "${api[@]}"
 "${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers"
-"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/fast-http-01/bl_tiny/eval_results.json
+"${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/fast-http-01/bl_tiny/evals
 ```
 
 - `GET /v1/health` возвращает `empty` или `ready`. В `ready` сервер

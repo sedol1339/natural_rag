@@ -23,15 +23,12 @@ class DashboardTest(unittest.TestCase):
 
     def test_discover_runs_uses_dataset_directory(self):
         dashboard = self.load_dashboard(MagicMock())
-        question = SimpleNamespace(text="Shared question")
+        question = SimpleNamespace(eval_rules=SimpleNamespace(checks={"fact": object()}))
         datasets = {
-            "small": SimpleNamespace(questions=[question]),
-            "large": SimpleNamespace(questions=[question, SimpleNamespace(text="Another question")]),
+            "small": SimpleNamespace(questions=[question, SimpleNamespace(eval_rules=None)]),
+            "large": SimpleNamespace(questions=[question, question]),
         }
-        report = {
-            "summary": {"n_questions": 2},
-            "rows": [{"q_idx": 0, "question": question.text, "answer": "Answer"}],
-        }
+        verdict = {"checks": {"fact": {"decision": True, "reasoning": "Met", "confidence": "high"}}}
         with TemporaryDirectory() as tmp:
             dataset_root = Path(tmp) / "datasets"
             generated = Path(tmp) / "generated"
@@ -40,10 +37,14 @@ class DashboardTest(unittest.TestCase):
                 dataset_dir.mkdir(parents=True)
                 (dataset_dir / "questions.yaml").touch()
                 (dataset_dir / "corpus_info.yaml").touch()
-            for name in ("small", "unknown"):
-                output = generated / name / "config" / "eval_results.json"
-                output.parent.mkdir(parents=True)
-                output.write_text(json.dumps(report), encoding="utf-8")
+            for name, config in (("small", "config"), ("small", "unfinished"), ("unknown", "config")):
+                run = generated / name / config
+                (run / "answers").mkdir(parents=True)
+                (run / "evals").mkdir()
+                (run / "answers" / "0.json").write_text(json.dumps({"answer": "Answer"}), encoding="utf-8")
+                (run / "evals" / "0.json").write_text(json.dumps(verdict), encoding="utf-8")
+                if config != "unfinished":
+                    (run / "evals" / ".done").touch()
 
             with patch.object(dashboard.RAGDataset, "load_from_dir",
                               side_effect=lambda path, **kwargs: datasets[path.name]):
@@ -52,7 +53,9 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual(list(runs), ["small"])
         dataset, evals = runs["small"]
         self.assertIs(dataset, datasets["small"])
+        self.assertEqual(list(evals), ["small/config"])
         self.assertEqual(evals["small/config"][0].answer, "Answer")
+        self.assertTrue(evals["small/config"][0].evals.checks["fact"].decision)
 
     def test_pipeline_change_preserves_question(self):
         callbacks = []

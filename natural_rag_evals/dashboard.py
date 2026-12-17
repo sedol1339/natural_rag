@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
@@ -10,7 +9,7 @@ import dash_bootstrap_components as dbc
 from natural_rag.benchmarks import DATASET_ROOT
 from natural_rag.data import RAGAnswerAndEvals
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.load_results import parse_eval_results
+from natural_rag_evals.load_results import load_eval_results
 
 
 DashboardRuns = dict[str, tuple[RAGDataset, dict[str, dict[int, RAGAnswerAndEvals]]]]
@@ -345,28 +344,24 @@ def _discover_runs(generated: Path, dataset_root: Path) -> DashboardRuns:
         if (path / "questions.yaml").is_file() and (path / "corpus_info.yaml").is_file()
     }
     runs: DashboardRuns = {}
-    for path in sorted(generated.rglob("eval_results.json")):
-        relative = path.relative_to(generated)
+    for flag in sorted(generated.glob("*/**/evals/.done")):
+        evals_dir = flag.parent
+        run_dir = evals_dir.parent
+        relative = run_dir.relative_to(generated)
         name = relative.parts[0]
         dataset = datasets.get(name)
         if dataset is None:
             continue
         try:
-            report = json.loads(path.read_text(encoding="utf-8"))
-            results = parse_eval_results(report)
+            results = load_eval_results(evals_dir, run_dir / "answers", dataset)
             if not results:
-                raise ValueError("empty evaluation report")
-            for row in report["rows"]:
-                index = row["q_idx"]
-                if (type(index) is not int or not 0 <= index < len(dataset.questions)
-                        or dataset.questions[index].text != row["question"]):
-                    raise ValueError(f"report question at index {index!r} does not match dataset {name!r}")
-        except (OSError, KeyError, TypeError, AttributeError, ValueError) as exc:
-            logger.warning("Skipping %s: %s", path, exc)
+                raise ValueError("empty evaluation")
+        except (OSError, ValueError) as exc:
+            logger.warning("Skipping %s: %s", evals_dir, exc)
             continue
 
         _, evals = runs.setdefault(name, (dataset, {}))
-        evals[relative.parent.as_posix()] = results
+        evals[relative.as_posix()] = results
     return runs
 
 
@@ -374,7 +369,7 @@ def main() -> None:
     generated = DATASET_ROOT.parent / "generated"
     runs = _discover_runs(generated, DATASET_ROOT)
     if not runs:
-        raise SystemExit(f"No usable eval_results.json reports found in {generated}")
+        raise SystemExit(f"No usable evaluations found in {generated}")
     _create_dashboard(runs).run(host="0.0.0.0", port=8051, debug=True)
 
 
