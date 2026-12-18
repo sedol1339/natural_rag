@@ -157,11 +157,12 @@ def read_request_info(path: Path, include_previews: bool) -> dict:
     try:
         record = read_record(path)
         info = request_info(record)
+        info["archive_name"] = path.name
         if include_previews:
             info.update(index_preview(record))
         return info
     except (OSError, EOFError, ValueError, AttributeError, TypeError, zlib.error):
-        return {"unreadable": True}
+        return {"unreadable": True, "archive_name": path.name}
 
 
 def inference_page(directory: Path, questions: list[int], offset: int) -> dict:

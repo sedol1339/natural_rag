@@ -7,7 +7,7 @@ import type { LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
 import RequestRange from './RequestRange.vue'
 
-const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number;
+const props = defineProps<{ context: LogRoute; dataset: string; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number;
   sharedInference: boolean; inferenceRows?: RequestInfo[]; inferenceError: string }>()
 const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
@@ -24,6 +24,46 @@ const range = computed({
   set: start => { number.value = start + 1 },
 })
 const current = computed(() => rows.value?.[number.value - offset.value - 1])
+const archivePath = computed(() => {
+  const filename = current.value?.archive_name
+  if (!filename) return ''
+  const { config, stage, question } = props.context
+  const directory = stage === 'index' ? 'index' : `${stage === 'inference' ? 'infer' : 'evaluate'}/${question}`
+  return `generated/${props.dataset}/${config}/requests/${directory}/raw/${filename}`
+})
+const copiedPath = ref('')
+watch(archivePath, () => { copiedPath.value = '' })
+
+async function copyPath() {
+  const path = archivePath.value
+  if (!path) return
+  try {
+    await navigator.clipboard.writeText(path)
+    copiedPath.value = path
+    return
+  } catch {
+    // The dashboard may be served over plain HTTP, where Clipboard API is unavailable.
+    const active = document.activeElement as HTMLElement | null
+    const field = document.createElement('textarea')
+    field.value = path
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    modal.value?.append(field)
+    field.select()
+    try {
+      if (document.execCommand('copy')) {
+        copiedPath.value = path
+        return
+      }
+    } catch {
+      // Offer manual copying if the browser blocks clipboard access.
+    } finally {
+      field.remove()
+      active?.focus()
+    }
+    window.prompt('Copy file path', path)
+  }
+}
 const detail = shallowRef<Attempt>()
 const error = ref('')
 const listError = ref('')
@@ -89,6 +129,7 @@ function status(row: RequestInfo) {
             <span>Full duration {{ duration(current.full_duration_ms) }}</span>
           </template>
         </template>
+        <button v-if="archivePath" type="button" :title="archivePath" @click="copyPath">{{ copiedPath === archivePath ? 'Copied' : 'Copy path' }}</button>
       </div>
       <p v-if="loadError || error" role="alert">{{ loadError || error }}</p>
       <p v-else-if="!rows">Loading requests…</p>

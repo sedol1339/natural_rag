@@ -163,5 +163,5 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     </template>
     <p v-else>Loading results…</p>
   </main>
-  <LogsModal v-if="logs" :key="contextKey" :context="logs" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeLogs" />
+  <LogsModal v-if="logs && data" :key="contextKey" :context="logs" :dataset="data.dataset" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeLogs" />
 </template>

@@ -118,6 +118,7 @@ class DashboardServerTest(unittest.TestCase):
             self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
         info, broken = self.dashboard.lookup("api/runs/config/0/inference.json")["requests"]
         self.assertEqual(info["duration_ms"], 11)
+        self.assertEqual(info["archive_name"], "000001-test.json.gz")
         self.assertEqual(info["ttft_ms"], 3)
         self.assertEqual(info["full_duration_ms"], 7)
         self.assertEqual([m["text"] for m in info["previews"]], ["question", "reply"])
@@ -127,7 +128,8 @@ class DashboardServerTest(unittest.TestCase):
         inference, unreadable = self.dashboard.lookup("api/runs/config/inference/pages/0.json")["requests"]
         self.assertEqual((inference["question"], inference["number"]), (0, 1))
         self.assertEqual([m["text"] for m in inference["previews"]], ["question", "reply"])
-        self.assertEqual(unreadable, {"question": 0, "number": 2, "unreadable": True})
+        self.assertEqual(unreadable, {"question": 0, "number": 2, "unreadable": True,
+                                      "archive_name": "000002-error.json.gz"})
         self.assertNotIn("SECRET", json.dumps(inference))
         self.assertEqual(self.dashboard.lookup("api/runs/config/inference/pages/1.json"),
                          {"requests": [unreadable]})

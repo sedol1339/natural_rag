@@ -266,10 +266,10 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
     if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null }
     if (file === base + '.json') return { requests: [
-      { status: 503, failed: true, input_tokens: 6000, output_tokens: 0, previews: [
+      { status: 503, failed: true, archive_name: '000001-first.json.gz', input_tokens: 6000, output_tokens: 0, previews: [
         { role: 'system', text: 'System' }, { role: 'user', text: '<img src=x>' },
         { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Fourth' },
-      ] }, { status: 200 },
+      ] }, { status: 200, archive_name: '000002-second.json.gz' },
       { status: 200, ttft_ms: 400, full_duration_ms: 2400 }, { status: 200 },
     ] }
     if (file === base + '/1.json') return {
@@ -311,6 +311,15 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   assert.match(find('.toolbar').textContent, /503 Failed/)
   assert.match(find('.toolbar').textContent, /TTFT —\s*Full duration —/)
   assert.equal(find('article pre').textContent, 'retry me')
+  let copied
+  window.document.execCommand = command => {
+    assert.equal(command, 'copy')
+    copied = find('dialog textarea').value
+    return true
+  }
+  find('.toolbar button[title$=".json.gz"]').click()
+  await wait(5)
+  assert.equal(copied, 'generated/Example/a & b/requests/infer/0/raw/000001-first.json.gz')
   async function choose(number) {
     const select = find('dialog select')
     select.value = String(number)
@@ -320,6 +329,10 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   const length = window.history.length
   await choose(2)
   assert.equal(find('article'), null)
+  assert.equal(find('.toolbar button[title$=".json.gz"]').textContent, 'Copy path')
+  find('.toolbar button[title$=".json.gz"]').click()
+  await wait(5)
+  assert.equal(copied, 'generated/Example/a & b/requests/infer/0/raw/000002-second.json.gz')
   await choose(3)
   assert.match(find('.toolbar').textContent, /TTFT 400 ms/)
   assert.match(find('.toolbar').textContent, /Full duration 2.400 s/)
@@ -390,13 +403,19 @@ test('direct links fetch only the requested attempt and preserve the result on c
   const snapshot = { ...data, runs: [{ ...run, index: { requests: 2 } }] }
   const { window, find, requests } = mount('../static', deep + '2', file => {
     if (file === 'api/summary.json') return snapshot
-    if (file.endsWith('/index/pages/0.json')) return { requests: [{}, {}] }
+    if (file.endsWith('/index/pages/0.json')) return { requests: [{}, { archive_name: '000009-retry.json.gz' }] }
     if (file.endsWith('/index/2.json')) return { messages: [{ role: 'user', content: 'Q' }],
       choices: 1, reply: { role: 'assistant', content: 'A' } }
     throw new Error(file)
   })
   await wait(20)
   assert.equal(find('article pre').textContent, 'A')
+  let copied
+  Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async path => { copied = path } } })
+  find('.toolbar button[title$=".json.gz"]').click()
+  await wait(5)
+  assert.equal(copied, 'generated/Example/a & b/requests/index/raw/000009-retry.json.gz')
+  assert.equal(find('.toolbar button[title$=".json.gz"]').textContent, 'Copied')
   assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index/pages/0.json',
     'api/runs/a%20%26%20b/index/2.json'])
   window.location.hash = deep + '9'

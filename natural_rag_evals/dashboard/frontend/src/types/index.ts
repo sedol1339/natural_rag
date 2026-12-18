@@ -48,6 +48,7 @@ export interface Answer {
 
 export type Stage = 'index' | 'inference' | 'evaluation'
 export interface RequestInfo {
+  archive_name?: string
   question?: number
   number?: number
   unreadable?: boolean
