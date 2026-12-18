@@ -46,6 +46,11 @@ export function indexRequests(config: string, offset: number, signal: AbortSigna
     logPath({ config, stage: 'index' }) + '/pages/' + offset + '.json', signal)
 }
 
+export function inferenceRequests(config: string, offset: number, signal: AbortSignal) {
+  return read<{ requests: RequestInfo[] }>(
+    'api/runs/' + encodeURIComponent(config) + '/inference/pages/' + offset + '.json', signal)
+}
+
 export function attempt(context: LogContext, number: number, signal: AbortSignal) {
   return read<Attempt>(logPath(context) + '/' + number + '.json', signal)
 }

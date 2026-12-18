@@ -1,15 +1,26 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { LogContext, Summary, Run, RequestInfo } from '../types'
 import { link, type Selection } from '../router'
-import { duration, utc } from '../time'
+import { duration } from '../time'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
 import RequestRange from '../components/logs/RequestRange.vue'
 
-defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; error: string }>()
+const props = defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; error: string; inferenceCount: number }>()
 const offset = defineModel<number>('offset', { required: true })
-defineEmits<{ logs: [context: LogContext, request: number] }>()
+const inferenceOffset = defineModel<number>('inferenceOffset', { required: true })
+const inference = computed(() => props.selection.requestStage === 'inference')
+const pageOffset = computed({
+  get: () => inference.value ? inferenceOffset.value : offset.value,
+  set: value => { if (inference.value) inferenceOffset.value = value; else offset.value = value },
+})
+const emit = defineEmits<{ logs: [context: LogContext, request: number] }>()
+function open(row: RequestInfo, i: number) {
+  emit('logs', { config: props.selection.run!.config, stage: inference.value ? 'inference' : 'index',
+    question: row.question }, row.number ?? offset.value + i + 1)
+}
 function select(run: Run) {
-  location.hash = link('indexing', run)
+  location.hash = link('indexing', run, undefined, undefined, props.selection.requestStage)
 }
 function roleLetter(role: string) {
   return role === 'unknown' ? '?' : role.charAt(0).toUpperCase() || '?'
@@ -24,7 +35,7 @@ function roleLetter(role: string) {
       <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
       <tbody>
         <tr v-for="run in data.runs" :key="run.config" :class="{ current: selection.run === run }" @click="select(run)">
-          <th><a :href="link('indexing', run)" @click.stop>{{ run.config }}</a></th>
+          <th><a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a></th>
           <td>
             {{ run.index.status ?? '—' }}
             <span class="completion" :class="{ done: run.index_done }">{{ run.index_done ? 'Complete' : 'Unconfirmed' }}</span>
@@ -38,14 +49,12 @@ function roleLetter(role: string) {
   </div>
   <section v-if="selection.run" class="panel card index-details">
     <div class="heading"><h2>Indexing details</h2><span class="number">{{ selection.run.config }}</span></div>
-    <dl>
-      <div><dt>Started</dt><dd>{{ utc(selection.run.index.started_at) }}</dd></div>
-      <div><dt>Finished</dt><dd>{{ utc(selection.run.index.finished_at) }}</dd></div>
-      <div><dt>Duration</dt><dd>{{ duration(selection.run.index.duration_ms) }}</dd></div>
-    </dl>
     <div class="requests-heading">
-      <h3>LLM requests</h3>
-      <RequestRange v-model="offset" :count="selection.run.index.requests" />
+      <nav class="request-tabs" aria-label="LLM request stages">
+        <a :href="link('indexing', selection.run)" :aria-current="!inference ? 'page' : undefined">Indexing LLM requests</a>
+        <a :href="link('indexing', selection.run, undefined, undefined, 'inference')" :aria-current="inference ? 'page' : undefined">Inference LLM requests</a>
+      </nav>
+      <RequestRange v-model="pageOffset" :count="inference ? inferenceCount : selection.run.index.requests" />
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="!rows" class="muted">Loading requests…</p>
@@ -53,20 +62,22 @@ function roleLetter(role: string) {
     <div v-else class="scroll">
       <table class="index-requests">
         <colgroup>
+          <col v-if="inference" class="question-column" />
           <col class="request-column" />
           <col class="token-column" span="2" />
           <col span="4" />
         </colgroup>
         <thead><tr>
-          <th>Request</th><th>Input tokens</th><th>Output tokens</th>
+          <th v-if="inference">Question</th><th>Request</th><th>Input tokens</th><th>Output tokens</th>
           <th v-for="i in 4" :key="i">Message {{ i }}</th>
         </tr></thead>
         <tbody>
-          <tr v-for="(row, i) in rows" :key="offset + i">
+          <tr v-for="(row, i) in rows" :key="pageOffset + i">
+            <td v-if="inference">{{ row.question }}</td>
             <td>
-              <button type="button" aria-haspopup="dialog" :data-request="offset + i + 1"
-                      @click="$emit('logs', { config: selection.run.config, stage: 'index' }, offset + i + 1)">
-                View #{{ offset + i + 1 }}
+              <button type="button" aria-haspopup="dialog" :data-request="row.number ?? offset + i + 1" :data-question="row.question"
+                      @click="open(row, i)">
+                View #{{ row.number ?? offset + i + 1 }}
               </button>
             </td>
             <template v-if="row.unreadable">
@@ -94,7 +105,9 @@ function roleLetter(role: string) {
 
 <style scoped>
 .requests-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 6px }
-.requests-heading h3 { margin: 0 }
+.request-tabs { margin-left: 0; width: auto; gap: 20px; flex-wrap: wrap }
+.request-tabs a { padding: 6px 0 }
+.question-column { width: 90px }
 .index-requests { table-layout: fixed; min-width: 810px }
 .request-column { width: 150px }
 .index-requests button { white-space: nowrap }

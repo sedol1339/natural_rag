@@ -4,12 +4,14 @@ export const INDEX_PAGE_SIZE = 1000
 
 export type Tab = 'results' | 'indexing'
 export interface LogRoute extends LogContext { request: number; message: number }
-export interface Selection { tab: Tab; run?: Run; question?: number; error?: string; logs?: LogRoute }
+export type RequestStage = 'index' | 'inference'
+export interface Selection { tab: Tab; requestStage?: RequestStage; run?: Run; question?: number; error?: string; logs?: LogRoute }
 
-export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, logs?: LogRoute) {
+export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, logs?: LogRoute, requestStage?: RequestStage) {
   const params = new URLSearchParams()
   if (run) params.set('config', run.config)
-  if (tab === 'results' && question !== undefined) params.set('question', String(question))
+  if (tab === 'indexing' && (requestStage === 'inference' || logs?.stage === 'inference')) params.set('requests', 'inference')
+  if ((tab === 'results' || logs?.stage === 'inference') && question !== undefined) params.set('question', String(question))
   if (logs) {
     params.set('logs', logs.stage)
     params.set('request', String(logs.request))
@@ -28,7 +30,8 @@ export function resolve(data: Summary, hash: string): Selection {
   const params = new URLSearchParams(query.join('?'))
   const config = params.get('config')
   const raw = params.get('question')
-  if (tab === 'indexing' && raw !== null) return fail('Indexing has no question selection.')
+  const inference = tab === 'indexing' && params.get('requests') === 'inference'
+  if (tab === 'indexing' && raw !== null && !(inference && params.get('logs') === 'inference')) return fail('Indexing has no question selection.')
   if (raw !== null && (!/^\d+$/.test(raw) || !data.questions.includes(Number(raw)))) {
     return fail('Question ' + raw + ' is unavailable.')
   }
@@ -40,7 +43,15 @@ export function resolve(data: Summary, hash: string): Selection {
     if (config !== null) return fail('Pipeline “' + config + '” is unavailable.')
     return hasLogs ? fail('No pipeline available for these logs.') : { tab }
   }
-  if (tab === 'indexing') return hasLogs ? withLogs({ tab, run }, params) : { tab, run }
+  if (tab === 'indexing') {
+    const base: Selection & { run: Run } = { tab, run, requestStage: inference ? 'inference' : 'index' }
+    if (inference && hasLogs) {
+      if (raw === null || !run.cells[Number(raw)] || params.get('logs') !== 'inference')
+        return { ...base, error: 'Inference logs require a question with recorded requests.' }
+      return withLogs({ ...base, question: Number(raw) }, params)
+    }
+    return hasLogs ? withLogs(base, params) : base
+  }
   const question = raw === null ? data.questions.find(i => run.cells[i]) : Number(raw)
   if (question === undefined) return fail('No results for ' + run.config + '.')
   if (!run.cells[question]) return fail('Question ' + question + ' is unavailable for ' + run.config + '.')

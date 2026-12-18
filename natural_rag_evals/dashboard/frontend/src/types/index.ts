@@ -48,6 +48,8 @@ export interface Answer {
 
 export type Stage = 'index' | 'inference' | 'evaluation'
 export interface RequestInfo {
+  question?: number
+  number?: number
   unreadable?: boolean
   sequence?: number
   model?: string | null

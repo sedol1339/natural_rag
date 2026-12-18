@@ -118,6 +118,13 @@ class DashboardServerTest(unittest.TestCase):
         self.assertNotIn("messages", info)
         self.assertNotIn("SECRET", json.dumps(info))
         self.assertTrue(broken["unreadable"])
+        inference, unreadable = self.dashboard.lookup("api/runs/config/inference/pages/0.json")["requests"]
+        self.assertEqual((inference["question"], inference["number"]), (0, 1))
+        self.assertEqual([m["text"] for m in inference["previews"]], ["question", "reply"])
+        self.assertEqual(unreadable, {"question": 0, "number": 2, "unreadable": True})
+        self.assertNotIn("SECRET", json.dumps(inference))
+        self.assertEqual(self.dashboard.lookup("api/runs/config/inference/pages/1.json"),
+                         {"requests": [unreadable]})
         self.assertEqual(self.dashboard.lookup("api/runs/config/index.json"), {"requests": []})
         index_raw = self.run / "requests/index/raw"
         index_raw.mkdir(parents=True)

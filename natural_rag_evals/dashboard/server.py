@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 from natural_rag_evals.dashboard import api
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, local_file, scan
-from natural_rag_evals.dashboard.logs import attempt, request_list
+from natural_rag_evals.dashboard.logs import attempt, inference_page, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
 
@@ -62,6 +62,10 @@ class Dashboard:
             return request_list(run.directory / "requests/index", include_previews=True)
         if page := re.fullmatch(r"index/pages/([0-9]{1,9})\.json", resource):
             return request_list(run.directory / "requests/index", include_previews=True, offset=int(page[1]))
+        if page := re.fullmatch(r"inference/pages/([0-9]{1,9})\.json", resource):
+            return inference_page(
+                run.directory / "requests/infer", sorted(run.answers | run.scores.keys()), int(page[1]),
+            )
         if log := re.fullmatch(r"index/([0-9]{1,9})\.json", resource):
             return attempt(run.directory / "requests/index", int(log[1]))
         detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)(?:/([0-9]{1,9}))?\.json)", resource)

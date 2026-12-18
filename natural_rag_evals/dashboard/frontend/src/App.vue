@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { indexRequests, summary } from './api'
+import { indexRequests, inferenceRequests, summary } from './api'
 import { INDEX_PAGE_SIZE, link, resolve, type LogRoute } from './router'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
@@ -17,7 +17,37 @@ const contextKey = computed(() => {
   return route && JSON.stringify([route.config, route.question, route.stage])
 })
 
-const indexRun = computed(() => selection.value?.tab === 'indexing' ? selection.value.run : undefined)
+const detailRun = computed(() => selection.value?.tab === 'indexing' ? selection.value.run : undefined)
+const inferenceRun = computed(() => selection.value?.requestStage === 'inference' ? detailRun.value : undefined)
+const indexRun = computed(() => inferenceRun.value ? undefined : detailRun.value)
+const inferenceCount = computed(() => Object.values(inferenceRun.value?.cells ?? {}).reduce((sum, cell) => sum + cell.inference, 0))
+const inferenceOffset = ref(0)
+const inferenceRows = shallowRef<RequestInfo[]>()
+const inferenceError = ref('')
+watch([inferenceRun, logs], ([run, route], [previousRun]) => {
+  if (run && route?.stage === 'inference' && route.question !== undefined) {
+    const before = Object.entries(run.cells).reduce((sum, [question, cell]) =>
+      Number(question) < route.question! ? sum + cell.inference : sum, 0)
+    inferenceOffset.value = Math.floor((before + route.request - 1) / INDEX_PAGE_SIZE) * INDEX_PAGE_SIZE
+  } else if (run !== previousRun) inferenceOffset.value = 0
+})
+watch([inferenceRun, inferenceOffset], async ([run, offset], _, cleanup) => {
+  inferenceRows.value = undefined
+  inferenceError.value = ''
+  if (!run) return
+  if (!inferenceCount.value) {
+    inferenceRows.value = []
+    return
+  }
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    const result = await inferenceRequests(run.config, offset, controller.signal)
+    if (!controller.signal.aborted) inferenceRows.value = result.requests
+  } catch (e) {
+    if (!controller.signal.aborted) inferenceError.value = String(e)
+  }
+}, { immediate: true })
 const indexOffset = ref(0)
 watch([indexRun, () => logs.value?.stage === 'index' ? logs.value.request : undefined],
   ([run, request], [previousRun]) => {
@@ -45,8 +75,8 @@ watch([indexRun, indexOffset], async ([run, offset], _, cleanup) => {
 }, { immediate: true })
 
 function openLogs(context: LogContext, request = 1) {
-  const tab = context.stage === 'index' ? 'indexing' : 'results'
-  const base = link(tab, context, context.question)
+  const tab = selection.value?.tab ?? 'results'
+  const base = link(tab, context, context.question, undefined, selection.value?.requestStage)
   // Back should return to the row whose button opened the dialog.
   if (location.hash !== base) history.replaceState(null, '', base)
   const route = { ...context, request, message: 1 }
@@ -55,7 +85,7 @@ function openLogs(context: LogContext, request = 1) {
 }
 
 function updateLogs(route: LogRoute) {
-  const tab = route.stage === 'index' ? 'indexing' : 'results'
+  const tab = selection.value?.tab ?? 'results'
   history.replaceState(history.state, '', link(tab, route, route.question, route))
   navigate()
 }
@@ -66,15 +96,16 @@ function closeLogs() {
     return
   }
   const current = selection.value!
-  history.replaceState(null, '', link(current.tab, current.run, current.question))
+  history.replaceState(null, '', link(current.tab, current.run, current.question, undefined, current.requestStage))
   navigate()
 }
 
 watch(logs, (route, previous) => {
   const current = selection.value
-  if (route || !previous || previous.config !== current?.run?.config || previous.question !== current.question) return
-  const selector = previous.stage === 'index'
-    ? '.index-requests button[data-request="' + previous.request + '"]'
+  if (route || !previous || previous.config !== current?.run?.config || (current.tab === 'results' && previous.question !== current.question)) return
+  const selector = current.tab === 'indexing'
+    ? '.index-requests button[data-request="' + previous.request + '"]' +
+      (previous.question === undefined ? '' : '[data-question="' + previous.question + '"]')
     : '.timings button[data-stage="' + previous.stage + '"]'
   document.querySelector<HTMLButtonElement>(selector)
     ?.focus({ preventScroll: true })
@@ -104,9 +135,9 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
   <main>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="data && selection">
-      <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question)">Return to result</a>
+      <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question, undefined, selection.requestStage)">Return to result</a>
         <a v-else href="#/">Reset selection</a></p>
-      <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="indexRows" :error="indexError" v-model:offset="indexOffset" @logs="openLogs" />
+      <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="inferenceRun ? inferenceRows : indexRows" :error="inferenceRun ? inferenceError : indexError" :inference-count="inferenceCount" v-model:offset="indexOffset" v-model:inference-offset="inferenceOffset" @logs="openLogs" />
       <Results v-else :data :selection @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>

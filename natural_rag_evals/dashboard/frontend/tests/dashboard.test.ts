@@ -214,7 +214,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   })
   await wait(20)
   assert.match(find('.index-details').textContent, /No recorded requests/)
-  assert.equal(find('.index-details dd').textContent, '—')
+  assert.equal(find('.index-details dl'), null)
   assert.ok(find('.index-table button').disabled)
   assert.equal(requests.length, 1)
   find('.index-table tbody tr:last-child a').click()
@@ -227,8 +227,8 @@ test('index-only runs, missing times and recorded requests', async () => {
   find('.index-table .current button').click()
   await wait(20)
   assert.match(find('.current').textContent, /error.*Unconfirmed/)
-  assert.match(find('.index-details').textContent, /00:04:05.000 UTC/)
-  assert.match(find('.index-details').textContent, /0 ms/)
+  assert.match(find('.current').textContent, /0 ms/)
+  assert.doesNotMatch(find('.index-details').textContent, /Started|Finished|Duration/)
   assert.equal(find('.engine-log').textContent, '<img src=x>\nend')
   assert.equal(find('.engine-log img'), null)
   find('dialog button').click()
@@ -503,5 +503,42 @@ test('timings table shows TTFT, means and an independent index duration scale', 
   find('.table-switch button:last-child').click()
   await wait(10)
   assert.equal(requests.filter(file => file === 'api/timings.json').length, 1)
+  window.close()
+})
+
+
+test('inference requests tab lists questions and returns from the log viewer', async () => {
+  const snapshot = { ...data, runs: [{ ...run, cells: {
+    0: { inference: 1 }, 1: { inference: 2 },
+  } }] }
+  const base = link('indexing', run)
+  const { window, find } = mount('../static', base, file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file.endsWith('/inference/pages/0.json')) return { requests: [
+      { question: 0, number: 1, input_tokens: 10 },
+      { question: 1, number: 1, input_tokens: 20 },
+      { question: 1, number: 2, output_tokens: 30 },
+    ] }
+    if (file.endsWith('/1/inference.json')) return { requests: [{}, {}] }
+    if (file.endsWith('/1/inference/2.json')) return {
+      messages: [{ role: 'user', content: 'Second request' }], choices: 0,
+    }
+    throw new Error(file)
+  })
+  await wait(20)
+  find('.request-tabs a:last-child').click()
+  await wait(25)
+  assert.equal(find('.request-tabs a[aria-current]').textContent, 'Inference LLM requests')
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.index-requests tbody tr td:first-child'),
+    cell => cell.textContent), ['0', '1', '1'])
+  find('button[data-question="1"][data-request="2"]').click()
+  await wait(25)
+  assert.equal(find('dialog article pre').textContent, 'Second request')
+  assert.equal(window.location.hash, base + '&requests=inference&question=1&logs=inference&request=2&message=1')
+  find('dialog button').click()
+  await wait(25)
+  assert.equal(window.location.hash, base + '&requests=inference')
+  assert.equal(find('dialog'), null)
+  assert.equal(window.document.activeElement, find('button[data-question="1"][data-request="2"]'))
   window.close()
 })

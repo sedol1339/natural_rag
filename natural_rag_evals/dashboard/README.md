@@ -61,7 +61,8 @@
 - `logs.py` сортирует архивы по sequence и request_id из имени. Повреждённые записи сохраняют позицию.
   `request=k` и `message` начинаются с 1. Пример маршрута
   `#/results?config=dense_512&question=33&logs=inference&request=1&message=3`.
-  Для `#/indexing` используй `logs=index` без `question`.
+  Для `#/indexing` используй `logs=index` без `question` или
+  `requests=inference&question=33&logs=inference` для окна инференса.
 - `App.vue` открывает окно через pushState, меняет попытку и шаг через replaceState.
   Смена попытки сбрасывает шаг. При прямом входе закрытие убирает параметры окна без history.back().
 - HTTP без авторизации, по умолчанию `127.0.0.1:8051`. При `--host 0.0.0.0` доступны и логи.

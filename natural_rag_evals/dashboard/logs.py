@@ -117,19 +117,35 @@ def request_list(
     directory: Path, *, include_previews: bool = False, offset: int | None = None,
 ) -> dict:
     """Keep the original attempt numbers even if individual archives are broken."""
-    requests = []
     files = archives(directory)
     if offset is not None:
         files = files[offset:offset + INDEX_PAGE_SIZE]
-    for path in files:
-        try:
-            record = read_record(path)
-            info = request_info(record)
-            if include_previews:
-                info.update(index_preview(record))
-            requests.append(info)
-        except (OSError, EOFError, ValueError, AttributeError, TypeError, zlib.error):
-            requests.append({"unreadable": True})
+    return {"requests": [read_request_info(path, include_previews) for path in files]}
+
+
+def read_request_info(path: Path, include_previews: bool) -> dict:
+    try:
+        record = read_record(path)
+        info = request_info(record)
+        if include_previews:
+            info.update(index_preview(record))
+        return info
+    except (OSError, EOFError, ValueError, AttributeError, TypeError, zlib.error):
+        return {"unreadable": True}
+
+
+def inference_page(directory: Path, questions: list[int], offset: int) -> dict:
+    requests = []
+    for question in questions:
+        files = archives(directory / str(question))
+        if offset >= len(files):
+            offset -= len(files)
+            continue
+        for number, path in enumerate(files[offset:offset + INDEX_PAGE_SIZE - len(requests)], offset + 1):
+            requests.append({"question": question, "number": number, **read_request_info(path, True)})
+        if len(requests) == INDEX_PAGE_SIZE:
+            break
+        offset = 0
     return {"requests": requests}
 
 
