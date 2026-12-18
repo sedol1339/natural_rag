@@ -66,16 +66,29 @@ class DashboardDataTest(unittest.TestCase):
             for seq, ms in [(9, 100), (10, 600)]:
                 metrics = {"first_token_at": f"2026-01-01T00:00:00.{ms}+00:00"}
                 with gzip.open(raw / f"{seq}-id.json.gz", "wt") as stream:
-                    json.dump({"response": {"body": {"metrics": metrics}}}, stream)
-            measured_timing = answer_card(results, results.runs["full"], 2)["timing"]
+                    json.dump({"response": {"body": {"metrics": metrics, "usage": {
+                        "prompt_tokens": seq * 100, "completion_tokens": 0,
+                    }}}}, stream)
+            measured_card = answer_card(results, results.runs["full"], 2)
+            measured_timing = measured_card["timing"]
+            self.assertEqual(measured_card["usage"], {"input_tokens": 1000, "output_tokens": 0})
+            # A cache from the previous dashboard version must recover the usage counts.
+            cache_path = run / "infer_ttft.json"
+            cache = json.loads(cache_path.read_bytes())
+            cache["2"].pop("input_tokens")
+            cache["2"].pop("output_tokens")
+            cache_path.write_text(json.dumps(cache))
+            self.assertEqual(answer_card(results, results.runs["full"], 2)["usage"], measured_card["usage"])
             with patch("natural_rag_evals.dashboard.ttft_calculation.read_record",
                        side_effect=AssertionError("cache miss")):
-                self.assertEqual(answer_card(results, results.runs["full"], 2)["timing"], measured_timing)
+                self.assertEqual(answer_card(results, results.runs["full"], 2), measured_card)
                 self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
             with gzip.open(raw / "11-id.json.gz", "wt") as stream:
                 json.dump({"response": {"body": {}}}, stream)
             self.assertEqual(timing_summary(results)["runs"]["full"][2], None)
-            self.assertIsNone(answer_card(results, results.runs["full"], 2)["timing"]["first_token_offset_ms"])
+            updated_card = answer_card(results, results.runs["full"], 2)
+            self.assertIsNone(updated_card["timing"]["first_token_offset_ms"])
+            self.assertEqual(updated_card["usage"], {"input_tokens": None, "output_tokens": None})
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])
         partial = results.runs["index_only"]

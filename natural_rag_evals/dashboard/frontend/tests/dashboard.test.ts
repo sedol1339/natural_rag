@@ -55,7 +55,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
       b: { rubric: 'Rule', score: -1 }, c: { rubric: 'Rule', score: 2 }, d: { rubric: 'Rule', score: 1 },
     } }
   const answer = { answer: 'Part', unevaluated_tail: ' tail', prompt: 'Prompt',
-    timing: { first_token_offset_ms: 1500 },
+    timing: { first_token_offset_ms: 1500 }, usage: { input_tokens: 4321, output_tokens: 0 },
     verdicts: {
       a: { decision: true, confidence: 'high', reasoning: 'Reason' },
       b: { decision: false }, c: { decision: true }, d: { decision: false },
@@ -90,6 +90,8 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
     [el.textContent, el.classList.contains('pass')]), [['Yes', false], ['No', true], ['Yes', true], ['No', false]])
   assert.equal(find('.timings').previousElementSibling.querySelector('h2').textContent, 'Generated answer')
   assert.equal(find('.ttft strong').textContent, '1.500 s')
+  assert.equal(find('.ttft').nextElementSibling, find('.token-usage'))
+  assert.deepEqual(Array.from(find('.token-usage').querySelectorAll('strong'), el => el.textContent), ['4321', '0'])
   assert.deepEqual(Array.from(find('.timings').querySelectorAll('button'), el => el.textContent.trim()),
     ['Inference', 'Evaluation', 'Logs'])
   const logButton = find('.timings > button')
@@ -124,14 +126,17 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  let summary, selectedTTFT
+  let summary, selectedTTFT, selectedUsage
   const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
     async file => {
       const response = await fetch(new URL(file, process.env.DASHBOARD_URL))
       if (file.endsWith('.txt')) return response.text()
       const payload = await response.json()
       if (file === 'api/summary.json') summary = payload
-      if (file === 'api/runs/dense_512/33.json') selectedTTFT = payload.timing?.first_token_offset_ms
+      if (file === 'api/runs/dense_512/33.json') {
+        selectedTTFT = payload.timing?.first_token_offset_ms
+        selectedUsage = payload.usage
+      }
       return payload
     })
   for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
@@ -146,6 +151,8 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.ok(find('.rules tbody tr'))
   assert.equal(requests.length, 3)
   assert.match(find('.ttft strong').textContent, /^(—|.*s)$/)
+  assert.deepEqual(Array.from(find('.token-usage').querySelectorAll('strong'), el => el.textContent),
+    [selectedUsage.input_tokens, selectedUsage.output_tokens].map(value => value == null ? '—' : String(value)))
   find('.timings > button').click()
   for (let i = 0; i < 100 && !find('.engine-log'); i++) await wait(20)
   assert.match(find('dialog[open] .engine-log').textContent, /started/)

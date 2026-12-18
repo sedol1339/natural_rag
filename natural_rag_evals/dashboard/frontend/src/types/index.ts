@@ -42,6 +42,7 @@ export interface Answer {
   unevaluated_tail: string | null
   prompt: string | null
   verdicts: Record<string, { decision: boolean; reasoning: string; confidence: string }> | null
+  usage: { input_tokens: number | null; output_tokens: number | null }
   timing: { duration_ms: number | null; answer_ready_offset_ms: number | null; first_token_offset_ms: number | null } | null
 }
 

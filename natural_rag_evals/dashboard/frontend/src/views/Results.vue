@@ -40,7 +40,7 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
       <div class="stack">
         <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer">
           <Timings @logs="$emit('logs', $event)" :config="selection.run.config" :question="selection.question"
-                   :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" />
+                   :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" :usage="cards[1].usage" />
         </AnswerCard>
         <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score" />
       </div>

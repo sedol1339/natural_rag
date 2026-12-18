@@ -1,15 +1,16 @@
-"""End-to-end TTFT from the last recorded inference request per question."""
+"""TTFT and token usage from the last recorded inference request per question."""
 
 import json
 import logging
 import math
 import zlib
 from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from threading import Lock
 
 from natural_rag_evals.dashboard.discovery import local_file
-from natural_rag_evals.dashboard.logs import archives, read_record
+from natural_rag_evals.dashboard.logs import archives, read_record, token_usage
 from natural_rag_evals.dashboard.timings import elapsed_ms
 from natural_rag_evals.load_results import SavedAnswer
 from natural_rag_evals.utils import atomic_write
@@ -28,15 +29,22 @@ def _load_cache(path: Path) -> dict:
     return {}
 
 
-def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> float | None:
+@dataclass(frozen=True)
+class FinalRequestMetrics:
+    ttft_ms: float | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
+def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRequestMetrics:
     files = archives(run / "requests" / "infer" / str(index))
-    if not files or not answer.started_at:
-        return None
+    if not files:
+        return FinalRequestMetrics()
     last = files[-1]
     try:
         stat = last.stat()
     except OSError:
-        return None
+        return FinalRequestMetrics()
     source = [answer.started_at, answer.answer_ready_at, answer.finished_at,
               last.name, stat.st_mtime_ns, stat.st_size]
     key = str(index)
@@ -44,13 +52,18 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> float |
     if isinstance(entry, dict) and entry.get("source") == source:
         value = entry.get("ttft_ms")
         if value is None or (type(value) in (float, int) and 0 <= value < math.inf):
-            return value
+            # Entries written before token usage was added need one fresh read.
+            usage = [entry.get(key) for key in ("input_tokens", "output_tokens")]
+            if all(key in entry for key in ("input_tokens", "output_tokens")) and all(
+                count is None or (type(count) is int and count >= 0) for count in usage
+            ):
+                return FinalRequestMetrics(value, *usage)
 
     try:
         record = read_record(last)
     except (OSError, EOFError, ValueError, zlib.error) as exc:
         logging.warning("Cannot read %s: %s", last, exc)
-        return None
+        return FinalRequestMetrics()
     stamp = record
     for field in ("response", "body", "metrics", "first_token_at"):
         stamp = stamp.get(field) if isinstance(stamp, dict) else None
@@ -59,11 +72,14 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> float |
         limit = elapsed_ms(answer.started_at, end)
         if value is not None and limit is not None and value > limit:
             value = None
-    cache[key] = {"source": source, "ttft_ms": value}
-    return value
+    metrics = FinalRequestMetrics(value, **token_usage(record))
+    cache[key] = {"source": source, **asdict(metrics)}
+    return metrics
 
 
-def ttft_batch(run: Path, answers: Iterable[tuple[int, SavedAnswer]]) -> dict[int, float | None]:
+def _measure_batch(
+    run: Path, answers: Iterable[tuple[int, SavedAnswer]],
+) -> dict[int, FinalRequestMetrics]:
     """Validate cached entries and write any changes once per run."""
     path = run / "infer_ttft.json"
     with _cache_lock:
@@ -78,5 +94,13 @@ def ttft_batch(run: Path, answers: Iterable[tuple[int, SavedAnswer]]) -> dict[in
         return values
 
 
+def ttft_batch(run: Path, answers: Iterable[tuple[int, SavedAnswer]]) -> dict[int, float | None]:
+    return {index: metrics.ttft_ms for index, metrics in _measure_batch(run, answers).items()}
+
+
+def final_request_metrics(run: Path, index: int, answer: SavedAnswer) -> FinalRequestMetrics:
+    return _measure_batch(run, [(index, answer)])[index]
+
+
 def ttft_ms(run: Path, index: int, answer: SavedAnswer) -> float | None:
-    return ttft_batch(run, [(index, answer)])[index]
+    return final_request_metrics(run, index, answer).ttft_ms

@@ -62,9 +62,9 @@ def request_info(record: dict) -> dict:
     }
 
 
-def index_preview(record: dict) -> dict:
-    request = (record.get("request") or {}).get("body")
-    body = (record.get("response") or {}).get("body")
+def token_usage(record: dict) -> dict[str, int | None]:
+    response = record.get("response")
+    body = response.get("body") if isinstance(response, dict) else None
     usage = body.get("usage") if isinstance(body, dict) else None
     usage = usage if isinstance(usage, dict) else {}
 
@@ -72,6 +72,15 @@ def index_preview(record: dict) -> dict:
         value = usage.get(primary, usage.get(alternative))
         return value if type(value) is int and value >= 0 else None
 
+    return {
+        "input_tokens": tokens("prompt_tokens", "input_tokens"),
+        "output_tokens": tokens("completion_tokens", "output_tokens"),
+    }
+
+
+def index_preview(record: dict) -> dict:
+    request = (record.get("request") or {}).get("body")
+    body = (record.get("response") or {}).get("body")
     messages = request.get("messages") if isinstance(request, dict) else None
     messages = list(messages[:4]) if isinstance(messages, list) else []
     if len(messages) < 4 and isinstance(body, dict):
@@ -96,8 +105,7 @@ def index_preview(record: dict) -> dict:
             text = json.dumps(content, ensure_ascii=False) if content is not None else ""
         previews.append({"role": role if isinstance(role, str) else "unknown", "text": text[:320]})
     return {
-        "input_tokens": tokens("prompt_tokens", "input_tokens"),
-        "output_tokens": tokens("completion_tokens", "output_tokens"),
+        **token_usage(record),
         "previews": previews,
     }
 
