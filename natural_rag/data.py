@@ -180,7 +180,9 @@ class RubricEvaluated(BaseModel):
     ))
 
     decision: bool = Field(description=(
-        'Whether this rubric applies to the answer.'
+        'Whether this rubric applies to the answer. If the rubric is negative'
+        ' (such as "wrongly mention something"), then decision=True means'
+        ' this happened and the assistant should be penalized.'
     ))
 
 
