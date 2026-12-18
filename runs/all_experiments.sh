@@ -10,7 +10,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
 
 # Dense, Qwen3.6-35B-A3B и локальный эмбеддер
@@ -20,7 +20,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
 
 # FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
@@ -30,7 +30,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
 
 # Wikontic с локальной Qwen3.6-35B-A3B и Qdrant в каталоге индекса.
@@ -41,7 +41,7 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -53,7 +53,7 @@ if [[ ${RUN_AGENT:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -65,7 +65,7 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -77,7 +77,7 @@ if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -89,7 +89,7 @@ if [[ ${RUN_AGENT_QWEN_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -101,7 +101,7 @@ if [[ ${RUN_AGENT_DEEPSEEK:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -113,7 +113,7 @@ if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi
 
@@ -125,6 +125,6 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
 fi

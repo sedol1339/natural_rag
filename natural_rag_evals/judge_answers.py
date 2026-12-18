@@ -7,7 +7,6 @@ import asyncio
 import os
 import sys
 from collections.abc import Sequence
-from contextlib import nullcontext
 from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
@@ -98,10 +97,9 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_answers_argument(p)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-                   help="Base URL of the judge provider")
-    p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"))
-    p.add_argument("--through-llm-proxy", action="store_true",
-                   help="Use the running experiment proxy's OpenRouter URL and key and log each judge request")
+                   help="Base URL of the judge provider when LLM_PROXY_URL is unset")
+    p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"),
+                   help="API key for direct requests when LLM_PROXY_URL is unset")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
 
@@ -109,10 +107,11 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
 def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
-    if args.through_llm_proxy:
-        for name in ("LLM_PROXY_URL", "LLM_PROXY_KEY", "LLM_PROXY_ADMIN_KEY", "LLM_PROXY_ROOT"):
+    proxy_url = os.getenv("LLM_PROXY_URL")
+    if proxy_url:
+        for name in ("LLM_PROXY_KEY", "LLM_PROXY_ADMIN_KEY", "LLM_PROXY_ROOT"):
             if not os.getenv(name):
-                raise ValueError(f"--through-llm-proxy requires {name}; start run_rest_api first")
+                raise ValueError(f"LLM_PROXY_URL is set, but {name} is missing; start run_rest_api first")
     out = args.out
     if out.resolve() in (args.answers_dir.resolve(), args.dataset_path.resolve()):
         raise ValueError("--out must be separate from the answers and dataset directories")
@@ -120,10 +119,10 @@ def evaluate(args: argparse.Namespace) -> int:
         raise ValueError(f"--out must be a directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
     with lock_output(out.with_name(out.name + ".lock")):
-        return _evaluate_run(args)
+        return _evaluate_run(args, proxy_url=proxy_url)
 
 
-def _evaluate_run(args: argparse.Namespace) -> int:
+def _evaluate_run(args: argparse.Namespace, *, proxy_url: str | None) -> int:
     out = args.out
     flag = out / ".done"
     if out.exists():
@@ -157,19 +156,19 @@ def _evaluate_run(args: argparse.Namespace) -> int:
         raise ValueError("The dataset has no questions with evaluation rubrics")
 
     pending = {index: entry for index, entry in answers.items() if entry.rubric_evals is None}
-    with recording("evaluate") if args.through_llm_proxy else nullcontext():
+    with recording("evaluate"):
         if pending:
             base_url, api_key = args.base_url, args.api_key
-            if args.through_llm_proxy:
+            if proxy_url:
                 register_openrouter_model(args.judge_model)
                 set_directory("evaluate")
-                base_url = os.environ["LLM_PROXY_URL"] + "/v1"
+                base_url = proxy_url + "/v1"
                 api_key = os.environ["LLM_PROXY_KEY"]
             print(f"Judging with {args.judge_model} at {base_url}")
             try:
                 asyncio.run(judge_all(
                     pending, questions, args.judge_model, base_url, api_key, args.concurrency,
-                    through_llm_proxy=args.through_llm_proxy,
+                    through_llm_proxy=bool(proxy_url),
                 ))
             except JudgeError as exc:
                 print(f"evaluate: {exc}", file=sys.stderr, flush=True)

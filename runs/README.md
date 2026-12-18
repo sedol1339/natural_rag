@@ -41,12 +41,14 @@ source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0  # без таймаута
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
 ```
 
-Прокси сохраняет запросы судьи в `requests/evaluate/<номер вопроса>/raw/`
-рядом с `requests/infer/`. Для оценки готовых ответов при выключенном
+Если `run_rest_api` запущен в том же сеансе Bash, `evaluate` автоматически
+использует общий прокси, который сохраняет запросы судьи в
+`requests/evaluate/<номер вопроса>/raw/` рядом с `requests/infer/`.
+Для оценки готовых ответов при выключенном
 движке достаточно первых четырёх строк и команды прямого вызова OpenRouter.
 
 ```bash

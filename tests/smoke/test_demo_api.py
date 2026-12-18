@@ -387,7 +387,10 @@ class DemoAPITest(unittest.TestCase):
                     })
 
             evals_dir = root / "evals"
-            with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
+            with (
+                patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge,
+                patch.dict("os.environ", {"LLM_PROXY_URL": ""}),
+            ):
                 self.cli("evaluate", None, dataset, output, "--out", str(evals_dir))
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())

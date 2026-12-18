@@ -72,7 +72,11 @@ class JudgeAnswersTest(unittest.TestCase):
         judge.chat.completions.create = create
         fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
         stdout, stderr = StringIO(), StringIO()
-        with redirect_stdout(stdout), redirect_stderr(stderr), patch.dict("sys.modules", {"openai": fake_openai}):
+        with (
+            redirect_stdout(stdout), redirect_stderr(stderr),
+            patch.dict("sys.modules", {"openai": fake_openai}),
+            patch.dict("os.environ", {"LLM_PROXY_URL": ""}),
+        ):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                 "--out", str(self.evals_dir), "--judge-model", "test-judge",
@@ -189,7 +193,7 @@ class JudgeAnswersTest(unittest.TestCase):
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",
-                        "--concurrency", "2", "--through-llm-proxy",
+                        "--concurrency", "2",
                     ]), 0)
                 self.assertIsNone(proxy.recorder.directory)
                 self.assertEqual(proxy.recorder.active, 0)
