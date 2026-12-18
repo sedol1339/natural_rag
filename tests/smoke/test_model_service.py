@@ -93,7 +93,7 @@ class ModelServiceTest(unittest.TestCase):
         self.assertEqual(self.client.post("/v1/embeddings", json={"model": "test"}).json()["gpu"], "3")
         self.shell('export JUDGE_MODEL_NAME=ignored; source runs/serve_judge.sh; '
                    'test "$JUDGE_MODEL_NAME" = openai/gpt-6-luna; '
-                   'test "${JUDGE_ARGS[5]}" = "$JUDGE_MODEL_NAME"')
+                   'test "${JUDGE_ARGS[*]}" = "--base-url $LLM_PROXY_URL/v1 --judge-model $JUDGE_MODEL_NAME --concurrency 1"')
         models = self.client.get("/v1/models").json()["data"]
         self.assertEqual({item["id"] for item in models}, {"test", "openai/gpt-6-luna"})
         self.shell("python -m natural_rag_evals.llm_http_proxy.control models/release")

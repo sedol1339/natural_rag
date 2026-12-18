@@ -223,13 +223,20 @@ class JudgeAnswersTest(unittest.TestCase):
                         self.assertEqual(response.status_code, 400)
                     self.assertEqual(client.post("/admin/logging", json={"directory": None}).status_code, 200)
                 self.assertTrue((requests / "evaluate" / "old.json.gz").exists())
-                with patch.dict("os.environ", {"LLM_PROXY_URL": url, "LLM_PROXY_ROOT": str(requests)}):
+                from openai import AsyncOpenAI
+
+                with (
+                    patch.dict("os.environ", {"LLM_PROXY_URL": url, "LLM_PROXY_ROOT": str(requests),
+                                              "OPENAI_API_KEY": "private-key"}),
+                    patch("openai.AsyncOpenAI", wraps=AsyncOpenAI) as sdk,
+                ):
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",
-                        "--base-url", url + "/v1", "--api-key", "arbitrary",
+                        "--base-url", url + "/v1",
                         "--concurrency", "2",
                     ]), 0)
+                self.assertEqual(sdk.call_args.kwargs["api_key"], "local")
                 self.assertIsNone(proxy.recorder.directory)
                 self.assertEqual(proxy.recorder.active, 0)
                 with httpx.Client(base_url=url, trust_env=False,

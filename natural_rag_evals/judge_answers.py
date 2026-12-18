@@ -94,7 +94,7 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     base_url = os.getenv("OPENAI_BASE_URL")
     p.add_argument("--base-url", default=base_url, required=not base_url,
                    help="OpenAI-compatible judge endpoint (or set OPENAI_BASE_URL)")
-    p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"),
+    p.add_argument("--api-key",
                    help="API key for the judge endpoint (or set OPENAI_API_KEY)")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
@@ -148,19 +148,23 @@ def _evaluate_run(args: argparse.Namespace) -> int:
 
     pending = {index: entry for index, entry in answers.items() if entry.rubric_evals is None}
     proxy_url = os.getenv("LLM_PROXY_URL")
+    api_key = args.api_key
     logs = nullcontext()
     if proxy_url and args.base_url.rstrip("/") == proxy_url.rstrip("/") + "/v1":
+        api_key = api_key or "local"
         log_dir = Path(os.environ["LLM_PROXY_ROOT"]).resolve() / "evaluate"
         for path in (args.answers_dir, args.dataset_path, out):
             if path.resolve().is_relative_to(log_dir):
                 raise ValueError(f"{path} must be outside the evaluation log directory {log_dir}")
         logs = recording("evaluate", directory=f"evaluate/{{header:{QUESTION_INDEX_HEADER}}}/raw")
+    elif api_key is None:
+        api_key = os.environ.get("OPENAI_API_KEY", "token-abc123")
     with logs:
         if pending:
             print(f"Judging with {args.judge_model} at {args.base_url}")
             try:
                 asyncio.run(judge_all(
-                    pending, questions, args.judge_model, args.base_url, args.api_key, args.concurrency,
+                    pending, questions, args.judge_model, args.base_url, api_key, args.concurrency,
                 ))
             except JudgeError as exc:
                 print(f"evaluate: {exc}", file=sys.stderr, flush=True)
