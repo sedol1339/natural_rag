@@ -118,6 +118,22 @@ class DashboardServerTest(unittest.TestCase):
         self.assertNotIn("SECRET", json.dumps(info))
         self.assertTrue(broken["unreadable"])
         self.assertEqual(self.dashboard.lookup("api/runs/config/index.json"), {"requests": []})
+        index_raw = self.run / "requests/index/raw"
+        index_raw.mkdir(parents=True)
+        with gzip.open(index_raw / "000001-preview.json.gz", "wt") as stream:
+            json.dump({
+                "request": {"headers": {"authorization": "SECRET"}, "body": {"messages": [
+                    {"role": "system", "content": "x" * 1000},
+                    {"role": "user", "content": "Question"},
+                ]}},
+                "response": {"body": {"usage": {"prompt_tokens": 15, "completion_tokens": 0},
+                                      "choices": [{"message": {"role": "assistant", "content": "Reply"}}]}},
+            }, stream)
+        preview, = self.dashboard.lookup("api/runs/config/index.json")["requests"]
+        self.assertEqual((preview["input_tokens"], preview["output_tokens"]), (15, 0))
+        self.assertEqual([m["role"] for m in preview["previews"]], ["system", "user", "assistant"])
+        self.assertEqual(preview["previews"][0]["text"], "x" * 320)
+        self.assertNotIn("SECRET", json.dumps(preview))
         record = self.dashboard.lookup("api/runs/config/0/inference/1.json")
         self.assertEqual(record["duration_ms"], 11)
         (self.run / "requests/infer").rename(self.run / "requests/evaluate")

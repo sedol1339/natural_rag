@@ -168,10 +168,13 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
     .map(file => 'api/runs/dense_512/33/' + file))
   find('dialog[open] button').click()
   find('nav a').click()
-  for (let i = 0; i < 100 && !find('.index-details pre'); i++) await wait(20)
+  for (let i = 0; i < 100 && !find('.index-details'); i++) await wait(20)
   assert.match(find('.index-details').textContent, /UTC/)
-  assert.match(find('.index-details pre').textContent, /index started/)
-  assert.ok(find('.index-table button').disabled)
+  assert.match(find('.index-details').textContent, /No recorded requests/)
+  find('.index-table .current button').click()
+  for (let i = 0; i < 100 && !find('dialog .engine-log'); i++) await wait(20)
+  assert.match(find('dialog .engine-log').textContent, /index started/)
+  find('dialog button').click()
   window.close()
 })
 
@@ -186,25 +189,43 @@ test('index-only runs, missing times and recorded requests', async () => {
     if (file === 'api/summary.json') return snapshot
     if (file === 'api/runs/next/index.txt') return '<img src=x>\nend'
     if (file === 'api/runs/next/index.json') return { requests: [
-      { model: 'test', duration_ms: 1500, status: 200 }, { unreadable: true },
+      { model: 'test', duration_ms: 1500, status: 200, input_tokens: 123, output_tokens: 0,
+        previews: [{ role: 'system', text: 'System instructions' }, { role: 'user', text: '<img src=x>' },
+          { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Result' }] }, { unreadable: true },
     ] }
     if (file.endsWith('/index/1.json')) return { messages: [{ role: 'user', content: 'Index this' }],
       choices: 1, reply: { role: 'assistant', content: 'OK' } }
     throw new Error(file)
   })
   await wait(20)
-  assert.match(find('.index-details').textContent, /No index.log/)
+  assert.match(find('.index-details').textContent, /No recorded requests/)
   assert.equal(find('.index-details dd').textContent, '—')
   assert.ok(find('.index-table button').disabled)
   assert.equal(requests.length, 1)
-  find('.index-table tbody tr:last-child button').click()
+  find('.index-table tbody tr:last-child a').click()
   await wait(25)
-  assert.equal(window.location.hash, '#/indexing?config=next&logs=index&request=1&message=1')
+  assert.equal(window.location.hash, '#/indexing?config=next')
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.index-requests .tokens'), el => el.textContent), ['123', '0'])
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.role-letter'), el => el.textContent.trim()), ['S', 'U', 'A', 'T'])
+  assert.equal(find('.index-requests img'), null)
+  find('.index-table .current button').click()
+  await wait(20)
   assert.match(find('.current').textContent, /error.*Unconfirmed/)
   assert.match(find('.index-details').textContent, /00:04:05.000 UTC/)
   assert.match(find('.index-details').textContent, /0 ms/)
   assert.equal(find('.engine-log').textContent, '<img src=x>\nend')
   assert.equal(find('.engine-log img'), null)
+  find('dialog button').click()
+  await wait(10)
+  assert.equal(find('dialog'), null)
+  find('.index-requests button[data-request="2"]').click()
+  await wait(20)
+  assert.equal(window.location.hash, '#/indexing?config=next&logs=index&request=2&message=1')
+  assert.match(find('dialog [role=alert]').textContent, /Cannot read request 2/)
+  const picker = find('dialog select')
+  picker.value = '1'
+  picker.dispatchEvent(new window.Event('change'))
+  await wait(20)
   assert.match(find('dialog[open]').textContent, /1.500 s/)
   assert.equal(find('article pre').textContent, 'Index this')
   const select = find('dialog select')
@@ -214,6 +235,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.match(find('dialog [role=alert]').textContent, /Cannot read request 2/)
   assert.equal(find('article'), null)
   assert.ok(!requests.some(file => file.endsWith('/index/2.json')))
+  assert.equal(requests.filter(file => file.endsWith('/index.json')).length, 1)
   window.close()
 })
 
@@ -358,6 +380,6 @@ test('direct links fetch only the requested attempt and preserve the result on c
   assert.equal(window.history.length, length)
   assert.equal(window.location.hash, base)
   assert.equal(find('dialog'), null)
-  assert.equal(window.document.activeElement, find('.current button'))
+  assert.equal(window.document.activeElement, find('.index-requests button[data-request="2"]'))
   window.close()
 })

@@ -62,13 +62,57 @@ def request_info(record: dict) -> dict:
     }
 
 
-def request_list(directory: Path) -> dict:
+def index_preview(record: dict) -> dict:
+    request = (record.get("request") or {}).get("body")
+    body = (record.get("response") or {}).get("body")
+    usage = body.get("usage") if isinstance(body, dict) else None
+    usage = usage if isinstance(usage, dict) else {}
+
+    def tokens(primary: str, alternative: str) -> int | None:
+        value = usage.get(primary, usage.get(alternative))
+        return value if type(value) is int and value >= 0 else None
+
+    messages = request.get("messages") if isinstance(request, dict) else None
+    messages = list(messages[:4]) if isinstance(messages, list) else []
+    if len(messages) < 4 and isinstance(body, dict):
+        choices = body.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            reply = choices[0].get("message")
+            if isinstance(reply, dict):
+                messages.append({**reply, "role": reply.get("role") or "assistant"})
+
+    previews = []
+    for message in messages:
+        if not isinstance(message, dict):
+            previews.append({"role": "unknown", "text": ""})
+            continue
+        role = message.get("role")
+        content = message.get("content")
+        if not content and message.get("tool_calls"):
+            content = message_fields(message).get("tool_calls")
+        if isinstance(content, str):
+            text = content
+        else:
+            text = json.dumps(content, ensure_ascii=False) if content is not None else ""
+        previews.append({"role": role if isinstance(role, str) else "unknown", "text": text[:320]})
+    return {
+        "input_tokens": tokens("prompt_tokens", "input_tokens"),
+        "output_tokens": tokens("completion_tokens", "output_tokens"),
+        "previews": previews,
+    }
+
+
+def request_list(directory: Path, *, include_previews: bool = False) -> dict:
     """Keep the original attempt numbers even if individual archives are broken."""
     requests = []
     for path in archives(directory):
         try:
-            requests.append(request_info(read_record(path)))
-        except (OSError, EOFError, ValueError, AttributeError, zlib.error):
+            record = read_record(path)
+            info = request_info(record)
+            if include_previews:
+                info.update(index_preview(record))
+            requests.append(info)
+        except (OSError, EOFError, ValueError, AttributeError, TypeError, zlib.error):
             requests.append({"unreadable": True})
     return {"requests": requests}
 

@@ -6,10 +6,11 @@ import type { Attempt, RequestInfo } from '../../types'
 import type { LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
 
-const props = defineProps<{ context: LogRoute }>()
+const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string }>()
 const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
-const rows = shallowRef<RequestInfo[]>()
+const fetchedRows = shallowRef<RequestInfo[]>()
+const rows = computed(() => props.context.stage === 'index' ? props.indexRows : fetchedRows.value)
 const number = computed({
   get: () => props.context.request,
   set: request => emit('update', { ...props.context, request, message: 1 }),
@@ -17,16 +18,19 @@ const number = computed({
 const current = computed(() => rows.value?.[number.value - 1])
 const detail = shallowRef<Attempt>()
 const error = ref('')
+const listError = ref('')
+const loadError = computed(() => props.context.stage === 'index' ? props.indexError : listError.value)
 const listController = new AbortController()
 
 onMounted(async () => {
   modal.value?.showModal()
+  if (props.context.stage === 'index') return
   const { signal } = listController
   try {
     const result = await requests(props.context, signal)
-    if (!signal.aborted) rows.value = result.requests
+    if (!signal.aborted) fetchedRows.value = result.requests
   } catch (e) {
-    if (!signal.aborted) error.value = String(e)
+    if (!signal.aborted) listError.value = String(e)
   }
 })
 onBeforeUnmount(() => {
@@ -46,7 +50,7 @@ watch(current, async (row, _, cleanup) => {
   } catch (e) {
     if (!controller.signal.aborted) error.value = String(e)
   }
-})
+}, { immediate: true })
 
 function status(row: RequestInfo) {
   const failed = row.failed || (row.status ?? 0) >= 400
@@ -74,7 +78,7 @@ function status(row: RequestInfo) {
           <span v-if="context.stage !== 'evaluation'">Duration {{ duration(current.duration_ms) }}</span>
         </template>
       </div>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="loadError || error" role="alert">{{ loadError || error }}</p>
       <p v-else-if="!rows">Loading requests…</p>
       <p v-else-if="!current" role="alert">Request {{ number }} is no longer available. Reload the page.</p>
       <p v-else-if="current.unreadable" role="alert">Cannot read request {{ number }}.</p>

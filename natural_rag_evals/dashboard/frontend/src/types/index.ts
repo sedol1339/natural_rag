@@ -51,6 +51,9 @@ export interface RequestInfo {
   status?: number | null
   duration_ms?: number | null
   failed?: boolean
+  input_tokens?: number | null
+  output_tokens?: number | null
+  previews?: { role: string; text: string }[]
 }
 
 export interface LogContext {
