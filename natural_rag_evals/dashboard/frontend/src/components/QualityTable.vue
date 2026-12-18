@@ -78,6 +78,10 @@ function timeCell(value: number | null | undefined) {
   return value > 99000 ? 'X' : String(roundedSeconds(value))
 }
 
+function summaryTime(value: number | null | undefined, digits: number) {
+  return value == null ? '—' : (value / 1000).toFixed(digits)
+}
+
 function timeTitle(value: number | null | undefined) {
   if (value == null) return 'No timing'
   return Number((value / 1000).toFixed(6)) + ' s'
@@ -134,7 +138,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
       <span><i class="missing"></i>No answer</span>
       <span><i class="unrated"></i>{{ showTimings ? 'No timing' : 'No evaluation' }}</span>
       <template v-if="showTimings && timingData">
-        <span>X = &gt;99 s</span>
+        <span>Question TTFT &gt;99 s = X</span>
         <span v-if="ttftRange">TTFT {{ roundedSeconds(ttftRange[0]) }} s <i class="time-gradient"></i> {{ roundedSeconds(ttftRange[1]) }} s</span>
         <span v-if="indexRange">Index {{ roundedSeconds(indexRange[0]) }} s <i class="time-gradient"></i> {{ roundedSeconds(indexRange[1]) }} s</span>
       </template>
@@ -165,12 +169,12 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
                 :class="{ unrated: run.index.duration_ms == null }"
                 :style="{ backgroundColor: timeColor(run.index.duration_ms, indexRange) }"
                 :title="timeTitle(run.index.duration_ms)">
-              {{ timeCell(run.index.duration_ms) }}
+              {{ summaryTime(run.index.duration_ms, 0) }}
             </td>
             <td v-if="showTimings" class="mean" :class="{ unrated: timingMeans[run.config] == null }"
                 :style="{ backgroundColor: timeColor(timingMeans[run.config], ttftRange) }"
                 :title="timeTitle(timingMeans[run.config])">
-              {{ timeCell(timingMeans[run.config]) }}
+              {{ summaryTime(timingMeans[run.config], 2) }}
             </td>
             <td v-else class="mean" :style="{ backgroundColor: color(run.mean === null ? null : { actual: run.mean, maximum: 1 }) }">
               {{ run.mean?.toFixed(3) ?? '—' }}
@@ -199,7 +203,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
 .legend { flex-wrap: wrap }
 .legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
-.timing-matrix { --index-width: 60px; --mean-width: 68px; --question-width: 44px }
+.timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 44px }
 .timing-matrix table {
   table-layout: fixed;
   width: calc(var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));

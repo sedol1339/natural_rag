@@ -450,7 +450,7 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 test('timings table shows TTFT, means and an independent index duration scale', async () => {
   const snapshot = { ...data, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
-    { ...data.runs[1], index: { requests: 0, duration_ms: 99_001 } },
+    { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
     if (file === 'api/summary.json') return snapshot
@@ -468,12 +468,13 @@ test('timings table shows TTFT, means and an independent index duration scale', 
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Mean'])
   const rows = window.document.querySelectorAll('.matrix tbody tr')
-  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '2')
+  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
   assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
+  assert.equal(rows[1].querySelector('.mean').textContent.trim(), '101.00')
   assert.equal(rows[0].querySelector('.index-time').textContent.trim(), '99')
   assert.equal(rows[0].querySelector('.index-time').title, '99 s')
-  assert.equal(rows[1].querySelector('.index-time').textContent.trim(), 'X')
-  assert.equal(rows[1].querySelector('.index-time').title, '99.001 s')
+  assert.equal(rows[1].querySelector('.index-time').textContent.trim(), '1235')
+  assert.equal(rows[1].querySelector('.index-time').title, '1234.56789 s')
   assert.equal(find('.timing-matrix col.question-column').span, 3)
   assert.equal(rows[0].querySelector('.index-time').style.backgroundColor, 'rgb(76, 175, 80)')
   assert.equal(rows[1].querySelector('.index-time').style.backgroundColor, 'rgb(244, 67, 54)')
