@@ -77,21 +77,11 @@ RAGU сохраняет описание в манифесте и использ
 
 ## OpenAI-совместимый эмбеддер на своей машине
 
-Для готового индекса нужен совместимый эмбеддер. Если при сборке
-использовался gte-multilingual-base, поднимите его в отдельном окружении. Команды
-используют пути Windows.
+Для поиска по готовому индексу используйте ту же модель эмбеддингов,
+что и при сборке. [Локальная конфигурация RAGU](configs/ragu_local.sh)
+запускает `gte-multilingual-base` через [прокси моделей](../../runs/README.md).
 
-```bash
-python -m venv .venv_embed
-.venv_embed/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-.venv_embed/Scripts/python -m pip install "sentence-transformers>=3,<6" "transformers>=4.40,<5"
-.venv_embed/Scripts/python natural_rag_evals/serve_local_models/serve_embedder.py --port 8002
-```
-
-Первый запуск скачивает около 600 МБ и код модели (`trust_remote_code`).
-Для RTX 50xx используйте PyTorch из `whl/cu128`.
-
-Передайте серверу параметры эмбеддера.
+Если эмбеддер запущен отдельно на порту 8002, передайте серверу параметры
 
 ```text
 --embed-base-url http://127.0.0.1:8002/v1

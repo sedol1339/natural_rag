@@ -13,18 +13,11 @@
 
 ### Локальные модели
 
-Запустите локальный сервер эмбеддингов в отдельном окружении с
-`sentence-transformers` и `torch` либо используйте другой совместимый
-сервер. Для Qwen3 нужен `transformers>=4.51`.
+Для запуска через vLLM см. [конфигурацию Dense](configs/dense_512.sh)
+и [инструкцию запуска](../../runs/README.md).
 
-```bash
-python natural_rag_evals/serve_local_models/serve_embedder.py \
-  --model Qwen/Qwen3-Embedding-0.6B \
-  --served-model-name Qwen/Qwen3-Embedding-0.6B \
-  --port 8002
-```
-
-Для этого эмбеддера задайте `EMBED_BASE_URL=http://127.0.0.1:8002/v1`,
+Если отдельный OpenAI-совместимый сервер обслуживает Qwen3-Embedding
+на порту 8002, задайте `EMBED_BASE_URL=http://127.0.0.1:8002/v1`,
 `EMBED_API_KEY=local` и `EMBED_MODEL=Qwen/Qwen3-Embedding-0.6B`.
 Укажите отдельный каталог индекса. Для сравнения с GraphRAG оставьте
 `OPENAI_API_KEY` и общий генератор `gpt-4o-mini`.
