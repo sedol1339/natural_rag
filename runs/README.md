@@ -26,7 +26,7 @@ source runs/common.sh && start_llm_proxy
 Если прокси уже отвечает, команда оставляет его работающим. Без установленного
 шаблона она запускает Python через `setsid`. Лог по умолчанию находится в
 `generated/llm-proxy-8100.log`. Для запуска на переднем плане выполните
-`python -m natural_rag_evals.llm_http_proxy`.
+`python -m natural_rag_evals.serve_models`.
 
 Для автозапуска и перезапуска при сбоях можно установить службу.
 Шаблон рассчитан на репозиторий в
@@ -36,7 +36,7 @@ source runs/common.sh && start_llm_proxy
 
 ```bash
 mkdir -p ~/.config/systemd/user
-install -m 644 natural_rag_evals/llm_http_proxy/natural-rag-models@.service ~/.config/systemd/user/
+install -m 644 natural_rag_evals/serve_models/natural-rag-models@.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now natural-rag-models@8100.service
 ```

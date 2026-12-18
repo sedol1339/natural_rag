@@ -15,7 +15,7 @@ from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals import QUESTION_INDEX_HEADER
-from natural_rag_evals.llm_http_proxy.client import recording
+from natural_rag_evals.serve_models.client import recording
 from natural_rag_evals.load_results import load_answer
 from natural_rag_evals.utils import atomic_write, lock_output
 

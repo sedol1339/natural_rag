@@ -11,7 +11,7 @@ import sys
 from typing import Any
 
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
-from natural_rag_evals.llm_http_proxy.client import recording, set_directory
+from natural_rag_evals.serve_models.client import recording, set_directory
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
 from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate

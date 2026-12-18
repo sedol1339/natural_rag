@@ -12,7 +12,7 @@
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`) |
 | `natural_rag_evals/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
 | `natural_rag_evals/` | CLI для индексации и инференса, атомарная запись артефактов, оценка, отчёты и дашборд |
-| `natural_rag_evals/llm_http_proxy/` | Прокси моделей и управление процессами vLLM |
+| `natural_rag_evals/serve_models/` | Прокси моделей и управление процессами vLLM |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | [`runs/`](runs/README.md) | Список экспериментов, общие Bash-функции запуска и расчёт путей к результатам |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
@@ -133,7 +133,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 `finished_at` в `answers/<i>.json`. Относительные тайминги, например
 `timing_ms` в логе прокси, измеряйте монотонными часами.
 
-`source runs/common.sh` задаёт адрес демона `natural_rag_evals.llm_http_proxy`
+`source runs/common.sh` задаёт адрес демона `natural_rag_evals.serve_models`
 на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Установка пользовательской службы
 описана в [runs/README.md](runs/README.md). Демон управляет процессами vLLM,
 регистрирует маршруты по полю JSON `model` и подставляет ключи.

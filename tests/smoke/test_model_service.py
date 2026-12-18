@@ -54,7 +54,7 @@ class ModelServiceTest(unittest.TestCase):
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
                         PATH=str(Path(sys.executable).parent) + ":" + os.environ["PATH"])
         self.server = subprocess.Popen(
-            [sys.executable, "-m", "natural_rag_evals.llm_http_proxy"],
+            [sys.executable, "-m", "natural_rag_evals.serve_models"],
             cwd=tmp.name, env=self.env, stderr=subprocess.DEVNULL,
         )
         self.addCleanup(self.shutdown)
@@ -120,7 +120,7 @@ class ModelServiceTest(unittest.TestCase):
                    'test "${JUDGE_ARGS[*]}" = "--base-url $LLM_PROXY_URL/v1 --judge-model $JUDGE_MODEL_NAME --concurrency 1"')
         models = self.client.get("/v1/models").json()["data"]
         self.assertEqual({item["id"] for item in models}, {"test", "openai/gpt-6-luna"})
-        self.shell("python -m natural_rag_evals.llm_http_proxy.control models/release")
+        self.shell("python -m natural_rag_evals.serve_models.control models/release")
         self.shell("OUTPUT_DIR=$OUTPUT_DIR/other; " + serve)
         self.assertEqual(pid, self.wait_file("test"))
         self.shell("stop_models")

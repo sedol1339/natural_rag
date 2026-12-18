@@ -1,4 +1,4 @@
-"""Loopback proxy for OpenAI-compatible model requests."""
+"""Manage vLLM servers and route OpenAI-compatible requests to local models and OpenRouter."""
 
 import base64
 from datetime import UTC, datetime
