@@ -125,6 +125,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
-def create_server(dataset: str, port: int, *, generated: Path = PROJECT_ROOT / "generated") -> ThreadingHTTPServer:
+def create_server(
+    dataset: str, port: int, *, host: str = "127.0.0.1", generated: Path = PROJECT_ROOT / "generated",
+) -> ThreadingHTTPServer:
     dashboard = Dashboard(dataset, generated)
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, dashboard=dashboard))
+    return ThreadingHTTPServer((host, port), partial(Handler, dashboard=dashboard))

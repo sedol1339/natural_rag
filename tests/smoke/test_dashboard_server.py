@@ -129,6 +129,13 @@ class DashboardServerTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.dashboard.lookup(base + "/0.json")
 
+    def test_bind_address(self):
+        with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
+            with create_server("example", 0, generated=self.root / "generated") as server:
+                self.assertEqual(server.server_address[0], "127.0.0.1")
+            with create_server("example", 0, host="0.0.0.0", generated=self.root / "generated") as server:
+                self.assertEqual(server.server_address[0], "0.0.0.0")
+
     def test_http(self):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
             server = create_server("example", 0, generated=self.root / "generated")
