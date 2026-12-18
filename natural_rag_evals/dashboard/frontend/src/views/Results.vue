@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { ref, shallowRef, watch } from 'vue'
+import { details } from '../api'
+import type { Selection } from '../router'
+import type { Summary, Question, Answer } from '../types'
+import QualityTable from '../components/QualityTable.vue'
+import QuestionCard from '../components/QuestionCard.vue'
+import AnswerCard from '../components/AnswerCard.vue'
+import RubricsTable from '../components/RubricsTable.vue'
+
+const props = defineProps<{ data: Summary; selection: Selection }>()
+const cards = shallowRef<[Question, Answer]>()
+const error = ref('')
+watch(() => props.selection, async ({ run, question }, _, cleanup) => {
+  cards.value = undefined
+  error.value = ''
+  if (!run || question === undefined) return
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    const result = await details(props.data.build, props.data.runs.indexOf(run), question, controller.signal)
+    if (!controller.signal.aborted) cards.value = result
+  } catch (e) {
+    if (!controller.signal.aborted) error.value = String(e)
+  }
+}, { immediate: true })
+</script>
+
+<template>
+  <p v-if="!data.questions.length">No answers or evaluations available.</p>
+  <QualityTable v-else :data :selection />
+  <template v-if="selection.run && selection.question !== undefined">
+    <p v-if="error" role="alert">{{ error }}</p>
+    <div v-else-if="cards" class="columns">
+      <QuestionCard :question="cards[0]" :index="selection.question" />
+      <div class="stack">
+        <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer" />
+        <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score" />
+      </div>
+    </div>
+    <p v-else>Loading question {{ selection.question }}…</p>
+  </template>
+</template>

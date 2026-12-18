@@ -22,4 +22,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["natural_rag*"]
-exclude = ["engines*", "logs*", "runs*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
+exclude = ["natural_rag_evals.dashboard.frontend*", "natural_rag_evals.dashboard.static*", "engines*", "logs*", "runs*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
+
+
+[tool.setuptools.package-data]
+"natural_rag_evals.dashboard" = ["static/index.html", "static/assets/*.js", "static/assets/*.css"]

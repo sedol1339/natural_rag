@@ -105,6 +105,12 @@ class DashboardExportTest(unittest.TestCase):
             thread.start()
             client = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
             try:
+                assets = list((self.out / "assets").iterdir())
+                self.assertEqual({asset.suffix for asset in assets}, {".css", ".js"})
+                for asset in assets:
+                    self.assertIn(asset.name, (self.out / "index.html").read_text())
+                    client.request("GET", "/assets/" + asset.name)
+                    self.assertEqual(client.getresponse().read(), asset.read_bytes())
                 for path, status in [("/", 200), ("/summary.json", 200), ("/%2e%2e/private", 404),
                                      ("/.natural-rag-dashboard", 404), (f"/{version}/runs/", 404)]:
                     client.request("GET", path)

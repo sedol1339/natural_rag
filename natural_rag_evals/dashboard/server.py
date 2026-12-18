@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 
 PUBLIC_PATH = re.compile(
+    r"assets/index-[a-zA-Z0-9_-]+\.(?:js|css)|"
     r"index\.html|summary\.json|[0-9a-f]{32}/(?:questions/\d+\.json|runs/\d+/(?:index\.txt|\d+\.(?:txt|json)))"
 )
 

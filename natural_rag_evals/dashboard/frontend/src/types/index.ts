@@ -1,0 +1,45 @@
+export interface Score { actual: number; maximum: number }
+export interface Cell {
+  has_answer: boolean
+  score: Score | null
+  has_log: boolean
+  inference: number
+  evaluation: number
+}
+export interface Run {
+  config: string
+  index_done: boolean
+  answers_done: boolean
+  evals_done: boolean
+  index: {
+    status: string | null
+    started_at: string | null
+    finished_at: string | null
+    duration_ms: number | null
+    has_log: boolean
+    requests: number
+  }
+  mean: number | null
+  cells: Record<number, Cell>
+}
+export interface Summary {
+  schema_version: number
+  build: string
+  dataset: string
+  questions: number[]
+  runs: Run[]
+}
+export interface Question {
+  text: string
+  reference_answers: string[]
+  metadata: Record<string, unknown>
+  relevant: { doc_id: string; loc: (string | [number, number])[] | null }[] | null
+  rules: Record<string, { rubric: string; score: number; comment: string | null }>
+}
+export interface Answer {
+  answer: string | null
+  unevaluated_tail: string | null
+  prompt: string | null
+  verdicts: Record<string, { decision: boolean; reasoning: string; confidence: string }> | null
+  timing: { duration_ms: number | null; first_token_offset_ms: number | null } | null
+}

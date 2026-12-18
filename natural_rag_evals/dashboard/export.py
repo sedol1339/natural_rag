@@ -1,9 +1,9 @@
 """Write a self-contained snapshot from an explicit selection of public fields."""
 
 import hashlib
-import html
 import json
 import re
+import shutil
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -103,13 +103,12 @@ def write_snapshot(results: Results, root: Path) -> None:
     write_json(root / "summary.json", {
         "schema_version": 1, "build": version, "dataset": results.name, "questions": indices, "runs": runs,
     })
-    # Temporary landing page until the Vue bundle is integrated.
-    title = html.escape(results.name)
-    (root / "index.html").write_text(
-        f'<!doctype html><meta charset="utf-8"><title>{title}</title><h1>{title}</h1>'
-        f'<p>{len(runs)} pipelines, {len(indices)} questions</p><a href="summary.json">Summary</a>',
-        encoding="utf-8",
-    )
+    static = Path(__file__).with_name("static")
+    shutil.copyfile(static / "index.html", root / "index.html")
+    (root / "assets").mkdir()
+    for pattern in ("index-*.js", "index-*.css"):
+        for asset in (static / "assets").glob(pattern):
+            shutil.copyfile(asset, root / "assets" / asset.name)
 
 
 MARKER = ".natural-rag-dashboard"

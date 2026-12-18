@@ -14,8 +14,11 @@ python -m natural_rag_evals.dashboard --dataset bl_medium --port 8051
 старые ссылки на файлы деталей перестают работать. Обновите страницу для
 загрузки новой сводки.
 
-Пока идёт разработка Vue-интерфейса, стартовая страница даёт ссылку на
-сводку. Старый Dash доступен через `python -m natural_rag_evals.dashboard.legacy`
+На вкладке Inference & Evaluation выберите ячейку таблицы. Ссылка
+[на вопрос 33](http://127.0.0.1:8051/#/results?config=dense_512&question=33)
+открывает соответствующий результат в снимке `bl_medium`. Вкладка Indexing
+пока показывает список конфигов, статус и число записанных запросов.
+Старый Dash доступен через `python -m natural_rag_evals.dashboard.legacy`
 с установленным extra `dashboard`.
 
 ## Формат версии 1
@@ -56,3 +59,21 @@ python -m natural_rag_evals.dashboard --dataset bl_medium --port 8051
 Публикуйте только проверенную сборку. Вопросы, метаданные, промпты, ответы
 и логи могут содержать непубличные сведения. Маскирование заголовка
 Authorization в логах не гарантирует удаление всех секретов.
+
+## Разработка интерфейса
+
+Готовые ресурсы Vue входят в Python-пакет. Для запуска Node.js не нужен.
+Для пересборки используйте Node.js 24 и npm. Из корня репозитория выполните
+
+```bash
+frontend=natural_rag_evals/dashboard/frontend
+npm --prefix "$frontend" ci
+npm --prefix "$frontend" run build
+npm --prefix "$frontend" test
+```
+
+Команда сборки проверяет типы и заменяет `dashboard/static/`. Коммитьте
+этот каталог вместе с изменениями исходников. Затем пересоберите снимок.
+Чтобы дополнительно проверить интерфейс на реальном прогоне, задайте
+`DASHBOARD_SITE="$PWD/build/dashboard/bl_medium"` перед командой тестов.
+Тесты используют jsdom и не измеряют расположение элементов на экране.
