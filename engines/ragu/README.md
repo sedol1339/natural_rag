@@ -136,6 +136,8 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 
 ## Прогоны BL
 
+[Визуализация сохранённого графа](analysis/README.md).
+
 [Сценарий экспериментов](../../runs/all_experiments.sh) подключает
 [`ragu_local`](configs/ragu_local.sh). `Qwen3.6-35B-A3B` строит граф
 и отвечает на вопросы. Режим `local` выполняет графовый поиск напрямую.
