@@ -5,8 +5,13 @@ import gzip
 import json
 import logging
 from pathlib import Path
+import re
 from threading import BoundedSemaphore, Condition
 from uuid import uuid4
+
+
+HEADER_SEGMENT = re.compile(r"\{header:([A-Za-z0-9!#$%&'*+.^_`|~-]+)\}")
+SAFE_SEGMENT = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def write_record(directory: Path, record: dict) -> None:
@@ -26,39 +31,50 @@ class Recorder:
         self.root = root.resolve()
         self.directory = None
         self.sequences: dict[Path, int] = {}
-        self.recording_evaluations = False
         self.active = 0
         self.condition = Condition()
         self.pool = ThreadPoolExecutor(max_workers=2)
         self.slots = BoundedSemaphore(16)
         self.failed = False
 
+    def resolve(self, parts):
+        directory = self.root.joinpath(*parts).resolve()
+        if self.root not in directory.parents:
+            raise ValueError("invalid log directory")
+        return directory
+
     def switch(self, relative: str | None):
         directory = None
         if relative is not None:
             if not isinstance(relative, str) or Path(relative).is_absolute():
                 raise ValueError("expected relative directory")
-            directory = (self.root / relative).resolve()
-            if self.root not in directory.parents:
-                raise ValueError("invalid log directory")
-            directory.mkdir(parents=True, exist_ok=True)
+            directory = Path(relative).parts
+            for part in directory:
+                if part == ".." or (("{" in part or "}" in part) and not HEADER_SEGMENT.fullmatch(part)):
+                    raise ValueError("invalid log directory component")
+            if not any(HEADER_SEGMENT.fullmatch(part) for part in directory):
+                self.resolve(directory).mkdir(parents=True, exist_ok=True)
         with self.condition:
             self.condition.wait_for(lambda: self.active == 0)
             if self.failed:
                 raise OSError("request logging failed, see proxy log")
             self.directory = directory
             self.sequences.clear()
-            self.recording_evaluations = relative == "evaluate"
 
-    def begin(self, record, judge_question: str | None = None):
+    def begin(self, record, headers):
         with self.condition:
-            directory = self.directory
-            if directory is None:
+            if self.directory is None:
                 return None
-            if self.recording_evaluations:
-                if judge_question and judge_question.isascii() and judge_question.isdecimal():
-                    directory = directory / judge_question
-                directory = directory / "raw"
+            parts = []
+            for part in self.directory:
+                header = HEADER_SEGMENT.fullmatch(part)
+                if header is None:
+                    parts.append(part)
+                elif SAFE_SEGMENT.fullmatch(value := headers.get(header[1], "")):
+                    parts.append(value)
+            if not parts:
+                return None
+            directory = self.resolve(parts)
             sequence = self.sequences.get(directory, 0) + 1
             self.sequences[directory] = sequence
             self.active += 1

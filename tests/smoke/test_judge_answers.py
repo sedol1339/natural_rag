@@ -168,7 +168,8 @@ class JudgeAnswersTest(unittest.TestCase):
             (requests / stage / "old.json.gz").touch()
         env = {
             "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
-            "LLM_PROXY_STAGE": "evaluate",
+            "LLM_PROXY_LOG_DIRECTORY": f"evaluate/{{header:{QUESTION_INDEX_HEADER}}}/raw",
+            "LLM_PROXY_RESET_DIRECTORY": "evaluate",
             "OPENROUTER_KEY": "upstream", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
@@ -192,10 +193,20 @@ class JudgeAnswersTest(unittest.TestCase):
                 with httpx.Client(base_url=url, trust_env=False) as client:
                     self.assertEqual(client.get("/admin/health").status_code, 200)
                     response = client.post("/admin/models", json={
-                        "model": "test-judge", "backend": "openrouter",
+                        "model": "test-judge", "backend": "openrouter", "require_parameters": True,
                     }, headers={"Authorization": "Bearer arbitrary"})
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "test-judge")
+                    response = client.post("/admin/logging", json={
+                        "directory": "custom/{header:X-Run}/{header:X-Item}/raw",
+                    })
+                    self.assertEqual(response.status_code, 200)
+                    for item in ("item-2", "../outside"):
+                        response = client.post("/v1/chat/completions", json={"model": "unknown"}, headers={
+                            "X-Run": "run_1", "X-Item": item,
+                        })
+                        self.assertEqual(response.status_code, 400)
+                    self.assertEqual(client.post("/admin/logging", json={"directory": None}).status_code, 200)
                 with proxy.recording():
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
@@ -214,6 +225,11 @@ class JudgeAnswersTest(unittest.TestCase):
 
         self.assertTrue((self.evals_dir / ".done").exists())
         self.assertTrue((requests / "infer" / "old.json.gz").exists())
+        self.assertEqual(
+            {path.parent.relative_to(requests / "custom").as_posix()
+             for path in (requests / "custom").rglob("*.json.gz")},
+            {"run_1/item-2/raw", "run_1/raw"},
+        )
         logs = requests / "evaluate"
         self.assertEqual({path.name for path in logs.iterdir()}, {"0", "2"})
         for index in (0, 2):

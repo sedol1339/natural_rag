@@ -1,4 +1,4 @@
-"""Loopback proxy for engine models and for rubric evaluation."""
+"""Loopback proxy for OpenAI-compatible model requests."""
 
 import base64
 from contextlib import contextmanager
@@ -15,7 +15,6 @@ from time import perf_counter
 
 import httpx
 
-from natural_rag_evals import QUESTION_INDEX_HEADER
 from natural_rag_evals.utils import lock_output
 
 from .recorder import Recorder
@@ -43,7 +42,6 @@ class Proxy(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", int(os.environ["LLM_PROXY_PORT"])), Handler)
         self.recorder = Recorder(Path(os.environ["LLM_PROXY_ROOT"]))
         self.owner_pid = int(os.getenv("LLM_PROXY_OWNER_PID", "0"))
-        self.judge_mode = os.getenv("LLM_PROXY_STAGE") == "evaluate"
         self.routes = {}
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
         self.clients = {
@@ -61,15 +59,20 @@ class Proxy(ThreadingHTTPServer):
 
     @contextmanager
     def recording(self):
-        if not self.judge_mode:
+        template = os.getenv("LLM_PROXY_LOG_DIRECTORY")
+        if not template:
             yield
             return
         root = self.recorder.root
         with lock_output(root / ".recording.lock"):
-            directory = root / "evaluate"
-            if directory.exists():
-                shutil.rmtree(directory)
-            self.recorder.switch("evaluate")
+            self.recorder.switch(template)
+            if reset := os.getenv("LLM_PROXY_RESET_DIRECTORY"):
+                relative = Path(reset)
+                directory = self.recorder.resolve(relative.parts)
+                if relative.is_absolute() or directory != root / relative:
+                    raise ValueError("invalid log reset directory")
+                if directory.exists():
+                    shutil.rmtree(directory)
             try:
                 yield
             finally:
@@ -92,7 +95,10 @@ class Proxy(ThreadingHTTPServer):
                 raise ValueError("OPENROUTER_KEY is required for the OpenRouter backend")
         else:
             raise ValueError("invalid backend")
-        route = (backend, url, key)
+        require_parameters = data.get("require_parameters", False)
+        if not isinstance(require_parameters, bool) or (require_parameters and backend != "openrouter"):
+            raise ValueError("require_parameters is an OpenRouter route option")
+        route = (backend, url, key, require_parameters)
         if self.routes.setdefault(model, route) != route:
             raise ValueError("model already registered with a different backend or URL")
 
@@ -158,7 +164,11 @@ class Handler(BaseHTTPRequestHandler):
                       request=dict(method="POST", headers=public_headers(self.headers)))
         directory = None
         if endpoint != "/embeddings" or self.server.log_embeddings:
-            directory = self.server.recorder.begin(record, self.headers.get(QUESTION_INDEX_HEADER))
+            try:
+                directory = self.server.recorder.begin(record, self.headers)
+            except ValueError as exc:
+                self.send_error(400, str(exc))
+                return
 
         def mark(event):
             timing[event] = round((perf_counter() - start) * 1000, 3)
@@ -176,9 +186,9 @@ class Handler(BaseHTTPRequestHandler):
             elif body.get("stream"):
                 status, result = 400, b'{"error":{"message":"streaming is disabled"}}'
             else:
-                backend, base, key = self.server.routes[model]
+                backend, base, key, require_parameters = self.server.routes[model]
                 record["backend"] = backend
-                if self.server.judge_mode and backend == "openrouter":
+                if require_parameters:
                     provider = body.get("provider")
                     body["provider"] = provider if isinstance(provider, dict) else {}
                     body["provider"]["require_parameters"] = True
@@ -222,16 +232,19 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    server = Proxy()
-    if model := os.getenv("LLM_PROXY_JUDGE_MODEL"):
+    with Proxy() as server:
         try:
-            server.register({"model": model, "backend": "openrouter"})
+            if model := os.getenv("LLM_PROXY_DEFAULT_MODEL"):
+                server.register({
+                    "model": model, "backend": "openrouter",
+                    "require_parameters": os.getenv("LLM_PROXY_REQUIRE_PARAMETERS") == "1",
+                })
+            with server.recording():
+                signal.signal(signal.SIGTERM, server.stop)
+                signal.signal(signal.SIGINT, server.stop)
+                server.serve_forever()
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
-    with server.recording(), server:
-        signal.signal(signal.SIGTERM, server.stop)
-        signal.signal(signal.SIGINT, server.stop)
-        server.serve_forever()
     server.recorder.pool.shutdown()
     for client in server.clients.values():
         client.close()
