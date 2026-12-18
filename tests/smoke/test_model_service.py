@@ -91,8 +91,11 @@ class ModelServiceTest(unittest.TestCase):
         self.shell("serve_model local test", False)
         self.shell("OUTPUT_DIR=$OUTPUT_DIR/other serve_model local other", False)
         self.assertEqual(self.client.post("/v1/embeddings", json={"model": "test"}).json()["gpu"], "3")
-        self.shell("source runs/serve_judge.sh; test ${#JUDGE_ARGS[@]} = 8")
-        self.assertEqual(len(self.client.get("/v1/models").json()["data"]), 2)
+        self.shell('export JUDGE_MODEL_NAME=ignored; source runs/serve_judge.sh; '
+                   'test "$JUDGE_MODEL_NAME" = openai/gpt-6-luna; '
+                   'test "${JUDGE_ARGS[5]}" = "$JUDGE_MODEL_NAME"')
+        models = self.client.get("/v1/models").json()["data"]
+        self.assertEqual({item["id"] for item in models}, {"test", "openai/gpt-6-luna"})
         self.shell("python -m natural_rag_evals.llm_http_proxy.control models/release")
         self.shell("OUTPUT_DIR=$OUTPUT_DIR/other; " + serve)
         self.assertEqual(pid, self.wait_file("test"))
