@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import type { Summary, Run } from '../types'
+import type { LogContext, Summary, Run } from '../types'
 import { link, type Selection } from '../router'
 import { duration, utc } from '../time'
 import EngineLog from '../components/EngineLog.vue'
 import LogButton from '../components/LogButton.vue'
 
 defineProps<{ data: Summary; selection: Selection }>()
+defineEmits<{ logs: [context: LogContext] }>()
 function select(run: Run) {
   location.hash = link('indexing', run)
 }
@@ -26,7 +27,7 @@ function select(run: Run) {
           </td>
           <td>{{ duration(run.index.duration_ms) }}</td>
           <td>{{ run.index.requests }}</td>
-          <td><LogButton :config="run.config" stage="index" :count="run.index.requests" /></td>
+          <td><LogButton @logs="$emit('logs', $event)" :config="run.config" stage="index" :count="run.index.requests" /></td>
         </tr>
       </tbody>
     </table>

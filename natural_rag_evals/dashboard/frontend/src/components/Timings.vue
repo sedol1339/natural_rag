@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { duration } from '../time'
-import type { Answer, Cell } from '../types'
+import type { LogContext, Answer, Cell } from '../types'
 import EngineLog from './EngineLog.vue'
 import LogButton from './LogButton.vue'
 defineProps<{ config: string; question: number; cell: Cell; timing: Answer['timing'] }>()
+defineEmits<{ logs: [context: LogContext] }>()
 const expanded = ref(false)
 </script>
 
@@ -17,8 +18,8 @@ const expanded = ref(false)
       <dd>{{ duration(timing?.first_token_offset_ms) }}</dd>
     </dl>
     <div class="actions">
-      <LogButton :config :question stage="inference" :count="cell.inference" />
-      <LogButton :config :question stage="evaluation" :count="cell.evaluation" />
+      <LogButton @logs="$emit('logs', $event)" :config :question stage="inference" :count="cell.inference" />
+      <LogButton @logs="$emit('logs', $event)" :config :question stage="evaluation" :count="cell.evaluation" />
     </div>
     <details v-if="cell.has_log" @toggle="expanded = ($event.target as HTMLDetailsElement).open">
       <summary>infer.log</summary>

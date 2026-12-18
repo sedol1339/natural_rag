@@ -52,3 +52,23 @@ export interface RequestInfo {
   duration_ms?: number | null
   failed?: boolean
 }
+
+export interface LogContext {
+  config: string
+  stage: Stage
+  question?: number
+}
+
+export interface Message {
+  role?: string
+  content?: unknown
+  name?: string
+  tool_call_id?: string
+  tool_calls?: { id: string | null; name: string | null; arguments: unknown }[]
+}
+
+export interface Attempt extends RequestInfo {
+  messages: Message[]
+  reply: Message | null
+  choices: number
+}

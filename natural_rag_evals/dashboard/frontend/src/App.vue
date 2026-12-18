@@ -2,10 +2,12 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { summary } from './api'
 import { link, resolve } from './router'
-import type { Summary } from './types'
+import LogsModal from './components/logs/LogsModal.vue'
+import type { LogContext, Summary } from './types'
 import Results from './views/Results.vue'
 import Indexing from './views/Indexing.vue'
 
+const logs = shallowRef<LogContext>()
 const data = shallowRef<Summary>()
 const error = ref('')
 const hash = ref(location.hash)
@@ -35,9 +37,10 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="data && selection">
       <p v-if="selection.error" role="alert">{{ selection.error }} <a href="#/">Reset selection</a></p>
-      <Indexing v-if="selection.tab === 'indexing'" :data :selection />
-      <Results v-else :data :selection />
+      <Indexing v-if="selection.tab === 'indexing'" :data :selection @logs="logs = $event" />
+      <Results v-else :data :selection @logs="logs = $event" />
     </template>
     <p v-else>Loading results…</p>
   </main>
+  <LogsModal v-if="logs" :context="logs" @close="logs = undefined" />
 </template>

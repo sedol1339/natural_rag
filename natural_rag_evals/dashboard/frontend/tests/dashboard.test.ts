@@ -38,9 +38,9 @@ function mount(root, hash, load) {
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true }
   window.HTMLDialogElement.prototype.close = function () { this.open = false }
   const requests = []
-  window.fetch = async file => {
+  window.fetch = async (file, options) => {
     requests.push(file)
-    return { ok: true, json: () => load(file), text: () => load(file) }
+    return { ok: true, json: () => load(file, options.signal), text: () => load(file) }
   }
   window.eval(read(window.document.querySelector('script').getAttribute('src')))
   return { window, requests, find: selector => window.document.querySelector(selector) }
@@ -111,9 +111,21 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   for (let i = 0; i < 100 && !find('.engine-log'); i++) await wait(20)
   assert.match(find('.engine-log').textContent, /started/)
   find('.actions .log-action:last-child button').click()
-  for (let i = 0; i < 100 && !find('dialog[open] tbody'); i++) await wait(20)
+  for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
   assert.doesNotMatch(find('dialog[open]').textContent, /Duration/)
-  assert.match(find('dialog[open] tbody').textContent, /gpt-/)
+  assert.match(find('dialog .toolbar').textContent, /gpt-/)
+  assert.equal(find('dialog select'), null)
+  assert.equal(window.document.querySelectorAll('.steps button').length, 2)
+  assert.match(find('.steps button:last-child').textContent, /assistant.*Reply/)
+  find('dialog[open] button').click()
+  await wait(10)
+  find('.actions button').click()
+  for (let i = 0; i < 100 && !find('dialog .steps'); i++) await wait(20)
+  assert.match(find('.toolbar').textContent, /Qwen.*Duration/)
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.role'), el => el.textContent),
+    ['system', 'user', 'assistant'])
+  assert.deepEqual(requests.slice(4), ['evaluation.json', 'evaluation/1.json', 'inference.json', 'inference/1.json']
+    .map(file => 'api/runs/dense_512/33/' + file))
   find('dialog[open] button').click()
   find('nav a').click()
   for (let i = 0; i < 100 && !find('.index-details pre'); i++) await wait(20)
@@ -136,6 +148,8 @@ test('index-only runs, missing times and recorded requests', async () => {
     if (file === 'api/runs/next/index.json') return { requests: [
       { model: 'test', duration_ms: 1500, status: 200 }, { unreadable: true },
     ] }
+    if (file.endsWith('/index/1.json')) return { messages: [{ role: 'user', content: 'Index this' }],
+      choices: 1, reply: { role: 'assistant', content: 'OK' } }
     throw new Error(file)
   })
   await wait(20)
@@ -152,6 +166,91 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.equal(find('.engine-log').textContent, '<img src=x>\nend')
   assert.equal(find('.engine-log img'), null)
   assert.match(find('dialog[open]').textContent, /1.500 s/)
-  assert.match(find('dialog[open]').textContent, /Cannot read request/)
+  assert.equal(find('article pre').textContent, 'Index this')
+  const select = find('dialog select')
+  select.value = '2'
+  select.dispatchEvent(new window.Event('change'))
+  await wait(10)
+  assert.match(find('dialog [role=alert]').textContent, /Cannot read request 2/)
+  assert.equal(find('article'), null)
+  assert.ok(!requests.some(file => file.endsWith('/index/2.json')))
+  window.close()
+})
+
+test('retry history, tools, stale attempts and non-chat requests', async () => {
+  const snapshot = { ...data, runs: [{ ...run, cells: { 0: { ...run.cells[0], inference: 4 } } }] }
+  const base = 'api/runs/a%20%26%20b/0/inference'
+  let release, pending
+  const { window, find, requests } = mount('../static', '', (file, signal) => {
+    if (file === 'api/summary.json') return snapshot
+    if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
+    if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null }
+    if (file === base + '.json') return { requests: [
+      { status: 503, failed: true }, { status: 200 }, { status: 200 }, { status: 200 },
+    ] }
+    if (file === base + '/1.json') return {
+      messages: [{ role: 'developer', content: 'retry me' }], reply: null, choices: 0,
+    }
+    if (file === base + '/2.json') {
+      pending = signal
+      return new Promise(done => { release = done })
+    }
+    if (file === base + '/3.json') return {
+      messages: [
+        { role: 'custom', content: '<img src=x>\ntext' },
+        { role: 'assistant', content: null, tool_calls: [
+          { id: 'a', name: 'lookup', arguments: '{"id":7}' },
+          { id: 'b', name: 'save', arguments: 'partial{' },
+        ] },
+        { role: 'tool', tool_call_id: 'a', content: 'result' },
+      ],
+      reply: { role: 'assistant', content: 'Answer', tool_calls: [
+        { id: 'c', name: 'end', arguments: { done: true } },
+      ] }, choices: 2,
+    }
+    if (file === base + '/4.json') return { messages: [], reply: null, choices: 0 }
+    throw new Error(file)
+  })
+  await wait(20)
+  assert.equal(requests.length, 3)
+  find('.actions button').click()
+  await wait(10)
+  assert.deepEqual(requests.slice(3), [base + '.json', base + '/1.json'])
+  assert.match(find('.toolbar').textContent, /503 Failed/)
+  assert.equal(find('article pre').textContent, 'retry me')
+  async function choose(number) {
+    const select = find('dialog select')
+    select.value = String(number)
+    select.dispatchEvent(new window.Event('change'))
+    await wait(10)
+  }
+  await choose(2)
+  assert.equal(find('article'), null)
+  await choose(3)
+  assert.ok(pending.aborted)
+  release({ messages: [{ role: 'user', content: 'stale' }], choices: 0 })
+  await wait(10)
+  assert.match(find('dialog').textContent, /first of 2/)
+  assert.equal(find('article pre').textContent, '<img src=x>\ntext')
+  assert.equal(find('dialog img'), null)
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.role'), el => el.textContent),
+    ['custom', 'tool call', 'tool call', 'tool', 'assistant', 'tool call'])
+  const buttons = window.document.querySelectorAll('.steps button')
+  for (const [i, expected] of [[1, '{\n  "id": 7\n}'], [2, 'partial{'], [3, 'result'],
+    [4, 'Answer'], [5, '{\n  "done": true\n}']]) {
+    buttons[i].click()
+    await wait(5)
+    assert.equal(find('article pre').textContent, expected)
+    if (i === 3) assert.match(find('article').textContent, /lookup.*ID · a/)
+    if (i >= 4) assert.match(find('article h3').textContent, /Reply/)
+  }
+  assert.equal(requests.length, 7)
+  await choose(4)
+  assert.match(find('dialog').textContent, /No conversation messages/)
+  await choose(3)
+  assert.equal(find('.steps [aria-current]'), find('.steps button'))
+  find('dialog').click()
+  await wait(10)
+  assert.equal(find('dialog'), null)
   window.close()
 })

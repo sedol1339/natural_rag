@@ -99,6 +99,6 @@ button { font: 600 13px/1.5 system-ui, sans-serif; background: #f5f9ff; color: v
 button:hover:enabled { background: #e2edff }
 button:disabled { color: var(--muted); border-color: var(--line); background: #f6f7f9; cursor: default }
 .engine-log { max-height: 48vh; overflow-wrap: anywhere; tab-size: 4 }
-dialog { width: min(760px, 95vw); max-height: 92vh; padding: 0; border: 0; border-radius: 10px; color: inherit }
+dialog { width: 95vw; height: 95dvh; max-width: 95vw; max-height: 95dvh; padding: 0; border: 0; border-radius: 10px; color: inherit }
 dialog::backdrop { background: #14213d88 }
 body:has(dialog[open]) { overflow: hidden }

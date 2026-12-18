@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { attempt, requests } from '../../api'
+import { duration } from '../../time'
+import type { Attempt, LogContext, RequestInfo } from '../../types'
+import Dialogue from './Dialogue.vue'
+
+const props = defineProps<{ context: LogContext }>()
+defineEmits<{ close: [] }>()
+const modal = ref<HTMLDialogElement>()
+const rows = shallowRef<RequestInfo[]>()
+const number = ref(1)
+const current = computed(() => rows.value?.[number.value - 1])
+const detail = shallowRef<Attempt>()
+const error = ref('')
+const listController = new AbortController()
+
+onMounted(async () => {
+  modal.value?.showModal()
+  const { signal } = listController
+  try {
+    const result = await requests(props.context, signal)
+    if (!signal.aborted) rows.value = result.requests
+  } catch (e) {
+    if (!signal.aborted) error.value = String(e)
+  }
+})
+onBeforeUnmount(() => {
+  listController.abort()
+  modal.value?.close()
+})
+
+watch(current, async (row, _, cleanup) => {
+  detail.value = undefined
+  error.value = ''
+  if (!row || row.unreadable) return
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    const result = await attempt(props.context, number.value, controller.signal)
+    if (!controller.signal.aborted) detail.value = result
+  } catch (e) {
+    if (!controller.signal.aborted) error.value = String(e)
+  }
+})
+
+function status(row: RequestInfo) {
+  const failed = row.failed || (row.status ?? 0) >= 400
+  return [row.status, failed ? 'Failed' : ''].join(' ').trim() || '—'
+}
+</script>
+
+<template>
+  <dialog ref="modal" aria-labelledby="log-title" @cancel.prevent="$emit('close')" @click.self="$emit('close')">
+    <section class="viewer">
+      <div class="heading">
+        <h2 id="log-title">{{ context.config }} · {{ context.stage }}<template v-if="context.question !== undefined"> · Question #{{ context.question }}</template></h2>
+        <button type="button" aria-label="Close" autofocus @click="$emit('close')">×</button>
+      </div>
+      <div v-if="rows && current" class="toolbar">
+        <strong>Request {{ number }} of {{ rows.length }}</strong>
+        <select v-if="rows.length > 1" v-model="number" aria-label="Select request">
+          <option v-for="(row, i) of rows" :key="i" :value="i + 1">
+            {{ i + 1 }} · {{ row.unreadable ? 'Cannot read request' : (row.model ?? '—') + ' · ' + status(row) }}
+          </option>
+        </select>
+        <template v-if="!current.unreadable">
+          <strong>{{ current.model ?? '—' }}</strong>
+          <span>Status {{ status(current) }}</span>
+          <span v-if="context.stage !== 'evaluation'">Duration {{ duration(current.duration_ms) }}</span>
+        </template>
+      </div>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-else-if="!rows">Loading requests…</p>
+      <p v-else-if="!current">No recorded requests</p>
+      <p v-else-if="current.unreadable" role="alert">Cannot read request {{ number }}.</p>
+      <Dialogue v-else-if="detail" :key="number" :detail />
+      <p v-else>Loading conversation…</p>
+    </section>
+  </dialog>
+</template>
+
+<style scoped>
+.viewer { display: flex; flex-direction: column; height: 100%; padding: 18px; overflow: auto; overflow-wrap: anywhere }
+.heading { justify-content: space-between; gap: 12px }
+.heading h2 { margin: 0 }
+.heading button { font-size: 20px; padding: 1px 10px }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 12px 0; font-size: 14px }
+select { font: inherit; max-width: min(100%, 28rem); padding: 6px; border: 1px solid var(--line); border-radius: 6px }
+</style>

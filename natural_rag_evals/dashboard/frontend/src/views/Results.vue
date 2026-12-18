@@ -2,7 +2,7 @@
 import { ref, shallowRef, watch } from 'vue'
 import { details } from '../api'
 import type { Selection } from '../router'
-import type { Summary, Question, Answer } from '../types'
+import type { LogContext, Summary, Question, Answer } from '../types'
 import Timings from '../components/Timings.vue'
 import QualityTable from '../components/QualityTable.vue'
 import QuestionCard from '../components/QuestionCard.vue'
@@ -10,6 +10,7 @@ import AnswerCard from '../components/AnswerCard.vue'
 import RubricsTable from '../components/RubricsTable.vue'
 
 const props = defineProps<{ data: Summary; selection: Selection }>()
+defineEmits<{ logs: [context: LogContext] }>()
 const cards = shallowRef<[Question, Answer]>()
 const error = ref('')
 watch(() => props.selection, async ({ run, question }, _, cleanup) => {
@@ -35,7 +36,7 @@ watch(() => props.selection, async ({ run, question }, _, cleanup) => {
     <div v-else-if="cards" class="columns">
       <div class="stack">
         <QuestionCard :question="cards[0]" :index="selection.question" />
-        <Timings :config="selection.run.config" :question="selection.question"
+        <Timings @logs="$emit('logs', $event)" :config="selection.run.config" :question="selection.question"
                  :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" />
       </div>
       <div class="stack">

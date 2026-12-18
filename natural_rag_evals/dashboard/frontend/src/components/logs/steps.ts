@@ -1,0 +1,47 @@
+import type { Attempt, Message } from '../../types'
+
+export interface Step {
+  role: string
+  text: string
+  reply: boolean
+  name?: string
+  id?: string
+}
+
+function format(value: unknown) {
+  return typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2)
+}
+
+function formatArguments(value: unknown) {
+  if (typeof value !== 'string') return format(value)
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
+  }
+}
+
+export function dialogue(attempt: Attempt) {
+  const steps: Step[] = []
+  const names = new Map<string, string>()
+  function append(message: Message, reply: boolean) {
+    const text = format(message.content)
+    const id = message.tool_call_id
+    if (text.trim() || !message.tool_calls?.length) {
+      steps.push({
+        role: message.role || (reply ? 'assistant' : 'unknown'),
+        name: (id && names.get(id)) || message.name, id, text, reply,
+      })
+    }
+    for (const call of message.tool_calls ?? []) {
+      if (call.id && call.name) names.set(call.id, call.name)
+      steps.push({
+        role: 'tool call', id: call.id ?? undefined, name: call.name ?? undefined,
+        text: formatArguments(call.arguments), reply,
+      })
+    }
+  }
+  for (const message of attempt.messages) append(message, false)
+  if (attempt.reply) append(attempt.reply, true)
+  return steps
+}
