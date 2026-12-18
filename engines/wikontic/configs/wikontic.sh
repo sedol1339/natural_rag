@@ -37,14 +37,14 @@ start_wikontic_qdrant() {
 }
 
 run_rest_api() {
-  local llm=Qwen3.6-35B-A3B
+  local llm=Qwen3.6-35B-A3B-BF16-DFlash
   local models=${MODELS_DIR:-}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   if [[ -z $models ]]; then
     printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
     return 1
   fi
-  local llm_path=${LLM_MODEL_PATH:-$models/$llm}
+  local llm_path=${LLM_MODEL_PATH:-$models}
   local llm_port=${LLM_PORT:-8000} gpus=${CUDA_VISIBLE_DEVICES-0}
 
   check_vllm "$llm_path" "$llm_port" || return
@@ -55,12 +55,7 @@ run_rest_api() {
     engine_docker_args+=(--env WIKONTIC_QDRANT_API_KEY)
   fi
   MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
-    serve_model local "$llm" \
-    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
-    --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
-    --language-model-only --enforce-eager --max-model-len 32768 \
-    --max-num-seqs 8 --max-num-batched-tokens 4096 \
-    --default-chat-template-kwargs '{"enable_thinking":false}' || return
+    serve_qwen_dflash "$llm" || return
 
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" \

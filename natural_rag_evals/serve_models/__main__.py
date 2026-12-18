@@ -1,7 +1,7 @@
-"""Manage vLLM servers and route OpenAI-compatible requests to local models and OpenRouter."""
+"""Manage model servers and route OpenAI-compatible requests to local models and OpenRouter."""
 
 import base64
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
@@ -86,7 +86,7 @@ class Proxy(ThreadingHTTPServer):
     def reap(self):
         for name, instance in list(self.local_models.items()):
             if instance.process.poll() is not None:
-                logging.error("vLLM exited for %s", name)
+                logging.error("Model server exited for %s", name)
                 self.routes.pop(name, None)
                 self.local_models.pop(name).stop()
 
@@ -140,7 +140,8 @@ class Proxy(ThreadingHTTPServer):
         client = backend
         if not isinstance(model, str) or not model:
             raise ValueError("invalid model")
-        if backend == "local":
+        if backend in {"local", "llama"}:
+            client = "local"
             spec = Spec.parse(data, self.server_port)
             if model in self.routes:
                 if model in self.local_models and self.local_models[model].spec == spec:
@@ -298,8 +299,21 @@ class Handler(BaseHTTPRequestHandler):
                     headers = {}
                     result = json.dumps({"error": {"message": record["error"]}}).encode()
             if directory:
+                response_body = body_value(result)
+                if route is not None and route[0] == "llama" and status == 200:
+                    # Estimate first-token time from the end of decoding, including queueing.
+                    timings = response_body.get("timings", {}) if isinstance(response_body, dict) else {}
+                    decode_ms = timings.get("predicted_ms")
+                    end_ms = timing.get("response_headers")
+                    if (type(decode_ms) in (int, float) and end_ms is not None
+                            and 0 <= decode_ms <= end_ms - timing["upstream_sent"]):
+                        first = datetime.fromisoformat(started_at) + timedelta(milliseconds=end_ms - decode_ms)
+                        response_body["metrics"] = {
+                            "first_token_at": first.isoformat(),
+                            "first_token_source": "llama_decode_end_estimate",
+                        }
                 record["response"] = dict(status=status, headers=public_headers(headers),
-                                          body=body_value(result))
+                                          body=response_body)
             self.reply(status, result, headers)
             mark("client_sent")
         except OSError as exc:

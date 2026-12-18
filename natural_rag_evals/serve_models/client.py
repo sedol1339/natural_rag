@@ -65,7 +65,7 @@ def logged_first_token(index: int, answer: str) -> str | None:
                 if (isinstance(content, str) and content.strip() == answer.strip()
                         and not message.get("tool_calls")):
                     metrics = body.get("metrics") or {}
-                    matches.append(metrics.get("first_token_at") if record.get("backend") == "local" else None)
+                    matches.append(metrics.get("first_token_at") if record.get("backend") in {"local", "llama"} else None)
         except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
             logging.warning("Cannot identify final generation in %s", path)
             return None

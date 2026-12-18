@@ -21,7 +21,7 @@ def main(command, *args):
         backend, model, *options = args
         endpoint = "models"
         payload.update(model=model, backend=backend)
-        if backend == "local":
+        if backend in {"local", "llama"}:
             path = os.getenv("MODEL_PATH")
             if not path:
                 if not os.getenv("MODELS_DIR"):

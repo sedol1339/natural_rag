@@ -1,4 +1,4 @@
-"""Local vLLM process groups owned by the proxy."""
+"""Local model servers owned by the proxy."""
 
 from contextlib import suppress
 from dataclasses import dataclass
@@ -13,6 +13,8 @@ from time import monotonic, sleep
 
 import httpx
 
+LLAMA_IMAGE = "ghcr.io/ggml-org/llama.cpp@sha256:f332d5c5c4e4372fdd5c9fa44e8de2f8fc26a238e0ac6129c4d1080a8cfeccc4"
+
 
 @dataclass(frozen=True)
 class Spec:
@@ -21,6 +23,7 @@ class Spec:
     port: int
     gpus: str
     args: tuple[str, ...]
+    backend: str = "local"
 
     @classmethod
     def parse(cls, data, proxy_port):
@@ -29,14 +32,14 @@ class Spec:
             raise ValueError(f"Нет каталога модели {path}")
         port = int(data.get("port", 0))
         if not 0 <= port <= 65535 or port in (8080, proxy_port):
-            raise ValueError("Недопустимый порт vLLM")
+            raise ValueError("Недопустимый порт модели")
         args = data.get("args", [])
         if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
-            raise ValueError("Ожидается список аргументов vLLM")
-        reserved = {"--host", "--port", "--api-key", "--served-model-name", "--uds"}
+            raise ValueError("Ожидается список аргументов модели")
+        reserved = {"--host", "--port", "--api-key", "--api-key-file", "--served-model-name", "--uds", "--alias", "-a"}
         if any(arg.split("=")[0].replace("_", "-") in reserved for arg in args):
             raise ValueError("Сетевые параметры и имя модели задаёт прокси")
-        return cls(data["model"], str(path), port, data["gpus"], tuple(args))
+        return cls(data["model"], str(path), port, data["gpus"], tuple(args), data["backend"])
 
 
 @dataclass
@@ -45,6 +48,7 @@ class LocalModel:
     process: subprocess.Popen
     port: int
     key: str
+    container: str | None = None
 
     @classmethod
     def launch(cls, spec, client, cancelled: Event):
@@ -55,30 +59,48 @@ class LocalModel:
             sock.bind(("127.0.0.1", spec.port))
             port = sock.getsockname()[1]
         key = secrets.token_hex()
-        log = Path("generated") / f"vllm-{port}.log"
+        llama = spec.backend == "llama"
+        log = Path("generated") / f"{'llama' if llama else 'vllm'}-{port}.log"
         log.parent.mkdir(exist_ok=True)
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=spec.gpus, VLLM_API_KEY=key)
         env.pop("OPENROUTER_KEY", None)
         # vLLM runs in a separate environment. Make our ASGI extension importable.
         root = str(Path(__file__).resolve().parents[2])
         env["PYTHONPATH"] = os.pathsep.join(filter(None, (root, env.get("PYTHONPATH"))))
+        container = None
+        if llama:
+            container = f"natural-rag-llama-{port}-{secrets.token_hex(4)}"
+            env["LLAMA_API_KEY"] = key
+            command = [
+                "docker", "run", "--rm", "--name", container, "--network", "host",
+                "--gpus", f'"device={spec.gpus}"', "--env", "LLAMA_API_KEY",
+                "--volume", f"{spec.path}:/models:ro", LLAMA_IMAGE,
+                "--host", "127.0.0.1", "--port", str(port), "--alias", spec.model,
+                *spec.args,
+            ]
+        else:
+            command = [os.getenv("VLLM_BIN", "vllm"), "serve", spec.path,
+                       "--host", "127.0.0.1", "--port", str(port),
+                       "--served-model-name", spec.model, "--enable-per-request-metrics",
+                       "--middleware", "natural_rag_evals.serve_models.vllm_timing.FirstTokenMiddleware",
+                       *spec.args]
         with log.open("ab") as output:
             process = subprocess.Popen(
-                [os.getenv("VLLM_BIN", "vllm"), "serve", spec.path,
-                 "--host", "127.0.0.1", "--port", str(port),
-                 "--served-model-name", spec.model, "--enable-per-request-metrics",
-                 "--middleware", "natural_rag_evals.serve_models.vllm_timing.FirstTokenMiddleware",
-                 *spec.args],
+                command,
                 env=env, stdin=subprocess.DEVNULL, stdout=output,
                 stderr=subprocess.STDOUT, start_new_session=True,
             )
-        instance = cls(spec, process, port, key)
+        instance = cls(spec, process, port, key, container)
         deadline = monotonic() + timeout
         try:
             while process.poll() is None and monotonic() < deadline:
                 if cancelled.is_set():
                     raise RuntimeError("Запуск модели отменён")
                 try:
+                    if llama and not client.get(f"http://127.0.0.1:{port}/health",
+                                                timeout=2).is_success:
+                        cancelled.wait(1)
+                        continue
                     response = client.get(f"http://127.0.0.1:{port}/v1/models",
                                           headers={"Authorization": f"Bearer {key}"}, timeout=2)
                     if response.is_success and any(
@@ -94,6 +116,9 @@ class LocalModel:
             raise
 
     def stop(self):
+        if self.container is not None:
+            subprocess.run(["docker", "stop", "--time", "2", self.container],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         pid = self.process.pid
         with suppress(ProcessLookupError):
             os.killpg(pid, signal.SIGTERM)
@@ -104,3 +129,6 @@ class LocalModel:
                 sleep(0.1)
             os.killpg(pid, signal.SIGKILL)
         self.process.wait()
+        if self.container is not None:
+            subprocess.run(["docker", "rm", "-f", self.container],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)

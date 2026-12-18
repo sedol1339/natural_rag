@@ -19,26 +19,20 @@ start_agent_sandbox() {
 
 run_agent_api() {
   local tools=$1
-  local llm=Qwen3.6-35B-A3B
+  local llm=Qwen3.6-35B-A3B-BF16-DFlash
   local models=${MODELS_DIR:-}
   if [[ -z $models ]]; then
     printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
     return 1
   fi
-  local llm_path=${LLM_MODEL_PATH:-$models/$llm}
+  local llm_path=${LLM_MODEL_PATH:-$models}
   local llm_port=${LLM_PORT:-8000}
   local gpus=${CUDA_VISIBLE_DEVICES-0}
 
   check_vllm "$llm_path" "$llm_port" || return
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
   MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
-    serve_model local "$llm" \
-    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
-    --tensor-parallel-size "${LLM_TENSOR_PARALLEL:-1}" \
-    --language-model-only --enforce-eager --max-model-len 32768 \
-    --max-num-seqs 8 --max-num-batched-tokens 4096 \
-    --default-chat-template-kwargs '{"enable_thinking":false}' \
-    --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder || return
+    serve_qwen_dflash "$llm" || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
   start_engine --tools "$tools" --llm-model "$llm" \
     --openai-base-url "$LLM_PROXY_URL/v1" \

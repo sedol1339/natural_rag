@@ -13,7 +13,7 @@
 
 ### Локальные модели
 
-Для запуска через vLLM см. [конфигурацию Dense](configs/dense_512.sh)
+Для запуска через llama.cpp (LLM) и vLLM (эмбеддер) см. [конфигурацию Dense](configs/dense_512.sh)
 и [сценарий экспериментов](../../runs/all_experiments.sh).
 
 Если отдельный OpenAI-совместимый сервер обслуживает Qwen3-Embedding
