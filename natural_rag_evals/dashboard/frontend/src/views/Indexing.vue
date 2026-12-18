@@ -3,8 +3,10 @@ import type { LogContext, Summary, Run, RequestInfo } from '../types'
 import { link, type Selection } from '../router'
 import { duration, utc } from '../time'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
+import RequestRange from '../components/logs/RequestRange.vue'
 
 defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; error: string }>()
+const offset = defineModel<number>('offset', { required: true })
 defineEmits<{ logs: [context: LogContext, request: number] }>()
 function select(run: Run) {
   location.hash = link('indexing', run)
@@ -41,7 +43,10 @@ function roleLetter(role: string) {
       <div><dt>Finished</dt><dd>{{ utc(selection.run.index.finished_at) }}</dd></div>
       <div><dt>Duration</dt><dd>{{ duration(selection.run.index.duration_ms) }}</dd></div>
     </dl>
-    <h3>LLM requests</h3>
+    <div class="requests-heading">
+      <h3>LLM requests</h3>
+      <RequestRange v-model="offset" :count="selection.run.index.requests" />
+    </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="!rows" class="muted">Loading requests…</p>
     <p v-else-if="!rows.length" class="muted">No recorded requests.</p>
@@ -57,11 +62,11 @@ function roleLetter(role: string) {
           <th v-for="i in 4" :key="i">Message {{ i }}</th>
         </tr></thead>
         <tbody>
-          <tr v-for="(row, i) in rows" :key="i">
+          <tr v-for="(row, i) in rows" :key="offset + i">
             <td>
-              <button type="button" aria-haspopup="dialog" :data-request="i + 1"
-                      @click="$emit('logs', { config: selection.run.config, stage: 'index' }, i + 1)">
-                View #{{ i + 1 }}
+              <button type="button" aria-haspopup="dialog" :data-request="offset + i + 1"
+                      @click="$emit('logs', { config: selection.run.config, stage: 'index' }, offset + i + 1)">
+                View #{{ offset + i + 1 }}
               </button>
             </td>
             <template v-if="row.unreadable">
@@ -88,6 +93,8 @@ function roleLetter(role: string) {
 
 
 <style scoped>
+.requests-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 6px }
+.requests-heading h3 { margin: 0 }
 .index-requests { table-layout: fixed; min-width: 760px }
 .request-column { width: 100px }
 .token-column { width: 106px }

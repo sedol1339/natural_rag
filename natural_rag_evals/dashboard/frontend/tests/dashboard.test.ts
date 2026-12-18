@@ -188,7 +188,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   const { window, find, requests } = mount('../static', '', file => {
     if (file === 'api/summary.json') return snapshot
     if (file === 'api/runs/next/index.txt') return '<img src=x>\nend'
-    if (file === 'api/runs/next/index.json') return { requests: [
+    if (file === 'api/runs/next/index/pages/0.json') return { requests: [
       { model: 'test', duration_ms: 1500, status: 200, input_tokens: 123, output_tokens: 0,
         previews: [{ role: 'system', text: 'System instructions' }, { role: 'user', text: '<img src=x>' },
           { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Result' }] }, { unreadable: true },
@@ -208,6 +208,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.deepEqual(Array.from(window.document.querySelectorAll('.index-requests .tokens'), el => el.textContent), ['123', '0'])
   assert.deepEqual(Array.from(window.document.querySelectorAll('.role-letter'), el => el.textContent.trim()), ['S', 'U', 'A', 'T'])
   assert.equal(find('.index-requests img'), null)
+  assert.equal(find('.request-range'), null)
   find('.index-table .current button').click()
   await wait(20)
   assert.match(find('.current').textContent, /error.*Unconfirmed/)
@@ -235,7 +236,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.match(find('dialog [role=alert]').textContent, /Cannot read request 2/)
   assert.equal(find('article'), null)
   assert.ok(!requests.some(file => file.endsWith('/index/2.json')))
-  assert.equal(requests.filter(file => file.endsWith('/index.json')).length, 1)
+  assert.equal(requests.filter(file => file.endsWith('/index/pages/0.json')).length, 1)
   window.close()
 })
 
@@ -357,14 +358,14 @@ test('direct links fetch only the requested attempt and preserve the result on c
   const snapshot = { ...data, runs: [{ ...run, index: { requests: 2 } }] }
   const { window, find, requests } = mount('../static', deep + '2', file => {
     if (file === 'api/summary.json') return snapshot
-    if (file.endsWith('/index.json')) return { requests: [{}, {}] }
+    if (file.endsWith('/index/pages/0.json')) return { requests: [{}, {}] }
     if (file.endsWith('/index/2.json')) return { messages: [{ role: 'user', content: 'Q' }],
       choices: 1, reply: { role: 'assistant', content: 'A' } }
     throw new Error(file)
   })
   await wait(20)
   assert.equal(find('article pre').textContent, 'A')
-  assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index.json',
+  assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index/pages/0.json',
     'api/runs/a%20%26%20b/index/2.json'])
   window.location.hash = deep + '9'
   await wait(20)
@@ -381,5 +382,56 @@ test('direct links fetch only the requested attempt and preserve the result on c
   assert.equal(window.location.hash, base)
   assert.equal(find('dialog'), null)
   assert.equal(window.document.activeElement, find('.index-requests button[data-request="2"]'))
+  window.close()
+})
+
+test('indexing paginates requests and opens the correct attempt on later pages', async () => {
+  const snapshot = { ...data, questions: [], runs: [{ ...run, index: { requests: 2001 } }] }
+  const base = link('indexing', run)
+  const { window, find, requests } = mount('../static', base, file => {
+    if (file === 'api/summary.json') return snapshot
+    const page = file.match(/\/index\/pages\/(\d+)\.json$/)
+    if (page) {
+      const offset = Number(page[1])
+      return { requests: Array.from({ length: Math.min(1000, 2001 - offset) }, (_, i) =>
+        ({ input_tokens: offset + i, previews: [{ role: 'user', text: 'Message ' + (offset + i) }] })) }
+    }
+    const detail = file.match(/\/index\/(\d+)\.json$/)
+    if (detail) return { messages: [{ role: 'user', content: 'Request ' + detail[1] }], choices: 0 }
+    throw new Error(file)
+  })
+  const tableRows = () => window.document.querySelectorAll('.index-requests tbody tr')
+  await wait(100)
+  assert.equal(tableRows().length, 1000)
+  assert.deepEqual(Array.from(find('.request-range select').options, option => option.textContent.trim()),
+    ['0–999', '1000–1999', '2000–2000'])
+  const range = find('.request-range select')
+  range.value = '1000'
+  range.dispatchEvent(new window.Event('change'))
+  await wait(100)
+  assert.equal(tableRows().length, 1000)
+  assert.equal(find('.index-requests button').dataset.request, '1001')
+  assert.equal(find('.message-text').textContent, 'Message 1000')
+  find('.index-requests button').click()
+  await wait(100)
+  assert.equal(window.location.hash, base + '&logs=index&request=1001&message=1')
+  assert.equal(find('dialog article pre').textContent, 'Request 1001')
+  assert.equal(find('dialog select[aria-label="Select request"]').options.length, 1000)
+  const modalRange = find('dialog .request-range select')
+  modalRange.value = '2000'
+  modalRange.dispatchEvent(new window.Event('change'))
+  await wait(100)
+  assert.equal(find('dialog article pre').textContent, 'Request 2001')
+  assert.equal(tableRows().length, 1)
+  find('dialog button').click()
+  await wait(50)
+  assert.equal(find('.request-range select').value, '2000')
+  assert.equal(find('.index-requests button').dataset.request, '2001')
+  assert.deepEqual(requests.filter(file => file.includes('/pages/')).map(file => file.split('/').pop()),
+    ['0.json', '1000.json', '2000.json'])
+  window.location.hash = base + '&logs=index&request=2&message=1'
+  await wait(100)
+  assert.equal(find('dialog article pre').textContent, 'Request 2')
+  assert.equal(find('.request-range select').value, '0')
   window.close()
 })

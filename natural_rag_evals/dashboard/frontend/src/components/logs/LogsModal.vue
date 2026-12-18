@@ -5,8 +5,9 @@ import { duration } from '../../time'
 import type { Attempt, RequestInfo } from '../../types'
 import type { LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
+import RequestRange from './RequestRange.vue'
 
-const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string }>()
+const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number }>()
 const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
 const fetchedRows = shallowRef<RequestInfo[]>()
@@ -15,7 +16,13 @@ const number = computed({
   get: () => props.context.request,
   set: request => emit('update', { ...props.context, request, message: 1 }),
 })
-const current = computed(() => rows.value?.[number.value - 1])
+const offset = computed(() => props.context.stage === 'index' ? props.indexOffset : 0)
+const count = computed(() => props.context.stage === 'index' ? props.indexCount : rows.value?.length ?? 0)
+const range = computed({
+  get: () => offset.value,
+  set: start => { number.value = start + 1 },
+})
+const current = computed(() => rows.value?.[number.value - offset.value - 1])
 const detail = shallowRef<Attempt>()
 const error = ref('')
 const listError = ref('')
@@ -66,10 +73,11 @@ function status(row: RequestInfo) {
         <button type="button" aria-label="Close" autofocus @click="$emit('close')">×</button>
       </div>
       <div v-if="rows && current" class="toolbar">
-        <strong>Request {{ number }} of {{ rows.length }}</strong>
+        <strong>Request {{ number }} of {{ count }}</strong>
+        <RequestRange v-if="context.stage === 'index'" v-model="range" :count />
         <select v-if="rows.length > 1" v-model="number" aria-label="Select request">
-          <option v-for="(row, i) of rows" :key="i" :value="i + 1">
-            {{ i + 1 }} · {{ row.unreadable ? 'Cannot read request' : (row.model ?? '—') + ' · ' + status(row) }}
+          <option v-for="(row, i) of rows" :key="offset + i" :value="offset + i + 1">
+            {{ offset + i + 1 }} · {{ row.unreadable ? 'Cannot read request' : (row.model ?? '—') + ' · ' + status(row) }}
           </option>
         </select>
         <template v-if="!current.unreadable">

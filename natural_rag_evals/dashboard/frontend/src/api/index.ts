@@ -37,6 +37,11 @@ export function requests(context: LogContext, signal: AbortSignal) {
   return read<{ requests: RequestInfo[] }>(logPath(context) + '.json', signal)
 }
 
+export function indexRequests(config: string, offset: number, signal: AbortSignal) {
+  return read<{ requests: RequestInfo[] }>(
+    logPath({ config, stage: 'index' }) + '/pages/' + offset + '.json', signal)
+}
+
 export function attempt(context: LogContext, number: number, signal: AbortSignal) {
   return read<Attempt>(logPath(context) + '/' + number + '.json', signal)
 }

@@ -134,6 +134,14 @@ class DashboardServerTest(unittest.TestCase):
         self.assertEqual([m["role"] for m in preview["previews"]], ["system", "user", "assistant"])
         self.assertEqual(preview["previews"][0]["text"], "x" * 320)
         self.assertNotIn("SECRET", json.dumps(preview))
+        self.assertEqual(self.dashboard.lookup("api/runs/config/index/pages/0.json"), {"requests": [preview]})
+        self.assertEqual(self.dashboard.lookup("api/runs/config/index/pages/1000.json"), {"requests": []})
+        paths = [Path(str(i)) for i in range(2001)]
+        with patch("natural_rag_evals.dashboard.logs.archives", return_value=paths), \
+             patch("natural_rag_evals.dashboard.logs.read_record", return_value={}) as read:
+            page = self.dashboard.lookup("api/runs/config/index/pages/1000.json")["requests"]
+            self.assertEqual(len(page), 1000)
+            self.assertEqual([call.args[0] for call in read.call_args_list], paths[1000:2000])
         record = self.dashboard.lookup("api/runs/config/0/inference/1.json")
         self.assertEqual(record["duration_ms"], 11)
         (self.run / "requests/infer").rename(self.run / "requests/evaluate")

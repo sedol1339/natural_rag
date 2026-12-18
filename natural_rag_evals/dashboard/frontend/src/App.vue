@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { requests, summary } from './api'
-import { link, resolve, type LogRoute } from './router'
+import { indexRequests, summary } from './api'
+import { INDEX_PAGE_SIZE, link, resolve, type LogRoute } from './router'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
 import Results from './views/Results.vue'
@@ -18,9 +18,15 @@ const contextKey = computed(() => {
 })
 
 const indexRun = computed(() => selection.value?.tab === 'indexing' ? selection.value.run : undefined)
+const indexOffset = ref(0)
+watch([indexRun, () => logs.value?.stage === 'index' ? logs.value.request : undefined],
+  ([run, request], [previousRun]) => {
+    if (request !== undefined) indexOffset.value = Math.floor((request - 1) / INDEX_PAGE_SIZE) * INDEX_PAGE_SIZE
+    else if (run !== previousRun) indexOffset.value = 0
+  })
 const indexRows = shallowRef<RequestInfo[]>()
 const indexError = ref('')
-watch(indexRun, async (run, _, cleanup) => {
+watch([indexRun, indexOffset], async ([run, offset], _, cleanup) => {
   indexRows.value = undefined
   indexError.value = ''
   if (!run) return
@@ -31,7 +37,7 @@ watch(indexRun, async (run, _, cleanup) => {
   const controller = new AbortController()
   cleanup(() => controller.abort())
   try {
-    const result = await requests({ config: run.config, stage: 'index' }, controller.signal)
+    const result = await indexRequests(run.config, offset, controller.signal)
     if (!controller.signal.aborted) indexRows.value = result.requests
   } catch (e) {
     if (!controller.signal.aborted) indexError.value = String(e)
@@ -100,10 +106,10 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
     <template v-else-if="data && selection">
       <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question)">Return to result</a>
         <a v-else href="#/">Reset selection</a></p>
-      <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="indexRows" :error="indexError" @logs="openLogs" />
+      <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="indexRows" :error="indexError" v-model:offset="indexOffset" @logs="openLogs" />
       <Results v-else :data :selection @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>
   </main>
-  <LogsModal v-if="logs" :key="contextKey" :context="logs" :index-rows="indexRows" :index-error="indexError" @update="updateLogs" @close="closeLogs" />
+  <LogsModal v-if="logs" :key="contextKey" :context="logs" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" @update="updateLogs" @close="closeLogs" />
 </template>

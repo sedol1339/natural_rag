@@ -58,6 +58,8 @@ class Dashboard:
             return api.read_log(run.directory / "index.log")
         if resource == "index.json":
             return request_list(run.directory / "requests/index", include_previews=True)
+        if page := re.fullmatch(r"index/pages/([0-9]{1,9})\.json", resource):
+            return request_list(run.directory / "requests/index", include_previews=True, offset=int(page[1]))
         if log := re.fullmatch(r"index/([0-9]{1,9})\.json", resource):
             return attempt(run.directory / "requests/index", int(log[1]))
         detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)(?:/([0-9]{1,9}))?\.json)", resource)

@@ -102,10 +102,18 @@ def index_preview(record: dict) -> dict:
     }
 
 
-def request_list(directory: Path, *, include_previews: bool = False) -> dict:
+INDEX_PAGE_SIZE = 1000
+
+
+def request_list(
+    directory: Path, *, include_previews: bool = False, offset: int | None = None,
+) -> dict:
     """Keep the original attempt numbers even if individual archives are broken."""
     requests = []
-    for path in archives(directory):
+    files = archives(directory)
+    if offset is not None:
+        files = files[offset:offset + INDEX_PAGE_SIZE]
+    for path in files:
         try:
             record = read_record(path)
             info = request_info(record)

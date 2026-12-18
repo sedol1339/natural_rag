@@ -1,5 +1,7 @@
 import type { Summary, Run, LogContext } from '../types'
 
+export const INDEX_PAGE_SIZE = 1000
+
 export type Tab = 'results' | 'indexing'
 export interface LogRoute extends LogContext { request: number; message: number }
 export interface Selection { tab: Tab; run?: Run; question?: number; error?: string; logs?: LogRoute }
