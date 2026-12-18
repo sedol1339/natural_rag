@@ -41,6 +41,14 @@ class Results:
 def load_run(directory: Path, dataset: RAGDataset) -> Run:
     answers_dir = directory / "answers"
     evals_dir = directory / "evals"
+    # Reject redirected inputs before the shared loaders can read another run.
+    for path in (answers_dir, evals_dir, directory / "index_timing.json"):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected result symlink: {path}")
+    for stage in (answers_dir, evals_dir):
+        for path in stage.glob("*.json"):
+            if path.is_symlink():
+                raise ValueError(f"Unexpected result symlink: {path}")
     answers_done = (answers_dir / ".done").is_file()
     evals_done = (evals_dir / ".done").is_file()
     answers = {}
@@ -77,6 +85,8 @@ def discover(
     dataset = RAGDataset.load_from_dir(dataset_root / name, load_texts=False)
     root = generated / name
     runs = {}
+    if root.is_symlink():
+        raise ValueError(f"Unexpected dataset symlink: {root}")
     if root.is_dir():
         for directory in sorted(root.iterdir()):
             if directory.is_symlink() or not directory.is_dir():
