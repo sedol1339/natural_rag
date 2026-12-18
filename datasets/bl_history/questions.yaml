@@ -2206,7 +2206,7 @@
           implemented yet.
         score: -2
       '7':
-        rubric: Wrongly mention other armor sets not listed above.
+        rubric: Wrongly mention other armor sets not listed above (excluding Armor of Legends).
         score: -2
   metadata:
     reasoning_type: factual wide
