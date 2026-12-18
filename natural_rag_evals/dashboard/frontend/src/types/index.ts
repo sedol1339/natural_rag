@@ -42,3 +42,13 @@ export interface Answer {
   verdicts: Record<string, { decision: boolean; reasoning: string; confidence: string }> | null
   timing: { duration_ms: number | null; first_token_offset_ms: number | null } | null
 }
+
+export type Stage = 'index' | 'inference' | 'evaluation'
+export interface RequestInfo {
+  unreadable?: boolean
+  sequence?: number
+  model?: string | null
+  status?: number | null
+  duration_ms?: number | null
+  failed?: boolean
+}

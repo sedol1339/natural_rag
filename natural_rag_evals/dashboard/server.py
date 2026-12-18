@@ -15,7 +15,7 @@ from urllib.parse import unquote
 from natural_rag.benchmarks import DATASET_ROOT
 from natural_rag_evals.dashboard import api
 from natural_rag_evals.dashboard.discovery import discover, local_file, scan
-from natural_rag_evals.dashboard.logs import attempt
+from natural_rag_evals.dashboard.logs import attempt, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
 
@@ -57,9 +57,11 @@ class Dashboard:
         resource = match[2]
         if resource == "index.txt":
             return api.read_log(run.directory / "index.log")
+        if resource == "index.json":
+            return request_list(run.directory / "requests/index")
         if log := re.fullmatch(r"index/([0-9]{1,9})\.json", resource):
             return attempt(run.directory / "requests/index", int(log[1]))
-        detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)/([0-9]{1,9})\.json)", resource)
+        detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)(?:/([0-9]{1,9}))?\.json)", resource)
         if not detail:
             raise FileNotFoundError
         index = int(detail[1])
@@ -70,7 +72,17 @@ class Dashboard:
         if detail[2] == ".txt":
             return api.read_log(run.directory / f"answers/{index}/infer.log")
         stage = {"inference": "infer", "evaluation": "evaluate"}[detail[3]]
-        return attempt(run.directory / "requests" / stage / str(index), int(detail[4]))
+        directory = run.directory / "requests" / stage / str(index)
+        if detail[4]:
+            record = attempt(directory, int(detail[4]))
+            if stage == "evaluate":
+                record.pop("duration_ms", None)
+            return record
+        listing = request_list(directory)
+        if stage == "evaluate":
+            for item in listing["requests"]:
+                item.pop("duration_ms", None)
+        return listing
 
 
 class Handler(BaseHTTPRequestHandler):

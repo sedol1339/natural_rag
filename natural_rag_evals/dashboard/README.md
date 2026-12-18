@@ -19,8 +19,13 @@ python -m natural_rag_evals.dashboard --dataset bl_medium --port 8051
 
 На вкладке Inference & Evaluation выберите ячейку таблицы. Ссылка
 [на вопрос 33](http://127.0.0.1:8051/#/results?config=dense_512&question=33)
-открывает соответствующий результат для `bl_medium`. Вкладка Indexing
-пока показывает список конфигов, статус и число записанных запросов.
+открывает соответствующий результат для `bl_medium`. Под вопросом видны время инференса
+и время до готовности ответа. Раскройте `infer.log` для загрузки лога движка.
+На вкладке Indexing выберите строку для просмотра времени в UTC и `index.log`.
+Статус запроса и подтверждение завершения по флагу `index/.done` показаны
+отдельно. Кнопки View logs, Inference logs и Evaluation logs открывают список
+записанных попыток. Для индексации и инференса указана длительность каждой
+попытки. Если записей нет, кнопка неактивна.
 Старый Dash доступен через `python -m natural_rag_evals.dashboard.legacy`
 с установленным extra `dashboard`.
 
@@ -50,6 +55,9 @@ python -m natural_rag_evals.dashboard --dataset bl_medium --port 8051
 | `api/runs/config/i.json` | `answer`, `unevaluated_tail`, `prompt`, словарь `verdicts` по ID правил и `timing` |
 | `api/runs/config/index.txt` | Лог индексации при `index.has_log` |
 | `api/runs/config/i.txt` | Лог инференса при `cells[i].has_log` |
+| `api/runs/config/index.json` | Список попыток индексации |
+| `api/runs/config/i/inference.json` | Список попыток инференса |
+| `api/runs/config/i/evaluation.json` | Список попыток оценки без длительностей |
 | `api/runs/config/index/k.json` | Одна попытка индексации |
 | `api/runs/config/i/inference/k.json` | Одна попытка инференса |
 | `api/runs/config/i/evaluation/k.json` | Одна попытка оценки |

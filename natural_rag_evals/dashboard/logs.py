@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import zlib
 from pathlib import Path
 
 from natural_rag_evals.dashboard.discovery import local_file
@@ -34,12 +35,42 @@ def attempt(directory: Path, number: int) -> dict:
     files = archives(directory)
     if not 1 <= number <= len(files) or not local_file(files[number - 1]):
         raise FileNotFoundError
-    with gzip.open(files[number - 1], "rt", encoding="utf-8") as stream:
-        record = json.load(stream)
+    record = read_record(files[number - 1])
     try:
         return public_attempt(record)
     except (AttributeError, TypeError, KeyError) as exc:
         raise ValueError("Invalid proxy record") from exc
+
+
+def read_record(path: Path) -> dict:
+    if not local_file(path):
+        raise FileNotFoundError
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        record = json.load(stream)
+    if not isinstance(record, dict):
+        raise ValueError("Invalid proxy record")
+    return record
+
+
+def request_info(record: dict) -> dict:
+    response = record.get("response") or {}
+    return {
+        "sequence": record.get("sequence"), "request_id": record.get("request_id"),
+        "model": record.get("model"), "status": response.get("status"),
+        "duration_ms": (record.get("timing_ms") or {}).get("finished"),
+        "failed": bool(record.get("error")),
+    }
+
+
+def request_list(directory: Path) -> dict:
+    """Keep the original attempt numbers even if individual archives are broken."""
+    requests = []
+    for path in archives(directory):
+        try:
+            requests.append(request_info(read_record(path)))
+        except (OSError, EOFError, ValueError, AttributeError, zlib.error):
+            requests.append({"unreadable": True})
+    return {"requests": requests}
 
 
 def public_attempt(record: dict) -> dict:
@@ -50,10 +81,7 @@ def public_attempt(record: dict) -> dict:
     choices = body.get("choices") if isinstance(body, dict) else None
     reply = choices[0].get("message") if choices else None
     return {
-        "sequence": record.get("sequence"), "request_id": record.get("request_id"),
-        "model": record.get("model"), "status": response.get("status"),
-        "duration_ms": (record.get("timing_ms") or {}).get("finished"),
-        "failed": bool(record.get("error")),
+        **request_info(record),
         "messages": [message_fields(m) for m in messages or []],
         "reply": message_fields(reply) if reply else None,
         "choices": len(choices or []),

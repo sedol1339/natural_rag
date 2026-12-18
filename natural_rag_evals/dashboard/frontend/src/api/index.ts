@@ -1,4 +1,4 @@
-import type { Summary, Answer, Question } from '../types'
+import type { Summary, Answer, Question, Stage, RequestInfo } from '../types'
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal })
@@ -19,4 +19,17 @@ export function details(config: string, question: number, signal: AbortSignal) {
     read<Question>('api/questions/' + question + '.json', signal),
     read<Answer>('api/runs/' + encodeURIComponent(config) + '/' + question + '.json', signal),
   ])
+}
+
+export async function engineLog(config: string, question: number | undefined, signal: AbortSignal) {
+  const path = 'api/runs/' + encodeURIComponent(config) + '/' + (question ?? 'index') + '.txt'
+  const response = await fetch(path, { signal })
+  if (!response.ok) throw new Error('Cannot load engine log (' + response.status + ').')
+  return response.text()
+}
+
+export function requests(config: string, stage: Stage, question: number | undefined, signal: AbortSignal) {
+  const base = 'api/runs/' + encodeURIComponent(config) + '/'
+  const context = stage === 'index' ? 'index' : question + '/' + stage
+  return read<{ requests: RequestInfo[] }>(base + context + '.json', signal)
 }

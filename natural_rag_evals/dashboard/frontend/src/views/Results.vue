@@ -3,6 +3,7 @@ import { ref, shallowRef, watch } from 'vue'
 import { details } from '../api'
 import type { Selection } from '../router'
 import type { Summary, Question, Answer } from '../types'
+import Timings from '../components/Timings.vue'
 import QualityTable from '../components/QualityTable.vue'
 import QuestionCard from '../components/QuestionCard.vue'
 import AnswerCard from '../components/AnswerCard.vue'
@@ -32,7 +33,11 @@ watch(() => props.selection, async ({ run, question }, _, cleanup) => {
   <template v-if="selection.run && selection.question !== undefined">
     <p v-if="error" role="alert">{{ error }}</p>
     <div v-else-if="cards" class="columns">
-      <QuestionCard :question="cards[0]" :index="selection.question" />
+      <div class="stack">
+        <QuestionCard :question="cards[0]" :index="selection.question" />
+        <Timings :config="selection.run.config" :question="selection.question"
+                 :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" />
+      </div>
       <div class="stack">
         <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer" />
         <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score" />

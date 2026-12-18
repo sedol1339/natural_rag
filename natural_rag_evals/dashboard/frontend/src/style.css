@@ -80,3 +80,25 @@ summary { cursor: pointer; color: var(--accent); margin-bottom: 12px }
   nav a { padding-top: 3px; padding-bottom: 10px }
   .card { padding: 15px }
 }
+.index-table tbody tr { cursor: pointer }
+.index-table tbody tr:hover { background: #e6effc }
+.index-table td, .index-table th { vertical-align: middle; white-space: nowrap }
+.completion { display: inline-block; font-size: 12px; border-radius: 4px; background: #e8ecf1; padding: 2px 6px; margin-left: 6px; color: var(--muted) }
+.completion.done { background: #dcf4e8; color: #15623f }
+.index-details { margin-top: 20px }
+.index-details dl, .actions, .log-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+.index-details dl { gap: 14px 42px }
+dt { color: var(--muted); font-size: 14px }
+dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 580 }
+.timings dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline }
+.timings dd { text-align: right }
+.actions { align-items: flex-start; margin: 16px 0 }
+.actions .log-action { flex-direction: column; align-items: start; gap: 4px }
+.log-action small { font-size: 12px }
+button { font: 600 13px/1.5 system-ui, sans-serif; background: #f5f9ff; color: var(--accent); border: 1px solid #aac5ec; border-radius: 6px; padding: 6px 12px; cursor: pointer }
+button:hover:enabled { background: #e2edff }
+button:disabled { color: var(--muted); border-color: var(--line); background: #f6f7f9; cursor: default }
+.engine-log { max-height: 48vh; overflow-wrap: anywhere; tab-size: 4 }
+dialog { width: min(760px, 95vw); max-height: 92vh; padding: 0; border: 0; border-radius: 10px; color: inherit }
+dialog::backdrop { background: #14213d88 }
+body:has(dialog[open]) { overflow: hidden }

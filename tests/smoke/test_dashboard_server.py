@@ -112,12 +112,22 @@ class DashboardServerTest(unittest.TestCase):
         (self.run / "answers/0.json").write_bytes(b"invalid")
         with patch("gzip.open", side_effect=AssertionError):
             self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
+        info, broken = self.dashboard.lookup("api/runs/config/0/inference.json")["requests"]
+        self.assertEqual(info["duration_ms"], 11)
+        self.assertNotIn("messages", info)
+        self.assertNotIn("SECRET", json.dumps(info))
+        self.assertTrue(broken["unreadable"])
+        self.assertEqual(self.dashboard.lookup("api/runs/config/index.json"), {"requests": []})
         record = self.dashboard.lookup("api/runs/config/0/inference/1.json")
         self.assertEqual(record["duration_ms"], 11)
+        (self.run / "requests/infer").rename(self.run / "requests/evaluate")
+        base = "api/runs/config/0/evaluation"
+        self.assertNotIn("duration_ms", self.dashboard.lookup(base + "/1.json"))
+        self.assertNotIn("duration_ms", self.dashboard.lookup(base + ".json")["requests"][0])
         self.assertEqual(record["reply"]["content"], "reply")
         self.assertNotIn("SECRET", json.dumps(record))
         with self.assertRaises(FileNotFoundError):
-            self.dashboard.lookup("api/runs/config/0/inference/0.json")
+            self.dashboard.lookup(base + "/0.json")
 
     def test_http(self):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
