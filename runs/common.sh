@@ -105,18 +105,20 @@ start_vllm() {
 }
 
 start_llm_proxy() {
-  local stage=${1:-} judge_model=${2:-} owner_pid=$BASHPID deadline=$((SECONDS + 20))
+  local judge_model=${2:-} owner_pid=$BASHPID deadline=$((SECONDS + 20))
+  llm_proxy_stage=${1:-}
   LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
   LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
   mkdir -p -- "$LLM_PROXY_ROOT" || return
+  llm_proxy_log=$LLM_PROXY_ROOT/proxy.log
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   export LLM_PROXY_ROOT LLM_PROXY_URL
-  LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
+  LLM_PROXY_STAGE=$llm_proxy_stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
     LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_JUDGE_MODEL=$judge_model \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
-    python -m natural_rag_evals.llm_http_proxy >"$runtime_dir/proxy.log" 2>&1 &
+    python -m natural_rag_evals.llm_http_proxy >>"$llm_proxy_log" 2>&1 &
   llm_proxy_pid=$!
   while kill -0 "$llm_proxy_pid" 2>/dev/null && (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; then
@@ -129,13 +131,17 @@ start_llm_proxy() {
 }
 
 stop_llm_proxy() {
-  local status=0
+  local status=${1:-0}
   if [[ -n ${llm_proxy_pid:-} ]]; then
     kill -TERM "$llm_proxy_pid" 2>/dev/null || true
     wait "$llm_proxy_pid" || status=1
     llm_proxy_pid=
   fi
-  unset LLM_PROXY_URL LLM_PROXY_ROOT llm_vllm_key
+  if (( status != 0 )) && [[ -f ${llm_proxy_log:-} ]]; then
+    printf '\nПоследние строки %s\n' "$llm_proxy_log" >&2
+    tail -n 40 -- "$llm_proxy_log" >&2 || true
+  fi
+  unset LLM_PROXY_URL LLM_PROXY_ROOT llm_vllm_key llm_proxy_stage llm_proxy_log
   return "$status"
 }
 
@@ -213,7 +219,7 @@ stop_rest_api() {
     docker rm -f "$container" >/dev/null 2>&1 || true
   done
   aux_containers=()
-  stop_llm_proxy || status=1
+  stop_llm_proxy "$status" || status=$?
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   done
@@ -224,7 +230,7 @@ stop_rest_api() {
     wait "$pid" 2>/dev/null || true
   done
   if (( status != 0 )); then
-    for log in "$runtime_dir"/vllm-*.log "$runtime_dir/proxy.log"; do
+    for log in "$runtime_dir"/vllm-*.log; do
       [[ -f $log ]] || continue
       printf '\nПоследние строки %s\n' "${log##*/}" >&2
       tail -n "$engine_error_log_lines" "$log" >&2 || true
