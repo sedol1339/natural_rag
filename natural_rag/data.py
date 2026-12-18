@@ -235,8 +235,10 @@ class RAGAnswerAndEvals(BaseModel):
             answer=self.answer,
             rules=rules.model_dump_json(),
         )
+        # GPT-6 Luna endpoints do not accept a temperature override.
+        sampling_options = {} if model == "openai/gpt-6-luna" else {"temperature": 0}
         response = await client.chat.completions.create(
-            model=model, messages=[{"role": "user", "content": prompt}], temperature=0,
+            model=model, messages=[{"role": "user", "content": prompt}],
             response_format={
                 "type": "json_schema",
                 "json_schema": {
@@ -247,6 +249,7 @@ class RAGAnswerAndEvals(BaseModel):
             },
             extra_body={"provider": {"require_parameters": True}}
             if client.base_url.host == "openrouter.ai" else None,
+            **sampling_options,
         )
         content = response.choices[0].message.content
         if not content:
