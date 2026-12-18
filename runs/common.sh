@@ -70,7 +70,17 @@ check_vllm() {
 start_llm_proxy() {
   local deadline=$((SECONDS + 20))
   if ! curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; then
-    systemctl --user start "natural-rag-models@$LLM_PROXY_PORT.service" || return
+    if [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/natural-rag-models@.service ]]; then
+      systemctl --user start "natural-rag-models@$LLM_PROXY_PORT.service" || return
+    else
+      mkdir -p generated || return
+      # Отдельная сессия без дескрипторов терминала и ключей клиента.
+      env -u OPENAI_API_KEY -u OPENROUTER_KEY -u OPENROUTER_PROXY \
+        -u LLM_PROXY_ROOT -u LLM_PROXY_LOG_DIRECTORY \
+        VLLM_BIN="${VLLM_BIN:-vllm}" VLLM_STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-2700}" \
+        setsid -f python -m natural_rag_evals.llm_http_proxy \
+        </dev/null >>"generated/llm-proxy-$LLM_PROXY_PORT.log" 2>&1 || return
+    fi
     until curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; do
       if (( SECONDS >= deadline )); then
         printf 'Не удалось запустить прокси на %s\n' "$LLM_PROXY_URL" >&2

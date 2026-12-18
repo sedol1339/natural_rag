@@ -8,7 +8,7 @@
 ## Подготовка
 
 Выполняйте команды из корня репозитория в Linux. Для RAGU нужны Docker,
-`curl`, пользовательский systemd, vLLM в отдельном окружении и локальные чекпойнты моделей.
+`curl`, `setsid` или пользовательский systemd, vLLM в отдельном окружении и локальные чекпойнты моделей.
 Пересоберите образ, если он ещё не поддерживает `--index-params` и `--query-params`.
 
 ```bash
@@ -17,7 +17,19 @@ source .venv/bin/activate
 docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-ragu engines/ragu
 ```
 
-Установите службу один раз. Шаблон рассчитан на репозиторий в
+Для фонового запуска из корня проекта с активным окружением достаточно команды
+
+```bash
+source runs/common.sh && start_llm_proxy
+```
+
+Если прокси уже отвечает, команда оставляет его работающим. Без установленного
+шаблона она запускает Python через `setsid`. Лог по умолчанию находится в
+`generated/llm-proxy-8100.log`. Для запуска на переднем плане выполните
+`python -m natural_rag_evals.llm_http_proxy`.
+
+Для автозапуска и перезапуска при сбоях можно установить службу.
+Шаблон рассчитан на репозиторий в
 `~/workdir/natural_rag` и vLLM в `~/.local/bin/vllm`. Чтобы изменить
 `VLLM_BIN` и `VLLM_STARTUP_TIMEOUT`, задайте их в
 `~/.config/natural-rag/models.env` и перезапустите службу после остановки моделей.
@@ -29,8 +41,6 @@ systemctl --user daemon-reload
 systemctl --user enable --now natural-rag-models@8100.service
 ```
 
-Без systemd можно запустить `python -m natural_rag_evals.llm_http_proxy`
-в отдельном терминале из корня проекта с активным окружением.
 Для работы после выхода из последней SSH-сессии нужен включённый linger пользователя systemd.
 
 Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
@@ -51,6 +61,7 @@ systemctl --user enable --now natural-rag-models@8100.service
 
 ```bash
 source runs/common.sh
+start_llm_proxy
 DATASET_NAME=bl_tiny
 source engines/ragu/configs/ragu_local.sh
 source runs/set_paths.sh
@@ -64,7 +75,7 @@ stop_models
 ```
 
 `source runs/common.sh` задаёт адрес `127.0.0.1:${LLM_PROXY_PORT:-8100}`.
-При первом обращении Bash запускает службу через systemd, если она ещё не работает.
+При подготовке движка и вызове `serve_model` Bash повторяет проверку запуска.
 Демон обслуживает один эксперимент за раз. Он запускает vLLM, ждёт готовности,
 маршрутизирует обращения к моделям и сохраняет логи. Для управления моделями и
 смены каталога запросов клиент читает ключ из
@@ -101,7 +112,7 @@ journalctl --user -u natural-rag-models@8100.service -f
 systemctl --user stop natural-rag-models@8100.service
 ```
 
-Для оценки готовых ответов выполните первые четыре и последние три команды.
+Для оценки готовых ответов выполните первые пять и последние три команды.
 
 Судья `openai/gpt-6-luna` через OpenRouter проверяет ответы
 последовательно. При пропущенных или пустых ответах оценка останавливается

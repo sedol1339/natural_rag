@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import signal
 import socket
 import subprocess
 import sys
@@ -80,6 +81,29 @@ class ModelServiceTest(unittest.TestCase):
     def assert_stopped(self, pid):
         with self.assertRaises(ProcessLookupError):
             os.kill(pid, 0)
+
+    def test_start_without_unit(self):
+        self.shutdown()
+        self.env["XDG_CONFIG_HOME"] = str(self.root)
+        common = Path("runs/common.sh").resolve()
+        (self.root / "natural_rag_evals").symlink_to(Path("natural_rag_evals").resolve())
+
+        def start():
+            subprocess.run(["bash", "-ec", 'source "$1" && start_llm_proxy', "test", str(common)],
+                           cwd=self.root, env=self.env, timeout=25, check=True)
+            return self.client.get("/admin/health").json()["pid"]
+
+        pid = start()
+        try:
+            self.assertEqual(start(), pid)
+        finally:
+            os.kill(pid, signal.SIGTERM)
+            for _ in range(100):
+                if not list(self.root.glob("natural-rag-models-*.key")):
+                    break
+                time.sleep(.05)
+            else:
+                self.fail("Daemon did not stop")
 
     def test_lifecycle(self):
         self.assertEqual(self.client.post("/admin/models", json={}).status_code, 403)

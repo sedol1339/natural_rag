@@ -2,6 +2,7 @@
 set -euo pipefail
 
 source runs/common.sh
+start_llm_proxy
 
 # RAGU, Qwen3.6-35B-A3B и локальный графовый поиск
 DATASET_NAME=bl_medium
