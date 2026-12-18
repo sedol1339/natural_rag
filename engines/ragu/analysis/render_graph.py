@@ -38,7 +38,7 @@ def graph_description(graph: nx.MultiDiGraph, label_count: int) -> tuple[str, in
         'graph [start=42, overlap=prism, outputorder=edgesfirst, splines=line, bgcolor="#ffffff"];',
         'node [shape=circle, fixedsize=true, style=filled, color="#ffffff", fillcolor="#286b85",'
         ' fontname="sans-serif", fontsize=9, fontcolor="#172e42"];',
-        'edge [color="#63859760", arrowsize=0.36, penwidth=0.65];',
+        'edge [color="#4d7084c0", arrowsize=0.44, penwidth=1.0];',
     ]
     for node in entities:
         index = node_ids[node]
