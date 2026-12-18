@@ -11,7 +11,7 @@ from natural_rag.data import RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnsw
 
 class DashboardTest(unittest.TestCase):
     def load_dashboard(self, dash):
-        module_path = Path(__file__).parents[2] / "natural_rag_evals/dashboard.py"
+        module_path = Path(__file__).parents[2] / "natural_rag_evals/dashboard/legacy.py"
         spec = importlib.util.spec_from_file_location("dashboard_under_test", module_path)
         dashboard = importlib.util.module_from_spec(spec)
         with patch.dict("sys.modules", {

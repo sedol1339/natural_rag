@@ -1,0 +1,89 @@
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from natural_rag.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
+from natural_rag.dataset import RAGDataset
+from natural_rag_evals.dashboard.discovery import discover
+from natural_rag_evals.dashboard.scores import Score, mean_score
+from natural_rag_evals.dashboard.timings import elapsed_ms
+from natural_rag_evals.load_results import load_eval_results
+
+
+class DashboardDataTest(unittest.TestCase):
+    def test_independent_stages_and_sparse_questions(self):
+        rules = LLMJudgeEvalRubrics.model_validate({"rubrics": {
+            "fact": {"score": 3, "rubric": "Has fact"},
+            "error": {"score": -2, "rubric": "Has error"},
+        }})
+        dataset = SimpleNamespace(
+            questions=[SimpleNamespace(eval_rules=rules)] * 4, eval_class=RAGAnswerAndEvals,
+        )
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            generated = root / "generated"
+            for name in ("selected/index_only", "selected/full", "other/ignored"):
+                run = generated / name
+                (run / "index").mkdir(parents=True)
+                (run / "index/.done").touch()
+            index_only = generated / "selected/index_only"
+            (index_only / "answers").mkdir()
+            (index_only / "answers/0.json").write_text("unfinished")
+            run = generated / "selected/full"
+            (run / "index/.done").unlink()
+            for stage in ("answers", "evals"):
+                (run / stage).mkdir()
+                (run / stage / ".done").touch()
+            timing = dict(started_at="2026-01-01T00:00:00+00:00", finished_at="2026-01-01T00:00:01+00:00")
+            (run / "index_timing.json").write_text(json.dumps(dict(timing, status="error")))
+            for i in (0, 2, 3):
+                (run / f"answers/{i}.json").write_text(json.dumps(dict(
+                    timing, answer="text", first_token_at="2026-01-01T00:00:00.250+00:00",
+                )))
+            for i in (2, 3):
+                verdict = {"rubrics": {
+                    key: dict(decision=key == "error" and i == 3, confidence="high", reasoning="test")
+                    for key in rules.rubrics
+                }}
+                (run / f"evals/{i}.json").write_text(json.dumps(verdict))
+            with self.assertRaises(FileNotFoundError):
+                load_eval_results(run / "evals", run / "answers", dataset)
+            with patch.object(RAGDataset, "load_from_dir", return_value=dataset) as load:
+                results = discover("selected", dataset_root=root, generated=generated)
+                load.assert_called_once_with(root / "selected", load_texts=False)
+
+        self.assertEqual(list(results.runs), ["full", "index_only"])
+        self.assertEqual(results.question_indices, [0, 2, 3])
+        partial = results.runs["index_only"]
+        self.assertTrue(partial.index_done)
+        self.assertFalse(partial.answers_done or partial.evals_done)
+        self.assertEqual(partial.answers, {})
+        self.assertIsNone(partial.mean)
+        self.assertIsNone(partial.index_timing.duration_ms)
+        full = results.runs["full"]
+        self.assertFalse(full.index_done)
+        self.assertTrue(full.answers_done and full.evals_done)
+        self.assertEqual(full.index_timing.status, "error")
+        self.assertEqual(full.index_timing.duration_ms, 1000)
+        self.assertEqual(full.timings[0].duration_ms, 1000)
+        self.assertEqual(full.timings[0].first_token_offset_ms, 250)
+        self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
+        self.assertEqual(full.mean, -1 / 3)
+
+    def test_mean_of_fractions(self):
+        self.assertEqual(mean_score([Score(1, 1), Score(0, 4), Score(-2, 0)]), 0.5)
+        self.assertIsNone(mean_score([Score(0, 0)]))
+
+    def test_unavailable_measurements(self):
+        start = "2026-01-01T00:00:00+00:00"
+        for end in (None, "bad", "2026-01-01", "2025-12-31T23:59:59+00:00"):
+            self.assertIsNone(elapsed_ms(start, end))
+        self.assertEqual(elapsed_ms(start, start), 0)
+
+    def test_dataset_name_cannot_be_a_path(self):
+        for name in ("", "..", "../other", "/other", "other/config"):
+            with self.assertRaises(ValueError):
+                discover(name)

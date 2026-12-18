@@ -12,6 +12,9 @@ from natural_rag.dataset import RAGDataset
 class SavedAnswer(BaseModel):
     answer: str
     extra: JsonValue = None
+    started_at: str | None = None
+    finished_at: str | None = None
+    first_token_at: str | None = None
 
     @property
     def is_empty_completion(self) -> bool:
@@ -29,7 +32,7 @@ def load_answer(answers_dir: Path, index: int) -> SavedAnswer | None:
 
 
 def load_eval_results(
-    evals_dir: Path, answers_dir: Path, dataset: RAGDataset,
+    evals_dir: Path, answers_dir: Path, dataset: RAGDataset, *, allow_missing: bool = False,
 ) -> dict[int, RAGAnswerAndEvals]:
     results = {}
     eval_class = dataset.eval_class
@@ -37,7 +40,10 @@ def load_eval_results(
         rules = question.eval_rules
         if not rules or not rules.rubrics:
             continue
-        data = (evals_dir / f"{index}.json").read_bytes()
+        path = evals_dir / f"{index}.json"
+        if allow_missing and not path.is_file():
+            continue
+        data = path.read_bytes()
         payload = json.loads(data)
         if isinstance(payload, dict) and "rubrics" in payload and "answer" not in payload:
             saved = load_answer(answers_dir, index)
