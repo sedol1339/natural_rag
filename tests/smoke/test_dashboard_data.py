@@ -41,9 +41,12 @@ class DashboardDataTest(unittest.TestCase):
             timing = dict(started_at="2026-01-01T00:00:00+00:00", finished_at="2026-01-01T00:00:01+00:00")
             (run / "index_timing.json").write_text(json.dumps(dict(timing, status="error")))
             for i in (0, 2, 3):
-                (run / f"answers/{i}.json").write_text(json.dumps(dict(
+                answer = dict(
                     timing, answer="text", first_token_at="2026-01-01T00:00:00.250+00:00",
-                )))
+                )
+                if i == 2:
+                    answer["answer_ready_at"] = "2026-01-01T00:00:00.750+00:00"
+                (run / f"answers/{i}.json").write_text(json.dumps(answer))
             for i in (2, 3):
                 verdict = {"rubrics": {
                     key: dict(decision=key == "error" and i == 3, confidence="high", reasoning="test")
@@ -56,7 +59,8 @@ class DashboardDataTest(unittest.TestCase):
                 results = discover("selected", dataset_root=root, generated=generated)
                 load.assert_called_once_with(root / "selected", load_texts=False)
 
-            timing = answer_card(results, results.runs["full"], 0)["timing"]
+            answer_timing = answer_card(results, results.runs["full"], 0)["timing"]
+            measured_timing = answer_card(results, results.runs["full"], 2)["timing"]
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])
         partial = results.runs["index_only"]
@@ -70,9 +74,11 @@ class DashboardDataTest(unittest.TestCase):
         self.assertTrue(full.answers_done and full.evals_done)
         self.assertEqual(full.index_timing.status, "error")
         self.assertEqual(full.index_timing.duration_ms, 1000)
-        self.assertEqual(timing["duration_ms"], 1000)
-        self.assertEqual(timing["answer_ready_offset_ms"], 250)
-        self.assertIsNone(timing["first_token_offset_ms"])
+        self.assertEqual(answer_timing["duration_ms"], 1000)
+        self.assertIsNone(answer_timing["answer_ready_offset_ms"])
+        self.assertEqual(answer_timing["first_token_offset_ms"], 0)
+        self.assertEqual(measured_timing["answer_ready_offset_ms"], 750)
+        self.assertEqual(measured_timing["first_token_offset_ms"], 0)
         self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
         self.assertEqual(full.mean, -1 / 3)
 
