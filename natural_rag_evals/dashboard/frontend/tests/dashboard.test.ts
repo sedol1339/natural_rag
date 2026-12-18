@@ -124,13 +124,14 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  let summary
+  let summary, selectedTTFT
   const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
     async file => {
       const response = await fetch(new URL(file, process.env.DASHBOARD_URL))
       if (file.endsWith('.txt')) return response.text()
       const payload = await response.json()
       if (file === 'api/summary.json') summary = payload
+      if (file === 'api/runs/dense_512/33.json') selectedTTFT = payload.timing?.first_token_offset_ms
       return payload
     })
   for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
@@ -170,7 +171,9 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   await wait(10)
   find('.table-switch button:last-child').click()
   for (let i = 0; i < 200 && !find('.timing-matrix'); i++) await wait(25)
-  assert.equal(find('.timing-matrix [aria-current=true]').textContent.trim(), find('.ttft strong').textContent.trim())
+  const activeTiming = find('.timing-matrix [aria-current=true]')
+  assert.equal(activeTiming.textContent.trim(), selectedTTFT == null ? '—' : selectedTTFT > 99000 ? 'X' : String(Math.round(selectedTTFT / 1000)))
+  assert.equal(activeTiming.parentElement.title, selectedTTFT == null ? 'No timing' : Number((selectedTTFT / 1000).toFixed(6)) + ' s')
   assert.ok(find('.timing-matrix .index-time'))
   find('nav a').click()
   for (let i = 0; i < 100 && !find('.index-details'); i++) await wait(20)
@@ -446,14 +449,14 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 
 test('timings table shows TTFT, means and an independent index duration scale', async () => {
   const snapshot = { ...data, runs: [
-    { ...run, index: { requests: 0, duration_ms: 60_000 } },
-    { ...data.runs[1], index: { requests: 0, duration_ms: 600_000 } },
+    { ...run, index: { requests: 0, duration_ms: 99_000 } },
+    { ...data.runs[1], index: { requests: 0, duration_ms: 99_001 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
     if (file === 'api/summary.json') return snapshot
     if (file === 'api/timings.json') return { runs: {
-      [config]: { 0: 0, 1: 2000, 2: null },
-      second: { 1: 1000 },
+      [config]: { 0: 400, 1: 2600, 2: null },
+      second: { 1: 100999 },
     } }
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
     return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
@@ -465,16 +468,26 @@ test('timings table shows TTFT, means and an independent index duration scale', 
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Mean'])
   const rows = window.document.querySelectorAll('.matrix tbody tr')
-  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.000 s')
+  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '2')
+  assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
+  assert.equal(rows[0].querySelector('.index-time').textContent.trim(), '99')
+  assert.equal(rows[0].querySelector('.index-time').title, '99 s')
+  assert.equal(rows[1].querySelector('.index-time').textContent.trim(), 'X')
+  assert.equal(rows[1].querySelector('.index-time').title, '99.001 s')
+  assert.equal(find('.timing-matrix col.question-column').span, 3)
   assert.equal(rows[0].querySelector('.index-time').style.backgroundColor, 'rgb(76, 175, 80)')
   assert.equal(rows[1].querySelector('.index-time').style.backgroundColor, 'rgb(244, 67, 54)')
-  assert.equal(rows[0].querySelector('a').textContent.trim(), '0 ms')
+  assert.equal(rows[0].querySelector('a').textContent.trim(), '0')
+  assert.equal(rows[0].querySelector('a').parentElement.title, '0.4 s')
+  assert.equal(rows[0].querySelector('a[href$="question=1"]').textContent.trim(), '3')
+  assert.match(rows[0].querySelector('a[href$="question=1"]').title, /2\.6 s$/)
   assert.equal(rows[0].querySelector('a').parentElement.style.backgroundColor, 'rgb(76, 175, 80)')
-  assert.equal(rows[0].querySelector('a[href$="question=1"]').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
+  assert.equal(rows[1].querySelector('a').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
+  assert.equal(rows[1].querySelector('a').parentElement.title, '100.999 s')
   assert.equal(rows[0].querySelector('a[href$="question=2"]').parentElement.className, 'unrated')
   rows[1].querySelector('a').click()
   await wait(20)
-  assert.equal(find('[aria-current=true]').textContent.trim(), '1.000 s')
+  assert.equal(find('[aria-current=true]').textContent.trim(), 'X')
   find('.table-switch button:first-child').click()
   await wait(10)
   assert.equal(find('.index-time'), null)

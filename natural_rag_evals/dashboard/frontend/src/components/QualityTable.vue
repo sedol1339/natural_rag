@@ -3,7 +3,6 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { link, type Selection } from '../router'
 import type { Summary, Score, Run, TimingSummary } from '../types'
 import { timings } from '../api'
-import { duration } from '../time'
 
 const props = defineProps<{ data: Summary; selection: Selection }>()
 const viewport = ref<HTMLElement>()
@@ -70,14 +69,34 @@ function timeColor(value: number | null | undefined, range: number[] | null) {
   return colorRatio(max === min ? 1 : (max - value) / (max - min))
 }
 
+function roundedSeconds(value: number) {
+  return Math.round(value / 1000)
+}
+
+function timeCell(value: number | null | undefined) {
+  if (value == null) return '—'
+  return value > 99000 ? 'X' : String(roundedSeconds(value))
+}
+
+function timeTitle(value: number | null | undefined) {
+  if (value == null) return 'No timing'
+  return Number((value / 1000).toFixed(6)) + ' s'
+}
+
 function cellText(run: Run, question: number) {
-  if (showTimings.value) return duration(ttft(run, question))
+  if (showTimings.value) return timeCell(ttft(run, question))
   const score = run.cells[question]?.score
   return score ? score.actual + '/' + score.maximum : '—'
 }
 
 function cellColor(run: Run, question: number) {
   return showTimings.value ? timeColor(ttft(run, question), ttftRange.value) : color(run.cells[question]?.score)
+}
+
+function cellTitle(run: Run, question: number) {
+  const title = run.config + ' · Question ' + question
+  if (showTimings.value) return title + ' · ' + timeTitle(ttft(run, question))
+  return title + (run.cells[question]?.score ? '' : ' · No evaluation')
 }
 
 function noMeasurement(run: Run, question: number) {
@@ -105,7 +124,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 <template>
   <div class="heading">
     <div class="matrix-heading">
-      <h2>{{ showTimings ? 'Timings by question' : 'Quality by question' }}</h2>
+      <h2>{{ showTimings ? 'Timings by question (s)' : 'Quality by question' }}</h2>
       <div class="table-switch" aria-label="Select results table">
         <button type="button" :aria-pressed="!showTimings" @click="showTimings = false">Quality</button>
         <button type="button" :aria-pressed="showTimings" @click="showTimings = true">Timings</button>
@@ -115,15 +134,23 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
       <span><i class="missing"></i>No answer</span>
       <span><i class="unrated"></i>{{ showTimings ? 'No timing' : 'No evaluation' }}</span>
       <template v-if="showTimings && timingData">
-        <span v-if="ttftRange">TTFT {{ duration(ttftRange[0]) }} <i class="time-gradient"></i> {{ duration(ttftRange[1]) }}</span>
-        <span v-if="indexRange">Index {{ duration(indexRange[0]) }} <i class="time-gradient"></i> {{ duration(indexRange[1]) }}</span>
+        <span>X = &gt;99 s</span>
+        <span v-if="ttftRange">TTFT {{ roundedSeconds(ttftRange[0]) }} s <i class="time-gradient"></i> {{ roundedSeconds(ttftRange[1]) }} s</span>
+        <span v-if="indexRange">Index {{ roundedSeconds(indexRange[0]) }} s <i class="time-gradient"></i> {{ roundedSeconds(indexRange[1]) }} s</span>
       </template>
     </div>
   </div>
   <p v-if="showTimings && timingError" role="alert">{{ timingError }}</p>
   <p v-else-if="showTimings && !timingData" class="muted">Loading timings…</p>
-  <div v-else ref="viewport" class="panel scroll matrix" :class="{ 'timing-matrix': showTimings }">
-    <table :aria-label="showTimings ? 'Timings by question' : 'Quality by question'">
+  <div v-else ref="viewport" class="panel scroll matrix" :class="{ 'timing-matrix': showTimings }"
+       :style="{ '--question-count': data.questions.length }">
+    <table :aria-label="showTimings ? 'Timings by question (s)' : 'Quality by question'">
+      <colgroup v-if="showTimings">
+        <col class="pipeline-column" />
+        <col class="index-column" />
+        <col class="mean-column" />
+        <col class="question-column" :span="data.questions.length" />
+      </colgroup>
       <thead><tr>
         <th>Pipeline</th>
         <th v-if="showTimings" class="index-time">Index</th>
@@ -136,21 +163,24 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
             <th scope="row" :title="run.config">{{ run.config }}</th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"
-                :style="{ backgroundColor: timeColor(run.index.duration_ms, indexRange) }">
-              {{ duration(run.index.duration_ms) }}
+                :style="{ backgroundColor: timeColor(run.index.duration_ms, indexRange) }"
+                :title="timeTitle(run.index.duration_ms)">
+              {{ timeCell(run.index.duration_ms) }}
             </td>
             <td v-if="showTimings" class="mean" :class="{ unrated: timingMeans[run.config] == null }"
-                :style="{ backgroundColor: timeColor(timingMeans[run.config], ttftRange) }">
-              {{ duration(timingMeans[run.config]) }}
+                :style="{ backgroundColor: timeColor(timingMeans[run.config], ttftRange) }"
+                :title="timeTitle(timingMeans[run.config])">
+              {{ timeCell(timingMeans[run.config]) }}
             </td>
             <td v-else class="mean" :style="{ backgroundColor: color(run.mean === null ? null : { actual: run.mean, maximum: 1 }) }">
               {{ run.mean?.toFixed(3) ?? '—' }}
             </td>
             <td v-for="i in data.questions" :key="i" :class="{ missing: !run.cells[i], unrated: run.cells[i] && noMeasurement(run, i) }"
-                :style="{ backgroundColor: cellColor(run, i) }">
+                :style="{ backgroundColor: cellColor(run, i) }"
+                :title="showTimings && run.cells[i] ? timeTitle(ttft(run, i)) : undefined">
               <a v-if="run.cells[i]" :href="link('results', run, i)"
                  :aria-current="selection.run === run && selection.question === i ? 'true' : undefined"
-                 :title="run.config + ' · Question ' + i + (noMeasurement(run, i) ? (showTimings ? ' · No timing' : ' · No evaluation') : '')">
+                 :title="cellTitle(run, i)">
                 {{ cellText(run, i) }}
               </a>
               <span v-else title="No answer">·</span>
@@ -169,16 +199,27 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
 .legend { flex-wrap: wrap }
 .legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
-.timing-matrix { --index-width: 150px }
+.timing-matrix { --index-width: 60px; --mean-width: 68px; --question-width: 44px }
+.timing-matrix table {
+  table-layout: fixed;
+  width: calc(var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));
+}
+.timing-matrix .pipeline-column { width: var(--pipeline) }
+.timing-matrix .index-column { width: var(--index-width) }
+.timing-matrix .mean-column { width: var(--mean-width) }
+.timing-matrix .question-column { width: var(--question-width) }
 .timing-matrix .index-time {
   position: sticky; left: var(--pipeline); width: var(--index-width);
   min-width: var(--index-width); max-width: var(--index-width);
   background: #f8f9fa; z-index: 1; font-weight: 650;
 }
-.timing-matrix .mean { left: calc(var(--pipeline) + var(--index-width)); min-width: 130px }
+.timing-matrix .mean {
+  left: calc(var(--pipeline) + var(--index-width)); width: var(--mean-width);
+  min-width: var(--mean-width); max-width: var(--mean-width);
+}
 .timing-matrix thead .index-time { z-index: 3 }
 .timing-matrix .index-time.unrated, .timing-matrix .mean.unrated { background: #dbe3ee }
-.timing-matrix td:not(:first-child) { padding: 0 6px }
+.timing-matrix td:not(:first-child) { padding: 0 }
 @media (max-width: 700px) {
   .timing-matrix .index-time, .timing-matrix .mean { position: static }
   .timing-matrix thead .index-time, .timing-matrix thead .mean { position: sticky; left: auto; z-index: 2 }
