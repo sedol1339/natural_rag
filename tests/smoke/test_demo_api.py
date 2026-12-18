@@ -378,7 +378,8 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], replacement["index_id"])
 
-            async def judge_correct(answers, questions, *_):
+            async def judge_correct(answers, questions, *_, through_llm_proxy):
+                self.assertFalse(through_llm_proxy)
                 for index, entry in answers.items():
                     self.assertEqual(questions[index].reference_answers, [entry.answer])
                     entry.rubric_evals = RubricsEvaluated(rubrics={

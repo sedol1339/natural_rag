@@ -20,8 +20,10 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
 На GPU-сервере используйте `export MODELS_DIR=/mnt/rag-data/models`.
 
-Задайте `OPENROUTER_KEY` в окружении для платной оценки. Ключ проверяется
-только на этапе `evaluate`. Для полного запуска выполните
+Экспортируйте `OPENROUTER_KEY` перед запуском движка. Общий прокси использует
+этот ключ для оценки и для моделей OpenRouter. Если для доступа к OpenRouter
+нужен VPN-прокси, экспортируйте `OPENROUTER_PROXY` перед запуском движка.
+Для полного запуска выполните
 `bash runs/all_experiments.sh`. Повторный `index` пересобирает индекс с нуля.
 
 ## Отдельные этапы
@@ -39,10 +41,13 @@ source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0  # без таймаута
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}" --through-llm-proxy
 stop_rest_api
 ```
 
-Для оценки готовых ответов достаточно первых четырёх строк и команды
+Прокси сохраняет запросы судьи в `requests/evaluate/<номер вопроса>/raw/`
+рядом с `requests/infer/`. Для оценки готовых ответов при выключенном
+движке достаточно первых четырёх строк и команды прямого вызова OpenRouter.
 
 ```bash
 OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTER_KEY} \

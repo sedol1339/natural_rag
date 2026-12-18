@@ -1,16 +1,23 @@
+import gzip
 import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from importlib.util import find_spec
 from io import StringIO
 from pathlib import Path
+from threading import Thread
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import urlsplit
 
+import httpx
+
 from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.__main__ import main
+from natural_rag_evals.llm_http_proxy.__main__ import Proxy
+from natural_rag_evals.llm_http_proxy.client import JUDGE_QUESTION_HEADER
 from natural_rag_evals.load_results import load_eval_results
 
 
@@ -143,6 +150,70 @@ class JudgeAnswersTest(unittest.TestCase):
         copy_dir = self.dataset.with_name("dataset_copy")
         dataset.dump_to_dir(copy_dir)
         self.assertIs(RAGDataset.load_from_dir(copy_dir).eval_class, RAGAnswerAndEvalsWithTrimmedAnswer)
+
+    @unittest.skipUnless(find_spec("openai"), "requires the judge extra")
+    def test_proxy_logs_parallel_judge_requests_by_original_question_number(self):
+        (self.dataset / "questions.yaml").write_text(json.dumps([
+            question(0), {"text": "No rubric"}, question(2),
+        ]))
+        for index in (0, 2):
+            (self.answers_dir / f"{index}.json").write_text(json.dumps({"answer": f"Answer {index}"}))
+        requests = self.evals_dir.with_name("requests")
+        for stage in ("infer", "evaluate"):
+            (requests / stage).mkdir(parents=True)
+            (requests / stage / "old.json.gz").touch()
+        env = {
+            "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
+            "LLM_PROXY_ADMIN_KEY": "admin", "LLM_PROXY_KEY": "client",
+            "OPENROUTER_KEY": "upstream", "OPENROUTER_PROXY": "",
+            "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
+        }
+
+        def respond(request):
+            self.assertEqual(str(request.url), "https://openrouter.ai/api/v1/chat/completions")
+            self.assertEqual(request.headers["Authorization"], "Bearer upstream")
+            self.assertNotIn(JUDGE_QUESTION_HEADER, request.headers)
+            return httpx.Response(200, json={
+                "choices": [{"message": {"content": json.dumps(VERDICT)}}],
+                "usage": {"total_tokens": 123},
+            })
+
+        with patch.dict("os.environ", env), Proxy() as proxy:
+            proxy.clients["openrouter"].close()
+            proxy.clients["openrouter"] = httpx.Client(transport=httpx.MockTransport(respond))
+            proxy.register({"model": "test-judge", "backend": "openrouter"})
+            server = Thread(target=proxy.serve_forever)
+            server.start()
+            try:
+                with patch.dict("os.environ", {"LLM_PROXY_URL": f"http://127.0.0.1:{proxy.server_port}"}):
+                    self.assertEqual(main([
+                        "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
+                        "--out", str(self.evals_dir), "--judge-model", "test-judge",
+                        "--concurrency", "2", "--through-llm-proxy",
+                    ]), 0)
+                self.assertIsNone(proxy.recorder.directory)
+                self.assertEqual(proxy.recorder.active, 0)
+            finally:
+                proxy.shutdown()
+                server.join()
+                proxy.recorder.pool.shutdown()
+                for client in proxy.clients.values():
+                    client.close()
+
+        self.assertTrue((self.evals_dir / ".done").exists())
+        self.assertTrue((requests / "infer" / "old.json.gz").exists())
+        logs = requests / "evaluate"
+        self.assertEqual({path.name for path in logs.iterdir()}, {"0", "2"})
+        for index in (0, 2):
+            files = list((logs / str(index) / "raw").iterdir())
+            self.assertEqual(len(files), 1)
+            with gzip.open(files[0], "rt") as source:
+                record = json.load(source)
+            self.assertEqual(files[0].name, f"000001-{record['request_id']}.json.gz")
+            body = record["request"]["body"]
+            self.assertIn(f"Question {index}", body["messages"][0]["content"])
+            self.assertEqual(body["provider"], {"require_parameters": True})
+            self.assertEqual(record["response"]["body"]["usage"], {"total_tokens": 123})
 
     def test_rejects_dataset_without_rubrics_before_judging(self):
         stderr = self.evaluate([{"text": "No rubric", "reference_answers": ["Fact"]}], {

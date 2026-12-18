@@ -220,7 +220,9 @@ class RAGAnswerAndEvals(BaseModel):
         'Rubric evaluations for the answer.'
     ))
 
-    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+    async def evaluate(
+        self, question: Question, *, client: AsyncOpenAI, model: str, require_parameters: bool = False,
+    ) -> None:
         """Evaluate this answer against the question's rubrics and update it in place."""
         rules = question.eval_rules
         if not rules or not rules.rubrics:
@@ -246,7 +248,7 @@ class RAGAnswerAndEvals(BaseModel):
                 },
             },
             extra_body={"provider": {"require_parameters": True}}
-            if client.base_url.host == "openrouter.ai" else None,
+            if require_parameters or client.base_url.host == "openrouter.ai" else None,
         )
         content = response.choices[0].message.content
         if not content:
@@ -263,9 +265,11 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
     TRIM_ANSWER_SYMBOLS: ClassVar[int] = 1200
     TRIM_ANSWER_NOTE: ClassVar[str] = "... (The answer was trimmed. Treat this excerpt as the full answer.)"
 
-    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+    async def evaluate(
+        self, question: Question, *, client: AsyncOpenAI, model: str, require_parameters: bool = False,
+    ) -> None:
         if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
             self.answer = (
                 self.answer[:self.TRIM_ANSWER_SYMBOLS] + self.TRIM_ANSWER_NOTE
             )
-        await super().evaluate(question, client=client, model=model)
+        await super().evaluate(question, client=client, model=model, require_parameters=require_parameters)

@@ -10,6 +10,7 @@ from uuid import uuid4
 
 
 def write_record(directory: Path, record: dict) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
     filename = f"{record['sequence']:06d}-{record['request_id']}.json.gz"
     temporary = directory / (filename + ".tmp")
     try:
@@ -24,7 +25,8 @@ class Recorder:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self.directory = None
-        self.sequence = 0
+        self.sequences: dict[Path, int] = {}
+        self.recording_evaluations = False
         self.active = 0
         self.condition = Condition()
         self.pool = ThreadPoolExecutor(max_workers=2)
@@ -45,15 +47,23 @@ class Recorder:
             if self.failed:
                 raise OSError("request logging failed, see proxy log")
             self.directory = directory
-            self.sequence = 0
+            self.sequences.clear()
+            self.recording_evaluations = relative == "evaluate"
 
-    def begin(self, record):
+    def begin(self, record, judge_question: str | None = None):
         with self.condition:
-            if self.directory is not None:
-                self.sequence += 1
-                self.active += 1
-                record.update(sequence=self.sequence, request_id=str(uuid4()))
-            return self.directory
+            directory = self.directory
+            if directory is None:
+                return None
+            if self.recording_evaluations:
+                if not judge_question or not judge_question.isascii() or not judge_question.isdecimal():
+                    return None
+                directory = directory / judge_question / "raw"
+            sequence = self.sequences.get(directory, 0) + 1
+            self.sequences[directory] = sequence
+            self.active += 1
+            record.update(sequence=sequence, request_id=str(uuid4()))
+            return directory
 
     def submit(self, directory, record):
         self.slots.acquire()

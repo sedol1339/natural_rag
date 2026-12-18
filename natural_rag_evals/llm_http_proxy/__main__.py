@@ -13,6 +13,7 @@ from time import perf_counter
 
 import httpx
 
+from .client import JUDGE_QUESTION_HEADER
 from .recorder import Recorder
 
 
@@ -48,8 +49,8 @@ class Proxy(ThreadingHTTPServer):
     def register(self, data):
         model = data.get("model")
         backend = data.get("backend")
-        if not isinstance(model, str) or not model or model in self.routes:
-            raise ValueError("invalid or duplicate model")
+        if not isinstance(model, str) or not model:
+            raise ValueError("invalid model")
         if backend == "local":
             port = int(data["port"])
             if not 0 < port < 65536 or port == self.server_port:
@@ -61,7 +62,9 @@ class Proxy(ThreadingHTTPServer):
             key = os.environ["OPENROUTER_KEY"]
         else:
             raise ValueError("invalid backend or missing OPENROUTER_KEY")
-        self.routes[model] = (backend, url, key)
+        route = (backend, url, key)
+        if self.routes.setdefault(model, route) != route:
+            raise ValueError("model already registered with a different backend or URL")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -136,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                       request=dict(method="POST", headers=public_headers(self.headers)))
         directory = None
         if endpoint != "/embeddings" or self.server.log_embeddings:
-            directory = self.server.recorder.begin(record)
+            directory = self.server.recorder.begin(record, self.headers.get(JUDGE_QUESTION_HEADER))
 
         def mark(event):
             timing[event] = round((perf_counter() - start) * 1000, 3)

@@ -7,11 +7,18 @@ import asyncio
 import os
 import sys
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
+from natural_rag_evals.llm_http_proxy.client import (
+    JUDGE_QUESTION_HEADER,
+    recording,
+    register_openrouter_model,
+    set_directory,
+)
 from natural_rag_evals.load_results import load_answer
 from natural_rag_evals.utils import atomic_write, lock_output
 
@@ -22,7 +29,7 @@ class JudgeError(RuntimeError):
 
 async def judge_all(
     answers: dict[int, RAGAnswerAndEvals], questions: Sequence[Question],
-    model: str, base_url: str, api_key: str, concurrency: int,
+    model: str, base_url: str, api_key: str, concurrency: int, *, through_llm_proxy: bool = False,
 ) -> None:
     from openai import AsyncOpenAI, OpenAIError
 
@@ -42,14 +49,25 @@ async def judge_all(
             file=sys.stderr, end="\r" if interactive else "\n", flush=True,
         )
 
-    async with AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0) as client:
+    client_options = {}
+    if through_llm_proxy:
+        from openai import DefaultAsyncHttpxClient
+
+        client_options["http_client"] = DefaultAsyncHttpxClient(trust_env=False)
+    async with AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, **client_options) as client:
         async def evaluate_one(index: int, entry: RAGAnswerAndEvals) -> None:
             nonlocal judged, failed
             async with semaphore:
                 if failed:
                     return
                 try:
-                    await entry.evaluate(questions[index], client=client, model=model)
+                    if through_llm_proxy:
+                        await entry.evaluate(
+                            questions[index], model=model, require_parameters=True,
+                            client=client.with_options(default_headers={JUDGE_QUESTION_HEADER: str(index)}),
+                        )
+                    else:
+                        await entry.evaluate(questions[index], client=client, model=model)
                 except (OpenAIError, ValueError, IndexError) as exc:
                     if failed:
                         return
@@ -82,6 +100,8 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
                    help="Base URL of the judge provider")
     p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"))
+    p.add_argument("--through-llm-proxy", action="store_true",
+                   help="Use the running experiment proxy's OpenRouter URL and key and log each judge request")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
 
@@ -89,6 +109,10 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
 def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
+    if args.through_llm_proxy:
+        for name in ("LLM_PROXY_URL", "LLM_PROXY_KEY", "LLM_PROXY_ADMIN_KEY", "LLM_PROXY_ROOT"):
+            if not os.getenv(name):
+                raise ValueError(f"--through-llm-proxy requires {name}; start run_rest_api first")
     out = args.out
     if out.resolve() in (args.answers_dir.resolve(), args.dataset_path.resolve()):
         raise ValueError("--out must be separate from the answers and dataset directories")
@@ -133,15 +157,23 @@ def _evaluate_run(args: argparse.Namespace) -> int:
         raise ValueError("The dataset has no questions with evaluation rubrics")
 
     pending = {index: entry for index, entry in answers.items() if entry.rubric_evals is None}
-    if pending:
-        print(f"Judging with {args.judge_model} at {args.base_url}")
-        try:
-            asyncio.run(judge_all(
-                pending, questions, args.judge_model, args.base_url, args.api_key, args.concurrency,
-            ))
-        except JudgeError as exc:
-            print(f"evaluate: {exc}", file=sys.stderr, flush=True)
-            return 1
+    with recording("evaluate") if args.through_llm_proxy else nullcontext():
+        if pending:
+            base_url, api_key = args.base_url, args.api_key
+            if args.through_llm_proxy:
+                register_openrouter_model(args.judge_model)
+                set_directory("evaluate")
+                base_url = os.environ["LLM_PROXY_URL"] + "/v1"
+                api_key = os.environ["LLM_PROXY_KEY"]
+            print(f"Judging with {args.judge_model} at {base_url}")
+            try:
+                asyncio.run(judge_all(
+                    pending, questions, args.judge_model, base_url, api_key, args.concurrency,
+                    through_llm_proxy=args.through_llm_proxy,
+                ))
+            except JudgeError as exc:
+                print(f"evaluate: {exc}", file=sys.stderr, flush=True)
+                return 1
 
     out.mkdir(exist_ok=True)
     for index, entry in answers.items():
