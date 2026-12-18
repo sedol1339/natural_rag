@@ -2,10 +2,13 @@
 
 import gzip
 import json
+import math
 import zlib
+from datetime import datetime
 from pathlib import Path
 
 from natural_rag_evals.dashboard.discovery import local_file
+from natural_rag_evals.dashboard.timings import elapsed_ms
 
 
 def archives(directory: Path) -> list[Path]:
@@ -147,6 +150,38 @@ def inference_page(directory: Path, questions: list[int], offset: int) -> dict:
             break
         offset = 0
     return {"requests": requests}
+
+
+def index_waterfall(directory: Path) -> dict:
+    """Return only timing fields, with a common origin at the first timed request."""
+    requests = []
+    skipped = 0
+    for number, path in enumerate(archives(directory), 1):
+        try:
+            record = read_record(path)
+            stamp = record.get("started_at")
+            start = datetime.fromisoformat(stamp)
+            duration = (record.get("timing_ms") or {}).get("finished")
+            if (start.tzinfo is None or type(duration) not in (int, float)
+                    or not math.isfinite(duration) or duration < 0):
+                raise ValueError("Invalid request timing")
+            response = record.get("response") or {}
+            body = response.get("body")
+            metrics = body.get("metrics") if isinstance(body, dict) else None
+            first_token = metrics.get("first_token_at") if isinstance(metrics, dict) else None
+            ttft = elapsed_ms(stamp, first_token)
+            if ttft is not None and ttft > duration:
+                ttft = None
+            requests.append({"number": number, "start_ms": start.timestamp() * 1000,
+                             "duration_ms": duration, "ttft_ms": ttft})
+        except (OSError, EOFError, ValueError, AttributeError, TypeError, OverflowError, zlib.error):
+            skipped += 1
+    requests.sort(key=lambda row: (row["start_ms"], row["number"]))
+    if requests:
+        origin = requests[0]["start_ms"]
+        for row in requests:
+            row["start_ms"] -= origin
+    return {"requests": requests, "skipped": skipped}
 
 
 def public_attempt(record: dict) -> dict:

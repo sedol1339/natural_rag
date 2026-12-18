@@ -161,6 +161,30 @@ class DashboardServerTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.dashboard.lookup(base + "/0.json")
 
+    def test_index_waterfall(self):
+        raw = self.run / "requests/index/raw"
+        raw.mkdir(parents=True)
+        for number, stamp, first_token, duration in [
+            (1, "2026-01-01T00:00:02+00:00", "2026-01-01T00:00:03+00:00", 2000),
+            (2, "2026-01-01T00:00:01+00:00", None, 3000),
+            (3, "2026-01-01T00:00:03+00:00", "2026-01-01T00:00:05+00:00", 1000),
+            (4, None, None, 1000),
+        ]:
+            with gzip.open(raw / f"{number:06d}-test.json.gz", "wt") as stream:
+                json.dump({"started_at": stamp, "timing_ms": {"finished": duration},
+                           "response": {"body": {"metrics": {"first_token_at": first_token}}},
+                           "request": {"body": "SECRET"}}, stream)
+        (raw / "000005-broken.json.gz").write_bytes(b"invalid")
+        self.start()
+        self.assertEqual(self.dashboard.lookup("api/runs/config/index/waterfall.json"), {
+            "requests": [
+                {"number": 2, "start_ms": 0, "duration_ms": 3000, "ttft_ms": None},
+                {"number": 1, "start_ms": 1000, "duration_ms": 2000, "ttft_ms": 1000},
+                {"number": 3, "start_ms": 2000, "duration_ms": 1000, "ttft_ms": None},
+            ],
+            "skipped": 2,
+        })
+
     def test_bind_address(self):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
             with create_server("example", 0, generated=self.root / "generated") as server:

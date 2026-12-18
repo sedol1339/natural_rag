@@ -1,4 +1,4 @@
-import type { Summary, Answer, Question, LogContext, RequestInfo, Attempt, TimingSummary } from '../types'
+import type { Summary, Answer, Question, LogContext, RequestInfo, Attempt, TimingSummary, Waterfall } from '../types'
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal })
@@ -53,4 +53,8 @@ export function inferenceRequests(config: string, offset: number, signal: AbortS
 
 export function attempt(context: LogContext, number: number, signal: AbortSignal) {
   return read<Attempt>(logPath(context) + '/' + number + '.json', signal)
+}
+
+export function indexWaterfall(config: string, signal: AbortSignal) {
+  return read<Waterfall>(logPath({ config, stage: 'index' }) + '/waterfall.json', signal)
 }

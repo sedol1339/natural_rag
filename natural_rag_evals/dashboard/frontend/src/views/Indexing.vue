@@ -5,10 +5,12 @@ import { link, type Selection } from '../router'
 import { duration } from '../time'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
 import RequestRange from '../components/logs/RequestRange.vue'
+import IndexWaterfall from '../components/IndexWaterfall.vue'
 
 const props = defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; error: string; inferenceCount: number }>()
 const offset = defineModel<number>('offset', { required: true })
 const inferenceOffset = defineModel<number>('inferenceOffset', { required: true })
+const waterfall = computed(() => props.selection.requestStage === 'waterfall')
 const inference = computed(() => props.selection.requestStage === 'inference')
 const pageOffset = computed({
   get: () => inference.value ? inferenceOffset.value : offset.value,
@@ -50,13 +52,15 @@ function roleLetter(role: string) {
   <section v-if="selection.run" class="panel card index-details">
     <div class="requests-heading">
       <nav class="request-tabs" aria-label="LLM request stages">
-        <a :href="link('indexing', selection.run)" :aria-current="!inference ? 'page' : undefined">Indexing LLM requests</a>
+        <a :href="link('indexing', selection.run)" :aria-current="!inference && !waterfall ? 'page' : undefined">Indexing LLM requests</a>
         <a :href="link('indexing', selection.run, undefined, undefined, 'inference')" :aria-current="inference ? 'page' : undefined">Inference LLM requests</a>
+        <a :href="link('indexing', selection.run, undefined, undefined, 'waterfall')" :aria-current="waterfall ? 'page' : undefined">Indexing waterfall</a>
       </nav>
-      <RequestRange v-model="pageOffset" :count="inference ? inferenceCount : selection.run.index.requests" />
+      <RequestRange v-if="!waterfall" v-model="pageOffset" :count="inference ? inferenceCount : selection.run.index.requests" />
       <span class="number">{{ selection.run.config }}</span>
     </div>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <IndexWaterfall v-if="waterfall" :config="selection.run.config" :count="selection.run.index.requests" />
+    <p v-else-if="error" role="alert">{{ error }}</p>
     <p v-else-if="!rows" class="muted">Loading requests…</p>
     <p v-else-if="!rows.length" class="muted">No recorded requests.</p>
     <div v-else class="scroll">

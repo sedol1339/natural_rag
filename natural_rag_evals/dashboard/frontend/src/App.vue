@@ -19,7 +19,7 @@ const contextKey = computed(() => {
 
 const detailRun = computed(() => selection.value?.tab === 'indexing' ? selection.value.run : undefined)
 const inferenceRun = computed(() => selection.value?.requestStage === 'inference' ? detailRun.value : undefined)
-const indexRun = computed(() => inferenceRun.value ? undefined : detailRun.value)
+const indexRun = computed(() => selection.value?.requestStage === 'index' ? detailRun.value : undefined)
 const inferenceCount = computed(() => Object.values(inferenceRun.value?.cells ?? {}).reduce((sum, cell) => sum + cell.inference, 0))
 const inferenceOffset = ref(0)
 const inferenceRows = shallowRef<RequestInfo[]>()

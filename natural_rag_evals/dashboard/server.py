@@ -14,7 +14,7 @@ from urllib.parse import unquote
 
 from natural_rag_evals.dashboard import api
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, local_file, scan
-from natural_rag_evals.dashboard.logs import attempt, inference_page, request_list
+from natural_rag_evals.dashboard.logs import attempt, index_waterfall, inference_page, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
 
@@ -58,6 +58,8 @@ class Dashboard:
         resource = match[2]
         if resource == "index.txt":
             return api.read_log(run.directory / "index.log")
+        if resource == "index/waterfall.json":
+            return index_waterfall(run.directory / "requests/index")
         if resource == "index.json":
             return request_list(run.directory / "requests/index", include_previews=True)
         if page := re.fullmatch(r"index/pages/([0-9]{1,9})\.json", resource):

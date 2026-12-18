@@ -80,3 +80,12 @@ export interface Attempt extends RequestInfo {
   reply: Message | null
   choices: number
 }
+
+export interface WaterfallRequest {
+  number: number
+  start_ms: number
+  duration_ms: number
+  ttft_ms: number | null
+}
+
+export interface Waterfall { requests: WaterfallRequest[]; skipped: number }

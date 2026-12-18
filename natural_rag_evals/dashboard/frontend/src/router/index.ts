@@ -4,13 +4,16 @@ export const INDEX_PAGE_SIZE = 1000
 
 export type Tab = 'results' | 'indexing'
 export interface LogRoute extends LogContext { request: number; message: number }
-export type RequestStage = 'index' | 'inference'
+export type RequestStage = 'index' | 'inference' | 'waterfall'
 export interface Selection { tab: Tab; requestStage?: RequestStage; run?: Run; question?: number; error?: string; logs?: LogRoute }
 
 export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, logs?: LogRoute, requestStage?: RequestStage) {
   const params = new URLSearchParams()
   if (run) params.set('config', run.config)
-  if (tab === 'indexing' && (requestStage === 'inference' || logs?.stage === 'inference')) params.set('requests', 'inference')
+  if (tab === 'indexing') {
+    if (requestStage === 'inference' || logs?.stage === 'inference') params.set('requests', 'inference')
+    else if (requestStage === 'waterfall') params.set('requests', 'waterfall')
+  }
   if ((tab === 'results' || logs?.stage === 'inference') && question !== undefined) params.set('question', String(question))
   if (logs) {
     params.set('logs', logs.stage)
@@ -44,7 +47,11 @@ export function resolve(data: Summary, hash: string): Selection {
     return hasLogs ? fail('No pipeline available for these logs.') : { tab }
   }
   if (tab === 'indexing') {
-    const base: Selection & { run: Run } = { tab, run, requestStage: inference ? 'inference' : 'index' }
+    const requestStage = inference ? 'inference' : params.get('requests') === 'waterfall' ? 'waterfall' : 'index'
+    const base: Selection & { run: Run } = { tab, run, requestStage }
+    if (requestStage === 'waterfall') {
+      return hasLogs ? { ...base, error: 'Logs are unavailable on the waterfall tab.' } : base
+    }
     if (inference && hasLogs) {
       if (raw === null || !run.cells[Number(raw)] || params.get('logs') !== 'inference')
         return { ...base, error: 'Inference logs require a question with recorded requests.' }

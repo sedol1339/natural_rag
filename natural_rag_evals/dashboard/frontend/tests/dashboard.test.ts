@@ -528,7 +528,7 @@ test('inference requests tab lists questions and returns from the log viewer', a
     throw new Error(file)
   })
   await wait(20)
-  find('.request-tabs a:last-child').click()
+  find('.request-tabs a[href$="requests=inference"]').click()
   await wait(25)
   assert.equal(find('.request-tabs a[aria-current]').textContent, 'Inference LLM requests')
   assert.deepEqual(Array.from(window.document.querySelectorAll('.index-requests tbody tr td:first-child'),
@@ -542,5 +542,30 @@ test('inference requests tab lists questions and returns from the log viewer', a
   assert.equal(window.location.hash, base + '&requests=inference')
   assert.equal(find('dialog'), null)
   assert.equal(window.document.activeElement, find('button[data-question="1"][data-request="2"]'))
+  window.close()
+})
+
+
+test('indexing waterfall uses elapsed time, draws TTFT and handles missing timing', async () => {
+  const snapshot = { ...data, runs: [{ ...run, index: { requests: 3 } }] }
+  const base = link('indexing', run, undefined, undefined, 'waterfall')
+  const { window, find, requests } = mount('../static', base, file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file.endsWith('/index/waterfall.json')) return { requests: [
+      { number: 2, start_ms: 0, duration_ms: 1000, ttft_ms: 250 },
+      { number: 1, start_ms: 500, duration_ms: 500, ttft_ms: null },
+    ], skipped: 1 }
+    throw new Error(file)
+  })
+  await wait(25)
+  assert.equal(find('.request-tabs a[aria-current]').textContent, 'Indexing waterfall')
+  assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index/waterfall.json'])
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.request-number'), node => node.textContent), ['2', '1'])
+  assert.equal(find('.bar .waiting').style.width, '25%')
+  assert.equal(find('.bar.unknown').style.left, '50%')
+  assert.equal(find('.bar.unknown').style.width, '50%')
+  assert.match(find('.index-details .muted').textContent, /1 requests have no valid timing/)
+  assert.equal(find('.waterfall-scroll button'), null)
+  assert.equal(find('.request-range'), null)
   window.close()
 })
