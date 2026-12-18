@@ -110,18 +110,15 @@ start_llm_proxy() {
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
   LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
   mkdir -p -- "$LLM_PROXY_ROOT" || return
-  LLM_PROXY_ADMIN_KEY=$(python -c 'import secrets; print(secrets.token_hex())') || return
-  llm_proxy_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
-  export LLM_PROXY_ADMIN_KEY LLM_PROXY_ROOT LLM_PROXY_URL
-  LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_PROXY_KEY=$llm_proxy_key LLM_VLLM_KEY=$llm_vllm_key \
+  export LLM_PROXY_ROOT LLM_PROXY_URL
+  LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag_evals.llm_http_proxy >"$runtime_dir/proxy.log" 2>&1 &
   llm_proxy_pid=$!
   while kill -0 "$llm_proxy_pid" 2>/dev/null && (( SECONDS < deadline )); do
-    if curl --noproxy '*' -fs --max-time 2 -o /dev/null \
-      -H "Authorization: Bearer $LLM_PROXY_ADMIN_KEY" "$LLM_PROXY_URL/admin/health"; then
+    if curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; then
       return 0
     fi
     sleep 0.1
@@ -137,7 +134,7 @@ stop_llm_proxy() {
     wait "$llm_proxy_pid" || status=1
     llm_proxy_pid=
   fi
-  unset LLM_PROXY_ADMIN_KEY LLM_PROXY_URL LLM_PROXY_ROOT llm_proxy_key llm_vllm_key
+  unset LLM_PROXY_URL LLM_PROXY_ROOT llm_vllm_key
   return "$status"
 }
 
@@ -167,7 +164,7 @@ serve_model() {
 backend, model, port = sys.argv[1:]
 print(json.dumps({"backend": backend, "model": model, "port": int(port)}))' \
     "$backend" "$model" "$port") || return
-  curl --noproxy '*' -fsS --max-time 10 -o /dev/null -H "Authorization: Bearer $LLM_PROXY_ADMIN_KEY" \
+  curl --noproxy '*' -fsS --max-time 10 -o /dev/null \
     -H 'Content-Type: application/json' -d "$payload" "$LLM_PROXY_URL/admin/models" || {
       stop_rest_api 1
       return 1
@@ -176,7 +173,7 @@ print(json.dumps({"backend": backend, "model": model, "port": int(port)}))' \
 
 start_engine() {
   if [[ -n ${llm_proxy_pid:-} ]]; then
-    local -x OPENAI_API_KEY=$llm_proxy_key EMBED_API_KEY=$llm_proxy_key
+    local -x OPENAI_API_KEY=local EMBED_API_KEY=local
   fi
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \

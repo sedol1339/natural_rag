@@ -102,22 +102,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def authorized(self, variable):
-        if self.headers.get("Authorization") == "Bearer " + os.environ[variable]:
-            return True
-        self.reply(401, b'{"error":"unauthorized"}')
-        return False
-
-    def authorized_client(self):
-        return self.server.judge_mode or self.authorized("LLM_PROXY_KEY")
-
     def do_GET(self):
         if self.path == "/admin/health":
-            if self.authorized("LLM_PROXY_ADMIN_KEY"):
-                self.reply(200, b"{}")
+            self.reply(200, b"{}")
         elif self.path == "/v1/models":
-            if not self.authorized_client():
-                return
             models = [{"id": name, "object": "model"} for name in self.server.routes.copy()]
             self.reply(200, json.dumps({"object": "list", "data": models}).encode())
         else:
@@ -127,9 +115,6 @@ class Handler(BaseHTTPRequestHandler):
         start = perf_counter()
         started_at = datetime.now(UTC).isoformat()
         admin = self.path.startswith("/admin/")
-        authorized = self.authorized("LLM_PROXY_ADMIN_KEY") if admin else self.authorized_client()
-        if not authorized:
-            return
         if not self.headers.get("Content-Length", "").isdigit():
             self.send_error(411)
             return

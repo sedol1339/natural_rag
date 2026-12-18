@@ -16,8 +16,7 @@ def set_directory(directory: str | None) -> None:
     request = Request(
         url + "/admin/logging",
         data=json.dumps({"directory": directory}).encode(),
-        headers={"Authorization": "Bearer " + os.environ["LLM_PROXY_ADMIN_KEY"],
-                 "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
     )
     with build_opener(ProxyHandler({})).open(request, timeout=600) as response:
         if json.load(response)["root"] != os.environ["LLM_PROXY_ROOT"]:
