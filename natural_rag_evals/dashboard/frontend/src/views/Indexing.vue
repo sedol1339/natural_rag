@@ -115,9 +115,10 @@ function roleLetter(role: string) {
 .question-column { width: 90px }
 .index-requests { table-layout: fixed; min-width: 810px }
 .request-column { width: 150px }
-.index-requests button { white-space: nowrap }
+.index-requests button { display: block; height: 20px; padding: 0 12px; line-height: 18px; white-space: nowrap }
 .token-column { width: 106px }
 .index-requests th, .index-requests td { vertical-align: middle; padding: 6px 9px }
+.index-requests td { height: 22px; padding: 0 9px; line-height: 20px }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
 .high-tokens { background: #ffe4c4 }
 .message-preview { display: flex; align-items: center; gap: 6px; min-width: 0 }
