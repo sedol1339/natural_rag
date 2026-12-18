@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.__main__ import main
@@ -81,7 +81,7 @@ class NoCorpusAPITest(unittest.TestCase):
                         b'{"choices":[{"finish_reason":"length","message":{"content":null}}]}',
                     )
                     self.assertEqual(EngineClient(running).answer(manifest["index_id"], "Question", {}), {
-                        "answer": "", "extra": {"empty_completion": "length"},
+                        "answer": "", "first_token_at": ANY, "extra": {"empty_completion": "length"},
                     })
                     complete.return_value = BytesIO(
                         b'{"choices":[{"finish_reason":"error","message":{"content":null}}]}',

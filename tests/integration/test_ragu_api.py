@@ -285,7 +285,7 @@ class RAGUAPITest(unittest.TestCase):
                     "reason_first": True, "save_context": False, "debug": True,
                 }
                 response = client.answer(index_id, question, debug_options)
-                self.assertEqual(set(response), {"answer", "extra"})
+                self.assertEqual(set(response), {"answer", "extra", "first_token_at"})
                 self.assertEqual(response["answer"], ANSWERS[question])
                 self.assertIn(ANSWERS[question], "".join(response["extra"]["debug"]["fragments"]))
                 self.assertGreaterEqual(response["extra"]["debug"]["answer_seconds"], 0)

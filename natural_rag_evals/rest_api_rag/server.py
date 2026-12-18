@@ -78,6 +78,10 @@ class RequestHandler(BaseHTTPRequestHandler):
             if self.path == "/v1/index":
                 validate_agent_description(request.get("agent_description"))
             response = operation(request)
+            if self.path == "/v1/answer":
+                # Non-streaming engines expose the entire answer at once.
+                ready_at = datetime.now(timezone.utc).isoformat()
+                response = {**response, "first_token_at": ready_at}
         except APIError as exc:
             self.respond(exc.status, {"error": str(exc)})
         except (ValueError, RecursionError) as exc:

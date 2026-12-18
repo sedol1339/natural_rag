@@ -191,6 +191,7 @@ def run_http_command(args: argparse.Namespace) -> None:
                         "answer": result["answer"],
                         "extra": result.get("extra"),
                         **timing,
+                        "first_token_at": result.get("first_token_at"),
                     }
                     atomic_write(
                         answers_dir / f"{i}.json",

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread, current_thread
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 
@@ -94,7 +94,7 @@ class LightRAGServerTest(unittest.TestCase):
                 for question in ("first", "second"):
                     self.assertEqual(
                         client.answer(result["index_id"], question, {"query_mode": "hybrid"}),
-                        {"answer": question},
+                        {"answer": question, "first_token_at": ANY},
                     )
                 response = client.answer(
                     result["index_id"], "third", {"query_mode": "hybrid", "debug": True},

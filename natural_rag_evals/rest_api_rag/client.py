@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 import json
 import math
@@ -182,7 +183,15 @@ class EngineClient:
         )
         if not isinstance(result.get("answer"), str):
             raise EngineAPIError("invalid answer response: expected an answer string")
-        unknown = result.keys() - {"answer", "extra"}
+        stamp = result.get("first_token_at")
+        if stamp is not None:
+            try:
+                if not isinstance(stamp, str) or "T" not in stamp or not stamp.endswith("+00:00"):
+                    raise ValueError
+                datetime.fromisoformat(stamp)
+            except ValueError as exc:
+                raise EngineAPIError("invalid answer response: expected UTC first_token_at") from exc
+        unknown = result.keys() - {"answer", "extra", "first_token_at"}
         if unknown:
             raise EngineAPIError(f"invalid answer response: unexpected fields {', '.join(sorted(unknown))}")
         return result
