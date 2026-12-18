@@ -1,0 +1,114 @@
+"""Exercise the actual Bash client and daemon without GPU or paid requests."""
+
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+import httpx
+
+
+FAKE = """#!/usr/bin/env python3
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json, os, sys
+from pathlib import Path
+args = sys.argv
+name = args[args.index("--served-model-name") + 1]
+Path(name).write_text(str(os.getpid()))
+if name == 'broken':
+    sys.exit(1)
+if name == 'slow':
+    import time
+    time.sleep(120)
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        assert self.headers["Authorization"] == "Bearer " + os.environ["VLLM_API_KEY"]
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({"data": [{"id": name}], "gpu": os.environ["CUDA_VISIBLE_DEVICES"]}).encode())
+    do_POST = do_GET
+
+HTTPServer(("127.0.0.1", int(args[args.index("--port") + 1])), Handler).serve_forever()
+"""
+
+
+class ModelServiceTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        binary = self.root / "vllm"
+        binary.write_text(FAKE)
+        binary.chmod(0o700)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        self.env = dict(os.environ, XDG_RUNTIME_DIR=tmp.name, LLM_PROXY_PORT=str(port),
+                        VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), MODEL_PATH=tmp.name,
+                        OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
+                        PATH=str(Path(sys.executable).parent) + ":" + os.environ["PATH"])
+        self.server = subprocess.Popen(
+            [sys.executable, "-m", "natural_rag_evals.llm_http_proxy"],
+            cwd=tmp.name, env=self.env, stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(self.shutdown)
+        self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False)
+        self.addCleanup(self.client.close)
+        self.wait_file(f"natural-rag-models-{port}.key")
+
+    def wait_file(self, name):
+        for _ in range(100):
+            if (self.root / name).exists():
+                return int((self.root / name).read_text()) if not name.endswith(".key") else None
+            time.sleep(.05)
+        self.fail(f"Missing {name}")
+
+    def shutdown(self):
+        self.server.terminate()
+        self.server.wait(timeout=15)
+
+    def shell(self, command, success=True):
+        result = subprocess.run(["bash", "-ec", "source runs/common.sh; " + command],
+                                env=self.env, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode == 0, success, result.stderr)
+
+    def assert_stopped(self, pid):
+        with self.assertRaises(ProcessLookupError):
+            os.kill(pid, 0)
+
+    def test_lifecycle(self):
+        self.assertEqual(self.client.post("/admin/models", json={}).status_code, 403)
+        serve = "MODEL_GPUS=3 serve_model local test --enforce-eager"
+        self.shell(serve)
+        pid = self.wait_file("test")
+        self.shell(serve)
+        self.assertEqual(pid, self.wait_file("test"))
+        self.shell("serve_model local test", False)
+        self.shell("OUTPUT_DIR=$OUTPUT_DIR/other serve_model local other", False)
+        self.assertEqual(self.client.post("/v1/embeddings", json={"model": "test"}).json()["gpu"], "3")
+        self.shell("source runs/serve_judge.sh; test ${#JUDGE_ARGS[@]} = 8")
+        self.assertEqual(len(self.client.get("/v1/models").json()["data"]), 2)
+        self.shell("python -m natural_rag_evals.llm_http_proxy.control models/release")
+        self.shell("OUTPUT_DIR=$OUTPUT_DIR/other; " + serve)
+        self.assertEqual(pid, self.wait_file("test"))
+        self.shell("stop_models")
+        self.assert_stopped(pid)
+        self.assertEqual(self.client.get("/v1/models").json()["data"], [])
+        self.shell("serve_model local broken", False)
+        self.assert_stopped(self.wait_file("broken"))
+        self.shell(serve)
+        self.shutdown()
+        self.assert_stopped(self.wait_file("test"))
+
+    def test_cancel_startup(self):
+        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_model local slow"],
+                              env=self.env, stderr=subprocess.DEVNULL) as command:
+            pid = self.wait_file("slow")
+            self.shell("stop_models")
+            self.assertNotEqual(command.wait(timeout=5), 0)
+            self.assert_stopped(pid)

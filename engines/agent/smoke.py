@@ -48,11 +48,14 @@ DATASET_NAME=bl_tiny
 source engines/agent/configs/agent_$1.sh
 # Substitute the test HTTP server for the local model launcher.
 check_vllm() { :; }
-start_vllm() { :; }
+configure_llm_proxy() { :; }
+serve_model() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
+stop_models() { :; }
 source runs/set_paths.sh
 INDEX_DIR=$TEST_DIR/index
 WORK_DIR=$TEST_DIR/work
 run_rest_api
+unset LLM_PROXY_URL
 name=$engine_container
 if [[ $1 == bash ]]; then
   python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0

@@ -8,7 +8,7 @@
 ## Подготовка
 
 Выполняйте команды из корня репозитория в Linux. Для RAGU нужны Docker,
-`curl`, `setsid`, vLLM в отдельном окружении и локальные чекпойнты моделей.
+`curl`, пользовательский systemd, vLLM в отдельном окружении и локальные чекпойнты моделей.
 Пересоберите образ, если он ещё не поддерживает `--index-params` и `--query-params`.
 
 ```bash
@@ -16,6 +16,22 @@ uv sync --locked --extra judge
 source .venv/bin/activate
 docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-ragu engines/ragu
 ```
+
+Установите службу один раз. Шаблон рассчитан на репозиторий в
+`~/workdir/natural_rag` и vLLM в `~/.local/bin/vllm`. Чтобы изменить
+`VLLM_BIN` и `VLLM_STARTUP_TIMEOUT`, задайте их в
+`~/.config/natural-rag/models.env` и перезапустите службу после остановки моделей.
+
+```bash
+mkdir -p ~/.config/systemd/user
+install -m 644 natural_rag_evals/llm_http_proxy/natural-rag-models@.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now natural-rag-models@8100.service
+```
+
+Без systemd можно запустить `python -m natural_rag_evals.llm_http_proxy`
+в отдельном терминале из корня проекта с активным окружением.
+Для работы после выхода из последней SSH-сессии нужен включённый linger пользователя systemd.
 
 Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
 На GPU-сервере используйте `export MODELS_DIR=/mnt/rag-data/models`.
@@ -44,18 +60,25 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
-stop_judge
+stop_models
 ```
 
-`source runs/common.sh` запускает один прокси на
-`127.0.0.1:${LLM_PROXY_PORT:-8100}` для всего сеанса. `stop_rest_api`
-останавливает движок и через `stop_models` снимает маршруты моделей и
-останавливает vLLM. [serve_judge.sh](serve_judge.sh) регистрирует модель
-судьи в том же прокси и задаёт `JUDGE_ARGS` для `evaluate`. SDK получает
-ключ-заглушку `local`. После оценки `stop_judge` освобождает маршруты,
-если движок уже остановлен.
-Прокси слушает только localhost и принимает запросы на `/v1/*` и `/admin/*`
-без проверки входящего ключа.
+`source runs/common.sh` задаёт адрес `127.0.0.1:${LLM_PROXY_PORT:-8100}`.
+При первом обращении Bash запускает службу через systemd, если она ещё не работает.
+Демон обслуживает один эксперимент за раз. Он запускает vLLM, ждёт готовности,
+маршрутизирует обращения к моделям и сохраняет логи. Для управления моделями и
+смены каталога запросов клиент читает ключ из
+`$XDG_RUNTIME_DIR/natural-rag-models-8100.key` (без XDG_RUNTIME_DIR — из
+`~/.cache`). Доступ к `/v1/*` открыт всем локальным процессам, включая
+вызовы зарегистрированных платных моделей. Используйте доверенный хост.
+
+`stop_rest_api` останавливает контейнеры и вызывает `stop_models`.
+Чтобы оставить модели загруженными для следующего эксперимента, выполните
+`KEEP_MODELS=1 stop_rest_api`. При совпадении имени, пути, порта, GPU и аргументов
+`serve_model` повторно использует процесс. Для смены параметров сначала
+выполните `stop_models`. Эта команда снимает все маршруты и останавливает vLLM.
+Сам демон продолжает работать. [serve_judge.sh](serve_judge.sh) вызывает
+`serve_model openrouter` и задаёт `JUDGE_ARGS` для `evaluate`.
 Когда `evaluate` обращается к запущенному локальному прокси, команда после
 проверки ответов очищает `requests/evaluate/` и включает запись по шаблону
 `evaluate/{header:X-Natural-RAG-Question-Index}/raw`.
@@ -68,13 +91,16 @@ stop_judge
 добавляет `provider.require_parameters: true` при отправке в OpenRouter.
 Явное значение в запросе имеет приоритет.
 `evaluate` дожидается записи логов перед сохранением вердиктов.
-Прокси дописывает служебный вывод в `generated/llm-proxy.log`.
-Путь можно задать через `LLM_PROXY_LOG_FILE` перед подключением `common.sh`.
-`stop_llm_proxy` завершает процесс вручную.
-Если Bash завершился досрочно, прокси сам перестаёт принимать запросы и
-дописывает логи.
-После прерывания `evaluate` в открытой интерактивной оболочке вызовите
-`stop_judge` вручную.
+После прерывания оценки выполните `stop_models`. Из нового терминала можно
+выполнить `source runs/common.sh` и `stop_models` для очистки всего экземпляра.
+Проверить состояние и остановить службу можно командами
+
+```bash
+curl -s http://127.0.0.1:8100/v1/models
+journalctl --user -u natural-rag-models@8100.service -f
+systemctl --user stop natural-rag-models@8100.service
+```
+
 Для оценки готовых ответов выполните первые четыре и последние три команды.
 
 По умолчанию судья `google/gemini-3-flash-preview` через OpenRouter проверяет ответы
@@ -106,7 +132,8 @@ stop_judge
 Для другого рабочего каталога задайте `WORK_DIR` перед подключением
 `common.sh`. Индекс и рабочий каталог должны находиться вне друг друга.
 Оба сохраняются после `stop_rest_api`.
-Задайте `ENGINE_LOG_DIR`, чтобы сохранить `server.log` и `vllm-*.log` после
+Демон дописывает вывод моделей в `generated/vllm-<порт>.log`.
+Задайте `ENGINE_LOG_DIR`, чтобы сохранить `server.log` после
 остановки. Каждый запуск создаёт внутри этого каталога отдельный подкаталог
 `engine.XXXXXX`.
 
@@ -137,7 +164,7 @@ stop_judge
 |---|---|
 | `RAGU_IMAGE` | `natural-rag-ragu` |
 | `RAGU_LOG_LEVEL` | `TRACE` для логов индексации и поиска |
-| `VLLM_BIN`, `VLLM_STARTUP_TIMEOUT` | `vllm`, 2700 секунд на модель |
+| `VLLM_BIN`, `VLLM_STARTUP_TIMEOUT` | `~/.local/bin/vllm` в службе, 2700 секунд на модель |
 | `MODELS_DIR` | Обязательный путь к каталогу локальных моделей |
 | `LLM_MODEL_PATH`, `EMBEDDING_MODEL_PATH` | Подкаталоги `MODELS_DIR` с именами моделей |
 | `LLM_PORT`, `EMBEDDING_PORT` | 8000, 8002 |

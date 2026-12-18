@@ -1,0 +1,15 @@
+[Unit]
+Description=Natural RAG model proxy on port %i
+
+[Service]
+WorkingDirectory=%h/workdir/natural_rag
+Environment=LLM_PROXY_PORT=%i VLLM_BIN=%h/.local/bin/vllm
+EnvironmentFile=-%h/.config/natural-rag/models.env
+ExecStart=%h/workdir/natural_rag/.venv/bin/python -m natural_rag_evals.llm_http_proxy
+Restart=on-failure
+KillMode=mixed
+TimeoutStopSec=60
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -7,12 +7,15 @@ import json
 import logging
 import os
 from pathlib import Path
+import secrets
 import signal
-from threading import Lock, Thread
+from threading import Event, Lock, Thread
 from time import perf_counter
 
 import httpx
 
+from .control import token_path
+from .models import LocalModel, Spec
 from .recorder import Recorder
 
 
@@ -49,10 +52,15 @@ class Proxy(ThreadingHTTPServer):
     request_queue_size = 128
 
     def __init__(self):
-        super().__init__(("127.0.0.1", int(os.environ["LLM_PROXY_PORT"])), Handler)
+        super().__init__(("127.0.0.1", int(os.getenv("LLM_PROXY_PORT", "8100"))), Handler)
         root = os.getenv("LLM_PROXY_ROOT")
         self.recorder = Recorder(Path(root) if root else None)
-        self.owner_pid = int(os.getenv("LLM_PROXY_OWNER_PID", "0"))
+        self.token = secrets.token_hex()
+        self.local_models = {}
+        self.cancelled = Event()
+        self.closing = False
+        self.stop_lock = Lock()
+        self.released = False
         self.routes = {}
         self.routes_lock = Lock()
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
@@ -64,24 +72,84 @@ class Proxy(ThreadingHTTPServer):
         }
 
     def stop(self, *_):
+        self.closing = True
+        self.cancelled.set()
         Thread(target=self.shutdown, daemon=True).start()
 
     def service_actions(self):
-        if self.owner_pid and os.getppid() != self.owner_pid:
-            self.stop()
+        if self.routes_lock.acquire(blocking=False):
+            try:
+                self.reap()
+            finally:
+                self.routes_lock.release()
+
+    def reap(self):
+        for name, instance in list(self.local_models.items()):
+            if instance.process.poll() is not None:
+                logging.error("vLLM exited for %s", name)
+                self.routes.pop(name, None)
+                self.local_models.pop(name).stop()
+
+    def check_root(self, data):
+        if data.get("root") and str(self.recorder.root) != data["root"]:
+            raise ValueError("Прокси обслуживает другой каталог запросов")
+
+    def configure(self, data):
+        with self.routes_lock:
+            if self.routes and not self.released:
+                self.check_root(data)
+            if str(self.recorder.root) != data["root"]:
+                self.recorder.set_root(data["root"])
+            self.released = False
+            self.log_embeddings = data.get("log_embeddings", self.log_embeddings)
+
+    def release(self, data):
+        with self.routes_lock:
+            self.check_root(data)
+            self.recorder.switch(None)
+            self.released = True
+
+    def stop_models(self, data):
+        with self.stop_lock:
+            self.check_root(data)
+            self.cancelled.set()
+            try:
+                with self.routes_lock:
+                    self.check_root(data)
+                    self.routes.clear()
+                    for instance in self.local_models.values():
+                        instance.stop()
+                    self.local_models.clear()
+                    self.recorder.switch(None)
+            finally:
+                if not self.closing:
+                    self.cancelled.clear()
 
     def register(self, data):
+        with self.routes_lock:
+            if self.closing or self.cancelled.is_set():
+                raise RuntimeError("Остановка моделей")
+            self.check_root(data)
+            self.reap()
+            self._register(data)
+            self.released = False
+
+    def _register(self, data):
         model = data.get("model")
         backend = data.get("backend")
         client = backend
         if not isinstance(model, str) or not model:
             raise ValueError("invalid model")
         if backend == "local":
-            port = int(data["port"])
-            if not 0 < port < 65536 or port == self.server_port:
-                raise ValueError("invalid vLLM port")
-            url = f"http://127.0.0.1:{port}/v1"
-            key = os.environ["LLM_VLLM_KEY"]
+            spec = Spec.parse(data, self.server_port)
+            if model in self.routes:
+                if model in self.local_models and self.local_models[model].spec == spec:
+                    return
+                raise ValueError("Модель уже зарегистрирована с другими параметрами")
+            instance = LocalModel.launch(spec, self.clients["local"], self.cancelled)
+            self.local_models[model] = instance
+            url = f"http://127.0.0.1:{instance.port}/v1"
+            key = instance.key
         elif backend == "openrouter":
             url = "https://openrouter.ai/api/v1"
             key = data.get("api_key", os.getenv("OPENROUTER_KEY"))
@@ -95,12 +163,11 @@ class Proxy(ThreadingHTTPServer):
         else:
             raise ValueError("invalid backend")
         route = (backend, url, key, client)
-        with self.routes_lock:
-            if self.routes.get(model, route) != route and data.get("replace") is not True:
-                raise ValueError("model already registered with different routing settings")
-            if client not in self.clients:
-                self.clients[client] = httpx.Client(trust_env=False, timeout=3600, proxy=proxy)
-            self.routes[model] = route
+        if self.routes.get(model, route) != route:
+            raise ValueError("model already registered with different routing settings")
+        if client not in self.clients:
+            self.clients[client] = httpx.Client(trust_env=False, timeout=3600, proxy=proxy)
+        self.routes[model] = route
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -134,28 +201,34 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(411)
             return
         if admin:
+            if self.path != "/admin/logging" and not secrets.compare_digest(
+                self.headers.get("Authorization", "").encode(), ("Bearer " + self.server.token).encode()
+            ):
+                self.reply(403, b'{"error":"invalid admin token"}')
+                return
             try:
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if not isinstance(payload, dict):
                     raise ValueError("expected object")
                 if self.path == "/admin/logging":
+                    self.server.check_root(payload)
                     self.server.recorder.switch(payload["directory"])
                 elif self.path == "/admin/logging/root":
-                    self.server.recorder.set_root(payload["root"])
+                    self.server.configure(payload)
+                elif self.path == "/admin/models/release":
+                    self.server.release(payload)
                 elif self.path == "/admin/models/stop":
-                    with self.server.routes_lock:
-                        self.server.routes.clear()
-                    self.server.recorder.switch(None)
+                    self.server.stop_models(payload)
                 elif self.path == "/admin/models":
                     self.server.register(payload)
                 else:
                     self.send_error(404)
                     return
             except (ValueError, KeyError, TypeError) as exc:
-                self.send_error(400, str(exc))
-            except OSError:
-                logging.exception("Cannot switch request directory")
-                self.send_error(500, "request logging failed")
+                self.reply(400, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
+            except (OSError, RuntimeError) as exc:
+                logging.exception("Model service error")
+                self.reply(500, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
             else:
                 root = self.server.recorder.root
                 self.reply(200, json.dumps({"root": str(root) if root is not None else None}).encode())
@@ -244,7 +317,17 @@ def main():
                 server.recorder.switch(directory)
             signal.signal(signal.SIGTERM, server.stop)
             signal.signal(signal.SIGINT, server.stop)
-            server.serve_forever()
+            path = token_path(server.server_port)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.unlink(missing_ok=True)
+            with os.fdopen(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as key:
+                key.write(server.token)
+            try:
+                server.serve_forever()
+            finally:
+                path.unlink(missing_ok=True)
+                server.closing = True
+                server.stop_models({})
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
     server.recorder.pool.shutdown()

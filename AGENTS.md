@@ -110,7 +110,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 `runs/common.sh` один раз. В каждом блоке задайте `DATASET_NAME`, подключите
 конфиг движка, затем [runs/set_paths.sh](runs/set_paths.sh). Вызовите
 `run_rest_api`, `index`, `infer` и `stop_rest_api`. Затем выполните
-`source runs/serve_judge.sh`, `evaluate` с `JUDGE_ARGS` и `stop_judge`.
+`source runs/serve_judge.sh`, `evaluate` с `JUDGE_ARGS` и `stop_models`.
 `POST /v1/index` очищает содержимое каталога индекса
 перед новой сборкой. Для работы с готовым индексом запускайте `infer` сразу.
 
@@ -133,19 +133,16 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 `finished_at` в `answers/<i>.json`. Относительные тайминги, например
 `timing_ms` в логе прокси, измеряйте монотонными часами.
 
-`source runs/common.sh` запускает `natural_rag_evals.llm_http_proxy`
-на `127.0.0.1:${LLM_PROXY_PORT:-8100}` на весь сеанс Bash.
-Каждый вызов регистрирует маршрут по полю JSON `model`. Локальные серверы
-vLLM запускает Bash. Прокси подставляет ключ нужного сервера. Входящие запросы
-к `/v1/*` и `/admin/*` принимаются без проверки ключа. Выполняйте `index` и `infer` в той же оболочке,
-чтобы они получили экспортированные настройки. `stop_rest_api` останавливает
-движок и вызывает `stop_models`, который снимает маршруты и останавливает vLLM.
-`source runs/serve_judge.sh` регистрирует модель в том же прокси и задаёт
-адрес и ключ-заглушку для `evaluate`. `stop_judge` снимает маршруты, если
-движок уже остановлен. `stop_llm_proxy` завершает процесс прокси.
-При завершении запустившего Bash
-прокси автоматически останавливается и дописывает логи.
-Служебный вывод прокси дописывается в `generated/llm-proxy.log`.
+`source runs/common.sh` задаёт адрес демона `natural_rag_evals.llm_http_proxy`
+на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Установка пользовательской службы
+описана в [runs/README.md](runs/README.md). Демон управляет процессами vLLM,
+регистрирует маршруты по полю JSON `model` и подставляет ключи.
+Управление моделями и смена корня логов требуют локального ключа службы.
+Выполняйте `index` и `infer` в той же оболочке, чтобы они получили настройки.
+`stop_rest_api` останавливает движок и по умолчанию вызывает `stop_models`,
+который снимает маршруты и останавливает vLLM. Служба остаётся запущенной.
+`source runs/serve_judge.sh` регистрирует модель через `serve_model` и задаёт
+`JUDGE_ARGS`. После оценки вызовите `stop_models`.
 Для бэкенда OpenRouter экспортируйте `OPENROUTER_KEY` перед регистрацией модели.
 При необходимости задайте `OPENROUTER_PROXY` для соединения с OpenRouter.
 

@@ -191,14 +191,15 @@ class JudgeAnswersTest(unittest.TestCase):
             server.start()
             try:
                 url = f"http://127.0.0.1:{proxy.server_port}"
-                with httpx.Client(base_url=url, trust_env=False) as client:
+                with httpx.Client(base_url=url, trust_env=False,
+                                  headers={"Authorization": "Bearer " + proxy.token}) as client:
                     self.assertEqual(client.get("/admin/health").status_code, 200)
                     response = client.post("/admin/logging/root", json={"root": str(requests)})
                     self.assertEqual(response.json(), {"root": str(requests)})
                     response = client.post("/admin/models", json={
                         "model": "test-judge", "backend": "openrouter",
                         "api_key": "upstream", "proxy": upstream_proxy,
-                    }, headers={"Authorization": "Bearer arbitrary"})
+                    })
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "test-judge")
                     for options in (
@@ -231,7 +232,8 @@ class JudgeAnswersTest(unittest.TestCase):
                     ]), 0)
                 self.assertIsNone(proxy.recorder.directory)
                 self.assertEqual(proxy.recorder.active, 0)
-                with httpx.Client(base_url=url, trust_env=False) as client:
+                with httpx.Client(base_url=url, trust_env=False,
+                                  headers={"Authorization": "Bearer " + proxy.token}) as client:
                     self.assertEqual(client.post("/admin/models/stop", json={}).status_code, 200)
                     self.assertEqual(client.get("/v1/models").json()["data"], [])
                     next_run = requests.with_name("next_run_requests")

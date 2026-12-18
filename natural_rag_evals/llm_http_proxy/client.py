@@ -15,7 +15,7 @@ def set_directory(directory: str | None) -> None:
         return
     request = Request(
         url + "/admin/logging",
-        data=json.dumps({"directory": directory}).encode(),
+        data=json.dumps({"directory": directory, "root": os.environ["LLM_PROXY_ROOT"]}).encode(),
         headers={"Content-Type": "application/json"},
     )
     with build_opener(ProxyHandler({})).open(request, timeout=600) as response:
