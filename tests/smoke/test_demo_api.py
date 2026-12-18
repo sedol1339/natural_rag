@@ -432,6 +432,7 @@ class DemoAPITest(unittest.TestCase):
                          "--base-url", "https://example.invalid/v1")
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())
+            self.assertFalse((root / "evals.lock").exists())
             for index in range(2):
                 entry = RAGAnswerAndEvals.model_validate_json((evals_dir / f"{index}.json").read_bytes())
                 self.assertTrue(entry.rubric_evals.rubrics["fact"].decision)

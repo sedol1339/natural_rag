@@ -17,7 +17,7 @@ from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_ar
 from natural_rag_evals import QUESTION_INDEX_HEADER
 from natural_rag_evals.serve_models.client import recording
 from natural_rag_evals.load_results import load_answer
-from natural_rag_evals.utils import atomic_write, lock_output
+from natural_rag_evals.utils import atomic_write
 
 
 class JudgeError(RuntimeError):
@@ -109,12 +109,6 @@ def evaluate(args: argparse.Namespace) -> int:
     if out.exists() and not out.is_dir():
         raise ValueError(f"--out must be a directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
-    with lock_output(out.with_name(out.name + ".lock")):
-        return _evaluate_run(args)
-
-
-def _evaluate_run(args: argparse.Namespace) -> int:
-    out = args.out
     flag = out / ".done"
     if out.exists():
         flag.unlink(missing_ok=True)
