@@ -18,7 +18,7 @@ watch(() => props.selection, async ({ run, question }, _, cleanup) => {
   const controller = new AbortController()
   cleanup(() => controller.abort())
   try {
-    const result = await details(props.data.build, props.data.runs.indexOf(run), question, controller.signal)
+    const result = await details(run.config, question, controller.signal)
     if (!controller.signal.aborted) cards.value = result
   } catch (e) {
     if (!controller.signal.aborted) error.value = String(e)

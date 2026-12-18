@@ -7,16 +7,16 @@ async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export async function summary() {
-  const result = await read<Summary>('summary.json')
-  if (result.schema_version !== 1 || !/^[a-f0-9]{32}$/.test(result.build)) {
-    throw new Error('Unsupported dashboard snapshot. Rebuild the dashboard.')
+  const result = await read<Summary>('api/summary.json')
+  if (result.schema_version !== 2) {
+    throw new Error('Unsupported dashboard API version. Reload the page.')
   }
   return result
 }
 
-export function details(build: string, row: number, question: number, signal: AbortSignal) {
+export function details(config: string, question: number, signal: AbortSignal) {
   return Promise.all([
-    read<Question>(build + '/questions/' + question + '.json', signal),
-    read<Answer>(build + '/runs/' + row + '/' + question + '.json', signal),
+    read<Question>('api/questions/' + question + '.json', signal),
+    read<Answer>('api/runs/' + encodeURIComponent(config) + '/' + question + '.json', signal),
   ])
 }

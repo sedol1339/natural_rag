@@ -9,17 +9,14 @@ from unittest.mock import patch
 
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.discovery import discover
-from natural_rag_evals.dashboard.export import build
-from natural_rag_evals.dashboard.server import create_server
+from natural_rag_evals.dashboard.server import STATIC, Dashboard, create_server
 
 
-class DashboardExportTest(unittest.TestCase):
+class DashboardServerTest(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.out = self.root / "site"
         self.run = self.root / "generated/example/config"
         for stage in ("index", "answers", "evals"):
             (self.run / stage).mkdir(parents=True)
@@ -45,11 +42,10 @@ class DashboardExportTest(unittest.TestCase):
         }
         (self.run / "evals/0.json").write_text(json.dumps(self.verdict))
 
-    def snapshot(self):
+    def start(self):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
-            results = discover("example", generated=self.root / "generated")
-        build(results, self.out)
-        return json.loads((self.out / "summary.json").read_text())
+            self.dashboard = Dashboard("example", self.root / "generated")
+        return self.dashboard.lookup("api/summary.json")
 
     def test_only_selected_public_fields_and_logs(self):
         for file in ("index/db", "work/debug", "requests/infer/0/raw/1.json.gz",
@@ -61,66 +57,94 @@ class DashboardExportTest(unittest.TestCase):
         (self.run / "index.log").write_text("Authorization: Bearer SECRET\nOK")
         (self.run / "answers/0").mkdir()
         (self.run / "answers/0/infer.log").symlink_to(self.run / "work/debug")
-        summary = self.snapshot()
+        summary = self.start()
         self.assertEqual(summary["questions"], [0])
         run, = summary["runs"]
         self.assertEqual(run["config"], "config")
         self.assertTrue(run["index"]["has_log"])
-        cell = run["cells"]["0"]
+        cell = run["cells"][0]
         self.assertFalse(cell["has_log"])
         self.assertEqual(cell["inference"], 1)
         self.assertEqual(cell["score"], {"actual": 0, "maximum": 1})
-        data = self.out / summary["build"]
-        question = json.loads((data / "questions/0.json").read_text())
+        question = self.dashboard.lookup("api/questions/0.json")
         self.assertEqual(question["rules"]["id"]["comment"], "Note")
         self.assertEqual(self.dataset.questions[0].metadata, {"comment": "Test"})
-        card = json.loads((data / "runs/0/0.json").read_text())
+        card = self.dashboard.lookup("api/runs/config/0.json")
         self.assertEqual(card["answer"], self.prefix)
         self.assertEqual(card["unevaluated_tail"], " tail")
         self.assertEqual(card["verdicts"]["id"]["reasoning"], "Reason")
-        for path in self.out.rglob("*"):
-            if path.is_file():
-                self.assertNotIn(b"SECRET", path.read_bytes())
+        log = self.dashboard.lookup("api/runs/config/index.txt")
+        self.assertNotIn("SECRET", json.dumps([question, card, log, summary]))
+        self.assertIn("OK", log)
+        with self.assertRaises(FileNotFoundError):
+            self.dashboard.lookup("api/runs/config/0.txt")
 
-    def test_rebuild_and_mismatch(self):
-        old = self.snapshot()["build"]
+    def test_live_changes_and_mismatch(self):
+        self.start()
         self.verdict["answer"] = "x" + self.verdict["answer"][1:]
+        self.verdict["rubric_evals"]["rubrics"]["id"]["decision"] = True
         (self.run / "evals/0.json").write_text(json.dumps(self.verdict))
-        new = self.snapshot()["build"]
-        self.assertNotEqual(old, new)
-        self.assertFalse((self.out / old).exists())
-        card = json.loads((self.out / new / "runs/0/0.json").read_text())
+        (self.run.parent / "another/index").mkdir(parents=True)
+        (self.run.parent / "another/index/.done").touch()
+        summary = self.dashboard.lookup("api/summary.json")
+        self.assertEqual([r["config"] for r in summary["runs"]], ["another", "config"])
+        self.assertEqual(summary["runs"][1]["mean"], 1)
+        card = self.dashboard.lookup("api/runs/config/0.json")
         self.assertEqual(card["answer"], self.prefix + " tail")
         self.assertIsNone(card["unevaluated_tail"])
-        unrelated = self.out / "notes"
-        unrelated.write_text("keep")
-        with self.assertRaises(ValueError):
-            self.snapshot()
-        self.assertEqual(unrelated.read_text(), "keep")
+        (self.run / "answers/0.json").write_text('{"answer":"updated"}')
+        self.assertEqual(self.dashboard.lookup("api/runs/config/0.json")["answer"], "updated")
+        (self.run / "evals/.done").unlink()
+        summary = self.dashboard.lookup("api/summary.json")
+        self.assertIsNone(summary["runs"][1]["mean"])
+        self.assertIsNone(self.dashboard.lookup("api/runs/config/0.json")["verdicts"])
+
+    def test_lazy_access(self):
+        raw = self.run / "requests/infer/0/raw"
+        raw.mkdir(parents=True)
+        (raw / "000002-error.json.gz").write_bytes(b"invalid")
+        with gzip.open(raw / "000001-test.json.gz", "wt") as stream:
+            json.dump({"model": "demo", "sequence": 1, "timing_ms": {"finished": 11},
+                       "request": {"headers": {"authorization": "SECRET"},
+                                   "body": {"messages": [{"role": "user", "content": "question"}]}},
+                       "response": {"status": 200, "body": {"choices": [
+                           {"message": {"role": "assistant", "content": "reply"}}]}}}, stream)
+        (self.run / "answers/0.json").write_bytes(b"invalid")
+        with patch("gzip.open", side_effect=AssertionError):
+            self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
+        record = self.dashboard.lookup("api/runs/config/0/inference/1.json")
+        self.assertEqual(record["duration_ms"], 11)
+        self.assertEqual(record["reply"]["content"], "reply")
+        self.assertNotIn("SECRET", json.dumps(record))
+        with self.assertRaises(FileNotFoundError):
+            self.dashboard.lookup("api/runs/config/0/inference/0.json")
 
     def test_http(self):
-        version = self.snapshot()["build"]
-        with create_server(self.out, 0) as server:
+        with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
+            server = create_server("example", 0, generated=self.root / "generated")
+        with server:
             thread = Thread(target=server.serve_forever)
             thread.start()
             client = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
             try:
-                assets = list((self.out / "assets").iterdir())
+                assets = list((STATIC / "assets").iterdir())
                 self.assertEqual({asset.suffix for asset in assets}, {".css", ".js"})
                 for asset in assets:
-                    self.assertIn(asset.name, (self.out / "index.html").read_text())
+                    self.assertIn(asset.name, (STATIC / "index.html").read_text())
                     client.request("GET", "/assets/" + asset.name)
                     self.assertEqual(client.getresponse().read(), asset.read_bytes())
-                for path, status in [("/", 200), ("/summary.json", 200), ("/%2e%2e/private", 404),
-                                     ("/.natural-rag-dashboard", 404), (f"/{version}/runs/", 404)]:
+                for path, status in [("/", 200), ("/api/summary.json", 200), ("/%2e%2e/private", 404),
+                                     ("/.natural-rag-dashboard", 404), ("/api/runs/config/work/debug", 404),
+                                     ("/api/runs/config/index/db", 404), ("/api/runs/config/3.json", 404),
+                                     ("/api/runs/config/requests/infer/0/raw/1.json.gz", 404)]:
                     client.request("GET", path)
                     response = client.getresponse()
                     self.assertEqual(response.status, status)
                     response.read()
-                client.request("GET", f"/{version}/runs/0/0.json", headers={"Accept-Encoding": "gzip"})
+                client.request("GET", "/api/runs/config/0.json", headers={"Accept-Encoding": "gzip"})
                 response = client.getresponse()
                 self.assertEqual(response.getheader("Content-Encoding"), "gzip")
-                self.assertIn("immutable", response.getheader("Cache-Control"))
+                self.assertIn("no-store", response.getheader("Cache-Control"))
                 self.assertEqual(json.loads(gzip.decompress(response.read()))["answer"], self.prefix)
             finally:
                 client.close()

@@ -6,7 +6,6 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { JSDOM } from 'jsdom'
 import { link, resolve } from '../src/router/index.ts'
 
-const build = 'a'.repeat(32)
 const config = 'a & b'
 const run = {
   config, mean: 0.5, index_done: true, index: { requests: 0 },
@@ -16,7 +15,7 @@ const run = {
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
-const data = { schema_version: 1, build, dataset: 'Example', questions: [0,1,2], runs: [
+const data = { schema_version: 2, dataset: 'Example', questions: [0,1,2], runs: [
   run, { ...run, config: 'second', cells: { 1: run.cells[1] } },
 ] }
 
@@ -39,7 +38,7 @@ function mount(root, hash, load) {
   const requests = []
   window.fetch = async file => {
     requests.push(file)
-    return { ok: true, json: () => load ? load(file) : JSON.parse(read(file)) }
+    return { ok: true, json: () => load(file) }
   }
   window.eval(read(window.document.querySelector('script').getAttribute('src')))
   return { window, requests, find: selector => window.document.querySelector(selector) }
@@ -53,14 +52,14 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   const answer = { answer: 'Part', unevaluated_tail: ' tail', prompt: 'Prompt',
     verdicts: { a: { decision: true, confidence: 'high', reasoning: 'Reason' } } }
   const { window, requests, find } = mount('../static', '', file => {
-    if (file === 'summary.json') return data
+    if (file === 'api/summary.json') return data
     if (file.includes('questions/')) return question
     if (file.endsWith('/2.json')) return slow
     if (file.endsWith('/1.json')) return answer
     return { answer: '**hello** <img src=x onerror=alert()>', verdicts: null }
   })
   await wait(10)
-  assert.equal(requests.length, 3)
+  assert.deepEqual(requests, ['api/summary.json', 'api/questions/0.json', 'api/runs/a%20%26%20b/0.json'])
   assert.equal(find('.stack strong').textContent, 'hello')
   assert.equal(find('img'), null)
   assert.match(find('.stack').textContent, /No evaluation/)
@@ -91,9 +90,10 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   window.close()
 })
 
-test('bl_medium snapshot opens a direct link', { skip: !process.env.DASHBOARD_SITE }, async () => {
-  const { window, requests, find } = mount(process.env.DASHBOARD_SITE, '#/results?config=dense_512&question=33')
-  await wait(20)
+test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
+  const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
+    async file => (await fetch(new URL(file, process.env.DASHBOARD_URL))).json())
+  for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
   assert.equal(find('h1').textContent, 'bl_medium')
   assert.equal(find('td.mean').textContent.trim(), '0.456')
   assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')

@@ -1,23 +1,81 @@
-"""Local read-only server for a prepared dashboard."""
+"""Serve the bundled frontend and a read-only API for one dataset."""
 
 import gzip
+import json
+import logging
 import mimetypes
 import re
+import zlib
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock
 from urllib.parse import unquote
 
+from natural_rag.benchmarks import DATASET_ROOT
+from natural_rag_evals.dashboard import api
+from natural_rag_evals.dashboard.discovery import discover, local_file, scan
+from natural_rag_evals.dashboard.logs import attempt
 
-PUBLIC_PATH = re.compile(
-    r"assets/index-[a-zA-Z0-9_-]+\.(?:js|css)|"
-    r"index\.html|summary\.json|[0-9a-f]{32}/(?:questions/\d+\.json|runs/\d+/(?:index\.txt|\d+\.(?:txt|json)))"
-)
+STATIC = Path(__file__).resolve().with_name("static")
+
+
+class Dashboard:
+    def __init__(self, dataset: str, generated: Path):
+        self.generated = generated.resolve()
+        self.results = discover(dataset, generated=self.generated)
+        self.lock = Lock()
+
+    def read(self, name: str) -> bytes:
+        if name == "index.html" or re.fullmatch(r"assets/index-[a-zA-Z0-9_-]+\.(?:js|css)", name):
+            path = STATIC / name
+            if not local_file(path):
+                raise FileNotFoundError
+            return path.read_bytes()
+        value = self.lookup(name)
+        if isinstance(value, str):
+            return value.encode()
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+    def lookup(self, name: str) -> dict | str:
+        if name == "api/summary.json":
+            with self.lock:
+                current = self.results
+                self.results = scan(current.name, current.dataset, self.generated)
+                return api.summary(self.results)
+
+        results = self.results
+        if match := re.fullmatch(r"api/questions/([0-9]{1,9})\.json", name):
+            index = int(match[1])
+            if index not in results.question_indices:
+                raise FileNotFoundError
+            return api.question_card(results.dataset.questions[index])
+
+        match = re.fullmatch(r"api/runs/([^/]+)/(.+)", name)
+        if not match or (run := results.runs.get(match[1])) is None:
+            raise FileNotFoundError
+        resource = match[2]
+        if resource == "index.txt":
+            return api.read_log(run.directory / "index.log")
+        if log := re.fullmatch(r"index/([0-9]{1,9})\.json", resource):
+            return attempt(run.directory / "requests/index", int(log[1]))
+        detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)/([0-9]{1,9})\.json)", resource)
+        if not detail:
+            raise FileNotFoundError
+        index = int(detail[1])
+        if index not in run.answers and index not in run.scores:
+            raise FileNotFoundError
+        if detail[2] == ".json":
+            return api.answer_card(results, run, index)
+        if detail[2] == ".txt":
+            return api.read_log(run.directory / f"answers/{index}/infer.log")
+        stage = {"inference": "infer", "evaluation": "evaluate"}[detail[3]]
+        return attempt(run.directory / "requests" / stage / str(index), int(detail[4]))
 
 
 class Handler(BaseHTTPRequestHandler):
-    def __init__(self, *args, root: Path, **kwargs):
-        self.root = root
+    def __init__(self, *args, dashboard: Dashboard, **kwargs):
+        self.dashboard = dashboard
         super().__init__(*args, **kwargs)
 
     def do_GET(self) -> None:
@@ -28,11 +86,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, *, head: bool) -> None:
         name = unquote(self.path.partition("?")[0]).lstrip("/") or "index.html"
-        path = self.root / name
-        if not PUBLIC_PATH.fullmatch(name) or path.resolve() != path or not path.is_file():
+        try:
+            body = self.dashboard.read(name)
+        except FileNotFoundError:
             self.send_error(404)
             return
-        body = path.read_bytes()
+        except (OSError, EOFError, ValueError, zlib.error):
+            logging.exception("Cannot read dashboard data")
+            self.send_error(500, "Cannot read dashboard data")
+            return
         encodings = self.headers.get("Accept-Encoding", "").lower().split(",")
         compress = len(body) >= 1024 and "gzip" in (e.strip() for e in encodings)
         if compress:
@@ -44,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Vary", "Accept-Encoding")
         if compress:
             self.send_header("Content-Encoding", "gzip")
-        cache = "no-cache" if name in ("index.html", "summary.json") else "private, max-age=31536000, immutable"
+        cache = "no-store" if not name.startswith("assets/") else "private, max-age=31536000, immutable"
         self.send_header("Cache-Control", cache)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -52,5 +114,6 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
-def create_server(out: Path, port: int) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, root=out.resolve()))
+def create_server(dataset: str, port: int, *, generated: Path = DATASET_ROOT.parent / "generated") -> ThreadingHTTPServer:
+    dashboard = Dashboard(dataset, generated)
+    return ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, dashboard=dashboard))

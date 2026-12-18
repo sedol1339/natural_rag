@@ -1,0 +1,102 @@
+"""Public dashboard fields, computed from run artifacts on demand."""
+
+import json
+import re
+from dataclasses import asdict
+from pathlib import Path
+
+from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
+from natural_rag_evals.dashboard.discovery import Results, Run, local_file
+from natural_rag_evals.dashboard.logs import archives
+from natural_rag_evals.dashboard.timings import inference_timing
+from natural_rag_evals.load_results import load_answer
+
+
+def read_log(path: Path) -> str:
+    if not local_file(path):
+        raise FileNotFoundError
+    text = path.read_text(encoding="utf-8", errors="replace")
+    return re.sub(r"(?im)\b((?:proxy-)?authorization[\x22']?\s*[:=]).*", r"\1 [redacted]", text)
+
+
+def question_card(question: Question) -> dict:
+    card = question.model_dump(mode="json", exclude={"eval_rules"})
+    card["rules"] = {
+        key: {"rubric": rule.rubric, "score": rule.score, "comment": rule.metadata.get("comment")}
+        for key, rule in question.eval_rules.rubrics.items()
+    } if question.eval_rules else {}
+    return card
+
+
+def answer_card(results: Results, run: Run, index: int) -> dict:
+    saved = None
+    entry = None
+    if index in run.answers:
+        directory = run.directory / "answers"
+        if not local_file(directory / ".done") or not local_file(directory / f"{index}.json"):
+            raise FileNotFoundError
+        saved = load_answer(directory, index)
+    if index in run.scores:
+        path = run.directory / "evals" / f"{index}.json"
+        if not local_file(path.parent / ".done") or not local_file(path):
+            raise FileNotFoundError
+        payload = json.loads(path.read_bytes())
+        if not isinstance(payload, dict):
+            raise ValueError("Expected an evaluation object")
+        cls = results.dataset.eval_class
+        if "rubrics" in payload and "answer" not in payload:
+            verdicts = RubricsEvaluated.model_validate(payload, strict=True)
+            entry = cls(answer=saved.answer if saved else "", rubric_evals=verdicts)
+        else:
+            entry = cls.model_validate(payload, strict=True)
+    answer = saved.answer if saved else None
+    tail = None
+    if entry:
+        if answer is None:
+            answer = entry.answer
+        elif isinstance(entry, RAGAnswerAndEvalsWithTrimmedAnswer):
+            limit = entry.TRIM_ANSWER_SYMBOLS
+            if len(answer) > limit and entry.answer == answer[:limit] + entry.TRIM_ANSWER_NOTE:
+                tail = answer[limit:]
+                answer = answer[:limit]
+    return {
+        "answer": answer,
+        "unevaluated_tail": tail,
+        "prompt": entry.prompt if entry else None,
+        "verdicts": entry.rubric_evals.model_dump(mode="json")["rubrics"]
+                    if entry and entry.rubric_evals else None,
+        "timing": asdict(inference_timing(saved)) if saved else None,
+    }
+
+
+def run_summary(run: Run) -> dict:
+    requests = run.directory / "requests"
+    cells = {}
+    for i in sorted(run.answers | run.scores.keys()):
+        cells[i] = {
+            "has_answer": i in run.answers,
+            "score": asdict(run.scores[i]) if i in run.scores else None,
+            "has_log": local_file(run.directory / f"answers/{i}/infer.log"),
+            "inference": len(archives(requests / "infer" / str(i))),
+            "evaluation": len(archives(requests / "evaluate" / str(i))),
+        }
+    return {
+        "config": run.directory.name,
+        "index_done": run.index_done,
+        "answers_done": run.answers_done,
+        "evals_done": run.evals_done,
+        "index": {
+            **asdict(run.index_timing),
+            "has_log": local_file(run.directory / "index.log"),
+            "requests": len(archives(requests / "index")),
+        },
+        "mean": run.mean,
+        "cells": cells,
+    }
+
+
+def summary(results: Results) -> dict:
+    return {
+        "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
+        "runs": [run_summary(run) for run in results.runs.values()],
+    }

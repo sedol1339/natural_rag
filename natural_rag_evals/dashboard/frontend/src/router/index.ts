@@ -20,7 +20,7 @@ export function resolve(data: Summary, hash: string): Selection {
   const params = new URLSearchParams(query.join('?'))
   const config = params.get('config')
   const raw = params.get('question')
-  if (params.has('logs')) return fail('Request details are not available in this build.')
+  if (params.has('logs')) return fail('Request details are not available yet.')
   if (tab === 'indexing' && raw !== null) return fail('Indexing has no question selection.')
   if (raw !== null && (!/^\d+$/.test(raw) || !data.questions.includes(Number(raw)))) {
     return fail('Question ' + raw + ' is unavailable.')

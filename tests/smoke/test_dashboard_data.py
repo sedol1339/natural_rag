@@ -8,6 +8,7 @@ from unittest.mock import patch
 from natural_rag.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.dashboard.discovery import discover
+from natural_rag_evals.dashboard.api import answer_card
 from natural_rag_evals.dashboard.scores import Score, mean_score
 from natural_rag_evals.dashboard.timings import elapsed_ms
 from natural_rag_evals.load_results import load_eval_results
@@ -55,12 +56,13 @@ class DashboardDataTest(unittest.TestCase):
                 results = discover("selected", dataset_root=root, generated=generated)
                 load.assert_called_once_with(root / "selected", load_texts=False)
 
+            timing = answer_card(results, results.runs["full"], 0)["timing"]
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])
         partial = results.runs["index_only"]
         self.assertTrue(partial.index_done)
         self.assertFalse(partial.answers_done or partial.evals_done)
-        self.assertEqual(partial.answers, {})
+        self.assertEqual(partial.answers, set())
         self.assertIsNone(partial.mean)
         self.assertIsNone(partial.index_timing.duration_ms)
         full = results.runs["full"]
@@ -68,8 +70,8 @@ class DashboardDataTest(unittest.TestCase):
         self.assertTrue(full.answers_done and full.evals_done)
         self.assertEqual(full.index_timing.status, "error")
         self.assertEqual(full.index_timing.duration_ms, 1000)
-        self.assertEqual(full.timings[0].duration_ms, 1000)
-        self.assertEqual(full.timings[0].first_token_offset_ms, 250)
+        self.assertEqual(timing["duration_ms"], 1000)
+        self.assertEqual(timing["first_token_offset_ms"], 250)
         self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
         self.assertEqual(full.mean, -1 / 3)
 

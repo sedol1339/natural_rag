@@ -24,7 +24,6 @@ export interface Run {
 }
 export interface Summary {
   schema_version: number
-  build: string
   dataset: string
   questions: number[]
   runs: Run[]
