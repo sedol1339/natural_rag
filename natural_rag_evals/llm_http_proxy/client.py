@@ -24,7 +24,7 @@ def set_directory(directory: str | None) -> None:
 
 
 @contextmanager
-def recording(stage: str):
+def recording(stage: str, *, directory: str | None = None):
     if not os.getenv("LLM_PROXY_URL"):
         yield
         return
@@ -34,6 +34,8 @@ def recording(stage: str):
         target = root / stage
         if target.exists():
             shutil.rmtree(target)
+        if directory is not None:
+            set_directory(directory)
         try:
             yield
         finally:

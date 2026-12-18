@@ -168,8 +168,6 @@ class JudgeAnswersTest(unittest.TestCase):
             (requests / stage / "old.json.gz").touch()
         env = {
             "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
-            "LLM_PROXY_LOG_DIRECTORY": f"evaluate/{{header:{QUESTION_INDEX_HEADER}}}/raw",
-            "LLM_PROXY_RESET_DIRECTORY": "evaluate",
             "OPENROUTER_KEY": "upstream", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
@@ -220,7 +218,8 @@ class JudgeAnswersTest(unittest.TestCase):
                         })
                         self.assertEqual(response.status_code, 400)
                     self.assertEqual(client.post("/admin/logging", json={"directory": None}).status_code, 200)
-                with proxy.recording():
+                self.assertTrue((requests / "evaluate" / "old.json.gz").exists())
+                with patch.dict("os.environ", {"LLM_PROXY_URL": url}):
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",

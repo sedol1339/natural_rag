@@ -7,6 +7,7 @@ import asyncio
 import os
 import sys
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -14,6 +15,7 @@ from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals import QUESTION_INDEX_HEADER
+from natural_rag_evals.llm_http_proxy.client import recording
 from natural_rag_evals.load_results import load_answer
 from natural_rag_evals.utils import atomic_write, lock_output
 
@@ -145,15 +147,24 @@ def _evaluate_run(args: argparse.Namespace) -> int:
         raise ValueError("The dataset has no questions with evaluation rubrics")
 
     pending = {index: entry for index, entry in answers.items() if entry.rubric_evals is None}
-    if pending:
-        print(f"Judging with {args.judge_model} at {args.base_url}")
-        try:
-            asyncio.run(judge_all(
-                pending, questions, args.judge_model, args.base_url, args.api_key, args.concurrency,
-            ))
-        except JudgeError as exc:
-            print(f"evaluate: {exc}", file=sys.stderr, flush=True)
-            return 1
+    proxy_url = os.getenv("LLM_PROXY_URL")
+    logs = nullcontext()
+    if proxy_url and args.base_url.rstrip("/") == proxy_url.rstrip("/") + "/v1":
+        log_dir = Path(os.environ["LLM_PROXY_ROOT"]).resolve() / "evaluate"
+        for path in (args.answers_dir, args.dataset_path, out):
+            if path.resolve().is_relative_to(log_dir):
+                raise ValueError(f"{path} must be outside the evaluation log directory {log_dir}")
+        logs = recording("evaluate", directory=f"evaluate/{{header:{QUESTION_INDEX_HEADER}}}/raw")
+    with logs:
+        if pending:
+            print(f"Judging with {args.judge_model} at {args.base_url}")
+            try:
+                asyncio.run(judge_all(
+                    pending, questions, args.judge_model, args.base_url, args.api_key, args.concurrency,
+                ))
+            except JudgeError as exc:
+                print(f"evaluate: {exc}", file=sys.stderr, flush=True)
+                return 1
 
     out.mkdir(exist_ok=True)
     for index, entry in answers.items():

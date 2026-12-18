@@ -1,21 +1,17 @@
 """Loopback proxy for OpenAI-compatible model requests."""
 
 import base64
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import os
 from pathlib import Path
-import shutil
 import signal
 from threading import Thread
 from time import perf_counter
 
 import httpx
-
-from natural_rag_evals.utils import lock_output
 
 from .recorder import Recorder
 
@@ -70,27 +66,6 @@ class Proxy(ThreadingHTTPServer):
     def service_actions(self):
         if self.owner_pid and os.getppid() != self.owner_pid:
             self.stop()
-
-    @contextmanager
-    def recording(self):
-        template = os.getenv("LLM_PROXY_LOG_DIRECTORY")
-        if not template:
-            yield
-            return
-        root = self.recorder.root
-        with lock_output(root / ".recording.lock"):
-            self.recorder.switch(template)
-            if reset := os.getenv("LLM_PROXY_RESET_DIRECTORY"):
-                relative = Path(reset)
-                directory = self.recorder.resolve(relative.parts)
-                if relative.is_absolute() or directory != root / relative:
-                    raise ValueError("invalid log reset directory")
-                if directory.exists():
-                    shutil.rmtree(directory)
-            try:
-                yield
-            finally:
-                self.recorder.switch(None)
 
     def register(self, data):
         model = data.get("model")
@@ -245,10 +220,11 @@ def main():
         try:
             if model := os.getenv("LLM_PROXY_DEFAULT_MODEL"):
                 server.register({"model": model, "backend": "openrouter"})
-            with server.recording():
-                signal.signal(signal.SIGTERM, server.stop)
-                signal.signal(signal.SIGINT, server.stop)
-                server.serve_forever()
+            if directory := os.getenv("LLM_PROXY_LOG_DIRECTORY"):
+                server.recorder.switch(directory)
+            signal.signal(signal.SIGTERM, server.stop)
+            signal.signal(signal.SIGINT, server.stop)
+            server.serve_forever()
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
     server.recorder.pool.shutdown()
