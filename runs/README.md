@@ -20,9 +20,9 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
 На GPU-сервере используйте `export MODELS_DIR=/mnt/rag-data/models`.
 
-Экспортируйте `OPENROUTER_KEY` перед запуском движка. Общий прокси использует
-этот ключ для оценки и для моделей OpenRouter. Если для доступа к OpenRouter
-нужен VPN-прокси, экспортируйте `OPENROUTER_PROXY` перед запуском движка.
+Экспортируйте `OPENROUTER_KEY` перед запуском судьи или движка с моделями
+OpenRouter. Если для доступа к OpenRouter нужен VPN-прокси, экспортируйте
+`OPENROUTER_PROXY` перед запуском соответствующего этапа.
 Для полного запуска выполните
 `bash runs/all_experiments.sh`. Повторный `index` пересобирает индекс с нуля.
 
@@ -41,25 +41,24 @@ source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0  # без таймаута
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
+source runs/serve_judge.sh
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+stop_judge
 ```
 
-Если `run_rest_api` запущен в том же сеансе Bash, `evaluate` автоматически
-использует общий прокси, который сохраняет запросы судьи в
-`requests/evaluate/<номер вопроса>/raw/` рядом с `requests/infer/`.
-Для оценки готовых ответов при выключенном
-движке достаточно первых четырёх строк и команды прямого вызова OpenRouter.
+[serve_judge.sh](serve_judge.sh) запускает прокси на
+`127.0.0.1:${LLM_PROXY_PORT:-8100}`, регистрирует модель через `serve_model`
+и задаёт `JUDGE_ARGS` и временный `OPENAI_API_KEY` для `evaluate`.
+Прокси пишет логи в `requests/evaluate/<номер вопроса>/raw/`.
+`stop_judge` дожидается записи логов и восстанавливает прежний ключ.
+Для оценки готовых ответов выполните первые четыре и последние три команды.
 
-```bash
-OPENAI_API_KEY=${OPENROUTER_KEY:?Укажите ключ судьи в OPENROUTER_KEY} \
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
-```
-
-Судья `google/gemini-3-flash-preview` через OpenRouter проверяет ответы
+По умолчанию судья `google/gemini-3-flash-preview` через OpenRouter проверяет ответы
 последовательно. При пропущенных или пустых ответах оценка останавливается
 до запроса к судье. `infer` с `--limit-questions` завершает ограниченный
 прогон, а `evaluate` требует ответы на все вопросы с рубриками.
+Для смены модели задайте `JUDGE_MODEL_NAME` перед подключением `serve_judge.sh`.
 
 ## Пути и конфигурация
 

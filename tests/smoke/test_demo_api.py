@@ -378,8 +378,7 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], replacement["index_id"])
 
-            async def judge_correct(answers, questions, *_, through_llm_proxy):
-                self.assertFalse(through_llm_proxy)
+            async def judge_correct(answers, questions, *_):
                 for index, entry in answers.items():
                     self.assertEqual(questions[index].reference_answers, [entry.answer])
                     entry.rubric_evals = RubricsEvaluated(rubrics={
@@ -387,11 +386,9 @@ class DemoAPITest(unittest.TestCase):
                     })
 
             evals_dir = root / "evals"
-            with (
-                patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge,
-                patch.dict("os.environ", {"LLM_PROXY_URL": ""}),
-            ):
-                self.cli("evaluate", None, dataset, output, "--out", str(evals_dir))
+            with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
+                self.cli("evaluate", None, dataset, output, "--out", str(evals_dir),
+                         "--base-url", "https://example.invalid/v1")
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())
             for index in range(2):

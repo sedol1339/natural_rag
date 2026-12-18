@@ -1,19 +1,23 @@
 """One loopback proxy per engine, with separate control and inference credentials."""
 
 import base64
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
 import os
 from pathlib import Path
+import shutil
 import signal
 from threading import Thread
 from time import perf_counter
 
 import httpx
 
-from .client import JUDGE_QUESTION_HEADER
+from natural_rag_evals import QUESTION_INDEX_HEADER
+from natural_rag_evals.utils import lock_output
+
 from .recorder import Recorder
 
 
@@ -38,6 +42,7 @@ class Proxy(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", int(os.environ["LLM_PROXY_PORT"])), Handler)
         self.recorder = Recorder(Path(os.environ["LLM_PROXY_ROOT"]))
+        self.judge_mode = os.getenv("LLM_PROXY_STAGE") == "evaluate"
         self.routes = {}
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
         self.clients = {
@@ -45,6 +50,22 @@ class Proxy(ThreadingHTTPServer):
             "openrouter": httpx.Client(trust_env=False, timeout=3600,
                                        proxy=os.getenv("OPENROUTER_PROXY") or None),
         }
+
+    @contextmanager
+    def recording(self):
+        if not self.judge_mode:
+            yield
+            return
+        root = self.recorder.root
+        with lock_output(root / ".recording.lock"):
+            directory = root / "evaluate"
+            if directory.exists():
+                shutil.rmtree(directory)
+            self.recorder.switch("evaluate")
+            try:
+                yield
+            finally:
+                self.recorder.switch(None)
 
     def register(self, data):
         model = data.get("model")
@@ -139,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
                       request=dict(method="POST", headers=public_headers(self.headers)))
         directory = None
         if endpoint != "/embeddings" or self.server.log_embeddings:
-            directory = self.server.recorder.begin(record, self.headers.get(JUDGE_QUESTION_HEADER))
+            directory = self.server.recorder.begin(record, self.headers.get(QUESTION_INDEX_HEADER))
 
         def mark(event):
             timing[event] = round((perf_counter() - start) * 1000, 3)
@@ -159,6 +180,11 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 backend, base, key = self.server.routes[model]
                 record["backend"] = backend
+                if self.server.judge_mode and backend == "openrouter":
+                    provider = body.get("provider")
+                    body["provider"] = provider if isinstance(provider, dict) else {}
+                    body["provider"]["require_parameters"] = True
+                    raw = json.dumps(body).encode()
                 outgoing = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
                 for name in ("OpenAI-Beta", "X-Request-ID", "Idempotency-Key", "HTTP-Referer", "X-Title"):
                     if name in self.headers:
@@ -198,7 +224,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    with Proxy() as server:
+    server = Proxy()
+    with server.recording(), server:
         def stop(*_):
             Thread(target=server.shutdown, daemon=True).start()
 

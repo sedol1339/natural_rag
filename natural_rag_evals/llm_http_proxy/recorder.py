@@ -56,9 +56,9 @@ class Recorder:
             if directory is None:
                 return None
             if self.recording_evaluations:
-                if not judge_question or not judge_question.isascii() or not judge_question.isdecimal():
-                    return None
-                directory = directory / judge_question / "raw"
+                if judge_question and judge_question.isascii() and judge_question.isdecimal():
+                    directory = directory / judge_question
+                directory = directory / "raw"
             sequence = self.sequences.get(directory, 0) + 1
             self.sequences[directory] = sequence
             self.active += 1

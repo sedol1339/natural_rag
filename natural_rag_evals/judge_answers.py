@@ -8,16 +8,12 @@ import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from natural_rag.data import Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
-from natural_rag_evals.llm_http_proxy.client import (
-    JUDGE_QUESTION_HEADER,
-    recording,
-    register_openrouter_model,
-    set_directory,
-)
+from natural_rag_evals import QUESTION_INDEX_HEADER
 from natural_rag_evals.load_results import load_answer
 from natural_rag_evals.utils import atomic_write, lock_output
 
@@ -28,7 +24,7 @@ class JudgeError(RuntimeError):
 
 async def judge_all(
     answers: dict[int, RAGAnswerAndEvals], questions: Sequence[Question],
-    model: str, base_url: str, api_key: str, concurrency: int, *, through_llm_proxy: bool = False,
+    model: str, base_url: str, api_key: str, concurrency: int,
 ) -> None:
     from openai import AsyncOpenAI, OpenAIError
 
@@ -49,7 +45,7 @@ async def judge_all(
         )
 
     client_options = {}
-    if through_llm_proxy:
+    if urlsplit(base_url).hostname in {"localhost", "127.0.0.1", "::1"}:
         from openai import DefaultAsyncHttpxClient
 
         client_options["http_client"] = DefaultAsyncHttpxClient(trust_env=False)
@@ -60,13 +56,10 @@ async def judge_all(
                 if failed:
                     return
                 try:
-                    if through_llm_proxy:
-                        await entry.evaluate(
-                            questions[index], model=model, require_parameters=True,
-                            client=client.with_options(default_headers={JUDGE_QUESTION_HEADER: str(index)}),
-                        )
-                    else:
-                        await entry.evaluate(questions[index], client=client, model=model)
+                    await entry.evaluate(
+                        questions[index], model=model,
+                        client=client.with_options(default_headers={QUESTION_INDEX_HEADER: str(index)}),
+                    )
                 except (OpenAIError, ValueError, IndexError) as exc:
                     if failed:
                         return
@@ -96,10 +89,11 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_dataset_arguments(p)
     add_answers_argument(p)
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
-    p.add_argument("--base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
-                   help="Base URL of the judge provider when LLM_PROXY_URL is unset")
+    base_url = os.getenv("OPENAI_BASE_URL")
+    p.add_argument("--base-url", default=base_url, required=not base_url,
+                   help="OpenAI-compatible judge endpoint (or set OPENAI_BASE_URL)")
     p.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "token-abc123"),
-                   help="API key for direct requests when LLM_PROXY_URL is unset")
+                   help="API key for the judge endpoint (or set OPENAI_API_KEY)")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
 
@@ -107,11 +101,6 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
 def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
-    proxy_url = os.getenv("LLM_PROXY_URL")
-    if proxy_url:
-        for name in ("LLM_PROXY_KEY", "LLM_PROXY_ADMIN_KEY", "LLM_PROXY_ROOT"):
-            if not os.getenv(name):
-                raise ValueError(f"LLM_PROXY_URL is set, but {name} is missing; start run_rest_api first")
     out = args.out
     if out.resolve() in (args.answers_dir.resolve(), args.dataset_path.resolve()):
         raise ValueError("--out must be separate from the answers and dataset directories")
@@ -119,10 +108,10 @@ def evaluate(args: argparse.Namespace) -> int:
         raise ValueError(f"--out must be a directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
     with lock_output(out.with_name(out.name + ".lock")):
-        return _evaluate_run(args, proxy_url=proxy_url)
+        return _evaluate_run(args)
 
 
-def _evaluate_run(args: argparse.Namespace, *, proxy_url: str | None) -> int:
+def _evaluate_run(args: argparse.Namespace) -> int:
     out = args.out
     flag = out / ".done"
     if out.exists():
@@ -156,23 +145,15 @@ def _evaluate_run(args: argparse.Namespace, *, proxy_url: str | None) -> int:
         raise ValueError("The dataset has no questions with evaluation rubrics")
 
     pending = {index: entry for index, entry in answers.items() if entry.rubric_evals is None}
-    with recording("evaluate"):
-        if pending:
-            base_url, api_key = args.base_url, args.api_key
-            if proxy_url:
-                register_openrouter_model(args.judge_model)
-                set_directory("evaluate")
-                base_url = proxy_url + "/v1"
-                api_key = os.environ["LLM_PROXY_KEY"]
-            print(f"Judging with {args.judge_model} at {base_url}")
-            try:
-                asyncio.run(judge_all(
-                    pending, questions, args.judge_model, base_url, api_key, args.concurrency,
-                    through_llm_proxy=bool(proxy_url),
-                ))
-            except JudgeError as exc:
-                print(f"evaluate: {exc}", file=sys.stderr, flush=True)
-                return 1
+    if pending:
+        print(f"Judging with {args.judge_model} at {args.base_url}")
+        try:
+            asyncio.run(judge_all(
+                pending, questions, args.judge_model, args.base_url, args.api_key, args.concurrency,
+            ))
+        except JudgeError as exc:
+            print(f"evaluate: {exc}", file=sys.stderr, flush=True)
+            return 1
 
     out.mkdir(exist_ok=True)
     for index, entry in answers.items():

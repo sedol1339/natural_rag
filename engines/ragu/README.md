@@ -120,6 +120,7 @@ python -m natural_rag_evals infer "${common[@]}" \
   --params '{"always_answer":true,"query_engine":"decision","decision_options":{"select_hops":2,"select_pool_chunks":30}}'
 
 python -m natural_rag_evals evaluate --dataset-path "$dataset" \
+  --base-url https://api.openai.com/v1 \
   --answers-dir "$output/dm_h2p30_na/answers" \
   --out "$output/dm_h2p30_na/evals"
 ```

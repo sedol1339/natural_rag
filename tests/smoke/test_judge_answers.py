@@ -15,9 +15,9 @@ import httpx
 
 from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
+from natural_rag_evals import QUESTION_INDEX_HEADER
 from natural_rag_evals.__main__ import main
 from natural_rag_evals.llm_http_proxy.__main__ import Proxy
-from natural_rag_evals.llm_http_proxy.client import JUDGE_QUESTION_HEADER
 from natural_rag_evals.load_results import load_eval_results
 
 
@@ -68,6 +68,7 @@ class JudgeAnswersTest(unittest.TestCase):
         client = MagicMock()
         create = AsyncMock(side_effect=respond)
         judge = client.return_value.__aenter__.return_value
+        judge.with_options = MagicMock(return_value=judge)
         judge.base_url = SimpleNamespace(host=urlsplit(base_url).hostname)
         judge.chat.completions.create = create
         fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
@@ -75,7 +76,6 @@ class JudgeAnswersTest(unittest.TestCase):
         with (
             redirect_stdout(stdout), redirect_stderr(stderr),
             patch.dict("sys.modules", {"openai": fake_openai}),
-            patch.dict("os.environ", {"LLM_PROXY_URL": ""}),
         ):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
@@ -169,6 +169,7 @@ class JudgeAnswersTest(unittest.TestCase):
         env = {
             "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
             "LLM_PROXY_ADMIN_KEY": "admin", "LLM_PROXY_KEY": "client",
+            "LLM_PROXY_STAGE": "evaluate",
             "OPENROUTER_KEY": "upstream", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
@@ -176,7 +177,7 @@ class JudgeAnswersTest(unittest.TestCase):
         def respond(request):
             self.assertEqual(str(request.url), "https://openrouter.ai/api/v1/chat/completions")
             self.assertEqual(request.headers["Authorization"], "Bearer upstream")
-            self.assertNotIn(JUDGE_QUESTION_HEADER, request.headers)
+            self.assertNotIn(QUESTION_INDEX_HEADER, request.headers)
             return httpx.Response(200, json={
                 "choices": [{"message": {"content": json.dumps(VERDICT)}}],
                 "usage": {"total_tokens": 123},
@@ -189,10 +190,11 @@ class JudgeAnswersTest(unittest.TestCase):
             server = Thread(target=proxy.serve_forever)
             server.start()
             try:
-                with patch.dict("os.environ", {"LLM_PROXY_URL": f"http://127.0.0.1:{proxy.server_port}"}):
+                with proxy.recording():
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",
+                        "--base-url", f"http://127.0.0.1:{proxy.server_port}/v1", "--api-key", "client",
                         "--concurrency", "2",
                     ]), 0)
                 self.assertIsNone(proxy.recorder.directory)

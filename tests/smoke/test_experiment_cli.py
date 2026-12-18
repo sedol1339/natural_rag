@@ -27,8 +27,9 @@ class ExperimentCLITest(unittest.TestCase):
     def test_evaluate_named_dataset(self):
         with patch("natural_rag_evals.__main__.evaluate", return_value=0) as evaluate:
             self.assertEqual(main(["evaluate", "--dataset", "bl_tiny", "--answers", "answers",
-                                   "--out", "evals"]), 0)
+                                   "--out", "evals", "--base-url", "http://127.0.0.1:8100/v1"]), 0)
             args = evaluate.call_args.args[0]
             self.assertEqual(args.dataset_path, Path("datasets/bl_tiny"))
             self.assertEqual(args.answers_dir, Path("answers"))
             self.assertEqual(args.out, Path("evals"))
+            self.assertEqual(args.base_url, "http://127.0.0.1:8100/v1")

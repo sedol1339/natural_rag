@@ -2,8 +2,6 @@
 source natural_rag_evals/bash_scripts/engine_server.sh
 
 ENGINE_PORT=8080
-JUDGE_ARGS=(--base-url https://openrouter.ai/api/v1
-            --judge-model google/gemini-3-flash-preview --concurrency 1)
 work_dir_override=${WORK_DIR:-}
 VLLM_BIN=${VLLM_BIN:-vllm}
 VLLM_STARTUP_TIMEOUT=${VLLM_STARTUP_TIMEOUT:-2700}
@@ -11,6 +9,10 @@ VLLM_STARTUP_TIMEOUT=${VLLM_STARTUP_TIMEOUT:-2700}
 prepare_rest_api() {
   if [[ -n ${engine_container:-} ]]; then
     printf 'Сначала вызовите stop_rest_api.\n' >&2
+    return 1
+  fi
+  if [[ -n ${llm_proxy_pid:-} ]]; then
+    printf 'Сначала вызовите stop_judge.\n' >&2
     return 1
   fi
   engine_image=$1
@@ -103,7 +105,7 @@ start_vllm() {
 }
 
 start_llm_proxy() {
-  local deadline=$((SECONDS + 20))
+  local stage=${1:-} deadline=$((SECONDS + 20))
   LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
   LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
@@ -113,7 +115,7 @@ start_llm_proxy() {
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   export LLM_PROXY_ADMIN_KEY LLM_PROXY_ROOT LLM_PROXY_URL
   export LLM_PROXY_KEY=$llm_proxy_key
-  LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_PROXY_KEY=$llm_proxy_key LLM_VLLM_KEY=$llm_vllm_key \
+  LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_PROXY_KEY=$llm_proxy_key LLM_VLLM_KEY=$llm_vllm_key \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag_evals.llm_http_proxy >"$runtime_dir/proxy.log" 2>&1 &
@@ -127,6 +129,17 @@ start_llm_proxy() {
   done
   printf 'Прокси моделей не запустился.\n' >&2
   return 1
+}
+
+stop_llm_proxy() {
+  local status=0
+  if [[ -n ${llm_proxy_pid:-} ]]; then
+    kill -TERM "$llm_proxy_pid" 2>/dev/null || true
+    wait "$llm_proxy_pid" || status=1
+    llm_proxy_pid=
+  fi
+  unset LLM_PROXY_ADMIN_KEY LLM_PROXY_URL LLM_PROXY_ROOT LLM_PROXY_KEY llm_proxy_key llm_vllm_key
+  return "$status"
 }
 
 serve_model() {
@@ -203,12 +216,7 @@ stop_rest_api() {
     docker rm -f "$container" >/dev/null 2>&1 || true
   done
   aux_containers=()
-  if [[ -n ${llm_proxy_pid:-} ]]; then
-    kill -TERM "$llm_proxy_pid" 2>/dev/null || true
-    wait "$llm_proxy_pid" || status=1
-    llm_proxy_pid=
-  fi
-  unset LLM_PROXY_ADMIN_KEY LLM_PROXY_URL LLM_PROXY_ROOT LLM_PROXY_KEY llm_proxy_key llm_vllm_key
+  stop_llm_proxy || status=1
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   done

@@ -10,8 +10,10 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
+source runs/serve_judge.sh
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+stop_judge
 
 # Dense, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
@@ -20,8 +22,10 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
+source runs/serve_judge.sh
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+stop_judge
 
 # FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
@@ -30,8 +34,10 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_rest_api
+source runs/serve_judge.sh
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+stop_judge
 
 # Wikontic с локальной Qwen3.6-35B-A3B и Qdrant в каталоге индекса.
 if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
@@ -41,8 +47,10 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Агент с локальной Qwen3.6-35B-A3B через vLLM. Включить явно.
@@ -53,8 +61,10 @@ if [[ ${RUN_AGENT:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Бейзлайн без корпуса через OpenRouter. Включить явно.
@@ -65,8 +75,10 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Bash-агент с Qwen3.5-9B через OpenRouter.
@@ -77,8 +89,10 @@ if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Bash-агент с Qwen3.5-9B и введением llms.txt через OpenRouter.
@@ -89,8 +103,10 @@ if [[ ${RUN_AGENT_QWEN_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Bash-агент с DeepSeek V4.1 Flash 1017 через OpenRouter.
@@ -101,8 +117,10 @@ if [[ ${RUN_AGENT_DEEPSEEK:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Bash-агент с DeepSeek V4.1 Flash 1017 и введением llms.txt через OpenRouter.
@@ -113,8 +131,10 @@ if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
 
 # Bash-агент с GPT-6.2 Sol и введением llms.txt через OpenRouter.
@@ -125,6 +145,8 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_judge
 fi
