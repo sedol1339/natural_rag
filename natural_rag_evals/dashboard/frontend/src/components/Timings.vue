@@ -14,8 +14,10 @@ const expanded = ref(false)
     <h2>Timings</h2>
     <dl>
       <dt>Inference</dt><dd>{{ duration(timing?.duration_ms) }}</dd>
-      <dt title="From CLI request start to answer readiness on the engine, including retrieval and generation">Time to answer ready</dt>
+      <dt title="From CLI request start through retrieval to the first generated token of the final response">End-to-end TTFT</dt>
       <dd>{{ duration(timing?.first_token_offset_ms) }}</dd>
+      <dt title="From CLI request start to answer readiness on the engine, including retrieval and generation">Time to answer ready</dt>
+      <dd>{{ duration(timing?.answer_ready_offset_ms) }}</dd>
     </dl>
     <div class="actions">
       <LogButton @logs="$emit('logs', $event)" :config :question stage="inference" :count="cell.inference" />

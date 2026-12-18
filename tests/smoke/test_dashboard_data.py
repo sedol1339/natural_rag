@@ -71,7 +71,8 @@ class DashboardDataTest(unittest.TestCase):
         self.assertEqual(full.index_timing.status, "error")
         self.assertEqual(full.index_timing.duration_ms, 1000)
         self.assertEqual(timing["duration_ms"], 1000)
-        self.assertEqual(timing["first_token_offset_ms"], 250)
+        self.assertEqual(timing["answer_ready_offset_ms"], 250)
+        self.assertIsNone(timing["first_token_offset_ms"])
         self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
         self.assertEqual(full.mean, -1 / 3)
 

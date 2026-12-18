@@ -68,4 +68,6 @@ class Models:
         answer = response.choices[0].message.content
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("model returned no answer")
-        return answer
+        metrics = getattr(response, "metrics", None)
+        first = metrics.get("first_token_at") if isinstance(metrics, dict) else None
+        return answer, first

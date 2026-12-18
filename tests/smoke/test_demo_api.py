@@ -129,7 +129,7 @@ class DemoAPITest(unittest.TestCase):
                         self.assertIn(message, error["error"])
                 for question in self.questions:
                     response = client.answer(built["index_id"], question["text"], {})
-                    self.assertTrue(response.pop("first_token_at").endswith("+00:00"))
+                    self.assertTrue(response.pop("answer_ready_at").endswith("+00:00"))
                     self.assertEqual(response, {"answer": question["reference_answers"][0]})
                 self.assertEqual(self.request(port, "GET", "/v1/health"), ready)
             self.assertEqual(index_path.read_bytes(), original)
@@ -384,7 +384,7 @@ class DemoAPITest(unittest.TestCase):
                         self.questions[0]["reference_answers"][0],
                     )
                     self.assertEqual(record["extra"], ["retrieved text", 0.8, None])
-                    ready = datetime.fromisoformat(record["first_token_at"])
+                    ready = datetime.fromisoformat(record["answer_ready_at"])
                     started = datetime.fromisoformat(record["started_at"])
                     finished = datetime.fromisoformat(record["finished_at"])
                     self.assertEqual(started.tzinfo, timezone.utc)

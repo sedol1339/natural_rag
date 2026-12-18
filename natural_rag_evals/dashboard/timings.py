@@ -46,12 +46,17 @@ def load_index_timing(run: Path) -> IndexTiming:
 @dataclass(frozen=True)
 class InferenceTiming:
     duration_ms: float | None
-    # With non-streaming engines first_token_at marks answer readiness, not model TTFT.
+    answer_ready_offset_ms: float | None
     first_token_offset_ms: float | None
 
 
 def inference_timing(answer: SavedAnswer) -> InferenceTiming:
-    return InferenceTiming(
-        elapsed_ms(answer.started_at, answer.finished_at),
-        elapsed_ms(answer.started_at, answer.first_token_at),
-    )
+    # Legacy files used first_token_at for the complete answer.
+    legacy = "answer_ready_at" not in answer.model_fields_set
+    ready = answer.first_token_at if legacy else answer.answer_ready_at
+    duration = elapsed_ms(answer.started_at, answer.finished_at)
+    offset = None if legacy else elapsed_ms(answer.started_at, answer.first_token_at)
+    ready_offset = elapsed_ms(answer.started_at, ready)
+    if offset is not None and any(offset > end for end in (duration, ready_offset) if end is not None):
+        offset = None
+    return InferenceTiming(duration, ready_offset, offset)

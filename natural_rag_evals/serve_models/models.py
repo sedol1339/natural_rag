@@ -59,11 +59,16 @@ class LocalModel:
         log.parent.mkdir(exist_ok=True)
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=spec.gpus, VLLM_API_KEY=key)
         env.pop("OPENROUTER_KEY", None)
+        # vLLM runs in a separate environment. Make our ASGI extension importable.
+        root = str(Path(__file__).resolve().parents[2])
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (root, env.get("PYTHONPATH"))))
         with log.open("ab") as output:
             process = subprocess.Popen(
                 [os.getenv("VLLM_BIN", "vllm"), "serve", spec.path,
                  "--host", "127.0.0.1", "--port", str(port),
-                 "--served-model-name", spec.model, *spec.args],
+                 "--served-model-name", spec.model, "--enable-per-request-metrics",
+                 "--middleware", "natural_rag_evals.serve_models.vllm_timing.FirstTokenMiddleware",
+                 *spec.args],
                 env=env, stdin=subprocess.DEVNULL, stdout=output,
                 stderr=subprocess.STDOUT, start_new_session=True,
             )

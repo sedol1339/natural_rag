@@ -124,13 +124,15 @@ class DenseServer(EngineServer):
         started = perf_counter()
         try:
             matches = self.index.search(self.models.embed_question(question), top_k)
-            answer = self.models.answer(
+            answer, first = self.models.answer(
                 question, matches, agent_description=self.index.manifest.get("agent_description"),
             )
         except Exception as exc:
             LOG.exception("Dense answer failed")
             raise APIError(500, "Dense answer failed; see server logs") from exc
         result = {"answer": answer, "extra": {"context": matches}}
+        if first:
+            result["first_token_at"] = first
         if debug:
             result["extra"]["debug"] = {"answer_seconds": perf_counter() - started}
         return result

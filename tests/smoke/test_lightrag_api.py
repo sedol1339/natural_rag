@@ -94,7 +94,7 @@ class LightRAGServerTest(unittest.TestCase):
                 for question in ("first", "second"):
                     self.assertEqual(
                         client.answer(result["index_id"], question, {"query_mode": "hybrid"}),
-                        {"answer": question, "first_token_at": ANY},
+                        {"answer": question, "answer_ready_at": ANY},
                     )
                 response = client.answer(
                     result["index_id"], "third", {"query_mode": "hybrid", "debug": True},

@@ -81,7 +81,7 @@ class NoCorpusAPITest(unittest.TestCase):
                         b'{"choices":[{"finish_reason":"length","message":{"content":null}}]}',
                     )
                     self.assertEqual(EngineClient(running).answer(manifest["index_id"], "Question", {}), {
-                        "answer": "", "first_token_at": ANY, "extra": {"empty_completion": "length"},
+                        "answer": "", "answer_ready_at": ANY, "extra": {"empty_completion": "length"},
                     })
                     complete.return_value = BytesIO(
                         b'{"choices":[{"finish_reason":"error","message":{"content":null}}]}',

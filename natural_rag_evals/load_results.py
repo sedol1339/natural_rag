@@ -14,6 +14,7 @@ class SavedAnswer(BaseModel):
     extra: JsonValue = None
     started_at: str | None = None
     finished_at: str | None = None
+    answer_ready_at: str | None = None
     first_token_at: str | None = None
 
     @property

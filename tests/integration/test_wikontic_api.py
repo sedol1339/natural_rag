@@ -174,7 +174,7 @@ class WikonticAPITest(unittest.TestCase):
                 })
             self.assertEqual(self.events[3:], [("open", False)])
             answer = client.answer(built["index_id"], "What?", {"hop_depth": 2})
-            self.assertEqual(answer, {"answer": "Mathematics", "first_token_at": ANY, "extra": {"context": ["Ada — studied — Mathematics"]}})
+            self.assertEqual(answer, {"answer": "Mathematics", "answer_ready_at": ANY, "extra": {"context": ["Ada — studied — Mathematics"]}})
         finally:
             self.stop_server(server, thread)
         self.assertEqual(self.events[3:], [("open", False), ("answer", "What?", None, 2), ("close", False)])

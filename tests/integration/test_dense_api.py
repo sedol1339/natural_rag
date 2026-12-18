@@ -36,7 +36,8 @@ class ModelHandler(BaseHTTPRequestHandler):
             ]
             response = {"data": data}
         elif self.path == "/chat/v1/chat/completions":
-            response = {"choices": [{"message": {"content": "Obsidian."}}]}
+            response = {"metrics": {"first_token_at": "2026-01-01T00:00:00+00:00"},
+                        "choices": [{"message": {"content": "Obsidian."}}]}
         else:
             self.send_error(404)
             return
@@ -91,6 +92,9 @@ class DenseAPITest(unittest.TestCase):
                     "Bearer embed-token",
                 )])
                 first = client.answer(build["index_id"], question, {"top_k": 1})
+                self.assertFalse(models.requests[2][1].get("stream"))
+                self.assertEqual(first["first_token_at"], "2026-01-01T00:00:00+00:00")
+                first.pop("answer_ready_at")
                 self.assertEqual(first["answer"], "Obsidian.")
                 self.assertEqual(first["extra"]["context"], [{
                     "doc_id": "relevant", "title": "Observatory",
@@ -113,7 +117,9 @@ class DenseAPITest(unittest.TestCase):
                 with self.assertRaises(EngineHTTPError) as error:
                     client.answer("wrong-index", question, {})
                 self.assertEqual(error.exception.status, 409)
-                self.assertEqual(client.answer(build["index_id"], question, {"top_k": 1}), first)
+                second = client.answer(build["index_id"], question, {"top_k": 1})
+                second.pop("answer_ready_at")
+                self.assertEqual(second, first)
                 self.assertEqual(len(models.requests), 5)
                 self.assertEqual(models.requests[4][1]["messages"], messages)
 
