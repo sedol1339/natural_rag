@@ -11,10 +11,6 @@ prepare_rest_api() {
     printf 'Сначала вызовите stop_rest_api.\n' >&2
     return 1
   fi
-  if [[ -n ${llm_proxy_pid:-} ]]; then
-    printf 'Сначала вызовите stop_llm_proxy.\n' >&2
-    return 1
-  fi
   engine_image=$1
   docker image inspect "$engine_image" >/dev/null || return
   local security
@@ -35,9 +31,10 @@ prepare_rest_api() {
     return 1
   fi
   mkdir -p -- "$index_dir" "$work_dir" || return
+  configure_llm_proxy || return
   init_engine_runtime 40 "${ENGINE_LOG_DIR:-}" || return
   vllm_pids=()
-  llm_proxy_pid=
+  engine_uses_llm_proxy=
   aux_containers=()
   engine_docker_args=()
   engine_container="natural-rag-${runtime_dir##*/}"
@@ -105,16 +102,19 @@ start_vllm() {
 }
 
 start_llm_proxy() {
-  local directory=${1:-} owner_pid=$BASHPID deadline=$((SECONDS + 20)) health
+  local owner_pid=$BASHPID deadline=$((SECONDS + 20)) health
+  if [[ -n ${llm_proxy_pid:-} ]] && kill -0 "$llm_proxy_pid" 2>/dev/null; then
+    return 0
+  fi
   LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
-  LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
-  mkdir -p -- "$LLM_PROXY_ROOT" || return
-  llm_proxy_log=$LLM_PROXY_ROOT/proxy.log
+  llm_proxy_log=${LLM_PROXY_LOG_FILE:-generated/llm-proxy.log}
+  mkdir -p -- "$(dirname -- "$llm_proxy_log")" || return
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
-  export LLM_PROXY_ROOT LLM_PROXY_URL
+  unset LLM_PROXY_ROOT
+  export LLM_PROXY_URL
   LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
-    LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_LOG_DIRECTORY=$directory \
+    LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_LOG_DIRECTORY= \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag_evals.llm_http_proxy >>"$llm_proxy_log" 2>&1 &
@@ -127,7 +127,23 @@ start_llm_proxy() {
     sleep 0.1
   done
   printf 'Прокси моделей не запустился.\n' >&2
-  return 1
+  stop_llm_proxy 1
+}
+
+configure_llm_proxy() {
+  local root payload
+  start_llm_proxy || return
+  root=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
+  [[ ${LLM_PROXY_ROOT:-} != "$root" ]] || return 0
+  if [[ -n ${engine_container:-} && -n ${LLM_PROXY_ROOT:-} ]]; then
+    printf 'Прокси уже обслуживает каталог %s.\n' "$LLM_PROXY_ROOT" >&2
+    return 1
+  fi
+  mkdir -p -- "$root" || return
+  payload=$(python -c 'import json, sys; print(json.dumps({"root": sys.argv[1]}))' "$root") || return
+  curl --noproxy '*' -fsS --max-time 600 -o /dev/null \
+    -H 'Content-Type: application/json' -d "$payload" "$LLM_PROXY_URL/admin/logging/root" || return
+  export LLM_PROXY_ROOT=$root
 }
 
 stop_llm_proxy() {
@@ -162,9 +178,6 @@ print(json.dumps(route))' "$model" "$backend" "$port" "$replace") || return
 serve_model() {
   local backend=$1 model=$2 port=0 path gpus
   shift 2
-  if [[ -z ${llm_proxy_pid:-} ]]; then
-    start_llm_proxy || { stop_rest_api 1; return 1; }
-  fi
   if [[ $backend == local ]]; then
     path=${MODEL_PATH:-${MODELS_DIR:?Укажите MODELS_DIR}/$model}
     gpus=${MODEL_GPUS-${CUDA_VISIBLE_DEVICES-0}}
@@ -185,10 +198,11 @@ serve_model() {
       stop_rest_api 1
       return 1
     }
+  engine_uses_llm_proxy=1
 }
 
 start_engine() {
-  if [[ -n ${llm_proxy_pid:-} ]]; then
+  if [[ -n ${engine_uses_llm_proxy:-} ]]; then
     local -x OPENAI_API_KEY=local EMBED_API_KEY=local
   fi
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
@@ -215,26 +229,13 @@ start_engine() {
   return 1
 }
 
-stop_rest_api() {
-  local status=${1:-0} keep_proxy= pid log deadline
-  if [[ $status == --keep-proxy ]]; then
-    status=0
-    keep_proxy=1
+stop_models() {
+  local status=${1:-0} pid deadline
+  if [[ -n ${llm_proxy_pid:-} ]]; then
+    curl --noproxy '*' -fsS --max-time 600 -o /dev/null \
+      -H 'Content-Type: application/json' -d '{}' "$LLM_PROXY_URL/admin/models/stop" || status=1
   fi
-  [[ -n ${engine_container:-} ]] || return 0
-  trap - EXIT INT TERM
-  docker stop --time 2 "$engine_container" >/dev/null 2>&1 || true
-  docker rm -f "$engine_container" >/dev/null 2>&1 || true
-  engine_container=
-  local container
-  for container in "${aux_containers[@]}"; do
-    docker stop "$container" >/dev/null 2>&1 || true
-    docker rm -f "$container" >/dev/null 2>&1 || true
-  done
-  aux_containers=()
-  if [[ -z $keep_proxy ]]; then
-    stop_llm_proxy "$status" || status=$?
-  fi
+  unset JUDGE_ARGS judge_proxy_pid
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   done
@@ -244,6 +245,24 @@ stop_rest_api() {
     kill -KILL -- "-$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   done
+  vllm_pids=()
+  return "$status"
+}
+
+stop_rest_api() {
+  local status=${1:-0} log container
+  [[ -n ${engine_container:-} ]] || return "$status"
+  trap - EXIT INT TERM
+  docker stop --time 2 "$engine_container" >/dev/null 2>&1 || true
+  docker rm -f "$engine_container" >/dev/null 2>&1 || true
+  engine_container=
+  for container in "${aux_containers[@]}"; do
+    docker stop "$container" >/dev/null 2>&1 || true
+    docker rm -f "$container" >/dev/null 2>&1 || true
+  done
+  aux_containers=()
+  engine_uses_llm_proxy=
+  stop_models "$status" || status=$?
   if (( status != 0 )); then
     for log in "$runtime_dir"/vllm-*.log; do
       [[ -f $log ]] || continue
@@ -254,3 +273,5 @@ stop_rest_api() {
   cleanup_engine_runtime "$status"
   return "$status"
 }
+
+start_llm_proxy

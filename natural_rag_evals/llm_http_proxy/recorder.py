@@ -27,8 +27,8 @@ def write_record(directory: Path, record: dict) -> None:
 
 
 class Recorder:
-    def __init__(self, root: Path):
-        self.root = root.resolve()
+    def __init__(self, root: Path | None):
+        self.root = root.resolve() if root is not None else None
         self.directory = None
         self.sequences: dict[Path, int] = {}
         self.active = 0
@@ -38,6 +38,8 @@ class Recorder:
         self.failed = False
 
     def resolve(self, parts):
+        if self.root is None:
+            raise ValueError("log root is not configured")
         directory = self.root.joinpath(*parts).resolve()
         if self.root not in directory.parents:
             raise ValueError("invalid log directory")
@@ -52,13 +54,27 @@ class Recorder:
             for part in directory:
                 if part == ".." or (("{" in part or "}" in part) and not HEADER_SEGMENT.fullmatch(part)):
                     raise ValueError("invalid log directory component")
-            if not any(HEADER_SEGMENT.fullmatch(part) for part in directory):
-                self.resolve(directory).mkdir(parents=True, exist_ok=True)
         with self.condition:
             self.condition.wait_for(lambda: self.active == 0)
             if self.failed:
                 raise OSError("request logging failed, see proxy log")
+            if directory is not None:
+                if self.root is None:
+                    raise ValueError("log root is not configured")
+                if not any(HEADER_SEGMENT.fullmatch(part) for part in directory):
+                    self.resolve(directory).mkdir(parents=True, exist_ok=True)
             self.directory = directory
+            self.sequences.clear()
+
+    def set_root(self, root: str):
+        if not isinstance(root, str) or not Path(root).is_absolute():
+            raise ValueError("expected absolute log root")
+        with self.condition:
+            self.condition.wait_for(lambda: self.active == 0)
+            if self.failed:
+                raise OSError("request logging failed, see proxy log")
+            self.root = Path(root).resolve()
+            self.directory = None
             self.sequences.clear()
 
     def begin(self, record, headers):

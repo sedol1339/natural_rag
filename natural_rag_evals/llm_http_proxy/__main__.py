@@ -50,7 +50,8 @@ class Proxy(ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(("127.0.0.1", int(os.environ["LLM_PROXY_PORT"])), Handler)
-        self.recorder = Recorder(Path(os.environ["LLM_PROXY_ROOT"]))
+        root = os.getenv("LLM_PROXY_ROOT")
+        self.recorder = Recorder(Path(root) if root else None)
         self.owner_pid = int(os.getenv("LLM_PROXY_OWNER_PID", "0"))
         self.routes = {}
         self.routes_lock = Lock()
@@ -139,6 +140,12 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("expected object")
                 if self.path == "/admin/logging":
                     self.server.recorder.switch(payload["directory"])
+                elif self.path == "/admin/logging/root":
+                    self.server.recorder.set_root(payload["root"])
+                elif self.path == "/admin/models/stop":
+                    with self.server.routes_lock:
+                        self.server.routes.clear()
+                    self.server.recorder.switch(None)
                 elif self.path == "/admin/models":
                     self.server.register(payload)
                 else:
@@ -150,7 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                 logging.exception("Cannot switch request directory")
                 self.send_error(500, "request logging failed")
             else:
-                self.reply(200, json.dumps({"root": str(self.server.recorder.root)}).encode())
+                root = self.server.recorder.root
+                self.reply(200, json.dumps({"root": str(root) if root is not None else None}).encode())
             return
 
         endpoint = self.path.removeprefix("/v1")

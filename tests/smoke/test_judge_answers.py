@@ -167,7 +167,7 @@ class JudgeAnswersTest(unittest.TestCase):
             (requests / stage).mkdir(parents=True)
             (requests / stage / "old.json.gz").touch()
         env = {
-            "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
+            "LLM_PROXY_ROOT": "", "LLM_PROXY_PORT": "0",
             "OPENROUTER_KEY": "", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
@@ -193,6 +193,8 @@ class JudgeAnswersTest(unittest.TestCase):
                 url = f"http://127.0.0.1:{proxy.server_port}"
                 with httpx.Client(base_url=url, trust_env=False) as client:
                     self.assertEqual(client.get("/admin/health").status_code, 200)
+                    response = client.post("/admin/logging/root", json={"root": str(requests)})
+                    self.assertEqual(response.json(), {"root": str(requests)})
                     response = client.post("/admin/models", json={
                         "model": "test-judge", "backend": "openrouter",
                         "api_key": "upstream", "proxy": upstream_proxy,
@@ -220,7 +222,7 @@ class JudgeAnswersTest(unittest.TestCase):
                         self.assertEqual(response.status_code, 400)
                     self.assertEqual(client.post("/admin/logging", json={"directory": None}).status_code, 200)
                 self.assertTrue((requests / "evaluate" / "old.json.gz").exists())
-                with patch.dict("os.environ", {"LLM_PROXY_URL": url}):
+                with patch.dict("os.environ", {"LLM_PROXY_URL": url, "LLM_PROXY_ROOT": str(requests)}):
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",
@@ -229,6 +231,13 @@ class JudgeAnswersTest(unittest.TestCase):
                     ]), 0)
                 self.assertIsNone(proxy.recorder.directory)
                 self.assertEqual(proxy.recorder.active, 0)
+                with httpx.Client(base_url=url, trust_env=False) as client:
+                    self.assertEqual(client.post("/admin/models/stop", json={}).status_code, 200)
+                    self.assertEqual(client.get("/v1/models").json()["data"], [])
+                    next_run = requests.with_name("next_run_requests")
+                    response = client.post("/admin/logging/root", json={"root": str(next_run)})
+                    self.assertEqual(response.json(), {"root": str(next_run)})
+                    self.assertEqual(client.get("/admin/health").status_code, 200)
             finally:
                 proxy.shutdown()
                 server.join()

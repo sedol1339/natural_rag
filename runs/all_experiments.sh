@@ -10,7 +10,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-stop_rest_api --keep-proxy
+stop_rest_api
 source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_judge
@@ -22,7 +22,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-stop_rest_api --keep-proxy
+stop_rest_api
 source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_judge
@@ -34,7 +34,7 @@ source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-stop_rest_api --keep-proxy
+stop_rest_api
 source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_judge
@@ -47,7 +47,7 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -61,7 +61,7 @@ if [[ ${RUN_AGENT:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -75,7 +75,7 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -89,7 +89,7 @@ if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -103,7 +103,7 @@ if [[ ${RUN_AGENT_QWEN_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -117,7 +117,7 @@ if [[ ${RUN_AGENT_DEEPSEEK:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -131,7 +131,7 @@ if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
@@ -145,8 +145,10 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
-  stop_rest_api --keep-proxy
+  stop_rest_api
   source runs/serve_judge.sh
   python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
   stop_judge
 fi
+
+stop_llm_proxy
