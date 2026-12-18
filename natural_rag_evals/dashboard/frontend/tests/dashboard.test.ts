@@ -394,7 +394,8 @@ test('indexing paginates requests and opens the correct attempt on later pages',
     if (page) {
       const offset = Number(page[1])
       return { requests: Array.from({ length: Math.min(1000, 2001 - offset) }, (_, i) =>
-        ({ input_tokens: offset + i, previews: [{ role: 'user', text: 'Message ' + (offset + i) }] })) }
+        ({ input_tokens: 5000 + offset + i, output_tokens: 5001 - i,
+          previews: [{ role: 'user', text: 'Message ' + (offset + i) }] })) }
     }
     const detail = file.match(/\/index\/(\d+)\.json$/)
     if (detail) return { messages: [{ role: 'user', content: 'Request ' + detail[1] }], choices: 0 }
@@ -403,6 +404,8 @@ test('indexing paginates requests and opens the correct attempt on later pages',
   const tableRows = () => window.document.querySelectorAll('.index-requests tbody tr')
   await wait(100)
   assert.equal(tableRows().length, 1000)
+  assert.deepEqual(Array.from(tableRows()[0].querySelectorAll('.tokens'), cell => cell.classList.contains('high-tokens')), [false, true])
+  assert.deepEqual(Array.from(tableRows()[1].querySelectorAll('.tokens'), cell => cell.classList.contains('high-tokens')), [true, false])
   assert.deepEqual(Array.from(find('.request-range select').options, option => option.textContent.trim()),
     ['0–999', '1000–1999', '2000–2000'])
   const range = find('.request-range select')

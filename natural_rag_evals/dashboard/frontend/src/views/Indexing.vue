@@ -73,8 +73,8 @@ function roleLetter(role: string) {
               <td colspan="6" class="muted">Cannot read request</td>
             </template>
             <template v-else>
-              <td class="tokens">{{ row.input_tokens ?? '—' }}</td>
-              <td class="tokens">{{ row.output_tokens ?? '—' }}</td>
+              <td class="tokens" :class="{ 'high-tokens': (row.input_tokens ?? 0) > 5000 }">{{ row.input_tokens ?? '—' }}</td>
+              <td class="tokens" :class="{ 'high-tokens': (row.output_tokens ?? 0) > 5000 }">{{ row.output_tokens ?? '—' }}</td>
               <td v-for="n in 4" :key="n" class="message-cell">
                 <div v-if="row.previews?.[n - 1]" class="message-preview">
                   <span class="role-letter" :data-role="row.previews[n - 1].role" :title="row.previews[n - 1].role">
@@ -101,6 +101,7 @@ function roleLetter(role: string) {
 .token-column { width: 106px }
 .index-requests th, .index-requests td { vertical-align: middle; padding: 6px 9px }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
+.high-tokens { background: #ffe4c4 }
 .message-preview { display: flex; align-items: center; gap: 6px; min-width: 0 }
 .message-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .role-letter { flex: 0 0 22px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 4px; background: #e4e9ef; color: #384354 }
