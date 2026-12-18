@@ -312,6 +312,41 @@ class DemoAPITest(unittest.TestCase):
                 self.assertIsNone(json.loads((answers / "0.json").read_text())["extra"])
                 self.assertTrue((answers / ".done").is_file())
 
+    def test_cli_writes_index_timing_and_separate_engine_logs(self):
+        with TemporaryDirectory() as directory:
+            run_dir = Path(directory)
+            server_log = run_dir / "server.log"
+            server_log.write_text("engine startup\n", encoding="utf-8")
+
+            class LoggingHandler(RequestHandler):
+                def log_request(handler, code="-", size="-"):
+                    if handler.command == "POST":
+                        with server_log.open("a", encoding="utf-8") as log:
+                            print(f"{handler.path} {code}", file=log)
+
+            with self.server(run_dir / "index", LoggingHandler) as port, patch.dict(
+                "os.environ", {"NATURAL_RAG_SERVER_LOG": str(server_log)},
+            ):
+                answers = run_dir / "answers"
+                self.cli("index", port, FIXTURE, answers, "--run-dir", str(run_dir))
+                timing = json.loads((run_dir / "index_timing.json").read_text(encoding="utf-8"))
+                self.assertEqual(timing["status"], "ok")
+                started = datetime.fromisoformat(timing["started_at"])
+                finished = datetime.fromisoformat(timing["finished_at"])
+                self.assertEqual(started.tzinfo, timezone.utc)
+                self.assertEqual(finished.tzinfo, timezone.utc)
+                self.assertLessEqual(started, finished)
+                index_log = (run_dir / "index.log").read_text(encoding="utf-8")
+                self.assertIn("/v1/index 200", index_log)
+                self.assertNotIn("engine startup", index_log)
+
+                self.cli("infer", port, FIXTURE, answers)
+                for i in range(len(self.questions)):
+                    log = (answers / str(i) / "infer.log").read_text(encoding="utf-8")
+                    self.assertEqual(log.count("/v1/answer 200"), 1)
+                    self.assertIn(f"infer question {i} ok", log)
+                    self.assertNotIn("/v1/index", log)
+
     def test_infer_restarts_after_an_answer_failure(self):
         answer_requests = []
         engine_answer = self.server_class.answer
@@ -354,6 +389,7 @@ class DemoAPITest(unittest.TestCase):
                     self.assertEqual(finished.tzinfo, timezone.utc)
                     self.assertLessEqual(started, finished)
                     self.assertFalse((answers / "1.json").exists())
+                    self.assertIn("injected answer failure", (answers / "1" / "infer.log").read_text())
                     self.assertFalse((answers / ".done").exists())
                     existing_file = answers / "99.txt"
                     existing_file.write_text("saved", encoding="utf-8")
@@ -361,6 +397,7 @@ class DemoAPITest(unittest.TestCase):
                     self.assertIn("2 answers", summary)
                     self.assertEqual(existing_file.read_text(encoding="utf-8"), "saved")
                     self.assertTrue((answers / ".done").is_file())
+                    self.assertNotIn("injected answer failure", (answers / "1" / "infer.log").read_text())
                     self.assertEqual(
                         json.loads((answers / "1.json").read_text(encoding="utf-8"))["answer"],
                         self.questions[1]["reference_answers"][0],

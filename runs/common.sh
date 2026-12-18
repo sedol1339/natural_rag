@@ -114,10 +114,14 @@ stop_models() {
 
 start_engine() {
   local -x OPENAI_API_KEY=local EMBED_API_KEY=local
+  server_log=$(realpath -m -- "$server_log") || return
+  touch -- "$server_log" || return
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
     "${engine_docker_args[@]}" \
     --env OPENAI_API_KEY --env EMBED_API_KEY \
+    --env PYTHONUNBUFFERED=1 --env NATURAL_RAG_SERVER_LOG=/run/natural-rag-server.log \
+    --mount "type=bind,\"src=${server_log//\"/\"\"}\",dst=/run/natural-rag-server.log" \
     --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
     --mount "type=bind,\"src=${work_dir//\"/\"\"}\",dst=/work" \
     "$engine_image" --host 127.0.0.1 --port "$ENGINE_PORT" "$@" >/dev/null || {
@@ -126,6 +130,8 @@ start_engine() {
     }
   docker start -a "$engine_container" >>"$server_log" 2> >(tee -a -- "$server_log" >&2) &
   server_pid=$!
+  export NATURAL_RAG_SERVER_LOG="$server_log"
+  printf 'Лог движка: tail -f %q\n' "$server_log" >&2
   local deadline=$((SECONDS + 60))
   while kill -0 "$server_pid" 2>/dev/null && (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null "http://127.0.0.1:$ENGINE_PORT/v1/health"; then
@@ -156,5 +162,6 @@ stop_rest_api() {
     stop_models || status=1
   fi
   cleanup_engine_runtime "$status"
+  unset NATURAL_RAG_SERVER_LOG
   return "$status"
 }

@@ -1,8 +1,11 @@
 """HTTP server for a single Natural RAG engine index."""
 
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import os
 import signal
+import sys
 
 from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_agent_description
 
@@ -22,6 +25,9 @@ def parse_json(data):
 
 
 class RequestHandler(BaseHTTPRequestHandler):
+    def log_date_time_string(self):
+        return datetime.now(timezone.utc).isoformat()
+
     def setup(self):
         self.timeout = self.server.request_timeout
         super().setup()
@@ -92,6 +98,14 @@ class EngineServer(HTTPServer):
 
 def run_server(create_server):
     """Serve on the main thread and finish the active request on SIGINT or SIGTERM."""
+    if path := os.environ.get("NATURAL_RAG_SERVER_LOG"):
+        # Write engine output before sending the response, independently of Docker's log forwarding.
+        with open(path, "ab") as log:
+            sys.stdout.flush()
+            sys.stderr.flush()
+            os.dup2(log.fileno(), 1)
+            os.dup2(log.fileno(), 2)
+
     stopping = False
 
     def stop(signum, frame):

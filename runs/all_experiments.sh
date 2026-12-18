@@ -9,7 +9,7 @@ DATASET_NAME=bl_medium
 source engines/ragu/configs/ragu_local.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 source runs/serve_judge.sh
@@ -21,7 +21,7 @@ DATASET_NAME=bl_medium
 source engines/dense/configs/dense_128.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 source runs/serve_judge.sh
@@ -33,7 +33,7 @@ DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
 stop_rest_api
 source runs/serve_judge.sh
@@ -46,7 +46,7 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   source engines/wikontic/configs/wikontic.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
   stop_rest_api
   source runs/serve_judge.sh
@@ -60,7 +60,7 @@ if [[ ${RUN_AGENT:-0} == 1 ]]; then
   source engines/agent/configs/agent_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
   stop_rest_api
   source runs/serve_judge.sh
@@ -74,7 +74,7 @@ if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   source engines/nocorpus/configs/nocorpus_gpt_6_2_sol.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
   stop_rest_api
   source runs/serve_judge.sh
@@ -88,7 +88,7 @@ if [[ ${RUN_AGENT_QWEN:-0} == 1 ]]; then
   source engines/agent/configs/agent_qwen3_5_9b_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   source runs/serve_judge.sh
@@ -102,7 +102,7 @@ if [[ ${RUN_AGENT_QWEN_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_qwen3_5_9b_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   source runs/serve_judge.sh
@@ -116,7 +116,7 @@ if [[ ${RUN_AGENT_DEEPSEEK:-0} == 1 ]]; then
   source engines/agent/configs/agent_deepseek_v4_1_flash_1017_bash.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   source runs/serve_judge.sh
@@ -130,7 +130,7 @@ if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_deepseek_v4_1_flash_1017_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   source runs/serve_judge.sh
@@ -144,7 +144,7 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   source engines/agent/configs/agent_gpt_6_2_sol_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
-  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
   stop_rest_api
   source runs/serve_judge.sh
