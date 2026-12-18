@@ -47,12 +47,12 @@ def load_index_timing(run: Path) -> IndexTiming:
 class InferenceTiming:
     duration_ms: float | None
     answer_ready_offset_ms: float | None
-    first_token_offset_ms: float
+    first_token_offset_ms: float | None
 
 
-def inference_timing(answer: SavedAnswer) -> InferenceTiming:
+def inference_timing(answer: SavedAnswer, first_token_offset_ms: float | None) -> InferenceTiming:
     return InferenceTiming(
         duration_ms=elapsed_ms(answer.started_at, answer.finished_at),
         answer_ready_offset_ms=elapsed_ms(answer.started_at, answer.answer_ready_at),
-        first_token_offset_ms=0,
+        first_token_offset_ms=first_token_offset_ms,
     )

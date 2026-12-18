@@ -1,3 +1,4 @@
+import gzip
 import json
 import unittest
 from pathlib import Path
@@ -60,7 +61,19 @@ class DashboardDataTest(unittest.TestCase):
                 load.assert_called_once_with(root / "selected", load_texts=False)
 
             answer_timing = answer_card(results, results.runs["full"], 0)["timing"]
+            raw = run / "requests/infer/2/raw"
+            raw.mkdir(parents=True)
+            for seq, ms in [(9, 100), (10, 600)]:
+                metrics = {"first_token_at": f"2026-01-01T00:00:00.{ms}+00:00"}
+                with gzip.open(raw / f"{seq}-id.json.gz", "wt") as stream:
+                    json.dump({"response": {"body": {"metrics": metrics}}}, stream)
             measured_timing = answer_card(results, results.runs["full"], 2)["timing"]
+            with patch("natural_rag_evals.dashboard.ttft_calculation.read_record",
+                       side_effect=AssertionError("cache miss")):
+                self.assertEqual(answer_card(results, results.runs["full"], 2)["timing"], measured_timing)
+            with gzip.open(raw / "11-id.json.gz", "wt") as stream:
+                json.dump({"response": {"body": {}}}, stream)
+            self.assertIsNone(answer_card(results, results.runs["full"], 2)["timing"]["first_token_offset_ms"])
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])
         partial = results.runs["index_only"]
@@ -76,9 +89,9 @@ class DashboardDataTest(unittest.TestCase):
         self.assertEqual(full.index_timing.duration_ms, 1000)
         self.assertEqual(answer_timing["duration_ms"], 1000)
         self.assertIsNone(answer_timing["answer_ready_offset_ms"])
-        self.assertEqual(answer_timing["first_token_offset_ms"], 0)
+        self.assertIsNone(answer_timing["first_token_offset_ms"])
         self.assertEqual(measured_timing["answer_ready_offset_ms"], 750)
-        self.assertEqual(measured_timing["first_token_offset_ms"], 0)
+        self.assertEqual(measured_timing["first_token_offset_ms"], 600)
         self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
         self.assertEqual(full.mean, -1 / 3)
 

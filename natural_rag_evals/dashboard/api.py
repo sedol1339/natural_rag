@@ -9,6 +9,7 @@ from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, Rubri
 from natural_rag_evals.dashboard.discovery import Results, Run, local_file
 from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing
+from natural_rag_evals.dashboard.ttft_calculation import ttft_ms
 from natural_rag_evals.load_results import load_answer
 
 
@@ -65,7 +66,7 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
         "prompt": entry.prompt if entry else None,
         "verdicts": entry.rubric_evals.model_dump(mode="json")["rubrics"]
                     if entry and entry.rubric_evals else None,
-        "timing": asdict(inference_timing(saved)) if saved else None,
+        "timing": asdict(inference_timing(saved, ttft_ms(run.directory, index, saved))) if saved else None,
     }
 
 
