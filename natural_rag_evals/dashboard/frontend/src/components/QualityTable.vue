@@ -203,7 +203,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
 .legend { flex-wrap: wrap }
 .legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
-.timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 44px }
+.timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 30px }
 .timing-matrix table {
   table-layout: fixed;
   width: calc(var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));
@@ -212,6 +212,10 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .timing-matrix .index-column { width: var(--index-width) }
 .timing-matrix .mean-column { width: var(--mean-width) }
 .timing-matrix .question-column { width: var(--question-width) }
+.timing-matrix tr > :nth-child(n+4) {
+  width: var(--question-width); min-width: var(--question-width); max-width: var(--question-width);
+  overflow: hidden; text-overflow: ellipsis;
+}
 .timing-matrix .index-time {
   position: sticky; left: var(--pipeline); width: var(--index-width);
   min-width: var(--index-width); max-width: var(--index-width);
