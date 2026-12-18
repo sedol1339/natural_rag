@@ -95,8 +95,9 @@ function roleLetter(role: string) {
 <style scoped>
 .requests-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 6px }
 .requests-heading h3 { margin: 0 }
-.index-requests { table-layout: fixed; min-width: 760px }
-.request-column { width: 100px }
+.index-requests { table-layout: fixed; min-width: 810px }
+.request-column { width: 150px }
+.index-requests button { white-space: nowrap }
 .token-column { width: 106px }
 .index-requests th, .index-requests td { vertical-align: middle; padding: 6px 9px }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
