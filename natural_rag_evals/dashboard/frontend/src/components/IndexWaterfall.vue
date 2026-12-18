@@ -52,9 +52,8 @@ function percent(ms: number) {
         <span><i class="unknown"></i>TTFT unavailable</span>
         <span class="time-label">Time since first request ({{ unitLabel }})</span>
       </div>
-      <div class="waterfall-scroll" role="img" aria-label="Indexing request waterfall">
+      <div class="waterfall-chart" role="img" aria-label="Indexing request waterfall">
         <div class="waterfall-axis">
-          <span>Request</span>
           <div class="axis-ticks">
             <span v-for="i in tickCount + 1" :key="i" :style="{ left: percent((i - 1) * step * unit) }">
               {{ Number(((i - 1) * step).toPrecision(8)) }}
@@ -63,13 +62,10 @@ function percent(ms: number) {
         </div>
         <div class="waterfall-rows" :style="{ '--grid-step': 100 / tickCount + '%' }">
           <div v-for="row in data.requests" :key="row.number" class="waterfall-row">
-            <span class="request-number">{{ row.number }}</span>
-            <div class="track">
-              <div class="bar" :class="row.ttft_ms === null ? 'unknown' : 'generating'"
-                   :style="{ left: percent(row.start_ms), width: percent(row.duration_ms) }">
-                <div v-if="row.ttft_ms !== null" class="waiting"
-                     :style="{ width: (row.duration_ms > 0 ? 100 * row.ttft_ms / row.duration_ms : 0) + '%' }"></div>
-              </div>
+            <div class="bar" :class="row.ttft_ms === null ? 'unknown' : 'generating'"
+                 :style="{ left: percent(row.start_ms), width: percent(row.duration_ms) }">
+              <div v-if="row.ttft_ms !== null" class="waiting"
+                   :style="{ width: (row.duration_ms > 0 ? 100 * row.ttft_ms / row.duration_ms : 0) + '%' }"></div>
             </div>
           </div>
         </div>
@@ -86,15 +82,12 @@ function percent(ms: number) {
 .waiting { background: #e6a23c }
 .generating { background: #3478c8 }
 .unknown { background: #a0aab6 }
-.waterfall-scroll { max-height: 65vh; overflow: auto; border: 1px solid var(--line); border-radius: 5px }
-.waterfall-axis, .waterfall-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; padding-right: 24px }
-.waterfall-axis { position: sticky; top: 0; z-index: 1; background: #f2f5f8; border-bottom: 1px solid var(--line); height: 30px; font-size: 11px; color: var(--muted) }
-.waterfall-axis > span, .request-number { padding-left: 6px }
+.waterfall-chart { border: 1px solid var(--line); border-radius: 5px }
+.waterfall-axis { position: sticky; top: 0; z-index: 1; background: #f2f5f8; border-bottom: 1px solid var(--line); height: 30px; padding: 0 24px; font-size: 11px; color: var(--muted) }
 .axis-ticks { position: relative; height: 100% }
 .axis-ticks span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums }
-.waterfall-row { height: 12px; font-size: 10px; line-height: 12px }
-.request-number { color: var(--muted); font-variant-numeric: tabular-nums }
-.track { position: relative; height: 100%; background-image: repeating-linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent var(--grid-step)); border-right: 1px solid var(--line) }
-.bar { position: absolute; top: 2px; height: 8px; min-width: 1px; border-radius: 1px; overflow: hidden }
+.waterfall-rows { margin: 0 24px; background-image: repeating-linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent var(--grid-step)); border-right: 1px solid var(--line) }
+.waterfall-row { position: relative; height: 2px }
+.bar { position: absolute; top: 0; height: 2px; min-width: 1px; overflow: hidden }
 .bar .waiting { height: 100% }
 </style>
