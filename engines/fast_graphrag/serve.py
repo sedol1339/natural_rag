@@ -201,6 +201,8 @@ def main():
     parser = server_parser(__doc__)
     add_model_arguments(parser)
     args = parser.parse_args()
+    logging.basicConfig()
+    logging.getLogger("components.fast_graphrag_pipelines").setLevel(logging.INFO)
     try:
         run_server(
             lambda: FastGraphRAGServer(
