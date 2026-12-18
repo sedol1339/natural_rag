@@ -8,7 +8,7 @@ import logging
 import os
 from pathlib import Path
 import signal
-from threading import Thread
+from threading import Lock, Thread
 from time import perf_counter
 
 import httpx
@@ -53,11 +53,13 @@ class Proxy(ThreadingHTTPServer):
         self.recorder = Recorder(Path(os.environ["LLM_PROXY_ROOT"]))
         self.owner_pid = int(os.getenv("LLM_PROXY_OWNER_PID", "0"))
         self.routes = {}
+        self.routes_lock = Lock()
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
+        self.openrouter_proxy = os.getenv("OPENROUTER_PROXY") or None
         self.clients = {
             "local": httpx.Client(trust_env=False, timeout=3600),
             "openrouter": httpx.Client(trust_env=False, timeout=3600,
-                                       proxy=os.getenv("OPENROUTER_PROXY") or None),
+                                       proxy=self.openrouter_proxy),
         }
 
     def stop(self, *_):
@@ -70,6 +72,7 @@ class Proxy(ThreadingHTTPServer):
     def register(self, data):
         model = data.get("model")
         backend = data.get("backend")
+        client = backend
         if not isinstance(model, str) or not model:
             raise ValueError("invalid model")
         if backend == "local":
@@ -80,13 +83,23 @@ class Proxy(ThreadingHTTPServer):
             key = os.environ["LLM_VLLM_KEY"]
         elif backend == "openrouter":
             url = "https://openrouter.ai/api/v1"
-            if not (key := os.getenv("OPENROUTER_KEY")):
+            key = data.get("api_key", os.getenv("OPENROUTER_KEY"))
+            if not isinstance(key, str) or not key:
                 raise ValueError("OPENROUTER_KEY is required for the OpenRouter backend")
+            proxy = data.get("proxy", self.openrouter_proxy) or None
+            if proxy is not None and not isinstance(proxy, str):
+                raise ValueError("invalid OpenRouter proxy")
+            if proxy != self.openrouter_proxy:
+                client = (backend, proxy)
         else:
             raise ValueError("invalid backend")
-        route = (backend, url, key)
-        if self.routes.setdefault(model, route) != route:
-            raise ValueError("model already registered with a different backend or URL")
+        route = (backend, url, key, client)
+        with self.routes_lock:
+            if self.routes.get(model, route) != route and data.get("replace") is not True:
+                raise ValueError("model already registered with different routing settings")
+            if client not in self.clients:
+                self.clients[client] = httpx.Client(trust_env=False, timeout=3600, proxy=proxy)
+            self.routes[model] = route
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/admin/health":
-            self.reply(200, b"{}")
+            self.reply(200, json.dumps({"pid": os.getpid()}, separators=(",", ":")).encode())
         elif self.path == "/v1/models":
             models = [{"id": name, "object": "model"} for name in self.server.routes.copy()]
             self.reply(200, json.dumps({"object": "list", "data": models}).encode())
@@ -167,12 +180,13 @@ class Handler(BaseHTTPRequestHandler):
             model = body.get("model") if isinstance(body, dict) else None
             record["model"] = model
             headers = {}
-            if not isinstance(model, str) or model not in self.server.routes:
+            route = self.server.routes.get(model) if isinstance(model, str) else None
+            if route is None:
                 status, result = 400, b'{"error":{"message":"unknown model"}}'
             elif body.get("stream"):
                 status, result = 400, b'{"error":{"message":"streaming is disabled"}}'
             else:
-                backend, base, key = self.server.routes[model]
+                backend, base, key, client = route
                 record["backend"] = backend
                 if (backend == "openrouter" and endpoint == "/chat/completions"
                         and require_strict_schema_support(body)):
@@ -184,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
                 mark("upstream_sent")
                 chunks = []
                 try:
-                    with self.server.clients[backend].stream(
+                    with self.server.clients[client].stream(
                         "POST", base + endpoint, content=raw, headers=outgoing,
                     ) as response:
                         mark("response_headers")
@@ -218,8 +232,6 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     with Proxy() as server:
         try:
-            if model := os.getenv("LLM_PROXY_DEFAULT_MODEL"):
-                server.register({"model": model, "backend": "openrouter"})
             if directory := os.getenv("LLM_PROXY_LOG_DIRECTORY"):
                 server.recorder.switch(directory)
             signal.signal(signal.SIGTERM, server.stop)

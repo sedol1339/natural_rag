@@ -41,16 +41,18 @@ source runs/set_paths.sh
 run_rest_api
 # python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0  # без таймаута
 python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 300
-stop_rest_api
+stop_rest_api --keep-proxy
 source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_judge
 ```
 
-[serve_judge.sh](serve_judge.sh) запускает прокси на
-`127.0.0.1:${LLM_PROXY_PORT:-8100}` с именем модели и задаёт `JUDGE_ARGS`
-для `evaluate`. Прокси сам регистрирует маршрут к судье. SDK получает
-ключ-заглушку `local`.
+`stop_rest_api --keep-proxy` освобождает ресурсы движка и сохраняет процесс
+прокси для оценки. [serve_judge.sh](serve_judge.sh) регистрирует модель в
+этом процессе и задаёт `JUDGE_ARGS` для `evaluate`. При отдельном запуске
+оценки скрипт запускает прокси на `127.0.0.1:${LLM_PROXY_PORT:-8100}`.
+SDK получает ключ-заглушку `local`. Если движок уже остановлен,
+`stop_judge` завершает прокси.
 Прокси слушает только localhost и принимает запросы на `/v1/*` и `/admin/*`
 без проверки входящего ключа.
 Когда `evaluate` обращается к запущенному локальному прокси, команда после
@@ -65,8 +67,7 @@ stop_judge
 добавляет `provider.require_parameters: true` при отправке в OpenRouter.
 Явное значение в запросе имеет приоритет.
 `evaluate` дожидается записи логов перед сохранением вердиктов.
-Прокси инференса и судьи дописывают
-служебный вывод в общий файл `requests/proxy.log`.
+Прокси дописывает служебный вывод в `requests/proxy.log`.
 Если Bash завершился досрочно, прокси сам перестаёт принимать запросы и
 дописывает логи.
 После прерывания `evaluate` в открытой интерактивной оболочке вызовите
@@ -118,7 +119,8 @@ stop_judge
 модели и контейнер, затем ждёт готовности API. Конфиг для удалённого API
 может пропустить вызовы vLLM и передать `OPENAI_API_KEY` из окружения
 в `start_engine`. Общая функция `stop_rest_api` удаляет основной и вспомогательные контейнеры и
-останавливает запущенные процессы vLLM. При ошибке в `all_experiments.sh`
+останавливает процессы vLLM и прокси. Флаг `--keep-proxy` сохраняет прокси для оценки.
+При ошибке в `all_experiments.sh`
 срабатывает обработчик выхода. При ручном запуске вызывайте
 `stop_rest_api` и после ошибки клиента.
 

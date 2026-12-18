@@ -12,7 +12,7 @@ prepare_rest_api() {
     return 1
   fi
   if [[ -n ${llm_proxy_pid:-} ]]; then
-    printf 'Сначала вызовите stop_judge.\n' >&2
+    printf 'Сначала вызовите stop_llm_proxy.\n' >&2
     return 1
   fi
   engine_image=$1
@@ -105,7 +105,7 @@ start_vllm() {
 }
 
 start_llm_proxy() {
-  local directory=${1:-} model=${2:-} owner_pid=$BASHPID deadline=$((SECONDS + 20))
+  local directory=${1:-} owner_pid=$BASHPID deadline=$((SECONDS + 20)) health
   LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
   LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
@@ -114,13 +114,14 @@ start_llm_proxy() {
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   export LLM_PROXY_ROOT LLM_PROXY_URL
   LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
-    LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_LOG_DIRECTORY=$directory LLM_PROXY_DEFAULT_MODEL=$model \
+    LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_LOG_DIRECTORY=$directory \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag_evals.llm_http_proxy >>"$llm_proxy_log" 2>&1 &
   llm_proxy_pid=$!
   while kill -0 "$llm_proxy_pid" 2>/dev/null && (( SECONDS < deadline )); do
-    if curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; then
+    if health=$(curl --noproxy '*' -fs --max-time 2 "$LLM_PROXY_URL/admin/health") &&
+       [[ $health == "{\"pid\":$llm_proxy_pid}" ]]; then
       return 0
     fi
     sleep 0.1
@@ -140,12 +141,26 @@ stop_llm_proxy() {
     printf '\nПоследние строки %s\n' "$llm_proxy_log" >&2
     tail -n 40 -- "$llm_proxy_log" >&2 || true
   fi
-  unset LLM_PROXY_URL LLM_PROXY_ROOT llm_vllm_key llm_proxy_log
+  unset LLM_PROXY_URL LLM_PROXY_ROOT llm_vllm_key llm_proxy_log JUDGE_ARGS judge_proxy_pid
   return "$status"
 }
 
+register_llm_model() {
+  local model=$1 backend=${2:-openrouter} port=${3:-0} replace=${4:-false} payload
+  payload=$(OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
+    python -c 'import json, os, sys
+model, backend, port, replace = sys.argv[1:]
+route = dict(model=model, backend=backend, port=int(port), replace=replace == "true")
+if backend == "openrouter":
+    route["api_key"] = os.environ["OPENROUTER_KEY"]
+    route["proxy"] = os.environ["OPENROUTER_PROXY"]
+print(json.dumps(route))' "$model" "$backend" "$port" "$replace") || return
+  printf '%s' "$payload" | curl --noproxy '*' -fsS --max-time 10 -o /dev/null \
+    -H 'Content-Type: application/json' --data-binary @- "$LLM_PROXY_URL/admin/models"
+}
+
 serve_model() {
-  local backend=$1 model=$2 port=0 path gpus payload
+  local backend=$1 model=$2 port=0 path gpus
   shift 2
   if [[ -z ${llm_proxy_pid:-} ]]; then
     start_llm_proxy || { stop_rest_api 1; return 1; }
@@ -166,12 +181,7 @@ serve_model() {
     stop_rest_api 1
     return 1
   fi
-  payload=$(python -c 'import json, sys
-backend, model, port = sys.argv[1:]
-print(json.dumps({"backend": backend, "model": model, "port": int(port)}))' \
-    "$backend" "$model" "$port") || return
-  curl --noproxy '*' -fsS --max-time 10 -o /dev/null \
-    -H 'Content-Type: application/json' -d "$payload" "$LLM_PROXY_URL/admin/models" || {
+  register_llm_model "$model" "$backend" "$port" || {
       stop_rest_api 1
       return 1
     }
@@ -206,7 +216,11 @@ start_engine() {
 }
 
 stop_rest_api() {
-  local status=${1:-0} pid log deadline
+  local status=${1:-0} keep_proxy= pid log deadline
+  if [[ $status == --keep-proxy ]]; then
+    status=0
+    keep_proxy=1
+  fi
   [[ -n ${engine_container:-} ]] || return 0
   trap - EXIT INT TERM
   docker stop --time 2 "$engine_container" >/dev/null 2>&1 || true
@@ -218,7 +232,9 @@ stop_rest_api() {
     docker rm -f "$container" >/dev/null 2>&1 || true
   done
   aux_containers=()
-  stop_llm_proxy "$status" || status=$?
+  if [[ -z $keep_proxy ]]; then
+    stop_llm_proxy "$status" || status=$?
+  fi
   for pid in "${vllm_pids[@]}"; do
     kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   done

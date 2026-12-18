@@ -168,7 +168,7 @@ class JudgeAnswersTest(unittest.TestCase):
             (requests / stage / "old.json.gz").touch()
         env = {
             "LLM_PROXY_ROOT": str(requests), "LLM_PROXY_PORT": "0",
-            "OPENROUTER_KEY": "upstream", "OPENROUTER_PROXY": "",
+            "OPENROUTER_KEY": "", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
 
@@ -185,8 +185,8 @@ class JudgeAnswersTest(unittest.TestCase):
             })
 
         with patch.dict("os.environ", env), Proxy() as proxy:
-            proxy.clients["openrouter"].close()
-            proxy.clients["openrouter"] = httpx.Client(transport=httpx.MockTransport(respond))
+            upstream_proxy = "http://127.0.0.1:17890"
+            proxy.clients["openrouter", upstream_proxy] = httpx.Client(transport=httpx.MockTransport(respond))
             server = Thread(target=proxy.serve_forever)
             server.start()
             try:
@@ -195,6 +195,7 @@ class JudgeAnswersTest(unittest.TestCase):
                     self.assertEqual(client.get("/admin/health").status_code, 200)
                     response = client.post("/admin/models", json={
                         "model": "test-judge", "backend": "openrouter",
+                        "api_key": "upstream", "proxy": upstream_proxy,
                     }, headers={"Authorization": "Bearer arbitrary"})
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "test-judge")

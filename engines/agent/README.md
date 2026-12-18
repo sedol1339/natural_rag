@@ -44,8 +44,9 @@ stop_rest_api
 
 Для Qwen3.5-9B через OpenRouter подключите `engines/agent/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте
-`OPENROUTER_PROXY` перед run_rest_api для HTTPS-запросов движка. Прокси судьи
-задаётся отдельно при evaluate. Используйте `--answer-timeout 2400` в infer.
+`OPENROUTER_PROXY` перед `run_rest_api` для HTTPS-запросов движка.
+Для модели судьи настройка считывается при подключении `runs/serve_judge.sh`.
+Используйте `--answer-timeout 2400` в `infer`.
 Блок эксперимента в runs/all_experiments.sh включается через RUN_AGENT_QWEN=1.
 
 Для DeepSeek V4.1 Flash 1017 используйте конфиги
