@@ -112,12 +112,12 @@ function roleLetter(role: string) {
 .requests-heading .number { margin-left: auto }
 .request-tabs { margin-left: 0; width: auto; gap: 20px; flex-wrap: wrap }
 .request-tabs a { padding: 6px 0 }
-.question-column { width: 90px }
+.question-column { width: 70px }
 .index-requests { table-layout: fixed; min-width: 810px }
-.request-column { width: 150px }
-.index-requests button { display: block; height: 20px; padding: 0 12px; line-height: 18px; white-space: nowrap }
-.token-column { width: 76px }
-.index-requests th, .index-requests td { vertical-align: middle; height: 22px; padding: 0 9px; line-height: 20px }
+.request-column { width: 110px }
+.index-requests button { display: block; height: 20px; padding: 0 6px; line-height: 18px; white-space: nowrap }
+.token-column { width: 66px }
+.index-requests th, .index-requests td { vertical-align: middle; height: 22px; padding: 0 5px; line-height: 20px }
 .index-requests th { white-space: nowrap }
 .index-requests td { height: 26px }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
