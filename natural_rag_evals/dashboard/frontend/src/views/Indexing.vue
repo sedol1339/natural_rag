@@ -48,13 +48,13 @@ function roleLetter(role: string) {
     </table>
   </div>
   <section v-if="selection.run" class="panel card index-details">
-    <div class="heading"><h2>Indexing details</h2><span class="number">{{ selection.run.config }}</span></div>
     <div class="requests-heading">
       <nav class="request-tabs" aria-label="LLM request stages">
         <a :href="link('indexing', selection.run)" :aria-current="!inference ? 'page' : undefined">Indexing LLM requests</a>
         <a :href="link('indexing', selection.run, undefined, undefined, 'inference')" :aria-current="inference ? 'page' : undefined">Inference LLM requests</a>
       </nav>
       <RequestRange v-model="pageOffset" :count="inference ? inferenceCount : selection.run.index.requests" />
+      <span class="number">{{ selection.run.config }}</span>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="!rows" class="muted">Loading requests…</p>
@@ -104,7 +104,8 @@ function roleLetter(role: string) {
 
 
 <style scoped>
-.requests-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 6px }
+.requests-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px }
+.requests-heading .number { margin-left: auto }
 .request-tabs { margin-left: 0; width: auto; gap: 20px; flex-wrap: wrap }
 .request-tabs a { padding: 6px 0 }
 .question-column { width: 90px }
