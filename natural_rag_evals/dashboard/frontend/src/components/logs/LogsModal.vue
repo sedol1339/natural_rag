@@ -7,11 +7,12 @@ import type { LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
 import RequestRange from './RequestRange.vue'
 
-const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number }>()
+const props = defineProps<{ context: LogRoute; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number;
+  sharedInference: boolean; inferenceRows?: RequestInfo[]; inferenceError: string }>()
 const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
 const fetchedRows = shallowRef<RequestInfo[]>()
-const rows = computed(() => props.context.stage === 'index' ? props.indexRows : fetchedRows.value)
+const rows = computed(() => props.context.stage === 'index' ? props.indexRows : props.sharedInference ? props.inferenceRows : fetchedRows.value)
 const number = computed({
   get: () => props.context.request,
   set: request => emit('update', { ...props.context, request, message: 1 }),
@@ -26,12 +27,12 @@ const current = computed(() => rows.value?.[number.value - offset.value - 1])
 const detail = shallowRef<Attempt>()
 const error = ref('')
 const listError = ref('')
-const loadError = computed(() => props.context.stage === 'index' ? props.indexError : listError.value)
+const loadError = computed(() => props.context.stage === 'index' ? props.indexError : props.sharedInference ? props.inferenceError : listError.value)
 const listController = new AbortController()
 
 onMounted(async () => {
   modal.value?.showModal()
-  if (props.context.stage === 'index') return
+  if (props.context.stage === 'index' || props.sharedInference) return
   const { signal } = listController
   try {
     const result = await requests(props.context, signal)

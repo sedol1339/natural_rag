@@ -8,6 +8,7 @@ defineProps<{ answer: Answer; question: Question; score: Score | null }>()
     <div class="heading">
       <h2>Evaluation rubrics</h2>
       <strong v-if="score">Score: {{ score.actual }} / {{ score.maximum }}</strong>
+      <slot name="heading" />
     </div>
     <p v-if="!answer.verdicts" class="muted">No evaluation for this answer.</p>
     <div v-else class="scroll">

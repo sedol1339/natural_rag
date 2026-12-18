@@ -120,6 +120,7 @@ class DashboardServerTest(unittest.TestCase):
         self.assertEqual(info["duration_ms"], 11)
         self.assertEqual(info["ttft_ms"], 3)
         self.assertEqual(info["full_duration_ms"], 7)
+        self.assertEqual([m["text"] for m in info["previews"]], ["question", "reply"])
         self.assertNotIn("messages", info)
         self.assertNotIn("SECRET", json.dumps(info))
         self.assertTrue(broken["unreadable"])

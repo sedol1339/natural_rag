@@ -88,12 +88,12 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(find('.tail').textContent, ' tail')
   assert.deepEqual(Array.from(window.document.querySelectorAll('.badge'), el =>
     [el.textContent, el.classList.contains('pass')]), [['Yes', false], ['No', true], ['Yes', true], ['No', false]])
-  assert.equal(find('.timings').previousElementSibling.querySelector('h2').textContent, 'Generated answer')
+  assert.equal(find('.timings').previousElementSibling.textContent, 'Generated answer')
+  assert.match(find('.ttft').textContent, /End-to-End TTFT:/)
   assert.equal(find('.ttft strong').textContent, '1.500 s')
-  assert.equal(find('.ttft').nextElementSibling, find('.token-usage'))
-  assert.deepEqual(Array.from(find('.token-usage').querySelectorAll('strong'), el => el.textContent), ['4321', '0'])
   assert.deepEqual(Array.from(find('.timings').querySelectorAll('button'), el => el.textContent.trim()),
-    ['Inference', 'Evaluation', 'Logs'])
+    ['Logs'])
+  assert.ok(find('[data-stage=evaluation]'))
   const logButton = find('.timings > button')
   logButton.click()
   await wait(20)
@@ -108,7 +108,6 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   find('.matrix tbody tr:last-child a').click()
   await wait(20)
   assert.equal(window.location.hash, link('results', data.runs[1], 1))
-  assert.equal(find('.stack:last-child .number').textContent, 'second')
   assert.equal(find('.matrix tbody tr:last-child [aria-current=true]').textContent.trim(), '-2/2')
   assert.ok(requests.includes('api/runs/second/1.json'))
   find('nav a').click()
@@ -126,7 +125,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  let summary, selectedTTFT, selectedUsage
+  let summary, selectedTTFT
   const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
     async file => {
       const response = await fetch(new URL(file, process.env.DASHBOARD_URL))
@@ -135,7 +134,6 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
       if (file === 'api/summary.json') summary = payload
       if (file === 'api/runs/dense_512/33.json') {
         selectedTTFT = payload.timing?.first_token_offset_ms
-        selectedUsage = payload.usage
       }
       return payload
     })
@@ -149,16 +147,16 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.equal(window.document.querySelectorAll('.matrix tbody a').length, cells.length)
   assert.equal(window.document.querySelectorAll('.matrix td.unrated').length, cells.filter(cell => !cell.score).length)
   assert.ok(find('.rules tbody tr'))
-  assert.equal(requests.length, 3)
+  for (let i = 0; i < 100 && !find('.index-requests'); i++) await wait(20)
+  assert.equal(requests.length, 4)
   assert.match(find('.ttft strong').textContent, /^(—|.*s)$/)
-  assert.deepEqual(Array.from(find('.token-usage').querySelectorAll('strong'), el => el.textContent),
-    [selectedUsage.input_tokens, selectedUsage.output_tokens].map(value => value == null ? '—' : String(value)))
+  assert.equal(find('.index-requests tbody').rows.length, selectedRun.cells[33].inference)
   find('.timings > button').click()
   for (let i = 0; i < 100 && !find('.engine-log'); i++) await wait(20)
   assert.match(find('dialog[open] .engine-log').textContent, /started/)
   find('dialog[open] button').click()
   await wait(10)
-  find('.actions [data-stage=evaluation]').click()
+  find('[data-stage=evaluation]').click()
   for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
   assert.doesNotMatch(find('dialog[open]').textContent, /Duration/)
   assert.match(find('dialog .toolbar').textContent, /gpt-/)
@@ -167,12 +165,12 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.match(find('.steps button:last-child').textContent, /assistant.*Reply/)
   find('dialog[open] button').click()
   await wait(10)
-  find('.actions button').click()
+  find('.index-requests button').click()
   for (let i = 0; i < 100 && !find('dialog .steps'); i++) await wait(20)
   assert.match(find('.toolbar').textContent, /Qwen.*TTFT.*Full duration/)
   assert.deepEqual(Array.from(window.document.querySelectorAll('.role'), el => el.textContent),
     ['system', 'user', 'assistant'])
-  assert.deepEqual(requests.slice(4), ['evaluation.json', 'evaluation/1.json', 'inference.json', 'inference/1.json']
+  assert.deepEqual(requests.slice(5), ['evaluation.json', 'evaluation/1.json', 'inference/1.json']
     .map(file => 'api/runs/dense_512/33/' + file))
   find('dialog[open] button').click()
   await wait(10)
@@ -268,7 +266,10 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
     if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null }
     if (file === base + '.json') return { requests: [
-      { status: 503, failed: true }, { status: 200 },
+      { status: 503, failed: true, input_tokens: 6000, output_tokens: 0, previews: [
+        { role: 'system', text: 'System' }, { role: 'user', text: '<img src=x>' },
+        { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Fourth' },
+      ] }, { status: 200 },
       { status: 200, ttft_ms: 400, full_duration_ms: 2400 }, { status: 200 },
     ] }
     if (file === base + '/1.json') return {
@@ -295,10 +296,18 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     throw new Error(file)
   })
   await wait(20)
-  assert.equal(requests.length, 3)
-  find('.actions button').click()
+  assert.equal(requests.length, 4)
+  assert.deepEqual(Array.from(find('.index-requests').querySelectorAll('th'), el => el.textContent),
+    ['Request', 'Input', 'Output', 'Message 1', 'Message 2', 'Message 3'])
+  assert.equal(find('.index-requests tbody').rows.length, 4)
+  assert.deepEqual(Array.from(find('.index-requests tbody tr').querySelectorAll('.tokens'), el => el.textContent), ['6000', '0'])
+  assert.equal(find('.index-requests .high-tokens').textContent, '6000')
+  assert.equal(find('.index-requests img'), null)
+  assert.doesNotMatch(find('.index-requests').textContent, /Fourth/)
+  find('.index-requests button').click()
   await wait(10)
-  assert.deepEqual(requests.slice(3), [base + '.json', base + '/1.json'])
+  assert.equal(requests.filter(file => file === base + '.json').length, 1)
+  assert.equal(requests.at(-1), base + '/1.json')
   assert.match(find('.toolbar').textContent, /503 Failed/)
   assert.match(find('.toolbar').textContent, /TTFT —\s*Full duration —/)
   assert.equal(find('article pre').textContent, 'retry me')
@@ -345,7 +354,7 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   await wait(30)
   assert.equal(window.location.hash, link('results', run, 0))
   assert.equal(find('dialog'), null)
-  assert.equal(window.document.activeElement, find('.actions button'))
+  assert.equal(window.document.activeElement, find('.index-requests button[data-request="3"]'))
   window.history.forward()
   await wait(30)
   assert.match(find('article h3').textContent, /6.*Reply/)

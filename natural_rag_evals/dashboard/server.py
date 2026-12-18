@@ -88,7 +88,7 @@ class Dashboard:
                 for key in ("duration_ms", "ttft_ms", "full_duration_ms"):
                     record.pop(key, None)
             return record
-        listing = request_list(directory)
+        listing = request_list(directory, include_previews=stage == "infer")
         if stage == "evaluate":
             for item in listing["requests"]:
                 for key in ("duration_ms", "ttft_ms", "full_duration_ms"):

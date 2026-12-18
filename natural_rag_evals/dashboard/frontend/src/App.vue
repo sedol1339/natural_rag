@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
-import { indexRequests, inferenceRequests, summary } from './api'
+import { indexRequests, inferenceRequests, requests, summary } from './api'
 import { INDEX_PAGE_SIZE, link, resolve, type LogRoute } from './router'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
@@ -14,12 +14,33 @@ const selection = computed(() => data.value && resolve(data.value, hash.value))
 const logs = computed(() => selection.value?.logs)
 const contextKey = computed(() => {
   const route = logs.value
-  return route && JSON.stringify([route.config, route.question, route.stage])
+  return route && JSON.stringify([selection.value?.tab, route.config, route.question, route.stage])
 })
 
 const detailRun = computed(() => selection.value?.tab === 'indexing' ? selection.value.run : undefined)
 const inferenceRun = computed(() => selection.value?.requestStage === 'inference' ? detailRun.value : undefined)
 const indexRun = computed(() => selection.value?.requestStage === 'index' ? detailRun.value : undefined)
+const resultRun = computed(() => selection.value?.tab === 'results' ? selection.value.run : undefined)
+const resultQuestion = computed(() => resultRun.value ? selection.value?.question : undefined)
+const resultRows = shallowRef<RequestInfo[]>()
+const resultError = ref('')
+watch([resultRun, resultQuestion], async ([run, question], _, cleanup) => {
+  resultRows.value = undefined
+  resultError.value = ''
+  if (!run || question === undefined) return
+  if (!run.cells[question].inference) {
+    resultRows.value = []
+    return
+  }
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    const result = await requests({ config: run.config, stage: 'inference', question }, controller.signal)
+    if (!controller.signal.aborted) resultRows.value = result.requests
+  } catch (e) {
+    if (!controller.signal.aborted) resultError.value = String(e)
+  }
+}, { immediate: true })
 const inferenceCount = computed(() => Object.values(inferenceRun.value?.cells ?? {}).reduce((sum, cell) => sum + cell.inference, 0))
 const inferenceOffset = ref(0)
 const inferenceRows = shallowRef<RequestInfo[]>()
@@ -103,10 +124,10 @@ function closeLogs() {
 watch(logs, (route, previous) => {
   const current = selection.value
   if (route || !previous || previous.config !== current?.run?.config || (current.tab === 'results' && previous.question !== current.question)) return
-  const selector = current.tab === 'indexing'
+  const selector = current.tab === 'indexing' || previous.stage === 'inference'
     ? '.index-requests button[data-request="' + previous.request + '"]' +
       (previous.question === undefined ? '' : '[data-question="' + previous.question + '"]')
-    : '.timings button[data-stage="' + previous.stage + '"]'
+    : 'button[data-stage="' + previous.stage + '"]'
   document.querySelector<HTMLButtonElement>(selector)
     ?.focus({ preventScroll: true })
 }, { flush: 'post' })
@@ -138,9 +159,9 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question, undefined, selection.requestStage)">Return to result</a>
         <a v-else href="#/">Reset selection</a></p>
       <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="inferenceRun ? inferenceRows : indexRows" :error="inferenceRun ? inferenceError : indexError" :inference-count="inferenceCount" v-model:offset="indexOffset" v-model:inference-offset="inferenceOffset" @logs="openLogs" />
-      <Results v-else :data :selection @logs="openLogs" />
+      <Results v-else :data :selection :rows="resultRows" :request-error="resultError" @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>
   </main>
-  <LogsModal v-if="logs" :key="contextKey" :context="logs" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" @update="updateLogs" @close="closeLogs" />
+  <LogsModal v-if="logs" :key="contextKey" :context="logs" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeLogs" />
 </template>

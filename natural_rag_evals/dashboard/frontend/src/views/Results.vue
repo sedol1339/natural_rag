@@ -2,15 +2,20 @@
 import { ref, shallowRef, watch } from 'vue'
 import { details } from '../api'
 import type { Selection } from '../router'
-import type { LogContext, Summary, Question, Answer } from '../types'
+import type { LogContext, Summary, Question, Answer, RequestInfo } from '../types'
 import Timings from '../components/Timings.vue'
 import QualityTable from '../components/QualityTable.vue'
 import QuestionCard from '../components/QuestionCard.vue'
 import AnswerCard from '../components/AnswerCard.vue'
 import RubricsTable from '../components/RubricsTable.vue'
+import RequestTable from '../components/logs/RequestTable.vue'
+import LogButton from '../components/LogButton.vue'
 
-const props = defineProps<{ data: Summary; selection: Selection }>()
-defineEmits<{ logs: [context: LogContext] }>()
+const props = defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; requestError: string }>()
+const emit = defineEmits<{ logs: [context: LogContext, request?: number] }>()
+function openRequest(_row: RequestInfo, number: number) {
+  emit('logs', { config: props.selection.run!.config, question: props.selection.question, stage: 'inference' }, number)
+}
 const cards = shallowRef<[Question, Answer]>()
 const error = ref('')
 watch([() => props.selection.run, () => props.selection.question], async ([run, question], _, cleanup) => {
@@ -38,13 +43,27 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
         <QuestionCard :question="cards[0]" :index="selection.question" />
       </div>
       <div class="stack">
-        <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer">
-          <Timings @logs="$emit('logs', $event)" :config="selection.run.config" :question="selection.question"
-                   :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" :usage="cards[1].usage" />
+        <AnswerCard :answer="cards[1]" :has-answer="selection.run.cells[selection.question].has_answer">
+          <template #heading>
+            <Timings :config="selection.run.config" :question="selection.question"
+                     :has-log="selection.run.cells[selection.question].has_log" :timing="cards[1].timing" />
+          </template>
+          <div class="answer-requests">
+            <RequestTable :rows :error="requestError" :question="selection.question" :message-count="3" @open="openRequest" />
+          </div>
         </AnswerCard>
-        <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score" />
+        <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score">
+          <template #heading>
+            <LogButton :config="selection.run.config" :question="selection.question" stage="evaluation"
+                       :count="selection.run.cells[selection.question].evaluation" @logs="$emit('logs', $event)" />
+          </template>
+        </RubricsTable>
       </div>
     </div>
     <p v-else>Loading question {{ selection.question }}…</p>
   </template>
 </template>
+
+<style scoped>
+.answer-requests { margin-bottom: 14px }
+</style>
