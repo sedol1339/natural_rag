@@ -17,15 +17,6 @@ start_judge() {
   local model=${JUDGE_MODEL_NAME:-google/gemini-3-flash-preview}
   judge_runtime_dir=$(mktemp -d) || return
   local runtime_dir=$judge_runtime_dir
-  trap 'stop_judge "$?"' EXIT
-  if [[ $- == *i* ]]; then
-    trap 'stop_judge 130' INT
-    trap 'stop_judge 143' TERM
-  else
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-  fi
-
   if ! start_llm_proxy evaluate || ! serve_model openrouter "$model"; then
     stop_judge 1
     return 1
@@ -36,7 +27,6 @@ start_judge() {
 stop_judge() {
   local status=${1:-0}
   [[ -n ${judge_runtime_dir:-} ]] || return "$status"
-  trap - EXIT INT TERM
   stop_llm_proxy || status=1
   if (( status != 0 )) && [[ -f $judge_runtime_dir/proxy.log ]]; then
     tail -n 40 -- "$judge_runtime_dir/proxy.log" >&2 || true

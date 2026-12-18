@@ -42,6 +42,7 @@ class Proxy(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", int(os.environ["LLM_PROXY_PORT"])), Handler)
         self.recorder = Recorder(Path(os.environ["LLM_PROXY_ROOT"]))
+        self.owner_pid = int(os.getenv("LLM_PROXY_OWNER_PID", "0"))
         self.judge_mode = os.getenv("LLM_PROXY_STAGE") == "evaluate"
         self.routes = {}
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
@@ -50,6 +51,13 @@ class Proxy(ThreadingHTTPServer):
             "openrouter": httpx.Client(trust_env=False, timeout=3600,
                                        proxy=os.getenv("OPENROUTER_PROXY") or None),
         }
+
+    def stop(self, *_):
+        Thread(target=self.shutdown, daemon=True).start()
+
+    def service_actions(self):
+        if self.owner_pid and os.getppid() != self.owner_pid:
+            self.stop()
 
     @contextmanager
     def recording(self):
@@ -215,11 +223,8 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     server = Proxy()
     with server.recording(), server:
-        def stop(*_):
-            Thread(target=server.shutdown, daemon=True).start()
-
-        signal.signal(signal.SIGTERM, stop)
-        signal.signal(signal.SIGINT, stop)
+        signal.signal(signal.SIGTERM, server.stop)
+        signal.signal(signal.SIGINT, server.stop)
         server.serve_forever()
     server.recorder.pool.shutdown()
     for client in server.clients.values():
