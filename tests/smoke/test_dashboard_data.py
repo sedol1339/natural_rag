@@ -9,7 +9,7 @@ from unittest.mock import patch
 from natural_rag.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.dashboard.discovery import discover
-from natural_rag_evals.dashboard.api import answer_card
+from natural_rag_evals.dashboard.api import answer_card, timing_summary
 from natural_rag_evals.dashboard.scores import Score, mean_score
 from natural_rag_evals.dashboard.timings import elapsed_ms
 from natural_rag_evals.load_results import load_eval_results
@@ -71,8 +71,10 @@ class DashboardDataTest(unittest.TestCase):
             with patch("natural_rag_evals.dashboard.ttft_calculation.read_record",
                        side_effect=AssertionError("cache miss")):
                 self.assertEqual(answer_card(results, results.runs["full"], 2)["timing"], measured_timing)
+                self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
             with gzip.open(raw / "11-id.json.gz", "wt") as stream:
                 json.dump({"response": {"body": {}}}, stream)
+            self.assertEqual(timing_summary(results)["runs"]["full"][2], None)
             self.assertIsNone(answer_card(results, results.runs["full"], 2)["timing"]["first_token_offset_ms"])
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])

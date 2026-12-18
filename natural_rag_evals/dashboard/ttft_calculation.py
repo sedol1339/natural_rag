@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import zlib
+from collections.abc import Iterable
 from pathlib import Path
 from threading import Lock
 
@@ -27,7 +28,7 @@ def _load_cache(path: Path) -> dict:
     return {}
 
 
-def ttft_ms(run: Path, index: int, answer: SavedAnswer) -> float | None:
+def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> float | None:
     files = archives(run / "requests" / "infer" / str(index))
     if not files or not answer.started_at:
         return None
@@ -38,33 +39,44 @@ def ttft_ms(run: Path, index: int, answer: SavedAnswer) -> float | None:
         return None
     source = [answer.started_at, answer.answer_ready_at, answer.finished_at,
               last.name, stat.st_mtime_ns, stat.st_size]
-    path = run / "infer_ttft.json"
     key = str(index)
+    entry = cache.get(key)
+    if isinstance(entry, dict) and entry.get("source") == source:
+        value = entry.get("ttft_ms")
+        if value is None or (type(value) in (float, int) and 0 <= value < math.inf):
+            return value
+
+    try:
+        record = read_record(last)
+    except (OSError, EOFError, ValueError, zlib.error) as exc:
+        logging.warning("Cannot read %s: %s", last, exc)
+        return None
+    stamp = record
+    for field in ("response", "body", "metrics", "first_token_at"):
+        stamp = stamp.get(field) if isinstance(stamp, dict) else None
+    value = elapsed_ms(answer.started_at, stamp)
+    for end in (answer.answer_ready_at, answer.finished_at):
+        limit = elapsed_ms(answer.started_at, end)
+        if value is not None and limit is not None and value > limit:
+            value = None
+    cache[key] = {"source": source, "ttft_ms": value}
+    return value
+
+
+def ttft_batch(run: Path, answers: Iterable[tuple[int, SavedAnswer]]) -> dict[int, float | None]:
+    """Validate cached entries and write any changes once per run."""
+    path = run / "infer_ttft.json"
     with _cache_lock:
-        cache = _load_cache(path)
-        entry = cache.get(key)
-        if isinstance(entry, dict) and entry.get("source") == source:
-            value = entry.get("ttft_ms")
-            if value is None or (type(value) in (float, int) and 0 <= value < math.inf):
-                return value
+        previous = _load_cache(path)
+        cache = previous.copy()
+        values = {index: _measure(run, index, answer, cache) for index, answer in answers}
+        if cache != previous:
+            try:
+                atomic_write(path, json.dumps(cache, indent=2, allow_nan=False) + "\n")
+            except (OSError, ValueError) as exc:
+                logging.warning("Cannot write %s: %s", path, exc)
+        return values
 
-        try:
-            record = read_record(last)
-        except (OSError, EOFError, ValueError, zlib.error) as exc:
-            logging.warning("Cannot read %s: %s", last, exc)
-            return None
-        stamp = record
-        for field in ("response", "body", "metrics", "first_token_at"):
-            stamp = stamp.get(field) if isinstance(stamp, dict) else None
-        value = elapsed_ms(answer.started_at, stamp)
-        for end in (answer.answer_ready_at, answer.finished_at):
-            limit = elapsed_ms(answer.started_at, end)
-            if value is not None and limit is not None and value > limit:
-                value = None
 
-        cache[key] = {"source": source, "ttft_ms": value}
-        try:
-            atomic_write(path, json.dumps(cache, indent=2, allow_nan=False) + "\n")
-        except (OSError, ValueError) as exc:
-            logging.warning("Cannot write %s: %s", path, exc)
-        return value
+def ttft_ms(run: Path, index: int, answer: SavedAnswer) -> float | None:
+    return ttft_batch(run, [(index, answer)])[index]

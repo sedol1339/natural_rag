@@ -1,7 +1,9 @@
 """Public dashboard fields, computed from run artifacts on demand."""
 
 import json
+import logging
 import re
+from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 
@@ -9,8 +11,8 @@ from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, Rubri
 from natural_rag_evals.dashboard.discovery import Results, Run, local_file
 from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing
-from natural_rag_evals.dashboard.ttft_calculation import ttft_ms
-from natural_rag_evals.load_results import load_answer
+from natural_rag_evals.dashboard.ttft_calculation import ttft_batch, ttft_ms
+from natural_rag_evals.load_results import SavedAnswer, load_answer
 
 
 def read_log(path: Path) -> str:
@@ -100,4 +102,30 @@ def summary(results: Results) -> dict:
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "runs": [run_summary(run) for run in results.runs.values()],
+    }
+
+
+def _timing_answers(run: Run) -> Iterator[tuple[int, SavedAnswer]]:
+    directory = run.directory / "answers"
+    if not local_file(directory / ".done"):
+        return
+    for index in sorted(run.answers):
+        if not local_file(directory / f"{index}.json"):
+            continue
+        try:
+            answer = load_answer(directory, index)
+        except (OSError, ValueError) as exc:
+            logging.warning("Cannot read answer %s/%s.json: %s", directory, index, exc)
+            continue
+        if answer is not None:
+            yield index, answer
+
+
+def timing_summary(results: Results) -> dict:
+    return {
+        "runs": {
+            config: ttft_batch(run.directory, _timing_answers(run))
+            for config, run in results.runs.items()
+            if run.answers
+        },
     }

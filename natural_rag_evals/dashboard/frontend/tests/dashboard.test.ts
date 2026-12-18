@@ -167,6 +167,11 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.deepEqual(requests.slice(4), ['evaluation.json', 'evaluation/1.json', 'inference.json', 'inference/1.json']
     .map(file => 'api/runs/dense_512/33/' + file))
   find('dialog[open] button').click()
+  await wait(10)
+  find('.table-switch button:last-child').click()
+  for (let i = 0; i < 200 && !find('.timing-matrix'); i++) await wait(25)
+  assert.equal(find('.timing-matrix [aria-current=true]').textContent.trim(), find('.ttft strong').textContent.trim())
+  assert.ok(find('.timing-matrix .index-time'))
   find('nav a').click()
   for (let i = 0; i < 100 && !find('.index-details'); i++) await wait(20)
   assert.match(find('.index-details').textContent, /UTC/)
@@ -436,5 +441,46 @@ test('indexing paginates requests and opens the correct attempt on later pages',
   await wait(100)
   assert.equal(find('dialog article pre').textContent, 'Request 2')
   assert.equal(find('.request-range select').value, '0')
+  window.close()
+})
+
+test('timings table shows TTFT, means and an independent index duration scale', async () => {
+  const snapshot = { ...data, runs: [
+    { ...run, index: { requests: 0, duration_ms: 60_000 } },
+    { ...data.runs[1], index: { requests: 0, duration_ms: 600_000 } },
+  ] }
+  const { window, find, requests } = mount('../static', '', file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file === 'api/timings.json') return { runs: {
+      [config]: { 0: 0, 1: 2000, 2: null },
+      second: { 1: 1000 },
+    } }
+    if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
+    return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
+  })
+  await wait(20)
+  assert.equal(requests.includes('api/timings.json'), false)
+  find('.table-switch button:last-child').click()
+  await wait(30)
+  const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
+  assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Mean'])
+  const rows = window.document.querySelectorAll('.matrix tbody tr')
+  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.000 s')
+  assert.equal(rows[0].querySelector('.index-time').style.backgroundColor, 'rgb(76, 175, 80)')
+  assert.equal(rows[1].querySelector('.index-time').style.backgroundColor, 'rgb(244, 67, 54)')
+  assert.equal(rows[0].querySelector('a').textContent.trim(), '0 ms')
+  assert.equal(rows[0].querySelector('a').parentElement.style.backgroundColor, 'rgb(76, 175, 80)')
+  assert.equal(rows[0].querySelector('a[href$="question=1"]').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
+  assert.equal(rows[0].querySelector('a[href$="question=2"]').parentElement.className, 'unrated')
+  rows[1].querySelector('a').click()
+  await wait(20)
+  assert.equal(find('[aria-current=true]').textContent.trim(), '1.000 s')
+  find('.table-switch button:first-child').click()
+  await wait(10)
+  assert.equal(find('.index-time'), null)
+  assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
+  find('.table-switch button:last-child').click()
+  await wait(10)
+  assert.equal(requests.filter(file => file === 'api/timings.json').length, 1)
   window.close()
 })

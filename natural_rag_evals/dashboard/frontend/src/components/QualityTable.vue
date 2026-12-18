@@ -1,14 +1,55 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { link, type Selection } from '../router'
-import type { Summary, Score } from '../types'
+import type { Summary, Score, Run, TimingSummary } from '../types'
+import { timings } from '../api'
+import { duration } from '../time'
 
 const props = defineProps<{ data: Summary; selection: Selection }>()
 const viewport = ref<HTMLElement>()
+const showTimings = ref(false)
+const timingData = shallowRef<TimingSummary>()
+const timingError = ref('')
+const visibleRuns = computed(() => props.data.runs.filter(run => Object.keys(run.cells).length))
+
+watch(showTimings, async (show, _, cleanup) => {
+  if (!show || timingData.value) return
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  timingError.value = ''
+  try {
+    const result = await timings(controller.signal)
+    if (!controller.signal.aborted) timingData.value = result
+  } catch (e) {
+    if (!controller.signal.aborted) timingError.value = String(e)
+  }
+})
+
+function ttft(run: Run, question: number) {
+  return timingData.value?.runs[run.config]?.[question] ?? null
+}
+
+function measurements(run: Run) {
+  return props.data.questions.map(i => ttft(run, i)).filter(value => value !== null)
+}
+
+function timeRange(values: number[]) {
+  if (!values.length) return null
+  return values.reduce(([min, max], value) =>
+    [Math.min(min, value), Math.max(max, value)], [values[0], values[0]])
+}
+
+const timingMeans = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
+  const values = measurements(run)
+  return [run.config, values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null]
+})))
+const ttftRange = computed(() => timeRange(visibleRuns.value.flatMap(measurements)))
+const indexRange = computed(() => timeRange(visibleRuns.value
+  .map(run => run.index.duration_ms).filter(value => value != null)))
+
 const colors = [[244, 67, 54], [255, 193, 7], [76, 175, 80]]
-function color(score?: Score | null) {
-  if (!score || score.maximum <= 0) return
-  const ratio = Math.min(1, Math.max(0, score.actual / score.maximum))
+function colorRatio(value: number) {
+  const ratio = Math.min(1, Math.max(0, value))
   const segment = ratio <= .5 ? 0 : 1
   const rgb = colors[segment].map((low, i) => {
     const value = low + (colors[segment + 1][i] - low) * (ratio * 2 - segment)
@@ -18,14 +59,41 @@ function color(score?: Score | null) {
   return 'rgb(' + rgb.join(',') + ')'
 }
 
-watch([() => props.selection.run, () => props.selection.question, viewport], () => {
+function color(score?: Score | null) {
+  if (!score || score.maximum <= 0) return
+  return colorRatio(score.actual / score.maximum)
+}
+
+function timeColor(value: number | null | undefined, range: number[] | null) {
+  if (value == null || !range) return
+  const [min, max] = range
+  return colorRatio(max === min ? 1 : (max - value) / (max - min))
+}
+
+function cellText(run: Run, question: number) {
+  if (showTimings.value) return duration(ttft(run, question))
+  const score = run.cells[question]?.score
+  return score ? score.actual + '/' + score.maximum : '—'
+}
+
+function cellColor(run: Run, question: number) {
+  return showTimings.value ? timeColor(ttft(run, question), ttftRange.value) : color(run.cells[question]?.score)
+}
+
+function noMeasurement(run: Run, question: number) {
+  return showTimings.value ? ttft(run, question) === null : !run.cells[question]?.score
+}
+
+watch([() => props.selection.run, () => props.selection.question, viewport, showTimings], () => {
   if (props.selection.question === undefined || !viewport.value) return
   const box = viewport.value
   const active = box.querySelector<HTMLElement>('[aria-current="true"]')
   if (!active) return
   const rect = active.getBoundingClientRect()
   const bounds = box.getBoundingClientRect()
-  const left = box.querySelector('thead .mean')!.getBoundingClientRect().right
+  const mean = box.querySelector<HTMLElement>('thead .mean')!
+  const sticky = getComputedStyle(mean).left !== 'auto' && getComputedStyle(mean).position === 'sticky' ? mean : box.querySelector('thead th')!
+  const left = sticky.getBoundingClientRect().right
   const top = box.querySelector('thead')!.getBoundingClientRect().bottom
   if (rect.left < left) box.scrollLeft += rect.left - left
   else if (rect.right > bounds.left + box.clientWidth) box.scrollLeft += rect.right - bounds.left - box.clientWidth
@@ -36,25 +104,54 @@ watch([() => props.selection.run, () => props.selection.question, viewport], () 
 
 <template>
   <div class="heading">
-    <h2>Quality by question</h2>
-    <div class="legend"><span><i class="missing"></i>No answer</span><span><i class="unrated"></i>No evaluation</span></div>
+    <div class="matrix-heading">
+      <h2>{{ showTimings ? 'Timings by question' : 'Quality by question' }}</h2>
+      <div class="table-switch" aria-label="Select results table">
+        <button type="button" :aria-pressed="!showTimings" @click="showTimings = false">Quality</button>
+        <button type="button" :aria-pressed="showTimings" @click="showTimings = true">Timings</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="missing"></i>No answer</span>
+      <span><i class="unrated"></i>{{ showTimings ? 'No timing' : 'No evaluation' }}</span>
+      <template v-if="showTimings && timingData">
+        <span v-if="ttftRange">TTFT {{ duration(ttftRange[0]) }} <i class="time-gradient"></i> {{ duration(ttftRange[1]) }}</span>
+        <span v-if="indexRange">Index {{ duration(indexRange[0]) }} <i class="time-gradient"></i> {{ duration(indexRange[1]) }}</span>
+      </template>
+    </div>
   </div>
-  <div ref="viewport" class="panel scroll matrix">
-    <table aria-label="Quality by question">
-      <thead><tr><th>Pipeline</th><th class="mean">Mean</th><th v-for="i in data.questions" :key="i">{{ i }}</th></tr></thead>
+  <p v-if="showTimings && timingError" role="alert">{{ timingError }}</p>
+  <p v-else-if="showTimings && !timingData" class="muted">Loading timings…</p>
+  <div v-else ref="viewport" class="panel scroll matrix" :class="{ 'timing-matrix': showTimings }">
+    <table :aria-label="showTimings ? 'Timings by question' : 'Quality by question'">
+      <thead><tr>
+        <th>Pipeline</th>
+        <th v-if="showTimings" class="index-time">Index</th>
+        <th class="mean">Mean</th>
+        <th v-for="i in data.questions" :key="i">{{ i }}</th>
+      </tr></thead>
       <tbody>
-        <template v-for="run in data.runs" :key="run.config">
-          <tr v-if="Object.keys(run.cells).length">
+        <template v-for="run in visibleRuns" :key="run.config">
+          <tr>
             <th scope="row" :title="run.config">{{ run.config }}</th>
-            <td class="mean" :style="{ backgroundColor: color(run.mean === null ? null : { actual: run.mean, maximum: 1 }) }">
+            <td v-if="showTimings" class="index-time"
+                :class="{ unrated: run.index.duration_ms == null }"
+                :style="{ backgroundColor: timeColor(run.index.duration_ms, indexRange) }">
+              {{ duration(run.index.duration_ms) }}
+            </td>
+            <td v-if="showTimings" class="mean" :class="{ unrated: timingMeans[run.config] == null }"
+                :style="{ backgroundColor: timeColor(timingMeans[run.config], ttftRange) }">
+              {{ duration(timingMeans[run.config]) }}
+            </td>
+            <td v-else class="mean" :style="{ backgroundColor: color(run.mean === null ? null : { actual: run.mean, maximum: 1 }) }">
               {{ run.mean?.toFixed(3) ?? '—' }}
             </td>
-            <td v-for="i in data.questions" :key="i" :class="{ missing: !run.cells[i], unrated: run.cells[i] && !run.cells[i].score }"
-                :style="{ backgroundColor: color(run.cells[i]?.score) }">
+            <td v-for="i in data.questions" :key="i" :class="{ missing: !run.cells[i], unrated: run.cells[i] && noMeasurement(run, i) }"
+                :style="{ backgroundColor: cellColor(run, i) }">
               <a v-if="run.cells[i]" :href="link('results', run, i)"
                  :aria-current="selection.run === run && selection.question === i ? 'true' : undefined"
-                 :title="run.config + ' · Question ' + i + (run.cells[i].score ? '' : ' · No evaluation')">
-                {{ run.cells[i].score ? run.cells[i].score!.actual + '/' + run.cells[i].score!.maximum : '—' }}
+                 :title="run.config + ' · Question ' + i + (noMeasurement(run, i) ? (showTimings ? ' · No timing' : ' · No evaluation') : '')">
+                {{ cellText(run, i) }}
               </a>
               <span v-else title="No answer">·</span>
             </td>
@@ -64,3 +161,26 @@ watch([() => props.selection.run, () => props.selection.question, viewport], () 
     </table>
   </div>
 </template>
+
+
+<style scoped>
+.matrix-heading, .table-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+.table-switch { gap: 4px }
+.table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
+.legend { flex-wrap: wrap }
+.legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
+.timing-matrix { --index-width: 150px }
+.timing-matrix .index-time {
+  position: sticky; left: var(--pipeline); width: var(--index-width);
+  min-width: var(--index-width); max-width: var(--index-width);
+  background: #f8f9fa; z-index: 1; font-weight: 650;
+}
+.timing-matrix .mean { left: calc(var(--pipeline) + var(--index-width)); min-width: 130px }
+.timing-matrix thead .index-time { z-index: 3 }
+.timing-matrix .index-time.unrated, .timing-matrix .mean.unrated { background: #dbe3ee }
+.timing-matrix td:not(:first-child) { padding: 0 6px }
+@media (max-width: 700px) {
+  .timing-matrix .index-time, .timing-matrix .mean { position: static }
+  .timing-matrix thead .index-time, .timing-matrix thead .mean { position: sticky; left: auto; z-index: 2 }
+}
+</style>

@@ -66,6 +66,7 @@ class DashboardServerTest(unittest.TestCase):
         self.assertFalse(cell["has_log"])
         self.assertEqual(cell["inference"], 1)
         self.assertEqual(cell["score"], {"actual": 0, "maximum": 1})
+        self.assertEqual(self.dashboard.lookup("api/timings.json"), {"runs": {"config": {0: None}}})
         question = self.dashboard.lookup("api/questions/0.json")
         self.assertEqual(question["rules"]["id"]["comment"], "Note")
         self.assertEqual(self.dataset.questions[0].metadata, {"comment": "Test"})

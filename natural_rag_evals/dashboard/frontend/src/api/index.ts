@@ -1,4 +1,4 @@
-import type { Summary, Answer, Question, LogContext, RequestInfo, Attempt } from '../types'
+import type { Summary, Answer, Question, LogContext, RequestInfo, Attempt, TimingSummary } from '../types'
 
 async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, { signal })
@@ -12,6 +12,10 @@ export async function summary() {
     throw new Error('Unsupported dashboard API version. Reload the page.')
   }
   return result
+}
+
+export function timings(signal: AbortSignal) {
+  return read<TimingSummary>('api/timings.json', signal)
 }
 
 export function details(config: string, question: number, signal: AbortSignal) {

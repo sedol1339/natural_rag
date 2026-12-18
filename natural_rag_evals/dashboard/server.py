@@ -44,6 +44,8 @@ class Dashboard:
                 return api.summary(self.results)
 
         results = self.results
+        if name == "api/timings.json":
+            return api.timing_summary(results)
         if match := re.fullmatch(r"api/questions/([0-9]{1,9})\.json", name):
             index = int(match[1])
             if index not in results.question_indices:

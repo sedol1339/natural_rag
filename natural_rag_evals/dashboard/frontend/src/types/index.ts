@@ -28,6 +28,8 @@ export interface Summary {
   questions: number[]
   runs: Run[]
 }
+export interface TimingSummary { runs: Record<string, Record<number, number | null>> }
+
 export interface Question {
   text: string
   reference_answers: string[]
