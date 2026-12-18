@@ -119,6 +119,7 @@ function roleLetter(role: string) {
 .token-column { width: 76px }
 .index-requests th, .index-requests td { vertical-align: middle; height: 22px; padding: 0 9px; line-height: 20px }
 .index-requests th { white-space: nowrap }
+.index-requests td { height: 26px }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
 .high-tokens { background: #ffe4c4 }
 .message-preview { display: flex; align-items: center; gap: 6px; min-width: 0 }
