@@ -190,11 +190,18 @@ class JudgeAnswersTest(unittest.TestCase):
             server = Thread(target=proxy.serve_forever)
             server.start()
             try:
+                url = f"http://127.0.0.1:{proxy.server_port}"
+                with httpx.Client(base_url=url, trust_env=False) as client:
+                    self.assertEqual(client.get("/v1/models").status_code, 200)
+                    self.assertEqual(client.get("/admin/health").status_code, 401)
+                    self.assertEqual(client.post("/admin/models", json={
+                        "model": "another-judge", "backend": "openrouter",
+                    }).status_code, 401)
                 with proxy.recording():
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                         "--out", str(self.evals_dir), "--judge-model", "test-judge",
-                        "--base-url", f"http://127.0.0.1:{proxy.server_port}/v1", "--api-key", "client",
+                        "--base-url", url + "/v1", "--api-key", "arbitrary",
                         "--concurrency", "2",
                     ]), 0)
                 self.assertIsNone(proxy.recorder.directory)

@@ -1,4 +1,4 @@
-"""One loopback proxy per engine, with separate control and inference credentials."""
+"""Loopback proxy for engine models and for rubric evaluation."""
 
 import base64
 from contextlib import contextmanager
@@ -108,12 +108,15 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(401, b'{"error":"unauthorized"}')
         return False
 
+    def authorized_client(self):
+        return self.server.judge_mode or self.authorized("LLM_PROXY_KEY")
+
     def do_GET(self):
         if self.path == "/admin/health":
             if self.authorized("LLM_PROXY_ADMIN_KEY"):
                 self.reply(200, b"{}")
         elif self.path == "/v1/models":
-            if not self.authorized("LLM_PROXY_KEY"):
+            if not self.authorized_client():
                 return
             models = [{"id": name, "object": "model"} for name in self.server.routes.copy()]
             self.reply(200, json.dumps({"object": "list", "data": models}).encode())
@@ -124,7 +127,8 @@ class Handler(BaseHTTPRequestHandler):
         start = perf_counter()
         started_at = datetime.now(UTC).isoformat()
         admin = self.path.startswith("/admin/")
-        if not self.authorized("LLM_PROXY_ADMIN_KEY" if admin else "LLM_PROXY_KEY"):
+        authorized = self.authorized("LLM_PROXY_ADMIN_KEY") if admin else self.authorized_client()
+        if not authorized:
             return
         if not self.headers.get("Content-Length", "").isdigit():
             self.send_error(411)

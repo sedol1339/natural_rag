@@ -114,7 +114,6 @@ start_llm_proxy() {
   llm_proxy_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   export LLM_PROXY_ADMIN_KEY LLM_PROXY_ROOT LLM_PROXY_URL
-  export LLM_PROXY_KEY=$llm_proxy_key
   LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_PROXY_KEY=$llm_proxy_key LLM_VLLM_KEY=$llm_vllm_key \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
@@ -138,7 +137,7 @@ stop_llm_proxy() {
     wait "$llm_proxy_pid" || status=1
     llm_proxy_pid=
   fi
-  unset LLM_PROXY_ADMIN_KEY LLM_PROXY_URL LLM_PROXY_ROOT LLM_PROXY_KEY llm_proxy_key llm_vllm_key
+  unset LLM_PROXY_ADMIN_KEY LLM_PROXY_URL LLM_PROXY_ROOT llm_proxy_key llm_vllm_key
   return "$status"
 }
 
