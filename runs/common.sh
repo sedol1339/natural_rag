@@ -105,7 +105,7 @@ start_vllm() {
 }
 
 start_llm_proxy() {
-  local stage=${1:-} owner_pid=$BASHPID deadline=$((SECONDS + 20))
+  local stage=${1:-} judge_model=${2:-} owner_pid=$BASHPID deadline=$((SECONDS + 20))
   LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
   LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
   LLM_PROXY_ROOT=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
@@ -113,7 +113,7 @@ start_llm_proxy() {
   llm_vllm_key=$(python -c 'import secrets; print(secrets.token_hex())') || return
   export LLM_PROXY_ROOT LLM_PROXY_URL
   LLM_PROXY_STAGE=$stage LLM_PROXY_PORT=$LLM_PROXY_PORT LLM_VLLM_KEY=$llm_vllm_key \
-    LLM_PROXY_OWNER_PID=$owner_pid \
+    LLM_PROXY_OWNER_PID=$owner_pid LLM_PROXY_JUDGE_MODEL=$judge_model \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag_evals.llm_http_proxy >"$runtime_dir/proxy.log" 2>&1 &

@@ -20,9 +20,9 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 Для конфигов RAGU и Dense с локальными моделями задайте `MODELS_DIR`.
 На GPU-сервере используйте `export MODELS_DIR=/mnt/rag-data/models`.
 
-Экспортируйте `OPENROUTER_KEY` перед запуском судьи или движка с моделями
-OpenRouter. Если для доступа к OpenRouter нужен VPN-прокси, экспортируйте
-`OPENROUTER_PROXY` перед запуском соответствующего этапа.
+Для бэкенда OpenRouter прокси использует `OPENROUTER_KEY`. Экспортируйте
+его перед запуском соответствующего этапа. Если для доступа к OpenRouter
+нужен VPN-прокси, задайте также `OPENROUTER_PROXY`.
 Для полного запуска выполните
 `bash runs/all_experiments.sh`. Повторный `index` пересобирает индекс с нуля.
 
@@ -48,8 +48,9 @@ stop_judge
 ```
 
 [serve_judge.sh](serve_judge.sh) запускает прокси на
-`127.0.0.1:${LLM_PROXY_PORT:-8100}`, регистрирует модель через `serve_model`
-и задаёт `JUDGE_ARGS` для `evaluate`. SDK получает ключ-заглушку `local`.
+`127.0.0.1:${LLM_PROXY_PORT:-8100}` с именем модели и задаёт `JUDGE_ARGS`
+для `evaluate`. Прокси сам регистрирует маршрут к судье. SDK получает
+ключ-заглушку `local`.
 Прокси слушает только localhost и принимает запросы на `/v1/*` и `/admin/*`
 без проверки входящего ключа.
 Прокси пишет логи в `requests/evaluate/<номер вопроса>/raw/`.

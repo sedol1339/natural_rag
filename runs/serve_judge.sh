@@ -5,10 +5,6 @@ start_judge() {
     printf 'Остановите движок или предыдущего судью перед запуском.\n' >&2
     return 1
   fi
-  if [[ -z ${OPENROUTER_KEY:-} ]]; then
-    printf 'Укажите OPENROUTER_KEY перед запуском судьи.\n' >&2
-    return 1
-  fi
   if [[ -z ${OUTPUT_DIR:-} ]]; then
     printf 'Подключите runs/set_paths.sh.\n' >&2
     return 1
@@ -17,7 +13,7 @@ start_judge() {
   local model=${JUDGE_MODEL_NAME:-google/gemini-3-flash-preview}
   judge_runtime_dir=$(mktemp -d) || return
   local runtime_dir=$judge_runtime_dir
-  if ! start_llm_proxy evaluate || ! serve_model openrouter "$model"; then
+  if ! start_llm_proxy evaluate "$model"; then
     stop_judge 1
     return 1
   fi

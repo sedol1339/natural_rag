@@ -86,11 +86,12 @@ class Proxy(ThreadingHTTPServer):
                 raise ValueError("invalid vLLM port")
             url = f"http://127.0.0.1:{port}/v1"
             key = os.environ["LLM_VLLM_KEY"]
-        elif backend == "openrouter" and os.getenv("OPENROUTER_KEY"):
+        elif backend == "openrouter":
             url = "https://openrouter.ai/api/v1"
-            key = os.environ["OPENROUTER_KEY"]
+            if not (key := os.getenv("OPENROUTER_KEY")):
+                raise ValueError("OPENROUTER_KEY is required for the OpenRouter backend")
         else:
-            raise ValueError("invalid backend or missing OPENROUTER_KEY")
+            raise ValueError("invalid backend")
         route = (backend, url, key)
         if self.routes.setdefault(model, route) != route:
             raise ValueError("model already registered with a different backend or URL")
@@ -222,6 +223,11 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     server = Proxy()
+    if model := os.getenv("LLM_PROXY_JUDGE_MODEL"):
+        try:
+            server.register({"model": model, "backend": "openrouter"})
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     with server.recording(), server:
         signal.signal(signal.SIGTERM, server.stop)
         signal.signal(signal.SIGINT, server.stop)
