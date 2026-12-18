@@ -12,7 +12,7 @@
 | `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`) |
 | `natural_rag_evals/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
 | `natural_rag_evals/` | CLI для индексации и инференса, атомарная запись артефактов, оценка, отчёты и дашборд |
-| `natural_rag_evals/serve_models/` | Прокси моделей и управление процессами vLLM |
+| `natural_rag_evals/serve_models/` | Прокси моделей и управление серверами llama.cpp и vLLM |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | [`runs/`](runs/) | Список экспериментов, общие Bash-функции запуска и расчёт путей к результатам |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
@@ -66,7 +66,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    движка. `runs/set_paths.sh` задаёт пути для этой пары датасета и конфига.
 2. Функция `run_rest_api` из конфига регистрирует модели в прокси, запускает
    движок в Docker и ждёт готовности HTTP API. Прокси направляет запросы
-   движка к локальным моделям в vLLM или в OpenRouter.
+   движка к локальным моделям в llama.cpp и vLLM или в OpenRouter.
 3. Через HTTP API клиент `natural_rag_evals` передаёт движку документы для
    построения индекса (`index`), затем задаёт вопросы и сохраняет ответы
    (`infer`). С готовым индексом пропустите `index`.
@@ -99,8 +99,11 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    при ручном запуске без `set -e`.
    - Для локальных моделей требуйте непустую переменную окружения `MODELS_DIR`
      с путём к каталогу моделей. Для пары моделей вызовите `check_vllm` до
-     `prepare_rest_api`, затем `serve_model local "$model" ... || return`
-     для каждой модели. Аргументы после имени передаются в vLLM.
+     `prepare_rest_api`. Для Qwen3.6-35B-A3B вызывайте
+     `serve_qwen_dflash "$llm" || return` с именем
+     `Qwen3.6-35B-A3B-BF16-DFlash` и `MODEL_PATH="$MODELS_DIR"`.
+     Для эмбеддеров vLLM вызывайте `serve_model local "$model" ... || return`.
+     Аргументы после имени передаются в vLLM.
      Каталог, порт и GPU можно задать перед вызовом через `MODEL_PATH`,
      `MODEL_PORT`, `MODEL_GPUS`. По умолчанию используются `$MODELS_DIR/$model`,
      свободный порт и `CUDA_VISIBLE_DEVICES` (по умолчанию GPU 0).
@@ -143,16 +146,77 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 `timing_ms` в логе прокси, измеряйте монотонными часами.
 
 `source runs/common.sh` задаёт адрес демона `natural_rag_evals.serve_models`
-на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Демон управляет процессами vLLM,
+на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Демон управляет серверами llama.cpp и vLLM,
 регистрирует маршруты по полю JSON `model` и подставляет ключи.
 Управление моделями и смена корня логов требуют локального ключа службы.
 Выполняйте `index` и `infer` в той же оболочке, чтобы они получили настройки.
 `stop_rest_api` останавливает движок и по умолчанию вызывает `stop_models`,
-который снимает маршруты и останавливает vLLM. Служба остаётся запущенной.
+который снимает маршруты и останавливает локальные серверы моделей. Служба остаётся запущенной.
 `source runs/serve_judge.sh` регистрирует модель через `serve_model` и задаёт
 `JUDGE_ARGS`. После оценки вызовите `stop_models`.
 Для бэкенда OpenRouter экспортируйте `OPENROUTER_KEY` перед регистрацией модели.
 При необходимости задайте `OPENROUTER_PROXY` для соединения с OpenRouter.
+
+### Подготовка Qwen3.6-35B-A3B BF16 + DFlash на GPU-сервере
+
+На сервере нужны драйвер NVIDIA, Docker с NVIDIA Container Toolkit,
+доступ к Docker у пользователя, запускающего прокси, и диск с моделями.
+На Yandex Cloud используйте `/mnt/rag-data/models`. Для весов GGUF нужно
+около 72 ГБ места на диске. Скачивайте их напрямую с Hugging Face.
+Образ llama.cpp закреплён по digest в
+`natural_rag_evals/serve_models/models.py` (build 13449, commit 0e66caddc).
+
+```bash
+export MODELS_DIR=/mnt/rag-data/models
+nvidia-smi
+docker pull ghcr.io/ggml-org/llama.cpp@sha256:f332d5c5c4e4372fdd5c9fa44e8de2f8fc26a238e0ac6129c4d1080a8cfeccc4
+
+uvx --from huggingface_hub hf download unsloth/Qwen3.6-35B-A3B-MTP-GGUF \
+  'BF16/Qwen3.6-35B-A3B-BF16-00001-of-00002.gguf' \
+  'BF16/Qwen3.6-35B-A3B-BF16-00002-of-00002.gguf' \
+  --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B-MTP-GGUF"
+uvx --from huggingface_hub hf download williamliao/Qwen3.6-35B-A3B-DFlash-GGUF \
+  Qwen3.6-35B-A3B-DFlash-F16.gguf \
+  --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B-DFlash-GGUF"
+```
+
+Функция `serve_qwen_dflash` в `runs/common.sh` проверяет наличие обеих
+частей BF16 и F16 draft-модели. Прокси запускает контейнер llama.cpp
+на локальном порту и монтирует корневой каталог моделей read-only.
+По умолчанию используются GPU 0, контекст 32768, один слот,
+DFlash с пятью draft-токенами, Flash Attention, thinking off.
+Для контекста 64K задайте `LLM_CONTEXT_SIZE=65536` перед `run_rest_api`.
+На A100 80 ГиБ режим 32K занимает около 67 ГиБ VRAM без эмбеддера.
+Для конфигов с `gte-multilingual-base` подготовьте также vLLM и веса
+эмбеддера в `$MODELS_DIR/gte-multilingual-base`.
+
+После обновления кода через `ya`, между экспериментами, перезапустите
+уже работающий демон `systemctl --user restart natural-rag-models@8100.service`.
+Если он запускается без systemd, остановите старый процесс перед запуском
+нового. Обычный запуск модели выполняется через конфиг эксперимента.
+Для отдельной проверки прокси без запуска движка из корня репозитория:
+
+```bash
+source .venv/bin/activate
+export MODELS_DIR=/mnt/rag-data/models
+export VLLM_BIN="$HOME/.local/bin/vllm"
+source runs/common.sh
+export OUTPUT_DIR=$(mktemp -d /tmp/natural-rag-model-smoke.XXXXXX)
+MODEL_PATH="$MODELS_DIR" MODEL_PORT=8000 MODEL_GPUS=0 \
+  serve_qwen_dflash Qwen3.6-35B-A3B-BF16-DFlash
+curl -fs "$LLM_PROXY_URL/v1/models"
+curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen3.6-35B-A3B-BF16-DFlash","messages":[{"role":"user","content":"Ответь одним словом: столица России?"}],"stream":false,"max_tokens":64}'
+stop_models
+```
+
+Следите за загрузкой в другом терминале через
+`tail -f generated/llama-8000.log`. Прокси передаёт OpenAI-совместимые
+запросы с JSON Schema и сохраняет `timings` llama.cpp в HTTP-логах.
+Для TTFT используется оценка по времени получения HTTP-заголовков
+за вычетом `timings.predicted_ms`; источник записан в
+`metrics.first_token_source` как `llama_decode_end_estimate`.
 
 Каталог логов выбирает CLI. Перед сборкой индекса он отправляет
 `POST /admin/logging` с `{"directory":"index/raw"}`, перед каждым вопросом
