@@ -199,11 +199,8 @@ def run_http_command(args: argparse.Namespace) -> None:
                     set_directory(f"infer/{i}/raw")
                     with record_request(answers_dir / str(i) / "infer.log", f"infer question {i}") as timing:
                         result = client.answer(index_id, question.text, params)
-                    # Older servers used first_token_at for answer readiness.
-                    ready = result.get("answer_ready_at", result.get("first_token_at"))
-                    first = result.get("first_token_at") if "answer_ready_at" in result else None
-                    if first is None:
-                        first = logged_first_token(i, result["answer"])
+                    ready = result.get("answer_ready_at")
+                    first = logged_first_token(i, result["answer"])
                     if not valid_first_token(first, timing, ready):
                         first = None
                     record = {

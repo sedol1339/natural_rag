@@ -93,7 +93,7 @@ class DenseAPITest(unittest.TestCase):
                 )])
                 first = client.answer(build["index_id"], question, {"top_k": 1})
                 self.assertFalse(models.requests[2][1].get("stream"))
-                self.assertEqual(first["first_token_at"], "2026-01-01T00:00:00+00:00")
+                self.assertNotIn("first_token_at", first)
                 first.pop("answer_ready_at")
                 self.assertEqual(first["answer"], "Obsidian.")
                 self.assertEqual(first["extra"]["context"], [{

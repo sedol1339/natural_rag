@@ -183,17 +183,15 @@ class EngineClient:
         )
         if not isinstance(result.get("answer"), str):
             raise EngineAPIError("invalid answer response: expected an answer string")
-        for field in ("answer_ready_at", "first_token_at"):
-            stamp = result.get(field)
-            if stamp is None:
-                continue
+        stamp = result.get("answer_ready_at")
+        if stamp is not None:
             try:
                 if not isinstance(stamp, str) or "T" not in stamp or not stamp.endswith("+00:00"):
                     raise ValueError
                 datetime.fromisoformat(stamp)
             except ValueError as exc:
-                raise EngineAPIError(f"invalid answer response: expected UTC {field}") from exc
-        unknown = result.keys() - {"answer", "extra", "first_token_at", "answer_ready_at"}
+                raise EngineAPIError("invalid answer response: expected UTC answer_ready_at") from exc
+        unknown = result.keys() - {"answer", "extra", "answer_ready_at"}
         if unknown:
             raise EngineAPIError(f"invalid answer response: unexpected fields {', '.join(sorted(unknown))}")
         return result
