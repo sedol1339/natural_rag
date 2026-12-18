@@ -72,7 +72,7 @@ function roleLetter(role: string) {
           <col span="4" />
         </colgroup>
         <thead><tr>
-          <th v-if="inference">Question</th><th>Request</th><th>Input tokens</th><th>Output tokens</th>
+          <th v-if="inference">Question</th><th>Request</th><th>Input</th><th>Output</th>
           <th v-for="i in 4" :key="i">Message {{ i }}</th>
         </tr></thead>
         <tbody>
@@ -116,9 +116,9 @@ function roleLetter(role: string) {
 .index-requests { table-layout: fixed; min-width: 810px }
 .request-column { width: 150px }
 .index-requests button { display: block; height: 20px; padding: 0 12px; line-height: 18px; white-space: nowrap }
-.token-column { width: 106px }
-.index-requests th, .index-requests td { vertical-align: middle; padding: 6px 9px }
-.index-requests td { height: 22px; padding: 0 9px; line-height: 20px }
+.token-column { width: 76px }
+.index-requests th, .index-requests td { vertical-align: middle; height: 22px; padding: 0 9px; line-height: 20px }
+.index-requests th { white-space: nowrap }
 .tokens { text-align: right; font-variant-numeric: tabular-nums }
 .high-tokens { background: #ffe4c4 }
 .message-preview { display: flex; align-items: center; gap: 6px; min-width: 0 }
