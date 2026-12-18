@@ -169,7 +169,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   await wait(10)
   find('.actions button').click()
   for (let i = 0; i < 100 && !find('dialog .steps'); i++) await wait(20)
-  assert.match(find('.toolbar').textContent, /Qwen.*Duration/)
+  assert.match(find('.toolbar').textContent, /Qwen.*TTFT.*Full duration/)
   assert.deepEqual(Array.from(window.document.querySelectorAll('.role'), el => el.textContent),
     ['system', 'user', 'assistant'])
   assert.deepEqual(requests.slice(4), ['evaluation.json', 'evaluation/1.json', 'inference.json', 'inference/1.json']
@@ -204,7 +204,7 @@ test('index-only runs, missing times and recorded requests', async () => {
     if (file === 'api/summary.json') return snapshot
     if (file === 'api/runs/next/index.txt') return '<img src=x>\nend'
     if (file === 'api/runs/next/index/pages/0.json') return { requests: [
-      { model: 'test', duration_ms: 1500, status: 200, input_tokens: 123, output_tokens: 0,
+      { model: 'test', duration_ms: 1500, ttft_ms: 250, full_duration_ms: 1350, status: 200, input_tokens: 123, output_tokens: 0,
         previews: [{ role: 'system', text: 'System instructions' }, { role: 'user', text: '<img src=x>' },
           { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Result' }] }, { unreadable: true },
     ] }
@@ -244,7 +244,9 @@ test('index-only runs, missing times and recorded requests', async () => {
   picker.value = '1'
   picker.dispatchEvent(new window.Event('change'))
   await wait(20)
-  assert.match(find('dialog[open]').textContent, /1.500 s/)
+  assert.match(find('.toolbar').textContent, /TTFT 250 ms/)
+  assert.match(find('.toolbar').textContent, /Full duration 1.350 s/)
+  assert.doesNotMatch(find('.toolbar').textContent, /1.500 s/)
   assert.equal(find('article pre').textContent, 'Index this')
   const select = find('dialog select')
   select.value = '2'
@@ -266,7 +268,8 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
     if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null }
     if (file === base + '.json') return { requests: [
-      { status: 503, failed: true }, { status: 200 }, { status: 200 }, { status: 200 },
+      { status: 503, failed: true }, { status: 200 },
+      { status: 200, ttft_ms: 400, full_duration_ms: 2400 }, { status: 200 },
     ] }
     if (file === base + '/1.json') return {
       messages: [{ role: 'developer', content: 'retry me' }], reply: null, choices: 0,
@@ -297,6 +300,7 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   await wait(10)
   assert.deepEqual(requests.slice(3), [base + '.json', base + '/1.json'])
   assert.match(find('.toolbar').textContent, /503 Failed/)
+  assert.match(find('.toolbar').textContent, /TTFT —\s*Full duration —/)
   assert.equal(find('article pre').textContent, 'retry me')
   async function choose(number) {
     const select = find('dialog select')
@@ -308,6 +312,8 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   await choose(2)
   assert.equal(find('article'), null)
   await choose(3)
+  assert.match(find('.toolbar').textContent, /TTFT 400 ms/)
+  assert.match(find('.toolbar').textContent, /Full duration 2.400 s/)
   assert.ok(pending.aborted)
   release({ messages: [{ role: 'user', content: 'stale' }], choices: 0 })
   await wait(10)

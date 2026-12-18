@@ -55,12 +55,39 @@ def read_record(path: Path) -> dict:
     return record
 
 
+def first_token_offset(record: dict) -> float | None:
+    response = record.get("response") or {}
+    body = response.get("body")
+    metrics = body.get("metrics") if isinstance(body, dict) else None
+    first_token = metrics.get("first_token_at") if isinstance(metrics, dict) else None
+    return elapsed_ms(record.get("started_at"), first_token)
+
+
+def request_latency(record: dict) -> dict:
+    timing = record.get("timing_ms") or {}
+
+    def offset(key: str) -> float | None:
+        value = timing.get(key)
+        return value if type(value) in (int, float) and math.isfinite(value) and value >= 0 else None
+
+    sent, complete = offset("upstream_sent"), offset("response_complete")
+    first = first_token_offset(record)
+    full = ttft = None
+    if sent is not None:
+        if complete is not None and complete >= sent:
+            full = complete - sent
+        if first is not None and first >= sent and (complete is None or first <= complete):
+            ttft = first - sent
+    return {"ttft_ms": ttft, "full_duration_ms": full}
+
+
 def request_info(record: dict) -> dict:
     response = record.get("response") or {}
     return {
         "sequence": record.get("sequence"), "request_id": record.get("request_id"),
         "model": record.get("model"), "status": response.get("status"),
         "duration_ms": (record.get("timing_ms") or {}).get("finished"),
+        **request_latency(record),
         "failed": bool(record.get("error")),
     }
 
@@ -165,11 +192,7 @@ def index_waterfall(directory: Path) -> dict:
             if (start.tzinfo is None or type(duration) not in (int, float)
                     or not math.isfinite(duration) or duration < 0):
                 raise ValueError("Invalid request timing")
-            response = record.get("response") or {}
-            body = response.get("body")
-            metrics = body.get("metrics") if isinstance(body, dict) else None
-            first_token = metrics.get("first_token_at") if isinstance(metrics, dict) else None
-            ttft = elapsed_ms(stamp, first_token)
+            ttft = first_token_offset(record)
             if ttft is not None and ttft > duration:
                 ttft = None
             requests.append({"number": number, "start_ms": start.timestamp() * 1000,

@@ -85,12 +85,14 @@ class Dashboard:
         if detail[4]:
             record = attempt(directory, int(detail[4]))
             if stage == "evaluate":
-                record.pop("duration_ms", None)
+                for key in ("duration_ms", "ttft_ms", "full_duration_ms"):
+                    record.pop(key, None)
             return record
         listing = request_list(directory)
         if stage == "evaluate":
             for item in listing["requests"]:
-                item.pop("duration_ms", None)
+                for key in ("duration_ms", "ttft_ms", "full_duration_ms"):
+                    item.pop(key, None)
         return listing
 
 

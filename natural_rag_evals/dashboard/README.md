@@ -63,6 +63,10 @@
   округлённые секунды или X для значений больше 99 секунд. Index показывает
   целые секунды, Mean — секунды с двумя знаками после запятой. В подсказках
   отображаются дробные секунды.
+  В окне HTTP-логов TTFT (`ttft_ms`) измеряется от `timing_ms.upstream_sent`
+  до `response.body.metrics.first_token_at` относительно `started_at`.
+  Full duration (`full_duration_ms`) — разность `timing_ms.response_complete`
+  и `timing_ms.upstream_sent`. При отсутствии необходимых меток показывается прочерк.
   Длительности судьи исключены из обоих маршрутов `evaluation`.
 - `logs.py` сортирует архивы по sequence и request_id из имени. Повреждённые записи сохраняют позицию.
   `request=k` и `message` начинаются с 1. Пример маршрута

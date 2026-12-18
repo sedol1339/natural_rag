@@ -55,6 +55,8 @@ export interface RequestInfo {
   model?: string | null
   status?: number | null
   duration_ms?: number | null
+  ttft_ms?: number | null
+  full_duration_ms?: number | null
   failed?: boolean
   input_tokens?: number | null
   output_tokens?: number | null

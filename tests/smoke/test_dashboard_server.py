@@ -105,16 +105,21 @@ class DashboardServerTest(unittest.TestCase):
         raw.mkdir(parents=True)
         (raw / "000002-error.json.gz").write_bytes(b"invalid")
         with gzip.open(raw / "000001-test.json.gz", "wt") as stream:
-            json.dump({"model": "demo", "sequence": 1, "timing_ms": {"finished": 11},
+            json.dump({"model": "demo", "sequence": 1, "started_at": "2026-01-01T00:00:00+00:00",
+                       "timing_ms": {"upstream_sent": 2, "response_complete": 9, "finished": 11},
                        "request": {"headers": {"authorization": "SECRET"},
                                    "body": {"messages": [{"role": "user", "content": "question"}]}},
-                       "response": {"status": 200, "body": {"choices": [
+                       "response": {"status": 200, "body": {
+                           "metrics": {"first_token_at": "2026-01-01T00:00:00.005+00:00"},
+                           "choices": [
                            {"message": {"role": "assistant", "content": "reply"}}]}}}, stream)
         (self.run / "answers/0.json").write_bytes(b"invalid")
         with patch("gzip.open", side_effect=AssertionError):
             self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
         info, broken = self.dashboard.lookup("api/runs/config/0/inference.json")["requests"]
         self.assertEqual(info["duration_ms"], 11)
+        self.assertEqual(info["ttft_ms"], 3)
+        self.assertEqual(info["full_duration_ms"], 7)
         self.assertNotIn("messages", info)
         self.assertNotIn("SECRET", json.dumps(info))
         self.assertTrue(broken["unreadable"])
@@ -139,6 +144,8 @@ class DashboardServerTest(unittest.TestCase):
             }, stream)
         preview, = self.dashboard.lookup("api/runs/config/index.json")["requests"]
         self.assertEqual((preview["input_tokens"], preview["output_tokens"]), (15, 0))
+        self.assertIsNone(preview["ttft_ms"])
+        self.assertIsNone(preview["full_duration_ms"])
         self.assertEqual([m["role"] for m in preview["previews"]], ["system", "user", "assistant"])
         self.assertEqual(preview["previews"][0]["text"], "x" * 320)
         self.assertNotIn("SECRET", json.dumps(preview))
@@ -152,10 +159,13 @@ class DashboardServerTest(unittest.TestCase):
             self.assertEqual([call.args[0] for call in read.call_args_list], paths[1000:2000])
         record = self.dashboard.lookup("api/runs/config/0/inference/1.json")
         self.assertEqual(record["duration_ms"], 11)
+        self.assertEqual(record["ttft_ms"], 3)
+        self.assertEqual(record["full_duration_ms"], 7)
         (self.run / "requests/infer").rename(self.run / "requests/evaluate")
         base = "api/runs/config/0/evaluation"
-        self.assertNotIn("duration_ms", self.dashboard.lookup(base + "/1.json"))
-        self.assertNotIn("duration_ms", self.dashboard.lookup(base + ".json")["requests"][0])
+        for key in ("duration_ms", "ttft_ms", "full_duration_ms"):
+            self.assertNotIn(key, self.dashboard.lookup(base + "/1.json"))
+            self.assertNotIn(key, self.dashboard.lookup(base + ".json")["requests"][0])
         self.assertEqual(record["reply"]["content"], "reply")
         self.assertNotIn("SECRET", json.dumps(record))
         with self.assertRaises(FileNotFoundError):

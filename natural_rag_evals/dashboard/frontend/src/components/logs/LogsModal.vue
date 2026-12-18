@@ -83,7 +83,10 @@ function status(row: RequestInfo) {
         <template v-if="!current.unreadable">
           <strong>{{ current.model ?? '—' }}</strong>
           <span>Status {{ status(current) }}</span>
-          <span v-if="context.stage !== 'evaluation'">Duration {{ duration(current.duration_ms) }}</span>
+          <template v-if="context.stage !== 'evaluation'">
+            <span>TTFT {{ duration(current.ttft_ms) }}</span>
+            <span>Full duration {{ duration(current.full_duration_ms) }}</span>
+          </template>
         </template>
       </div>
       <p v-if="loadError || error" role="alert">{{ loadError || error }}</p>
