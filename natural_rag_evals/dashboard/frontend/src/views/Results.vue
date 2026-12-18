@@ -36,11 +36,12 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
     <div v-else-if="cards" class="columns">
       <div class="stack">
         <QuestionCard :question="cards[0]" :index="selection.question" />
-        <Timings @logs="$emit('logs', $event)" :config="selection.run.config" :question="selection.question"
-                 :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" />
       </div>
       <div class="stack">
-        <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer" />
+        <AnswerCard :answer="cards[1]" :config="selection.run.config" :has-answer="selection.run.cells[selection.question].has_answer">
+          <Timings @logs="$emit('logs', $event)" :config="selection.run.config" :question="selection.question"
+                   :cell="selection.run.cells[selection.question]" :timing="cards[1].timing" />
+        </AnswerCard>
         <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score" />
       </div>
     </div>

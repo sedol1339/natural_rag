@@ -20,7 +20,7 @@ defineProps<{ answer: Answer; question: Question; score: Score | null }>()
               <div v-if="question.rules[id].comment" class="comment">{{ question.rules[id].comment }}</div>
             </td>
             <td>{{ question.rules[id].score }}</td>
-            <td><span class="badge" :class="{ pass: result.decision }">{{ result.decision ? 'PASS' : 'FAIL' }}</span></td>
+            <td><span class="badge" :class="{ pass: question.rules[id].score < 0 ? !result.decision : result.decision }">{{ result.decision ? 'Yes' : 'No' }}</span></td>
             <td>{{ result.confidence }}</td><td>{{ result.reasoning }}</td>
           </tr>
         </tbody>

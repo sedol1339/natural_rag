@@ -11,7 +11,7 @@ const run = {
   config, mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
-    1: { has_answer: true, score: { actual: -2, maximum: 2 } },
+    1: { has_answer: true, score: { actual: -2, maximum: 2 }, has_log: true },
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
@@ -50,19 +50,27 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   let release
   const slow = new Promise(done => { release = done })
   const question = { text: 'Question', metadata: { comment: 'Note' }, reference_answers: [],
-    rules: { a: { rubric: 'Rule', score: -2, comment: 'Penalty' } } }
+    rules: {
+      a: { rubric: 'Rule', score: -2, comment: 'Penalty' },
+      b: { rubric: 'Rule', score: -1 }, c: { rubric: 'Rule', score: 2 }, d: { rubric: 'Rule', score: 1 },
+    } }
   const answer = { answer: 'Part', unevaluated_tail: ' tail', prompt: 'Prompt',
-    verdicts: { a: { decision: true, confidence: 'high', reasoning: 'Reason' } } }
+    timing: { first_token_offset_ms: 1500 },
+    verdicts: {
+      a: { decision: true, confidence: 'high', reasoning: 'Reason' },
+      b: { decision: false }, c: { decision: true }, d: { decision: false },
+    } }
   const { window, requests, find } = mount('../static', '', file => {
     if (file === 'api/summary.json') return data
     if (file.includes('questions/')) return question
     if (file.endsWith('/2.json')) return slow
+    if (file.endsWith('/1.txt')) return '<img src=x>\nlog'
     if (file.endsWith('/1.json')) return answer
     return { answer: '**hello** <img src=x onerror=alert()>', verdicts: null }
   })
   await wait(10)
   assert.deepEqual(requests, ['api/summary.json', 'api/questions/0.json', 'api/runs/a%20%26%20b/0.json'])
-  assert.equal(find('.stack:last-child strong').textContent, 'hello')
+  assert.equal(find('.stack:last-child .markdown strong').textContent, 'hello')
   assert.equal(find('img'), null)
   assert.match(find('.stack:last-child').textContent, /No evaluation/)
   assert.equal(find('td.mean').style.backgroundColor, 'rgb(255, 193, 7)')
@@ -78,7 +86,21 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
   assert.equal(find('[aria-current=true]').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
   assert.equal(find('.tail').textContent, ' tail')
-  assert.equal(find('.badge').textContent, 'PASS')
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.badge'), el =>
+    [el.textContent, el.classList.contains('pass')]), [['Yes', false], ['No', true], ['Yes', true], ['No', false]])
+  assert.equal(find('.timings').previousElementSibling.querySelector('h2').textContent, 'Generated answer')
+  assert.equal(find('.ttft strong').textContent, '1.500 s')
+  assert.deepEqual(Array.from(find('.timings').querySelectorAll('button'), el => el.textContent.trim()),
+    ['Inference', 'Evaluation', 'Logs'])
+  const logButton = find('.timings > button')
+  logButton.click()
+  await wait(20)
+  assert.equal(find('dialog[open] .engine-log').textContent, '<img src=x>\nlog')
+  assert.equal(find('dialog img'), null)
+  find('dialog button').click()
+  await wait(10)
+  assert.equal(find('dialog'), null)
+  assert.equal(window.document.activeElement, logButton)
   assert.match(find('.rules').textContent, /Penalty/)
   assert.equal(question.metadata.comment, 'Note')
   find('.matrix tbody tr:last-child a').click()
@@ -102,24 +124,33 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
+  let summary
   const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
     async file => {
       const response = await fetch(new URL(file, process.env.DASHBOARD_URL))
-      return file.endsWith('.txt') ? response.text() : response.json()
+      if (file.endsWith('.txt')) return response.text()
+      const payload = await response.json()
+      if (file === 'api/summary.json') summary = payload
+      return payload
     })
   for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
   assert.equal(find('h1').textContent, 'bl_medium')
-  assert.equal(find('td.mean').textContent.trim(), '0.456')
-  assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
-  assert.equal(window.document.querySelectorAll('.matrix tbody a').length, 38)
-  assert.equal(window.document.querySelectorAll('.matrix td.unrated').length, 3)
+  const selectedRun = summary.runs.find(run => run.config === 'dense_512')
+  const score = selectedRun.cells[33].score
+  const cells = summary.runs.flatMap(run => Object.values(run.cells))
+  assert.equal(find('[aria-current=true]').closest('tr').querySelector('.mean').textContent.trim(), selectedRun.mean.toFixed(3))
+  assert.equal(find('[aria-current=true]').textContent.trim(), score.actual + '/' + score.maximum)
+  assert.equal(window.document.querySelectorAll('.matrix tbody a').length, cells.length)
+  assert.equal(window.document.querySelectorAll('.matrix td.unrated').length, cells.filter(cell => !cell.score).length)
   assert.ok(find('.rules tbody tr'))
   assert.equal(requests.length, 3)
-  assert.match(find('.timings dd').textContent, /s$/)
-  find('.timings summary').click()
+  assert.match(find('.ttft strong').textContent, /^(—|.*s)$/)
+  find('.timings > button').click()
   for (let i = 0; i < 100 && !find('.engine-log'); i++) await wait(20)
-  assert.match(find('.engine-log').textContent, /started/)
-  find('.actions .log-action:last-child button').click()
+  assert.match(find('dialog[open] .engine-log').textContent, /started/)
+  find('dialog[open] button').click()
+  await wait(10)
+  find('.actions [data-stage=evaluation]').click()
   for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
   assert.doesNotMatch(find('dialog[open]').textContent, /Duration/)
   assert.match(find('dialog .toolbar').textContent, /gpt-/)

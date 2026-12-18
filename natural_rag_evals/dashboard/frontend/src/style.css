@@ -90,10 +90,7 @@ summary { cursor: pointer; color: var(--accent); margin-bottom: 12px }
 .index-details dl { gap: 14px 42px }
 dt { color: var(--muted); font-size: 14px }
 dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 580 }
-.timings dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline }
-.timings dd { text-align: right }
-.actions { align-items: flex-start; margin: 16px 0 }
-.actions .log-action { flex-direction: column; align-items: start; gap: 4px }
+.actions { align-items: center; margin: 0 0 16px }
 .log-action small { font-size: 12px }
 button { font: 600 13px/1.5 system-ui, sans-serif; background: #f5f9ff; color: var(--accent); border: 1px solid #aac5ec; border-radius: 6px; padding: 6px 12px; cursor: pointer }
 button:hover:enabled { background: #e2edff }
