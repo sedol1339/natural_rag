@@ -54,7 +54,7 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
     if entry:
         if answer is None:
             answer = entry.answer
-        elif isinstance(entry, RAGAnswerAndEvalsWithTrimmedAnswer):
+        elif answer != entry.answer and isinstance(entry, RAGAnswerAndEvalsWithTrimmedAnswer):
             limit = entry.TRIM_ANSWER_SYMBOLS
             if len(answer) > limit and entry.answer == answer[:limit] + entry.TRIM_ANSWER_NOTE:
                 tail = answer[limit:]

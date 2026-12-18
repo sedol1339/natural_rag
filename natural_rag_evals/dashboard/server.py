@@ -12,9 +12,8 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import unquote
 
-from natural_rag.benchmarks import DATASET_ROOT
 from natural_rag_evals.dashboard import api
-from natural_rag_evals.dashboard.discovery import discover, local_file, scan
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, local_file, scan
 from natural_rag_evals.dashboard.logs import attempt, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
@@ -126,6 +125,6 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
-def create_server(dataset: str, port: int, *, generated: Path = DATASET_ROOT.parent / "generated") -> ThreadingHTTPServer:
+def create_server(dataset: str, port: int, *, generated: Path = PROJECT_ROOT / "generated") -> ThreadingHTTPServer:
     dashboard = Dashboard(dataset, generated)
     return ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, dashboard=dashboard))

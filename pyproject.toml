@@ -12,7 +12,6 @@ dependencies = [
 
 [project.optional-dependencies]
 judge = ["openai>=1", "httpx[socks]", "pandas", "tqdm"]
-dashboard = ["dash>=4.0.0", "dash-bootstrap-components>=2.0.4"]
 notebooks = ["ipykernel", "ipywidgets"]
 
 [build-system]

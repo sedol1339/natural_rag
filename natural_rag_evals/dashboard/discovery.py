@@ -4,11 +4,15 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from natural_rag.benchmarks import DATASET_ROOT
 from natural_rag.data import RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.dashboard.scores import Score, calculate_score, mean_score
 from natural_rag_evals.dashboard.timings import IndexTiming, load_index_timing
+
+
+# Editable installs use the checkout. Wheels contain the UI but no datasets.
+_CHECKOUT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = _CHECKOUT if (_CHECKOUT / "pyproject.toml").is_file() else Path.cwd()
 
 
 def local_file(path: Path) -> bool:
@@ -72,7 +76,7 @@ def load_run(directory: Path, dataset: RAGDataset) -> Run:
 
 
 def discover(
-    name: str, *, dataset_root: Path = DATASET_ROOT, generated: Path = DATASET_ROOT.parent / "generated",
+    name: str, *, dataset_root: Path = PROJECT_ROOT / "datasets", generated: Path = PROJECT_ROOT / "generated",
 ) -> Results:
     if not name or Path(name).name != name or name == "..":
         raise ValueError(f"Expected a dataset name, got {name!r}")

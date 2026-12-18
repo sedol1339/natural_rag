@@ -1,1 +1,1 @@
-"""Dataset snapshots for the Natural RAG dashboard."""
+"""Read-only dashboard for a single Natural RAG dataset."""
