@@ -11,7 +11,7 @@ start_judge() {
   fi
 
   local model=${JUDGE_MODEL_NAME:-google/gemini-3-flash-preview}
-  if ! LLM_PROXY_RESET_DIRECTORY=evaluate LLM_PROXY_REQUIRE_PARAMETERS=1 \
+  if ! LLM_PROXY_RESET_DIRECTORY=evaluate \
     start_llm_proxy 'evaluate/{header:X-Natural-RAG-Question-Index}/raw' "$model"; then
     stop_llm_proxy 1
     return 1

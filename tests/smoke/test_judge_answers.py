@@ -174,10 +174,13 @@ class JudgeAnswersTest(unittest.TestCase):
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
 
+        upstream_bodies = []
+
         def respond(request):
             self.assertEqual(str(request.url), "https://openrouter.ai/api/v1/chat/completions")
             self.assertEqual(request.headers["Authorization"], "Bearer upstream")
             self.assertNotIn(QUESTION_INDEX_HEADER, request.headers)
+            upstream_bodies.append(json.loads(request.content))
             return httpx.Response(200, json={
                 "choices": [{"message": {"content": json.dumps(VERDICT)}}],
                 "usage": {"total_tokens": 123},
@@ -193,10 +196,20 @@ class JudgeAnswersTest(unittest.TestCase):
                 with httpx.Client(base_url=url, trust_env=False) as client:
                     self.assertEqual(client.get("/admin/health").status_code, 200)
                     response = client.post("/admin/models", json={
-                        "model": "test-judge", "backend": "openrouter", "require_parameters": True,
+                        "model": "test-judge", "backend": "openrouter",
                     }, headers={"Authorization": "Bearer arbitrary"})
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "test-judge")
+                    for options in (
+                        {},
+                        {"response_format": {"type": "json_object"}},
+                        {"response_format": {"type": "json_schema", "json_schema": {"strict": False}}},
+                        {"response_format": {"type": "json_schema", "json_schema": {"strict": True}},
+                         "provider": {"require_parameters": False}},
+                    ):
+                        body = {"model": "test-judge", **options}
+                        self.assertEqual(client.post("/v1/chat/completions", json=body).status_code, 200)
+                        self.assertEqual(upstream_bodies[-1], body)
                     response = client.post("/admin/logging", json={
                         "directory": "custom/{header:X-Run}/{header:X-Item}/raw",
                     })
@@ -224,6 +237,9 @@ class JudgeAnswersTest(unittest.TestCase):
                     client.close()
 
         self.assertTrue((self.evals_dir / ".done").exists())
+        self.assertEqual([body["provider"] for body in upstream_bodies[-2:]], [
+            {"require_parameters": True}, {"require_parameters": True},
+        ])
         self.assertTrue((requests / "infer" / "old.json.gz").exists())
         self.assertEqual(
             {path.parent.relative_to(requests / "custom").as_posix()

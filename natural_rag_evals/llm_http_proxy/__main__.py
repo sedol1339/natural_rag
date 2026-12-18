@@ -34,6 +34,20 @@ def public_headers(headers):
             or key.lower().startswith("x-ratelimit-")}
 
 
+def require_strict_schema_support(body):
+    response_format = body.get("response_format")
+    if not isinstance(response_format, dict) or response_format.get("type") != "json_schema":
+        return False
+    schema = response_format.get("json_schema")
+    if not isinstance(schema, dict) or schema.get("strict") is not True:
+        return False
+    provider = body.setdefault("provider", {})
+    if not isinstance(provider, dict) or "require_parameters" in provider:
+        return False
+    provider["require_parameters"] = True
+    return True
+
+
 class Proxy(ThreadingHTTPServer):
     daemon_threads = False
     request_queue_size = 128
@@ -95,10 +109,7 @@ class Proxy(ThreadingHTTPServer):
                 raise ValueError("OPENROUTER_KEY is required for the OpenRouter backend")
         else:
             raise ValueError("invalid backend")
-        require_parameters = data.get("require_parameters", False)
-        if not isinstance(require_parameters, bool) or (require_parameters and backend != "openrouter"):
-            raise ValueError("require_parameters is an OpenRouter route option")
-        route = (backend, url, key, require_parameters)
+        route = (backend, url, key)
         if self.routes.setdefault(model, route) != route:
             raise ValueError("model already registered with a different backend or URL")
 
@@ -186,12 +197,10 @@ class Handler(BaseHTTPRequestHandler):
             elif body.get("stream"):
                 status, result = 400, b'{"error":{"message":"streaming is disabled"}}'
             else:
-                backend, base, key, require_parameters = self.server.routes[model]
+                backend, base, key = self.server.routes[model]
                 record["backend"] = backend
-                if require_parameters:
-                    provider = body.get("provider")
-                    body["provider"] = provider if isinstance(provider, dict) else {}
-                    body["provider"]["require_parameters"] = True
+                if (backend == "openrouter" and endpoint == "/chat/completions"
+                        and require_strict_schema_support(body)):
                     raw = json.dumps(body).encode()
                 outgoing = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
                 for name in ("OpenAI-Beta", "X-Request-ID", "Idempotency-Key", "HTTP-Referer", "X-Title"):
@@ -235,10 +244,7 @@ def main():
     with Proxy() as server:
         try:
             if model := os.getenv("LLM_PROXY_DEFAULT_MODEL"):
-                server.register({
-                    "model": model, "backend": "openrouter",
-                    "require_parameters": os.getenv("LLM_PROXY_REQUIRE_PARAMETERS") == "1",
-                })
+                server.register({"model": model, "backend": "openrouter"})
             with server.recording():
                 signal.signal(signal.SIGTERM, server.stop)
                 signal.signal(signal.SIGINT, server.stop)
