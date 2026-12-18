@@ -1,12 +1,18 @@
-import type { Summary, Run } from '../types'
+import type { Summary, Run, LogContext } from '../types'
 
 export type Tab = 'results' | 'indexing'
-export interface Selection { tab: Tab; run?: Run; question?: number; error?: string }
+export interface LogRoute extends LogContext { request: number; message: number }
+export interface Selection { tab: Tab; run?: Run; question?: number; error?: string; logs?: LogRoute }
 
-export function link(tab: Tab, run?: Run, question?: number) {
+export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, logs?: LogRoute) {
   const params = new URLSearchParams()
   if (run) params.set('config', run.config)
   if (tab === 'results' && question !== undefined) params.set('question', String(question))
+  if (logs) {
+    params.set('logs', logs.stage)
+    params.set('request', String(logs.request))
+    params.set('message', String(logs.message))
+  }
   return '#/' + tab + (params.size ? '?' + params : '')
 }
 
@@ -20,7 +26,6 @@ export function resolve(data: Summary, hash: string): Selection {
   const params = new URLSearchParams(query.join('?'))
   const config = params.get('config')
   const raw = params.get('question')
-  if (params.has('logs')) return fail('Request details are not available yet.')
   if (tab === 'indexing' && raw !== null) return fail('Indexing has no question selection.')
   if (raw !== null && (!/^\d+$/.test(raw) || !data.questions.includes(Number(raw)))) {
     return fail('Question ' + raw + ' is unavailable.')
@@ -28,10 +33,38 @@ export function resolve(data: Summary, hash: string): Selection {
   const run = config !== null ? data.runs.find(r => r.config === config)
     : tab === 'indexing' ? data.runs[0]
     : data.runs.find(r => raw === null ? Object.keys(r.cells).length : r.cells[Number(raw)])
-  if (!run) return config !== null ? fail('Pipeline “' + config + '” is unavailable.') : { tab }
-  if (tab === 'indexing') return { tab, run }
+  const hasLogs = ['logs', 'request', 'message'].some(key => params.has(key))
+  if (!run) {
+    if (config !== null) return fail('Pipeline “' + config + '” is unavailable.')
+    return hasLogs ? fail('No pipeline available for these logs.') : { tab }
+  }
+  if (tab === 'indexing') return hasLogs ? withLogs({ tab, run }, params) : { tab, run }
   const question = raw === null ? data.questions.find(i => run.cells[i]) : Number(raw)
   if (question === undefined) return fail('No results for ' + run.config + '.')
   if (!run.cells[question]) return fail('Question ' + question + ' is unavailable for ' + run.config + '.')
-  return { tab, run, question }
+  return hasLogs ? withLogs({ tab, run, question }, params) : { tab, run, question }
+}
+
+function withLogs(base: Selection & { run: Run }, params: URLSearchParams): Selection {
+  const { run, question } = base
+  const fail = (error: string) => ({ ...base, error })
+  const stage = params.get('logs')
+  if (!stage) return fail('Missing log stage.')
+  if (stage !== 'index' && stage !== 'inference' && stage !== 'evaluation') {
+    return fail('Unknown log stage “' + stage + '”.')
+  }
+  if ((stage === 'index') !== (question === undefined)) {
+    return fail('Logs for ' + stage + ' are unavailable on this tab.')
+  }
+  const count = stage === 'index' ? run.index.requests : run.cells[question!][stage]
+  if (!count) return fail('No recorded requests for ' + stage + '.')
+  const request = params.get('request') ?? '1'
+  const message = params.get('message') ?? '1'
+  if (!/^[1-9]\d*$/.test(request) || Number(request) > count) {
+    return fail('Request “' + request + '” is unavailable. Choose 1–' + count + '.')
+  }
+  if (!/^[1-9]\d*$/.test(message) || !Number.isSafeInteger(Number(message))) {
+    return fail('Invalid message number “' + message + '”.')
+  }
+  return { ...base, logs: { config: run.config, stage, question, request: Number(request), message: Number(message) } }
 }

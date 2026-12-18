@@ -2,14 +2,18 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { attempt, requests } from '../../api'
 import { duration } from '../../time'
-import type { Attempt, LogContext, RequestInfo } from '../../types'
+import type { Attempt, RequestInfo } from '../../types'
+import type { LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
 
-const props = defineProps<{ context: LogContext }>()
-defineEmits<{ close: [] }>()
+const props = defineProps<{ context: LogRoute }>()
+const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
 const rows = shallowRef<RequestInfo[]>()
-const number = ref(1)
+const number = computed({
+  get: () => props.context.request,
+  set: request => emit('update', { ...props.context, request, message: 1 }),
+})
 const current = computed(() => rows.value?.[number.value - 1])
 const detail = shallowRef<Attempt>()
 const error = ref('')
@@ -72,9 +76,10 @@ function status(row: RequestInfo) {
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
       <p v-else-if="!rows">Loading requests…</p>
-      <p v-else-if="!current">No recorded requests</p>
+      <p v-else-if="!current" role="alert">Request {{ number }} is no longer available. Reload the page.</p>
       <p v-else-if="current.unreadable" role="alert">Cannot read request {{ number }}.</p>
-      <Dialogue v-else-if="detail" :key="number" :detail />
+      <Dialogue v-else-if="detail" :key="number" :detail :number="context.message"
+                @select="emit('update', { ...context, message: $event })" />
       <p v-else>Loading conversation…</p>
     </section>
   </dialog>

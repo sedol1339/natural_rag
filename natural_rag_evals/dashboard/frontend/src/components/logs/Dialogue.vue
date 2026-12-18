@@ -1,31 +1,43 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watchPostEffect } from 'vue'
 import type { Attempt } from '../../types'
 import { dialogue } from './steps'
 
-const props = defineProps<{ detail: Attempt }>()
+const props = defineProps<{ detail: Attempt; number: number }>()
+defineEmits<{ select: [number: number] }>()
 const steps = computed(() => dialogue(props.detail))
-const number = ref(1)
-const selected = computed(() => steps.value[number.value - 1])
+const list = ref<HTMLElement>()
+const selected = computed(() => steps.value[props.number - 1])
+watchPostEffect(() => {
+  if (!selected.value || !list.value) return
+  const box = list.value
+  const active = box.querySelector('[aria-current]')
+  if (!active) return
+  const bounds = box.getBoundingClientRect()
+  const rect = active.getBoundingClientRect()
+  if (rect.top < bounds.top) box.scrollTop += rect.top - bounds.top
+  else if (rect.bottom > bounds.bottom) box.scrollTop += rect.bottom - bounds.bottom
+})
 </script>
 
 <template>
   <p v-if="detail.choices > 1" class="muted">Showing the first of {{ detail.choices }} response choices.</p>
-  <div v-if="selected" class="conversation">
-    <div class="steps" aria-label="Conversation steps">
+  <div v-if="steps.length" class="conversation">
+    <div ref="list" class="steps" aria-label="Conversation steps">
       <button v-for="(step, i) of steps" :key="i" type="button"
-              :aria-current="number === i + 1 ? 'step' : undefined" @click="number = i + 1">
+              :aria-current="number === i + 1 ? 'step' : undefined" @click="$emit('select', i + 1)">
         {{ i + 1 }} <span class="role" :data-role="step.role">{{ step.role }}</span>
         {{ step.name }} {{ step.reply ? '· Reply' : '' }}
         <span class="preview">{{ step.text.slice(0, 180) || 'Empty message' }}</span>
       </button>
     </div>
-    <article :key="number">
+    <article v-if="selected" :key="number">
       <h3>{{ number }} · {{ selected.role }} {{ selected.name }} {{ selected.reply ? '· Reply' : '' }}</h3>
       <p v-if="selected.id" class="muted">Tool call ID · {{ selected.id }}</p>
       <pre v-if="selected.text">{{ selected.text }}</pre>
       <p v-else class="muted">Empty message</p>
     </article>
+    <article v-else role="alert">Message {{ number }} is unavailable. Choose a step from 1 to {{ steps.length }}.</article>
   </div>
   <p v-else>No conversation messages recorded for this request.</p>
 </template>

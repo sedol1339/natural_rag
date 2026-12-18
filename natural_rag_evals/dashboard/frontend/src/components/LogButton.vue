@@ -8,7 +8,7 @@ const labels = { index: 'View logs', inference: 'Inference logs', evaluation: 'E
 
 <template>
   <div class="log-action">
-    <button type="button" :disabled="!count" aria-haspopup="dialog" @click="$emit('logs', { config, stage, question })">
+    <button type="button" :disabled="!count" aria-haspopup="dialog" :data-stage="stage" @click.stop="$emit('logs', { config, stage, question })">
       {{ labels[stage] }}<span v-if="stage !== 'index' && count"> ({{ count }})</span>
     </button>
     <small v-if="!count" class="muted">No recorded requests</small>

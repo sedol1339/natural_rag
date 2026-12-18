@@ -1,17 +1,56 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { summary } from './api'
-import { link, resolve } from './router'
+import { link, resolve, type LogRoute } from './router'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, Summary } from './types'
 import Results from './views/Results.vue'
 import Indexing from './views/Indexing.vue'
 
-const logs = shallowRef<LogContext>()
 const data = shallowRef<Summary>()
 const error = ref('')
 const hash = ref(location.hash)
 const selection = computed(() => data.value && resolve(data.value, hash.value))
+const logs = computed(() => selection.value?.logs)
+const contextKey = computed(() => {
+  const route = logs.value
+  return route && JSON.stringify([route.config, route.question, route.stage])
+})
+
+function openLogs(context: LogContext) {
+  const tab = context.stage === 'index' ? 'indexing' : 'results'
+  const base = link(tab, context, context.question)
+  // Back should return to the row whose button opened the dialog.
+  if (location.hash !== base) history.replaceState(null, '', base)
+  const route = { ...context, request: 1, message: 1 }
+  history.pushState({ openedLogs: true }, '', link(tab, context, context.question, route))
+  navigate()
+}
+
+function updateLogs(route: LogRoute) {
+  const tab = route.stage === 'index' ? 'indexing' : 'results'
+  history.replaceState(history.state, '', link(tab, route, route.question, route))
+  navigate()
+}
+
+function closeLogs() {
+  if (history.state?.openedLogs) {
+    history.back()
+    return
+  }
+  const current = selection.value!
+  history.replaceState(null, '', link(current.tab, current.run, current.question))
+  navigate()
+}
+
+watch(logs, (route, previous) => {
+  const current = selection.value
+  if (route || !previous || previous.config !== current?.run?.config || previous.question !== current.question) return
+  const scope = previous.stage === 'index' ? '.index-table .current' : '.timings'
+  document.querySelector<HTMLButtonElement>(scope + ' button[data-stage="' + previous.stage + '"]')
+    ?.focus({ preventScroll: true })
+}, { flush: 'post' })
+
 function navigate() { hash.value = location.hash }
 onMounted(async () => {
   window.addEventListener('hashchange', navigate)
@@ -36,11 +75,12 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
   <main>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-else-if="data && selection">
-      <p v-if="selection.error" role="alert">{{ selection.error }} <a href="#/">Reset selection</a></p>
-      <Indexing v-if="selection.tab === 'indexing'" :data :selection @logs="logs = $event" />
-      <Results v-else :data :selection @logs="logs = $event" />
+      <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question)">Return to result</a>
+        <a v-else href="#/">Reset selection</a></p>
+      <Indexing v-if="selection.tab === 'indexing'" :data :selection @logs="openLogs" />
+      <Results v-else :data :selection @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>
   </main>
-  <LogsModal v-if="logs" :context="logs" @close="logs = undefined" />
+  <LogsModal v-if="logs" :key="contextKey" :context="logs" @update="updateLogs" @close="closeLogs" />
 </template>

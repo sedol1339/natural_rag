@@ -159,7 +159,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.equal(requests.length, 1)
   find('.index-table tbody tr:last-child button').click()
   await wait(25)
-  assert.equal(window.location.hash, '#/indexing?config=next')
+  assert.equal(window.location.hash, '#/indexing?config=next&logs=index&request=1&message=1')
   assert.match(find('.current').textContent, /error.*Unconfirmed/)
   assert.match(find('.index-details').textContent, /00:04:05.000 UTC/)
   assert.match(find('.index-details').textContent, /0 ms/)
@@ -224,6 +224,7 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     select.dispatchEvent(new window.Event('change'))
     await wait(10)
   }
+  const length = window.history.length
   await choose(2)
   assert.equal(find('article'), null)
   await choose(3)
@@ -244,13 +245,79 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
     if (i === 3) assert.match(find('article').textContent, /lookup.*ID · a/)
     if (i >= 4) assert.match(find('article h3').textContent, /Reply/)
   }
+  assert.equal(window.history.length, length)
+  assert.equal(window.location.hash, link('results', run, 0) + '&logs=inference&request=3&message=6')
   assert.equal(requests.length, 7)
   await choose(4)
   assert.match(find('dialog').textContent, /No conversation messages/)
   await choose(3)
   assert.equal(find('.steps [aria-current]'), find('.steps button'))
-  find('dialog').click()
+  assert.equal(window.location.hash, link('results', run, 0) + '&logs=inference&request=3&message=1')
+  find('.steps button:last-child').click()
   await wait(10)
+  window.history.back()
+  await wait(30)
+  assert.equal(window.location.hash, link('results', run, 0))
   assert.equal(find('dialog'), null)
+  assert.equal(window.document.activeElement, find('.actions button'))
+  window.history.forward()
+  await wait(30)
+  assert.match(find('article h3').textContent, /6.*Reply/)
+  assert.equal(requests.filter(path => path.includes('questions/')).length, 1)
+  find('dialog').click()
+  await wait(30)
+  assert.equal(find('dialog'), null)
+  window.close()
+})
+
+test('log routes validate stage, request count and one-based positions', () => {
+  const pipeline = { ...run, index: { requests: 2 }, cells: { 0: { inference: 2, evaluation: 0 } } }
+  const snapshot = { ...data, runs: [pipeline] }
+  const base = link('results', pipeline, 0)
+  const route = { config, question: 0, stage: 'inference', request: 2, message: 3 }
+  assert.deepEqual(resolve(snapshot, link('results', pipeline, 0, route)).logs, route)
+  assert.deepEqual(resolve(snapshot, base + '&logs=inference').logs, { ...route, request: 1, message: 1 })
+  assert.equal(resolve(snapshot, '#/indexing?logs=index&request=2').logs.request, 2)
+  for (const suffix of ['logs=index', 'logs=evaluation', 'logs=unknown', 'message=1',
+    'logs=inference&request=0', 'logs=inference&request=3', 'logs=inference&message=0',
+    'logs=inference&message=1.5', 'logs=inference&request=-1']) {
+    const selection = resolve(snapshot, base + '&' + suffix)
+    assert.ok(selection.error, suffix)
+    assert.equal(selection.logs, undefined)
+    assert.equal(selection.question, 0)
+  }
+  assert.ok(resolve(snapshot, '#/indexing?logs=inference').error)
+})
+
+test('direct links fetch only the requested attempt and preserve the result on close', async () => {
+  const base = link('indexing', run)
+  const deep = base + '&logs=index&request=2&message='
+  const snapshot = { ...data, runs: [{ ...run, index: { requests: 2 } }] }
+  const { window, find, requests } = mount('../static', deep + '2', file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file.endsWith('/index.json')) return { requests: [{}, {}] }
+    if (file.endsWith('/index/2.json')) return { messages: [{ role: 'user', content: 'Q' }],
+      choices: 1, reply: { role: 'assistant', content: 'A' } }
+    throw new Error(file)
+  })
+  await wait(20)
+  assert.equal(find('article pre').textContent, 'A')
+  assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index.json',
+    'api/runs/a%20%26%20b/index/2.json'])
+  window.location.hash = deep + '9'
+  await wait(20)
+  assert.match(find('dialog [role=alert]').textContent, /Message 9/)
+  assert.equal(find('article pre'), null)
+  find('.steps button').click()
+  await wait(10)
+  assert.equal(window.location.hash, deep + '1')
+  assert.equal(requests.length, 3)
+  const length = window.history.length
+  find('[aria-label=Close]').click()
+  await wait(10)
+  assert.equal(window.history.length, length)
+  assert.equal(window.location.hash, base)
+  assert.equal(find('dialog'), null)
+  assert.equal(window.document.activeElement, find('.current button'))
   window.close()
 })

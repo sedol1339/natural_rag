@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watchPostEffect } from 'vue'
+import { ref, watch } from 'vue'
 import { link, type Selection } from '../router'
 import type { Summary, Score } from '../types'
 
@@ -18,7 +18,7 @@ function color(score?: Score | null) {
   return 'rgb(' + rgb.join(',') + ')'
 }
 
-watchPostEffect(() => {
+watch([() => props.selection.run, () => props.selection.question, viewport], () => {
   if (props.selection.question === undefined || !viewport.value) return
   const box = viewport.value
   const active = box.querySelector<HTMLElement>('[aria-current="true"]')
@@ -31,7 +31,7 @@ watchPostEffect(() => {
   else if (rect.right > bounds.left + box.clientWidth) box.scrollLeft += rect.right - bounds.left - box.clientWidth
   if (rect.top < top) box.scrollTop += rect.top - top
   else if (rect.bottom > bounds.top + box.clientHeight) box.scrollTop += rect.bottom - bounds.top - box.clientHeight
-})
+}, { flush: 'post' })
 </script>
 
 <template>

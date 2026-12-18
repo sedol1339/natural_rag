@@ -13,7 +13,7 @@ const props = defineProps<{ data: Summary; selection: Selection }>()
 defineEmits<{ logs: [context: LogContext] }>()
 const cards = shallowRef<[Question, Answer]>()
 const error = ref('')
-watch(() => props.selection, async ({ run, question }, _, cleanup) => {
+watch([() => props.selection.run, () => props.selection.question], async ([run, question], _, cleanup) => {
   cards.value = undefined
   error.value = ''
   if (!run || question === undefined) return
