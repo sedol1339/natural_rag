@@ -124,8 +124,9 @@ class ModelServiceTest(unittest.TestCase):
     def test_start_without_unit(self):
         self.shutdown()
         self.env["XDG_CONFIG_HOME"] = str(self.root)
-        cache_path = self.root / "shared.sqlite3"
-        self.env["LLM_PROXY_CACHE_PATH"] = str(cache_path)
+        self.env["XDG_CACHE_HOME"] = str(self.root / "cache")
+        self.env.pop("LLM_PROXY_CACHE_PATH", None)
+        cache_path = self.root / "cache" / "natural-rag" / "model-cache.sqlite3"
         common = Path("runs/common.sh").resolve()
         (self.root / "natural_rag_evals").symlink_to(Path("natural_rag_evals").resolve())
 

@@ -74,13 +74,14 @@ Python-пакет. Для просмотра достаточно базовых
 `index_id`, `count` и, если поддерживается, `index_seconds`. После сбоя
 повторный запрос начинает сборку с нуля.
 
-Чтобы включить общий SQLite-кэш запросов к моделям, задайте путь к файлу
-при старте прокси, например
+Общий SQLite-кэш запросов к моделям включён по умолчанию. Файл хранится в
+`${XDG_CACHE_HOME:-$HOME/.cache}/natural-rag/model-cache.sqlite3`.
+Чтобы выбрать другой путь, задайте его при старте прокси, например
 `LLM_PROXY_CACHE_PATH=/mnt/rag-data/model-cache.sqlite3 python -m natural_rag_evals.serve_models`.
 Для службы systemd задайте `LLM_PROXY_CACHE_PATH` в
 `~/.config/natural-rag/models.env` и перезапустите службу между прогонами.
 При запуске через `runs/common.sh` без systemd экспортируйте переменную
-до запуска демона. Без переменной кэш выключен.
+до запуска демона. Пустое значение `LLM_PROXY_CACHE_PATH` отключает кэш.
 
 Для генераций OpenRouter прокси может запрашивать `/generation` по ID
 ответа и добавлять оценку TTFT из `latency` в `metrics.first_token_at`.

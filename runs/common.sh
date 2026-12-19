@@ -5,6 +5,7 @@ ENGINE_PORT=8080
 work_dir_override=${WORK_DIR:-}
 export LLM_PROXY_PORT=${LLM_PROXY_PORT:-8100}
 export LLM_PROXY_URL=http://127.0.0.1:$LLM_PROXY_PORT
+export LLM_PROXY_CACHE_PATH=${LLM_PROXY_CACHE_PATH-${XDG_CACHE_HOME:-$HOME/.cache}/natural-rag/model-cache.sqlite3}
 
 prepare_rest_api() {
   if [[ -n ${engine_container:-} ]]; then

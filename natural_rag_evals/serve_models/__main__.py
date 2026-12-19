@@ -58,7 +58,8 @@ class Proxy(ThreadingHTTPServer):
     def __init__(self, *, openrouter_ttft=None):
         self.openrouter_ttft = (os.getenv("LLM_PROXY_OPENROUTER_TTFT", "0") != "0"
                                 if openrouter_ttft is None else openrouter_ttft)
-        cache_path = os.getenv("LLM_PROXY_CACHE_PATH")
+        default_cache_path = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "natural-rag/model-cache.sqlite3"
+        cache_path = os.getenv("LLM_PROXY_CACHE_PATH", str(default_cache_path))
         self.cache = ResponseCache(Path(cache_path).expanduser().resolve()) if cache_path else None
         super().__init__(("127.0.0.1", int(os.getenv("LLM_PROXY_PORT", "8100"))), Handler)
         root = os.getenv("LLM_PROXY_ROOT")
