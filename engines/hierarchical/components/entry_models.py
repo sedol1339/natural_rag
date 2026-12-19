@@ -31,7 +31,7 @@ class Change(BaseModel):
     new_parent: str | None = Field(description="New parent entry name, use None for root.")
 
     def model_post_init(self, __context: object):
-        if self.new_parent in ('none', '<root>', 'root'):
+        if self.new_parent in ('none', '<root>', 'root', 'null'):
             self.new_parent = None
 
 

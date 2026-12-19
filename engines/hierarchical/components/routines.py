@@ -244,6 +244,13 @@ def get_random_excerpt(base: TreeKnowledgeBase, seed: int, n_seed_entries: int =
 
 
 def apply_optimizations_inplace(base: TreeKnowledgeBase, changes: list[Change]):
-    for change in changes:
-        if change.entry in base and (change.new_parent is None or change.new_parent in base):
-            base.get_entry(change.entry).parent = change.new_parent
+    # Apply root moves first so reversing a parent-child relationship is possible.
+    for change in sorted(changes, key=lambda change: change.new_parent is not None):
+        if change.entry not in base or (change.new_parent is not None and change.new_parent not in base):
+            continue
+        if change.new_parent is not None and any(
+            ancestor.name == change.entry for ancestor in base.get_full_path(change.new_parent)
+        ):
+            routines_logger.warning(f'Skipping cyclic parent change: {change.entry!r} -> {change.new_parent!r}')
+            continue
+        base.get_entry(change.entry).parent = change.new_parent

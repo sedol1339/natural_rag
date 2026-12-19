@@ -182,7 +182,8 @@ nothing if structure is fine. \
 
 Each tree line contains an entry name followed by its summary. In `entry` and \
 `new_parent`, return the exact existing entry name only, without the summary, \
-colon separator or tree indentation. Use null for the root parent.
+colon separator or tree indentation. Use JSON null for the root parent. \
+Never create a cycle: an entry cannot be its own ancestor after the changes.
 
 {{excerpt_tree}}
 
