@@ -1,11 +1,15 @@
-"""Passage splitting and answer generation for retrieval baselines."""
+"""Passage splitting, reranking and answer generation for retrieval baselines."""
 
 import json
+from math import isfinite
+from typing import Any
 
 import tiktoken
 
 
 TOKENIZER = "cl100k_base"
+RERANK_CANDIDATES = 30
+RERANK_BATCH_SIZE = 4
 
 
 def split_documents(documents, chunk_size, chunk_overlap):
@@ -24,6 +28,36 @@ def split_documents(documents, chunk_size, chunk_overlap):
             if end == len(tokens):
                 break
     return chunks
+
+
+def passage_text(chunk):
+    title = chunk["title"]
+    return f"{title}\n\n{chunk['text']}" if title else chunk["text"]
+
+
+def rerank_passages(client, model, question, matches, top_k):
+    ranked = []
+    for start in range(0, len(matches), RERANK_BATCH_SIZE):
+        batch = matches[start:start + RERANK_BATCH_SIZE]
+        response = client.post("/rerank", cast_to=dict[str, Any], body={
+            "model": model,
+            "query": question,
+            "documents": [passage_text(match) for match in batch],
+            "return_documents": False,
+        })
+        scores = {}
+        for result in response["results"]:
+            index, score = result["index"], result["relevance_score"]
+            if type(index) is not int or index in scores or not 0 <= index < len(batch):
+                raise ValueError("invalid index in rerank response")
+            if type(score) not in (int, float) or not isfinite(score):
+                raise ValueError("invalid score in rerank response")
+            scores[index] = score
+        if len(scores) != len(batch):
+            raise ValueError("rerank response did not score every candidate")
+        ranked.extend(dict(match, rerank_score=scores[index]) for index, match in enumerate(batch))
+    ranked.sort(key=lambda match: match["rerank_score"], reverse=True)
+    return ranked[:top_k]
 
 
 def answer_from_passages(generator, model, question, matches, *, agent_description=None):

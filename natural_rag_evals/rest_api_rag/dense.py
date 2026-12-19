@@ -9,6 +9,7 @@ from openai import OpenAI
 
 from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
 from natural_rag_evals.rest_api_rag.passages import TOKENIZER, split_documents
+from natural_rag_evals.rest_api_rag.passages import passage_text as embedding_text
 from natural_rag_evals.rest_api_rag.server import parse_json
 
 
@@ -39,11 +40,6 @@ def validate_dense_arguments(parser, args):
         args.embed_query_prefix = QWEN_QUERY_PREFIX if model.startswith("qwen3-embedding") else ""
     if not 0 <= args.chunk_overlap < args.chunk_size or args.chunk_size < 8:
         parser.error("require chunk size >= 8 and 0 <= chunk overlap < chunk size")
-
-
-def embedding_text(chunk):
-    title = chunk["title"]
-    return f"{title}\n\n{chunk['text']}" if title else chunk["text"]
 
 
 def normalize(vectors, count):

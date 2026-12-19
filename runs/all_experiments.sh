@@ -64,6 +64,20 @@ if [[ ${RUN_BM25:-0} == 1 ]]; then
   stop_models
 fi
 
+# BM25 с Qwen3-Reranker-0.6B на готовом индексе bm25. Включить явно.
+if [[ ${RUN_BM25_RERANK:-0} == 1 ]]; then
+  DATASET_NAME=${BM25_RERANK_DATASET:-bl_medium}
+  source engines/bm25/configs/bm25_rerank.sh
+  USE_INDEX=bm25
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_models
+fi
+
 # Dense 512 с Qwen3-Reranker-0.6B. Включить явно.
 if [[ ${RUN_DENSE_RERANK:-0} == 1 ]]; then
   DATASET_NAME=${DENSE_RERANK_DATASET:-bl_medium}

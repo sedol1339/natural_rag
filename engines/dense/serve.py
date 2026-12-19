@@ -16,6 +16,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     index_health,
 )
+from natural_rag_evals.rest_api_rag.passages import RERANK_CANDIDATES
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
@@ -27,7 +28,6 @@ from components.models import Models
 
 ENGINE_VERSION = "0.1.0"
 LOG = logging.getLogger(__name__)
-RERANK_CANDIDATES = 30
 
 
 def answer_params(params):

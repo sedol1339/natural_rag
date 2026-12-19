@@ -18,7 +18,12 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.passages import TOKENIZER, answer_from_passages
+from natural_rag_evals.rest_api_rag.passages import (
+    RERANK_CANDIDATES,
+    TOKENIZER,
+    answer_from_passages,
+    rerank_passages,
+)
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
@@ -122,7 +127,11 @@ class BM25Server(EngineServer):
             raise ValueError("question must be a non-empty string")
         started = perf_counter()
         try:
-            matches = search(self.database_path, question, top_k)
+            rerank_model = self.options.rerank_model
+            candidate_count = max(RERANK_CANDIDATES, top_k) if rerank_model else top_k
+            matches = search(self.database_path, question, candidate_count)
+            if rerank_model:
+                matches = rerank_passages(self.generator, rerank_model, question, matches, top_k)
             answer = answer_from_passages(
                 self.generator, self.options.answer_model, question, matches,
                 agent_description=self.manifest.get("agent_description"),
@@ -141,6 +150,7 @@ def main():
     parser.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
+    parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
     parser.add_argument("--chunk-size", type=int, default=512)
     parser.add_argument("--chunk-overlap", type=int, default=64)
     parser.add_argument("--top-k", type=int, default=10)
