@@ -93,13 +93,19 @@ class Provider(BaseHTTPRequestHandler):
             self.server.errors.append(str(exc))
             self.send_error(400, str(exc))
             return
+        finish_reason = "stop"
+        if request.get("response_format", {}).get("json_schema", {}).get("name") == "Changes":
+            self.server.optimization_calls += 1
+            if self.server.optimization_calls == 1:
+                output = '{"changes": [{"entry": "garden", "new_parent'
+                finish_reason = "abort"
         result = {
             "id": "fixture",
             "object": "chat.completion",
             "created": 0,
             "model": request["model"],
             "choices": [{
-                "index": 0, "finish_reason": "stop",
+                "index": 0, "finish_reason": finish_reason,
                 "message": {"role": "assistant", "content": output},
             }],
         }
@@ -115,6 +121,7 @@ class Provider(BaseHTTPRequestHandler):
 def provider():
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         server.calls = []
+        server.optimization_calls = 0
         server.embedding_calls = []
         server.errors = []
         thread = Thread(target=server.serve_forever)
@@ -209,7 +216,8 @@ class HierarchicalAPITest(unittest.TestCase):
                 stages = index / "dump_stages"
                 self.assertEqual(sorted(path.name for path in stages.glob("*.txt")),
                                  ["step_0000.txt", "step_0001.txt"])
-                self.assertTrue((stages / "step_0000.log").is_file())
+                self.assertIn("Skipping OPTIMIZING: ValidationError", (stages / "step_0000.log").read_text())
+                self.assertEqual(stub.optimization_calls, 2)
                 final_tree = (stages / "step_0001.txt").read_text()
                 self.assertIn("garden", final_tree.lower())
                 self.assertIn("observatory", final_tree.lower())

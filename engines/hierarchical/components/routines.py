@@ -7,7 +7,7 @@ from itertools import chain, islice
 
 import numpy as np
 import pandas as pd
-from openai import LengthFinishReasonError
+from openai import LengthFinishReasonError, OpenAIError
 from pydantic import ValidationError
 
 if TYPE_CHECKING:
@@ -173,12 +173,17 @@ async def refine_entries(
 
 async def propose_optimizations(llm: LLM, base: TreeKnowledgeBase, excerpt: Excerpt) -> list[Change]:
     excerpt_text = '\n'.join(excerpt.to_lines())
-    proposed_changes = cast(Changes, await llm.chat_completion(
-        [{"role": "user", "content": OPTIMIZE_PROMPT.format(
-            excerpt_tree=excerpt_text,
-        )}],
-        output_schema=Changes,
-    )).changes
+    try:
+        proposed_changes = cast(Changes, await llm.chat_completion(
+            [{"role": "user", "content": OPTIMIZE_PROMPT.format(
+                excerpt_tree=excerpt_text,
+            )}],
+            output_schema=Changes,
+            max_retries=0,
+        )).changes
+    except (OpenAIError, ValueError) as exc:
+        routines_logger.warning('Skipping OPTIMIZING: %s', type(exc).__name__)
+        return []
 
     entries = base.entries()
     names_by_label = {f'{entry.name}: {entry.summary}': entry.name for entry in entries.values()}

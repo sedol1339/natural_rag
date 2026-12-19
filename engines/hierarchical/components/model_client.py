@@ -9,7 +9,7 @@ Schema = TypeVar("Schema", bound=BaseModel)
 
 
 class LLM(Protocol):
-    async def chat_completion(self, messages, output_schema: type = str): ...
+    async def chat_completion(self, messages, output_schema: type = str, *, max_retries: int | None = None): ...
 
 
 class OpenAILLM:
@@ -21,22 +21,27 @@ class OpenAILLM:
         self.max_completion_tokens = max_completion_tokens
 
     @overload
-    async def chat_completion(self, messages, output_schema: type[str] = str) -> str: ...
+    async def chat_completion(
+        self, messages, output_schema: type[str] = str, *, max_retries: int | None = None,
+    ) -> str: ...
 
     @overload
-    async def chat_completion(self, messages, output_schema: type[Schema]) -> Schema: ...
+    async def chat_completion(
+        self, messages, output_schema: type[Schema], *, max_retries: int | None = None,
+    ) -> Schema: ...
 
-    async def chat_completion(self, messages, output_schema=str):
+    async def chat_completion(self, messages, output_schema=str, *, max_retries: int | None = None):
+        client = self.client if max_retries is None else self.client.with_options(max_retries=max_retries)
         kwargs = {
             "model": self.model_name,
             "messages": messages,
             "max_completion_tokens": self.max_completion_tokens,
         }
         if output_schema is str:
-            response = await self.client.chat.completions.create(**kwargs)
+            response = await client.chat.completions.create(**kwargs)
             result = response.choices[0].message.content
         else:
-            response = await self.client.chat.completions.parse(
+            response = await client.chat.completions.parse(
                 **kwargs, response_format=output_schema,
             )
             result = response.choices[0].message.parsed
