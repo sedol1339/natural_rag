@@ -5,7 +5,6 @@ import logging
 import re
 from collections.abc import Iterator
 from dataclasses import asdict
-from fnmatch import fnmatchcase
 from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
@@ -106,10 +105,13 @@ def summary(results: Results) -> dict:
     patterns = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     groups = {name: [] for name in patterns}
     for config in results.runs:
-        group = "Other"
-        for name, globs in patterns.items():
-            if any(fnmatchcase(config, pattern) for pattern in globs):
-                group = name
+        matches = [
+            name for name, regexes in patterns.items()
+            if any(re.fullmatch(pattern, config) for pattern in regexes)
+        ]
+        if len(matches) > 1:
+            raise ValueError(f"Config {config!r} matches multiple groups: {', '.join(matches)}")
+        group = matches[0] if matches else "Other"
         groups.setdefault(group, []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,

@@ -1,6 +1,6 @@
 {
-  "Dense": ["dense*"],
-  "Graph": ["hipporag*", "fast_graphrag*", "nano_graphrag*", "lightrag*", "ragu*", "wikontic*"],
-  "Agent": ["agent*"],
-  "Reference": ["nocorpus*", "agent_deepseek*", "agent_gpt*", "agent_qwen3*"]
+  "Dense": ["dense.*"],
+  "Graph": ["hipporag.*", "fast_graphrag.*", "nano_graphrag.*", "lightrag.*", "ragu.*", "wikontic.*"],
+  "Agent": ["agent(?!_deepseek|_gpt|_qwen3).*"],
+  "Reference": ["nocorpus.*", "agent_deepseek.*", "agent_gpt.*", "agent_qwen3.*"]
 }
