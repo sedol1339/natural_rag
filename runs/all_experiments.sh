@@ -4,9 +4,9 @@ set -euo pipefail
 source runs/common.sh
 start_llm_proxy
 
-# RAGU, Qwen3.6-35B-A3B и локальный графовый поиск
+# RAGU, Qwen3.6-35B-A3B и локальный графовый поиск с контекстом 30k
 DATASET_NAME=bl_medium
-source engines/ragu/configs/ragu_local.sh
+source engines/ragu/configs/ragu_local_30k.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
@@ -16,7 +16,7 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
-# RAGU с контекстом 12k на готовом индексе ragu_local
+# RAGU с контекстом 12k на готовом индексе ragu_local_30k
 DATASET_NAME=bl_medium
 source engines/ragu/configs/ragu_local_12k.sh
 source runs/set_paths.sh
@@ -27,7 +27,7 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
-# RAGU с контекстом 8k на готовом индексе ragu_local
+# RAGU с контекстом 8k на готовом индексе ragu_local_30k
 DATASET_NAME=bl_medium
 source engines/ragu/configs/ragu_local_8k.sh
 source runs/set_paths.sh

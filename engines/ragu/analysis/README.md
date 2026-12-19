@@ -15,7 +15,7 @@
 ```bash
 sudo apt-get install graphviz
 engines/ragu/.venv/bin/python engines/ragu/analysis/render_graph.py \
-  --index-dir generated/bl_medium/ragu_local/index
+  --index-dir generated/bl_medium/ragu_local_30k/index
 ```
 
 Результат по умолчанию сохраняется в `graph.svg` рядом с `index/`.

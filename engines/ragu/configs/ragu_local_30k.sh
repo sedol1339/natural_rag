@@ -1,4 +1,4 @@
-CONFIG_NAME=ragu_local
+CONFIG_NAME=ragu_local_30k
 
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base
@@ -15,5 +15,5 @@ run_rest_api() {
     --decision-model-name '' --openai-rate-min-delay 2 --openai-rate-max-simultaneous 10 \
     --max-completion-tokens auto --llm-cache /work \
     --index-params '{"simple_chunk_size":2048,"simple_chunk_overlap":0,"use_llm_summarization":true}' \
-    --query-params '{"query_engine":"local","qa_top_k":20,"use_chunks":true,"use_summary":false}'
+    --query-params '{"query_engine":"local","qa_top_k":20,"use_chunks":true,"use_summary":false,"context_budget":30000}'
 }

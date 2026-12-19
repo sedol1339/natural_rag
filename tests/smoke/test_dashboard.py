@@ -36,7 +36,7 @@ class DashboardTest(unittest.TestCase):
     def test_config_groups(self):
         expected = {
             "Dense": ["dense_512"],
-            "Graph": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local", "wikontic"],
+            "Graph": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
             "Agent": ["agent_bash"],
             "Reference": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
             "Other": ["custom"],
