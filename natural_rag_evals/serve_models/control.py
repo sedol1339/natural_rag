@@ -24,9 +24,8 @@ def main(command, *args):
         parser.add_argument("backend", choices=("openrouter", "vllm", "llamacpp"))
         parser.add_argument("name")
         parser.add_argument("--alias")
-        parser.add_argument("--tools", action="store_true")
         options = parser.parse_args(args)
-        payload = resolve_model(options.backend, options.name, port, alias=options.alias, tools=options.tools)
+        payload = resolve_model(options.backend, options.name, port, alias=options.alias)
         endpoint = "models"
     elif command == "logging/root":
         payload["log_embeddings"] = os.getenv("LLM_LOG_EMBEDDINGS") == "full"

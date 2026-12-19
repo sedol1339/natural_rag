@@ -182,7 +182,7 @@ class ModelServiceTest(unittest.TestCase):
 
     def test_lifecycle(self):
         self.assertEqual(self.client.post("/admin/models", json={}).status_code, 403)
-        serve = "LLM_GPUS=3 serve_models vllm Qwen3.6-35B-A3B-BF16 --alias test --tools"
+        serve = "LLM_GPUS=3 serve_models vllm Qwen3.6-35B-A3B-BF16-thinking --alias test"
         self.shell(serve)
         pid = self.wait_file("test")
         self.shell(serve)
@@ -224,7 +224,7 @@ class ModelServiceTest(unittest.TestCase):
         self.shutdown()
         self.env["LLM_PROXY_CACHE_PATH"] = str(self.root / "cache" / "shared.sqlite3")
         self.start_proxy()
-        serve = "serve_models vllm Qwen3.6-35B-A3B-BF16 --alias test --tools"
+        serve = "serve_models vllm Qwen3.6-35B-A3B-BF16-thinking --alias test"
         self.shell(serve)
         chat = {"model": "test", "prompt": "retry"}
         embedding = {"model": "test", "input": "text"}

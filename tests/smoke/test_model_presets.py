@@ -10,6 +10,7 @@ from natural_rag_evals.serve_models.presets import PRESETS, resolve_model
 
 
 QWEN = "Qwen3.6-35B-A3B-BF16"
+QWEN_THINKING = "Qwen3.6-35B-A3B-BF16-thinking"
 GTE = "gte-multilingual-base-FP16"
 GGUF = "Qwen3.6-35B-A3B-Q4_K_M"
 
@@ -37,7 +38,8 @@ class PresetTest(unittest.TestCase):
     def test_agent_overrides(self):
         del os.environ["MODELS_DIR"]
         os.environ.update(LLM_MODEL_PATH=str(self.root), LLM_GPUS="2", LLM_CONTEXT_SIZE="4096")
-        llm = resolve_model("vllm", QWEN, 8100, tools=True)
+        llm = resolve_model("vllm", QWEN_THINKING, 8100)
+        self.assertEqual(llm["model"], "Qwen3.6-35B-A3B")
         self.assertEqual(llm["gpus"], "2")
         self.assertIn("4096", llm["args"])
         self.assertIn("qwen3_coder", llm["args"])

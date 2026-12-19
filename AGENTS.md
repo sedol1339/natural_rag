@@ -104,7 +104,8 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
      `serve_models vllm gte-multilingual-base-FP16 || return`.
      Для llama.cpp используйте `serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M || return`.
      Движку передавайте имя из поля `model` или заданный через `--alias` алиас.
-     Для вызова инструментов Qwen в vLLM добавьте `--tools`.
+     Для вызова инструментов Qwen в vLLM используйте пресет
+     `Qwen3.6-35B-A3B-BF16-thinking`.
    - Поле `path` пресета задаёт каталог vLLM или файл GGUF относительно
      `MODELS_DIR`. Несколько пресетов могут указывать один путь.
      Для переопределения используйте `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS`
