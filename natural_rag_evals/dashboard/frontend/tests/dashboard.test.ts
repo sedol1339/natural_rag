@@ -29,7 +29,7 @@ test('round trip, sparse results and invalid selections', () => {
   }
 })
 
-function mount(root, hash, load) {
+function mount(root, hash, load, setup = () => {}) {
   const read = file => readFileSync(path(root, file), 'utf8')
   const dom = new JSDOM(read('index.html'), {
     url: 'https://example.test/bench/' + hash, runScripts: 'outside-only',
@@ -42,6 +42,7 @@ function mount(root, hash, load) {
     requests.push(file)
     return { ok: true, json: () => load(file, options.signal), text: () => load(file) }
   }
+  setup(window)
   window.eval(read(window.document.querySelector('script').getAttribute('src')))
   return { window, requests, find: selector => window.document.querySelector(selector) }
 }
@@ -581,24 +582,58 @@ test('inference requests tab lists questions and returns from the log viewer', a
 
 
 test('indexing waterfall uses elapsed time, draws TTFT and handles missing timing', async () => {
-  const snapshot = { ...data, runs: [{ ...run, index: { requests: 3 } }] }
+  const snapshot = { ...data, runs: [{ ...run, index: { requests: 2001 } }] }
   const base = link('indexing', run, undefined, undefined, 'waterfall')
+  let plotTop = 0
+  let plotWidth = 100
+  const rectangles = []
   const { window, find, requests } = mount('../static', base, file => {
     if (file === 'api/summary.json') return snapshot
     if (file.endsWith('/index/waterfall.json')) return { requests: [
       { number: 2, start_ms: 0, duration_ms: 1000, ttft_ms: 250 },
       { number: 1, start_ms: 500, duration_ms: 500, ttft_ms: null },
+      ...Array.from({ length: 1998 }, (_, index) =>
+        ({ number: index + 3, start_ms: 900, duration_ms: 100, ttft_ms: null })),
     ], skipped: 1 }
     throw new Error(file)
+  }, window => {
+    window.innerHeight = 100
+    window.requestAnimationFrame = draw => window.setTimeout(draw, 0)
+    window.cancelAnimationFrame = frame => window.clearTimeout(frame)
+    window.ResizeObserver = class { observe() {} disconnect() {} }
+    window.HTMLElement.prototype.getBoundingClientRect = () => ({ top: plotTop })
+    Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { get: () => plotWidth })
+    window.HTMLCanvasElement.prototype.getContext = () => ({
+      fillStyle: '',
+      clearRect() { rectangles.length = 0 },
+      setTransform() {},
+      fillRect(...rect) { rectangles.push([this.fillStyle, ...rect]) },
+    })
   })
   await wait(25)
   assert.equal(find('.request-tabs a[aria-current]').textContent, 'Indexing waterfall')
   assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index/waterfall.json'])
-  assert.equal(window.document.querySelectorAll('.waterfall-row').length, 2)
-  assert.equal(find('.request-number'), null)
-  assert.equal(find('.bar .waiting').style.width, '25%')
-  assert.equal(find('.bar.unknown').style.left, '50%')
-  assert.equal(find('.bar.unknown').style.width, '50%')
+  const plot = find('.waterfall-rows')
+  const canvas = plot.querySelector('canvas')
+  assert.deepEqual(Array.from(plot.children), [canvas])
+  assert.equal(plot.style.height, '4000px')
+  assert.equal(canvas.height, 200)
+  assert.deepEqual(rectangles.slice(0, 3), [
+    ['#e6a23c', 0, 0, 25, 2],
+    ['#3478c8', 25, 0, 75, 2],
+    ['#a0aab6', 50, 2, 50, 2],
+  ])
+  plotTop = -3900
+  window.dispatchEvent(new window.Event('scroll'))
+  await wait(10)
+  assert.equal(canvas.style.top, '3800px')
+  assert.equal(rectangles.length, 100)
+  assert.deepEqual(rectangles.at(-1), ['#a0aab6', 90, 198, 10, 2])
+  plotWidth = 200
+  window.dispatchEvent(new window.Event('resize'))
+  await wait(10)
+  assert.equal(canvas.width, 200)
+  assert.deepEqual(rectangles.at(-1), ['#a0aab6', 180, 198, 20, 2])
   assert.match(find('.index-details .muted').textContent, /1 requests have no valid timing/)
   assert.equal(find('.waterfall-chart button'), null)
   assert.equal(find('.request-range'), null)
