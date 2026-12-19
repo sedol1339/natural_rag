@@ -35,10 +35,10 @@ class DashboardTest(unittest.TestCase):
 
     def test_config_groups(self):
         expected = {
-            "Dense_Qwen_3.6_35B": ["dense_512"],
-            "Graph_Qwen_3.6_35B": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
-            "Agent_Qwen_3.6_35B": ["agent_bash_thinking", "agent_dense_bash_tools"],
-            "Reference": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
+            "Dense & BM25 (Qwen 3.6 35B)": ["bm25", "bm25_rerank", "dense_512"],
+            "Graph (Qwen 3.6 35B)": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
+            "Agent (Qwen 3.6 35B)": ["agent_bash_thinking", "agent_dense_bash_tools"],
+            "Reference (other models & comparison)": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
             "Other": ["custom"],
         }
         for configs in expected.values():
