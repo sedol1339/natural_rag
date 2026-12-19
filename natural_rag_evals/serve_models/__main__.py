@@ -1,17 +1,19 @@
 """Manage model servers and route OpenAI-compatible requests to local models and OpenRouter."""
 
+import argparse
 import base64
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import secrets
 import signal
 import sqlite3
 from threading import Event, Lock, Thread
-from time import perf_counter
+from time import perf_counter, sleep
 
 import httpx
 
@@ -53,7 +55,9 @@ class Proxy(ThreadingHTTPServer):
     daemon_threads = False
     request_queue_size = 128
 
-    def __init__(self):
+    def __init__(self, *, openrouter_ttft=None):
+        self.openrouter_ttft = (os.getenv("LLM_PROXY_OPENROUTER_TTFT", "1") != "0"
+                                if openrouter_ttft is None else openrouter_ttft)
         cache_path = os.getenv("LLM_PROXY_CACHE_PATH")
         self.cache = ResponseCache(Path(cache_path).expanduser().resolve()) if cache_path else None
         super().__init__(("127.0.0.1", int(os.getenv("LLM_PROXY_PORT", "8100"))), Handler)
@@ -299,6 +303,10 @@ class Handler(BaseHTTPRequestHandler):
                                 status, headers, result = saved
                     if cache:
                         record["cache_hit"] = saved is not None
+                    if (backend == "openrouter" and self.server.openrouter_ttft
+                            and endpoint in {"/chat/completions", "/completions", "/responses"}
+                            and not record.get("cache_hit") and cacheable_response(status, headers, result)):
+                        result = self.openrouter_metrics(client, base, outgoing, result, started_at, timing, mark)
                 except sqlite3.Error:
                     logging.exception("Model response cache failed")
                     record["error"] = "Model response cache failed"
@@ -329,6 +337,45 @@ class Handler(BaseHTTPRequestHandler):
                 mark("finished")
                 self.server.recorder.submit(directory, record)
 
+    def openrouter_metrics(self, client, base, outgoing, result, started_at, timing, mark):
+        body = json.loads(result)
+        generation_id = body.get("id")
+        if not isinstance(generation_id, str) or not generation_id.startswith("gen-"):
+            return result
+        mark("generation_metadata_sent")
+        try:
+            # The generation record can appear a few seconds after completion.
+            for delay in (0, 0.5, 1, 2):
+                if delay:
+                    sleep(delay)
+                response = self.server.clients[client].get(
+                    base + "/generation", params={"id": generation_id},
+                    headers={"Authorization": outgoing["Authorization"]}, timeout=5,
+                )
+                if response.status_code != 404:
+                    break
+            response.raise_for_status()
+            data = response.json()["data"]
+            latency = data.get("latency")
+            if (type(latency) not in (int, float) or not math.isfinite(latency)
+                    or not 0 <= latency <= timing["response_complete"] - timing["upstream_sent"]):
+                logging.warning("Invalid OpenRouter latency for %s", generation_id)
+                return result
+            first = datetime.fromisoformat(started_at) + timedelta(milliseconds=timing["upstream_sent"] + latency)
+            metrics = body.get("metrics")
+            if not isinstance(metrics, dict):
+                metrics = {}
+            metrics.update(first_token_at=first.isoformat(), first_token_source="openrouter_latency_estimate",
+                           time_to_first_token_ms=latency, openrouter_latency_ms=latency,
+                           openrouter_generation_time_ms=data.get("generation_time"))
+            body["metrics"] = metrics
+            return json.dumps(body, ensure_ascii=False).encode()
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            logging.warning("OpenRouter generation metadata unavailable for %s: %s", generation_id, type(exc).__name__)
+            return result
+        finally:
+            mark("generation_metadata_complete")
+
     def forward(self, client, url, body, outgoing, record, mark):
         mark("upstream_sent")
         chunks = []
@@ -351,8 +398,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--openrouter-ttft", action=argparse.BooleanOptionalAction, default=None,
+                        help="Fetch OpenRouter generation latency (default: enabled)")
+    args = parser.parse_args()
     try:
-        server = Proxy()
+        server = Proxy(openrouter_ttft=args.openrouter_ttft)
     except (OSError, sqlite3.Error) as exc:
         raise SystemExit(f"Cannot start model proxy: {exc}") from exc
     with server:

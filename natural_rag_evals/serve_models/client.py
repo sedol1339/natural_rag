@@ -65,8 +65,8 @@ def logged_first_token(index: int, answer: str) -> str | None:
                 if (isinstance(content, str) and content.strip() == answer.strip()
                         and not message.get("tool_calls")):
                     metrics = body.get("metrics") or {}
-                    local_generation = record.get("backend") in {"local", "llama"} and not record.get("cache_hit")
-                    matches.append(metrics.get("first_token_at") if local_generation else None)
+                    measured_generation = record.get("backend") in {"local", "llama", "openrouter"} and not record.get("cache_hit")
+                    matches.append(metrics.get("first_token_at") if measured_generation else None)
         except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
             logging.warning("Cannot identify final generation in %s", path)
             return None
