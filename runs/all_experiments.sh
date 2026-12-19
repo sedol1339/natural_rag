@@ -275,7 +275,7 @@ fi
 # Bash-агент с DeepSeek V4.1 Flash 1017 и введением llms.txt через OpenRouter.
 if [[ ${RUN_AGENT_DEEPSEEK_LLMS:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
-  source engines/agent/configs/agent_deepseek_v4_1_flash_1017_bash_llms.sh
+  source engines/agent/configs/agent_deepseek_4.1_bash_llms.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"

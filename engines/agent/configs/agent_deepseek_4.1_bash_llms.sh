@@ -1,4 +1,4 @@
-CONFIG_NAME=agent_deepseek_v4_1_flash_1017_bash_llms
+CONFIG_NAME=agent_deepseek_4.1_bash_llms
 source engines/agent/run.sh
 
 run_rest_api() {
