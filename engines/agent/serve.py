@@ -6,15 +6,10 @@ import os
 from pathlib import Path
 from time import perf_counter
 
-from openai import OpenAIError
-
 from components.agent import Sandbox, run_agent
 from components.guide import build_guide
 from components.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.dense import (
-    DenseIndex, DenseRetriever, add_dense_arguments, validate_dense_arguments,
-)
 from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
     write_staging_json,
@@ -52,6 +47,8 @@ class AgentServer(EngineServer):
         self.retriever = None
         self.dense_index = None
         if getattr(options, "dense_top_k", None):
+            from natural_rag_evals.rest_api_rag.dense import DenseIndex, DenseRetriever
+
             self.retriever = DenseRetriever(resources, options)
         self.root = options.index_dir
         self.root.mkdir(parents=True, exist_ok=True)
@@ -103,7 +100,10 @@ class AgentServer(EngineServer):
                     print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
             if self.retriever:
                 files = {doc["id"]: path for doc, path in zip(documents, paths, strict=True)}
-                self.dense_index = self.retriever.build(documents, manifest, files=files)
+                try:
+                    self.dense_index = self.retriever.build(documents, manifest, files=files)
+                except Exception as exc:
+                    raise APIError(502, f"Dense indexing failed ({type(exc).__name__})") from exc
                 self.dense_index.save(self.root)
             if self.options.guide_model:
                 guide, trace = build_guide(self.options, self.sandbox, description)
@@ -114,8 +114,6 @@ class AgentServer(EngineServer):
             write_staging_json(self.staging, manifest, mode="xb")
             self.staging.replace(self.path)
             (self.root / INDEX_DONE).touch(exist_ok=False)
-        except (OpenAIError, ValueError) as exc:
-            raise APIError(502, f"index model failure ({type(exc).__name__})") from exc
         except OSError as exc:
             raise APIError(500, "index I/O failed") from exc
         self.manifest = manifest
@@ -132,21 +130,26 @@ class AgentServer(EngineServer):
                 or type(params.get("debug", True)) is not bool
                 or type(params.get("max_steps", 2)) is not int or params.get("max_steps", 2) < 2):
             raise ValueError("expected debug (boolean), max_steps (integer >= 2)")
-        try:
-            context = None
-            if self.retriever:
+        context = None
+        if self.retriever:
+            try:
                 context = self.retriever.search(self.dense_index, question, self.options.dense_top_k)
+            except Exception as exc:
+                raise APIError(502, f"Dense retrieval failed ({type(exc).__name__})") from exc
+        try:
             return run_agent(
                 self.options, self.sandbox, question, self.manifest["agent_description"],
                 params, self.guide, context=context, require_first_tool=self.options.require_first_tool,
             )
         except APIError:
             raise
-        except (OpenAIError, OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             raise APIError(502, f"model or sandbox failure ({type(exc).__name__})") from exc
 
 
 if __name__ == "__main__":
+    from natural_rag_evals.rest_api_rag.dense import add_dense_arguments, validate_dense_arguments
+
     parser = server_parser(__doc__)
     add_dense_arguments(parser)
     parser.add_argument("--dense-top-k", type=int, help="Retrieve passages before the first tool call")
