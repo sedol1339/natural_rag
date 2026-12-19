@@ -160,6 +160,7 @@ if __name__ == "__main__":
     parser.add_argument("--require-first-tool", action="store_true")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--llm-model", default="gpt-4o-mini")
+    parser.add_argument("--max-completion-tokens", type=int, help="Token limit per answer-model completion")
     parser.add_argument("--sandbox-socket", default="/ipc/agent.sock")
     parser.add_argument("--max-steps", type=int, default=16)
     parser.add_argument("--max-calls", type=int, default=24)
@@ -174,4 +175,6 @@ if __name__ == "__main__":
         parser.error("guide generation requires bash and >= 2 guide steps")
     if args.max_steps < 2 or args.max_calls < 1 or args.model_timeout < 1:
         parser.error("expected max-steps >= 2 and positive limits")
+    if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
+        parser.error("--max-completion-tokens must be positive")
     run_server(lambda: AgentServer(args))

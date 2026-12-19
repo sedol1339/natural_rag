@@ -42,6 +42,8 @@ class Sandbox:
 
 def complete(options, messages, tools, *, tool_choice="auto"):
     payload = {"model": options.llm_model, "messages": messages}
+    if options.max_completion_tokens is not None:
+        payload["max_completion_tokens"] = options.max_completion_tokens
     if tools:
         payload.update(tools=tools, tool_choice=tool_choice)
     headers = {"Content-Type": "application/json"}

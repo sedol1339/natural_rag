@@ -22,6 +22,7 @@ Hard limit: {MAX_CHARS} Unicode characters including spaces."""
 def build_guide(options, sandbox, description):
     model = copy(options)
     model.llm_model = options.guide_model
+    model.max_completion_tokens = None
     model.model_timeout = max(600, model.model_timeout)
     model.tools = ["bash"]
     model.max_steps = options.guide_steps
