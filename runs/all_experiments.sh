@@ -216,6 +216,20 @@ if [[ ${RUN_DENSE_AGENT_TOOLS_LLMS:-0} == 1 ]]; then
   stop_models
 fi
 
+# Bash-агент с thinking, десятью фрагментами Dense и введением llms.txt.
+if [[ ${RUN_DENSE_AGENT_THINKING_LLMS:-0} == 1 ]]; then
+  DATASET_NAME=bl_medium
+  source engines/agent/configs/agent_dense_bash_thinking_llms.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_models
+fi
+
 # Бейзлайн без корпуса через OpenRouter. Включить явно.
 if [[ ${RUN_NOCORPUS:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
