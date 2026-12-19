@@ -15,24 +15,43 @@ import httpx
 
 FAKE = """#!/usr/bin/env python3
 from http.server import BaseHTTPRequestHandler, HTTPServer
-import json, os, sys
+import json, os, sys, time
 from pathlib import Path
 args = sys.argv
-name = args[args.index("--served-model-name") + 1]
+llama = Path(args[0]).name == 'docker'
+if llama and args[1] != 'run':
+    sys.exit(0)
+name_arg = '--alias' if llama else '--served-model-name'
+name = args[args.index(name_arg) + 1]
 Path(name).write_text(str(os.getpid()))
 if name == 'broken':
     sys.exit(1)
 if name == 'slow':
-    import time
     time.sleep(120)
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        assert self.headers["Authorization"] == "Bearer " + os.environ["VLLM_API_KEY"]
+        if self.path != '/health':
+            key = os.environ['LLAMA_API_KEY' if llama else 'VLLM_API_KEY']
+            assert self.headers['Authorization'] == 'Bearer ' + key
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps({"data": [{"id": name}], "gpu": os.environ["CUDA_VISIBLE_DEVICES"]}).encode())
-    do_POST = do_GET
+
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        assert request['model'] == name
+        if llama:
+            assert request['cache_prompt'] is False
+        if self.path == '/v1/chat/completions' and name == 'embedder':
+            self.send_error(404)
+            return
+        if self.path == '/v1/chat/completions' or 'input' in request:
+            with Path(f'{name}.warmup').open('a') as log:
+                print(self.path, file=log)
+            if name == 'slow-warmup':
+                time.sleep(120)
+        self.do_GET()
 
 HTTPServer(("127.0.0.1", int(args[args.index("--port") + 1])), Handler).serve_forever()
 """
@@ -46,13 +65,14 @@ class ModelServiceTest(unittest.TestCase):
         binary = self.root / "vllm"
         binary.write_text(FAKE)
         binary.chmod(0o700)
+        (self.root / "docker").symlink_to(binary)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         self.env = dict(os.environ, XDG_RUNTIME_DIR=tmp.name, LLM_PROXY_PORT=str(port),
                         VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), MODEL_PATH=tmp.name,
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
-                        PATH=str(Path(sys.executable).parent) + ":" + os.environ["PATH"])
+                        PATH=os.pathsep.join((tmp.name, str(Path(sys.executable).parent), os.environ["PATH"])))
         self.server = subprocess.Popen(
             [sys.executable, "-m", "natural_rag_evals.serve_models"],
             cwd=tmp.name, env=self.env, stderr=subprocess.DEVNULL,
@@ -112,6 +132,7 @@ class ModelServiceTest(unittest.TestCase):
         pid = self.wait_file("test")
         self.shell(serve)
         self.assertEqual(pid, self.wait_file("test"))
+        self.assertEqual((self.root / "test.warmup").read_text().splitlines(), ["/v1/chat/completions"])
         self.shell("serve_model local test", False)
         self.shell("OUTPUT_DIR=$OUTPUT_DIR/other serve_model local other", False)
         self.assertEqual(self.client.post("/v1/embeddings", json={"model": "test"}).json()["gpu"], "3")
@@ -136,6 +157,29 @@ class ModelServiceTest(unittest.TestCase):
         with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_model local slow"],
                               env=self.env, stderr=subprocess.DEVNULL) as command:
             pid = self.wait_file("slow")
+            self.shell("stop_models")
+            self.assertNotEqual(command.wait(timeout=5), 0)
+            self.assert_stopped(pid)
+
+    def test_warm_up_embedder(self):
+        self.shell("serve_model local embedder")
+        self.assertEqual((self.root / "embedder.warmup").read_text().splitlines(), ["/v1/embeddings"])
+
+    def test_warm_up_llama(self):
+        self.shell("serve_model llama llama-model")
+        self.assertEqual((self.root / "llama-model.warmup").read_text().splitlines(), ["/v1/chat/completions"])
+
+    def test_cancel_warm_up(self):
+        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_model local slow-warmup"],
+                              env=self.env, stderr=subprocess.DEVNULL) as command:
+            pid = self.wait_file("slow-warmup")
+            warmup = self.root / "slow-warmup.warmup"
+            for _ in range(100):
+                if warmup.exists():
+                    break
+                time.sleep(.05)
+            self.assertTrue(warmup.exists())
+            self.assertEqual(self.client.get("/v1/models").json()["data"], [])
             self.shell("stop_models")
             self.assertNotEqual(command.wait(timeout=5), 0)
             self.assert_stopped(pid)

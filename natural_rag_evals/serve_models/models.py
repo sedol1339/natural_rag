@@ -2,13 +2,14 @@
 
 from contextlib import suppress
 from dataclasses import dataclass
+import logging
 import os
 from pathlib import Path
 import secrets
 import signal
 import socket
 import subprocess
-from threading import Event
+from threading import Event, Thread
 from time import monotonic, sleep
 
 import httpx
@@ -92,6 +93,7 @@ class LocalModel:
             )
         instance = cls(spec, process, port, key, container)
         deadline = monotonic() + timeout
+        headers = {"Authorization": f"Bearer {key}"}
         try:
             while process.poll() is None and monotonic() < deadline:
                 if cancelled.is_set():
@@ -102,18 +104,72 @@ class LocalModel:
                         cancelled.wait(1)
                         continue
                     response = client.get(f"http://127.0.0.1:{port}/v1/models",
-                                          headers={"Authorization": f"Bearer {key}"}, timeout=2)
+                                          headers=headers, timeout=2)
                     if response.is_success and any(
                         item["id"] == spec.model for item in response.json()["data"]
                     ):
-                        return instance
+                        break
                 except (httpx.HTTPError, ValueError, KeyError, TypeError):
                     pass
                 cancelled.wait(1)
-            raise RuntimeError(f"Не удалось запустить {spec.model}, см. {log}")
+            else:
+                raise RuntimeError(f"Не удалось запустить {spec.model}, см. {log}")
+
+            warmup_deadline = min(deadline, monotonic() + 120)
+            warmed_up = Event()
+
+            def warm_up():
+                try:
+                    instance.warm_up(client, headers, warmup_deadline, cancelled)
+                finally:
+                    warmed_up.set()
+
+            Thread(target=warm_up, daemon=True).start()
+            while not warmed_up.wait(0.2) and not cancelled.is_set() and process.poll() is None:
+                pass
+            if cancelled.is_set():
+                raise RuntimeError("Запуск модели отменён")
+            if process.poll() is not None:
+                raise RuntimeError(f"Модель {spec.model} завершилась во время прогрева, см. {log}")
+            return instance
         except BaseException:
             instance.stop()
             raise
+
+    def warm_up(self, client, headers, deadline, cancelled):
+        prompt = "List the numbers from one to one hundred, separated by commas."
+        generation = {"max_tokens": 32, "temperature": 0, "stream": False}
+        if self.spec.backend == "llama":
+            generation["cache_prompt"] = False
+        requests = (
+            ("chat/completions", {**generation, "messages": [{"role": "user", "content": prompt}]}),
+            ("embeddings", {"input": prompt}),
+            ("completions", {**generation, "prompt": prompt}),
+        )
+        start = monotonic()
+        outcomes = []
+        for endpoint, body in requests:
+            if cancelled.is_set():
+                return
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                outcomes.append("истёк таймаут")
+                break
+            try:
+                response = client.post(f"http://127.0.0.1:{self.port}/v1/{endpoint}",
+                                       headers=headers, json={"model": self.spec.model, **body},
+                                       timeout=remaining)
+            except httpx.HTTPError as exc:
+                outcomes.append(f"{endpoint}: {exc}")
+                break
+            if response.is_success:
+                logging.info("Прогрев %s через %s занял %.2f с", self.spec.model, endpoint, monotonic() - start)
+                return
+            outcomes.append(f"{endpoint}: HTTP {response.status_code}")
+            if response.status_code not in (400, 404, 405, 422, 501):
+                break
+        if not cancelled.is_set():
+            logging.warning("Не удалось прогреть %s (%s)", self.spec.model, ", ".join(outcomes))
 
     def stop(self):
         if self.container is not None:
