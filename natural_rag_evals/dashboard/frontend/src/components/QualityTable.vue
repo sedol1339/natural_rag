@@ -11,6 +11,13 @@ const timingData = shallowRef<TimingSummary>()
 const timingError = ref('')
 const visibleRuns = computed(() => props.data.runs.filter(run => Object.keys(run.cells).length))
 
+const groups = computed(() => {
+  const configs = props.data.config_groups ?? { Other: visibleRuns.value.map(run => run.config) }
+  return Object.entries(configs).map(([name, members]) => ({
+    name, runs: visibleRuns.value.filter(run => members.includes(run.config)),
+  })).filter(group => group.runs.length)
+})
+
 watch(showTimings, async (show, _, cleanup) => {
   if (!show || timingData.value) return
   const controller = new AbortController()
@@ -161,8 +168,12 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
         <th class="mean">Mean</th>
         <th v-for="i in data.questions" :key="i">{{ i }}</th>
       </tr></thead>
-      <tbody>
-        <template v-for="run in visibleRuns" :key="run.config">
+      <tbody v-for="group in groups" :key="group.name">
+        <tr class="group-heading">
+          <th scope="rowgroup">{{ group.name }}</th>
+          <td :colspan="data.questions.length + (showTimings ? 2 : 1)"></td>
+        </tr>
+        <template v-for="run in group.runs" :key="run.config">
           <tr>
             <th scope="row" :title="run.config">{{ run.config }}</th>
             <td v-if="showTimings" class="index-time"
@@ -203,6 +214,10 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
 .legend { flex-wrap: wrap }
 .legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
+.matrix .group-heading > * { background: #e2e8f0; border-top: 1px solid #bac5d2; border-bottom: 1px solid #bac5d2 }
+.matrix .group-heading th { padding-block: 4px; font-weight: 750; color: #334155 }
+.matrix .group-heading td { border-left: 0 }
+.matrix tbody:not(:last-child) tr:last-child > * { border-bottom: 1px solid var(--line) }
 .timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 30px }
 .timing-matrix table {
   table-layout: fixed;

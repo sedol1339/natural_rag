@@ -15,7 +15,8 @@ const run = {
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
-const data = { schema_version: 2, dataset: 'Example', questions: [0,1,2], runs: [
+const data = { schema_version: 2, dataset: 'Example', questions: [0,1,2],
+  config_groups: { Dense: [config], Graph: ['second'] }, runs: [
   run, { ...run, config: 'second', cells: { 1: run.cells[1] } },
 ] }
 
@@ -74,6 +75,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(find('.stack:last-child .markdown strong').textContent, 'hello')
   assert.equal(find('img'), null)
   assert.match(find('.stack:last-child').textContent, /No evaluation/)
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.group-heading th'), el => el.textContent), ['Dense', 'Graph'])
   assert.equal(find('td.mean').style.backgroundColor, 'rgb(255, 193, 7)')
   assert.equal(find('td.missing a'), null)
   assert.equal(find('[aria-current=true]').textContent.trim(), '—')
@@ -106,10 +108,10 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(window.document.activeElement, logButton)
   assert.match(find('.rules').textContent, /Penalty/)
   assert.equal(question.metadata.comment, 'Note')
-  find('.matrix tbody tr:last-child a').click()
+  find('.matrix tbody:last-child tr:last-child a').click()
   await wait(20)
   assert.equal(window.location.hash, link('results', data.runs[1], 1))
-  assert.equal(find('.matrix tbody tr:last-child [aria-current=true]').textContent.trim(), '-2/2')
+  assert.equal(find('.matrix tbody:last-child tr:last-child [aria-current=true]').textContent.trim(), '-2/2')
   assert.ok(requests.includes('api/runs/second/1.json'))
   find('nav a').click()
   await wait(20)
@@ -511,7 +513,7 @@ test('timings table shows TTFT, means and an independent index duration scale', 
   await wait(30)
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Mean'])
-  const rows = window.document.querySelectorAll('.matrix tbody tr')
+  const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
   assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
   assert.equal(rows[1].querySelector('.mean').textContent.trim(), '101.00')

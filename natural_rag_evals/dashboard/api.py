@@ -5,10 +5,11 @@ import logging
 import re
 from collections.abc import Iterator
 from dataclasses import asdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
-from natural_rag_evals.dashboard.discovery import Results, Run, local_file
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, local_file
 from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing
 from natural_rag_evals.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
@@ -101,9 +102,19 @@ def run_summary(run: Run) -> dict:
 
 
 def summary(results: Results) -> dict:
+    path = PROJECT_ROOT / "engines/config_groups.json"
+    patterns = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    groups = {name: [] for name in patterns}
+    for config in results.runs:
+        group = "Other"
+        for name, globs in patterns.items():
+            if any(fnmatchcase(config, pattern) for pattern in globs):
+                group = name
+        groups.setdefault(group, []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "runs": [run_summary(run) for run in results.runs.values()],
+        "config_groups": groups,
     }
 
 

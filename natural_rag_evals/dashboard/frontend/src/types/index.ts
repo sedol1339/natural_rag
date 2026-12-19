@@ -27,6 +27,7 @@ export interface Summary {
   dataset: string
   questions: number[]
   runs: Run[]
+  config_groups?: Record<string, string[]>
 }
 export interface TimingSummary { runs: Record<string, Record<number, number | null>> }
 

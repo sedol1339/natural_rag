@@ -33,6 +33,20 @@ class DashboardTest(unittest.TestCase):
         if done:
             (directory / ".done").touch()
 
+    def test_config_groups(self):
+        expected = {
+            "Dense": ["dense_512"],
+            "Graph": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local", "wikontic"],
+            "Agent": ["agent_bash"],
+            "Reference": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
+            "Other": ["custom"],
+        }
+        for configs in expected.values():
+            for config in configs:
+                self.write_stage(config, "answers", {"answer": "test"})
+        results = scan("small", self.dataset, self.generated)
+        self.assertEqual(summary(results)["config_groups"], expected)
+
     def test_verdict_formats_and_missing_original(self):
         full = self.prefix + self.suffix
         evaluation = {"answer": self.excerpt, "rubric_evals": self.verdict}
