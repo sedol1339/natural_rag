@@ -118,6 +118,9 @@ class DashboardServerTest(unittest.TestCase):
             self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
         info, broken = self.dashboard.lookup("api/runs/config/0/inference.json")["requests"]
         self.assertEqual(info["duration_ms"], 11)
+        self.assertEqual(info["waterfall"], {
+            "start_ms": 1767225600000, "duration_ms": 11, "ttft_ms": 5,
+        })
         self.assertEqual(info["archive_name"], "000001-test.json.gz")
         self.assertEqual(info["ttft_ms"], 3)
         self.assertEqual(info["full_duration_ms"], 7)

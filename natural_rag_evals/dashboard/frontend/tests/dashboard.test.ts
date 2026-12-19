@@ -95,9 +95,9 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.match(find('.ttft').textContent, /End-to-End TTFT:/)
   assert.equal(find('.ttft strong').textContent, '1.500 s')
   assert.deepEqual(Array.from(find('.timings').querySelectorAll('button'), el => el.textContent.trim()),
-    ['Logs'])
+    ['Waterfall', 'Logs'])
   assert.ok(find('[data-stage=evaluation]'))
-  const logButton = find('.timings > button')
+  const logButton = find('.timings > button:last-of-type')
   logButton.click()
   await wait(20)
   assert.equal(find('dialog[open] .engine-log').textContent, '<img src=x>\nlog')
@@ -154,7 +154,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.equal(requests.length, 4)
   assert.match(find('.ttft strong').textContent, /^(—|.*s)$/)
   assert.equal(find('.index-requests tbody').rows.length, selectedRun.cells[33].inference)
-  find('.timings > button').click()
+  find('.timings > button:last-of-type').click()
   for (let i = 0; i < 100 && !find('.engine-log'); i++) await wait(20)
   assert.match(find('dialog[open] .engine-log').textContent, /started/)
   find('dialog[open] button').click()
@@ -267,12 +267,12 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   const { window, find, requests } = mount('../static', '', (file, signal) => {
     if (file === 'api/summary.json') return snapshot
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
-    if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null }
+    if (file.endsWith('/0.json')) return { answer: 'A', verdicts: null, started_at_ms: 10000, timing: { first_token_offset_ms: 2000 } }
     if (file === base + '.json') return { requests: [
-      { status: 503, failed: true, archive_name: '000001-first.json.gz', input_tokens: 6000, output_tokens: 0, previews: [
+      { status: 503, failed: true, archive_name: '000001-first.json.gz', input_tokens: 6000, output_tokens: 0, waterfall: { start_ms: 10500, duration_ms: 1000, ttft_ms: 250 }, previews: [
         { role: 'system', text: 'System' }, { role: 'user', text: '<img src=x>' },
         { role: 'assistant', text: 'Reply' }, { role: 'tool', text: 'Fourth' },
-      ] }, { status: 200, archive_name: '000002-second.json.gz' },
+      ] }, { status: 200, archive_name: '000002-second.json.gz', waterfall: { start_ms: 11500, duration_ms: 1000, ttft_ms: null } },
       { status: 200, ttft_ms: 400, full_duration_ms: 2400 }, { status: 200 },
     ] }
     if (file === base + '/1.json') return {
@@ -307,6 +307,22 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   assert.equal(find('.index-requests .high-tokens').textContent, '6000')
   assert.equal(find('.index-requests img'), null)
   assert.doesNotMatch(find('.index-requests').textContent, /Fourth/)
+
+  const toggle = find('.waterfall-toggle')
+  toggle.click()
+  await wait(10)
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true')
+  assert.equal(find('.index-requests'), null)
+  assert.equal(find('canvas'), null)
+  assert.equal(find('.request-waterfall .request-labels').children.length, 4)
+  assert.equal(find('.request-waterfall .bar').style.left, '20%')
+  assert.equal(find('.request-waterfall .bar .waiting').style.flexGrow, '250')
+  assert.equal(find('.request-waterfall .e2e-marker').style.left, '80%')
+  assert.equal(find('.request-waterfall .missing').textContent, 'Timing unavailable')
+  toggle.click()
+  await wait(10)
+  assert.equal(find('.request-waterfall'), null)
+  assert.equal(requests.length, 4)
   find('.index-requests button').click()
   await wait(10)
   assert.equal(requests.filter(file => file === base + '.json').length, 1)

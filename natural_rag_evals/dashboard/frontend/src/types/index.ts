@@ -39,6 +39,7 @@ export interface Question {
   rules: Record<string, { rubric: string; score: number; comment: string | null }>
 }
 export interface Answer {
+  started_at_ms: number | null
   answer: string | null
   unevaluated_tail: string | null
   prompt: string | null
@@ -62,6 +63,7 @@ export interface RequestInfo {
   failed?: boolean
   input_tokens?: number | null
   output_tokens?: number | null
+  waterfall?: Omit<WaterfallRequest, 'number'> | null
   previews?: { role: string; text: string }[]
 }
 

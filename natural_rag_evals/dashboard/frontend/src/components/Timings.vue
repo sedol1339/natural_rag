@@ -11,6 +11,7 @@ defineProps<{ config: string; question: number; hasLog: boolean; timing: Answer[
     <span class="ttft" title="From CLI request start through retrieval to the first generated token of the final response">
       End-to-End TTFT: <strong>{{ duration(timing?.first_token_offset_ms) }}</strong>
     </span>
+    <slot />
     <ConsoleLogButton :config :question :available="hasLog" />
   </div>
 </template>

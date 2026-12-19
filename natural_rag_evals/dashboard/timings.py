@@ -7,6 +7,14 @@ from pathlib import Path
 from natural_rag_evals.load_results import SavedAnswer
 
 
+def timestamp_ms(stamp: str | None) -> float | None:
+    try:
+        value = datetime.fromisoformat(stamp)
+        return value.timestamp() * 1000 if value.tzinfo is not None else None
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
 def elapsed_ms(start: str | None, end: str | None) -> float | None:
     if not start or not end:
         return None

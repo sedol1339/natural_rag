@@ -10,7 +10,7 @@ from pathlib import Path
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, local_file
 from natural_rag_evals.dashboard.logs import archives
-from natural_rag_evals.dashboard.timings import inference_timing
+from natural_rag_evals.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag_evals.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
 from natural_rag_evals.load_results import SavedAnswer, load_answer
 
@@ -69,6 +69,7 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
         "prompt": entry.prompt if entry else None,
         "verdicts": entry.rubric_evals.model_dump(mode="json")["rubrics"]
                     if entry and entry.rubric_evals else None,
+        "started_at_ms": timestamp_ms(saved.started_at) if saved else None,
         "timing": asdict(inference_timing(saved, metrics.ttft_ms)) if saved else None,
         "usage": {"input_tokens": metrics.input_tokens, "output_tokens": metrics.output_tokens},
     }

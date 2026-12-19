@@ -5,11 +5,10 @@ import json
 import logging
 import math
 import zlib
-from datetime import datetime
 from pathlib import Path
 
 from natural_rag_evals.dashboard.discovery import local_file
-from natural_rag_evals.dashboard.timings import elapsed_ms
+from natural_rag_evals.dashboard.timings import elapsed_ms, timestamp_ms
 from natural_rag_evals.utils import atomic_write
 
 
@@ -164,6 +163,7 @@ def read_request_info(path: Path, include_previews: bool) -> dict:
         info["archive_name"] = path.name
         if include_previews:
             info.update(index_preview(record))
+            info["waterfall"] = waterfall_timing(record)
         return info
     except (OSError, EOFError, ValueError, AttributeError, TypeError, zlib.error):
         return {"unreadable": True, "archive_name": path.name}
@@ -242,6 +242,18 @@ def index_waterfall(run: Path) -> dict:
     return result
 
 
+def waterfall_timing(record: dict) -> dict | None:
+    start = timestamp_ms(record.get("started_at"))
+    duration = (record.get("timing_ms") or {}).get("finished")
+    if (start is None or type(duration) not in (int, float)
+            or not math.isfinite(duration) or duration < 0):
+        return None
+    ttft = first_token_offset(record)
+    if ttft is not None and ttft > duration:
+        ttft = None
+    return {"start_ms": start, "duration_ms": duration, "ttft_ms": ttft}
+
+
 def measure_index_waterfall(files: list[Path]) -> dict:
     """Return only timing fields, with a common origin at the first timed request."""
     requests = []
@@ -249,17 +261,10 @@ def measure_index_waterfall(files: list[Path]) -> dict:
     for number, path in enumerate(files, 1):
         try:
             record = read_record(path)
-            stamp = record.get("started_at")
-            start = datetime.fromisoformat(stamp)
-            duration = (record.get("timing_ms") or {}).get("finished")
-            if (start.tzinfo is None or type(duration) not in (int, float)
-                    or not math.isfinite(duration) or duration < 0):
+            timing = waterfall_timing(record)
+            if timing is None:
                 raise ValueError("Invalid request timing")
-            ttft = first_token_offset(record)
-            if ttft is not None and ttft > duration:
-                ttft = None
-            requests.append({"number": number, "start_ms": start.timestamp() * 1000,
-                             "duration_ms": duration, "ttft_ms": ttft})
+            requests.append({"number": number, **timing})
         except (OSError, EOFError, ValueError, AttributeError, TypeError, OverflowError, zlib.error):
             skipped += 1
     requests.sort(key=lambda row: (row["start_ms"], row["number"]))

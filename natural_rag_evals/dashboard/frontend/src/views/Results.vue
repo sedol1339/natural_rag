@@ -8,6 +8,7 @@ import QualityTable from '../components/QualityTable.vue'
 import QuestionCard from '../components/QuestionCard.vue'
 import AnswerCard from '../components/AnswerCard.vue'
 import RubricsTable from '../components/RubricsTable.vue'
+import RequestWaterfall from '../components/logs/RequestWaterfall.vue'
 import RequestTable from '../components/logs/RequestTable.vue'
 import LogButton from '../components/LogButton.vue'
 
@@ -16,6 +17,7 @@ const emit = defineEmits<{ logs: [context: LogContext, request?: number] }>()
 function openRequest(_row: RequestInfo, number: number) {
   emit('logs', { config: props.selection.run!.config, question: props.selection.question, stage: 'inference' }, number)
 }
+const waterfall = ref(false)
 const cards = shallowRef<[Question, Answer]>()
 const error = ref('')
 watch([() => props.selection.run, () => props.selection.question], async ([run, question], _, cleanup) => {
@@ -46,10 +48,13 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
         <AnswerCard :answer="cards[1]" :has-answer="selection.run.cells[selection.question].has_answer">
           <template #heading>
             <Timings :config="selection.run.config" :question="selection.question"
-                     :has-log="selection.run.cells[selection.question].has_log" :timing="cards[1].timing" />
+                     :has-log="selection.run.cells[selection.question].has_log" :timing="cards[1].timing">
+              <button type="button" class="waterfall-toggle" :aria-pressed="waterfall" @click="waterfall = !waterfall">Waterfall</button>
+            </Timings>
           </template>
           <div class="answer-requests">
-            <RequestTable :rows :error="requestError" :question="selection.question" :message-count="3" @open="openRequest" />
+            <RequestWaterfall v-if="waterfall" :rows :error="requestError" :answer="cards[1]" @open="openRequest" />
+            <RequestTable v-else :rows :error="requestError" :question="selection.question" :message-count="3" @open="openRequest" />
           </div>
         </AnswerCard>
         <RubricsTable :answer="cards[1]" :question="cards[0]" :score="selection.run.cells[selection.question].score">
@@ -65,5 +70,6 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
 </template>
 
 <style scoped>
+.waterfall-toggle[aria-pressed=true] { background: #d3e6ff; border-color: var(--accent) }
 .answer-requests { margin-bottom: 14px }
 </style>
