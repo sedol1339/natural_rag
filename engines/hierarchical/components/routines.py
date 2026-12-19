@@ -7,6 +7,8 @@ from itertools import chain, islice
 
 import numpy as np
 import pandas as pd
+from openai import LengthFinishReasonError
+from pydantic import ValidationError
 
 if TYPE_CHECKING:
     from components.model_client import LLM
@@ -86,13 +88,33 @@ async def extract_entries(llm: LLM, doc: str, doc_header: str = '') -> list[Entr
 
 
 async def select_entries_of_interest(llm: LLM, new_entries: list[Entry], excerpt: Excerpt) -> list[str]:
-    names_to_clarify = cast(Names, await llm.chat_completion(
-        [{"role": "user", "content": CLARIFY_PROMPT.format(
-            new_entries='\n'.join([e.model_dump_json() for e in new_entries]),
-            excerpt_tree='\n'.join(excerpt.to_lines()),
-        )}],
-        output_schema=Names,
-    )).names
+    prompt = CLARIFY_PROMPT.format(
+        new_entries='\n'.join([e.model_dump_json() for e in new_entries]),
+        excerpt_tree='\n'.join(excerpt.to_lines()),
+    )
+    try:
+        names_to_clarify = cast(Names, await llm.chat_completion(
+            [{"role": "user", "content": prompt}], output_schema=Names,
+        )).names
+    except (LengthFinishReasonError, ValidationError):
+        routines_logger.warning('Invalid clarification response; retrying with explicit JSON instructions')
+        try:
+            names_to_clarify = cast(Names, await llm.chat_completion(
+                [{"role": "user", "content": prompt + (
+                    '\nReturn only a JSON object with a names array. Use exact entry names, '
+                    'without summaries, explanations, or repeated names. Finish immediately '
+                    'after the closing brace.'
+                )}], output_schema=Names,
+            )).names
+        except (LengthFinishReasonError, ValidationError):
+            routines_logger.warning('Clarification retry failed; selecting all entries in the excerpt')
+            names_to_clarify = []
+            remaining = list(reversed(list(excerpt.children.values())))
+            while remaining:
+                node = remaining.pop()
+                if node.value != 'root':
+                    names_to_clarify.append(node.value.name)
+                remaining.extend(reversed(list(node.children.values())))
     routines_logger.info(f'{names_to_clarify=}')
     return names_to_clarify
 
