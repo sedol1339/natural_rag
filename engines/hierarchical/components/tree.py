@@ -38,13 +38,13 @@ class TreeKnowledgeBase:
     def __contains__(self, item: str):
         return item in self._entries
 
-    def search_entries(self, query: str, n: int = 50) -> list[tuple[float, str]]:
+    def search_entries(self, query: str, n: int | None = 50) -> list[tuple[float, str]]:
         """Runs a vector search engine.
         
         Returns names of the top N records similar to query,
-        and their similarity scores.
+        and their similarity scores. Use None for the full ranking.
         """
-        return self._vector_index.search(query, n)
+        return self._vector_index.search(query, len(self._entries) if n is None else n)
     
     def add_or_replace_entry(self, entry: Entry):
         """Adds a new entry or replaces an existing entry.
@@ -131,17 +131,19 @@ class Excerpt:
         for child in self.children.values():
             yield from child.iter_entries()
 
-    def to_lines(self) -> list[str]:
+    def to_lines(self, *, include_text: bool = False) -> list[str]:
         result: list[str] = []
         if self.value != 'root':
             result.append(f'{self.value.name}: {self.value.summary}')
+            if include_text:
+                result.extend(self.value.text.split('\n'))
         else:
             result.append('<root>')
         if self.n_omitted > 0:
             tab = '├── ' if self.children else '└── '
             result.append(f'{tab}({self.n_omitted} more child entries not shown)')
         for child_idx, child in enumerate(self.children.values()):
-            for child_line_idx, line in enumerate(child.to_lines()):
+            for child_line_idx, line in enumerate(child.to_lines(include_text=include_text)):
                 if child_idx == len(self.children) - 1:
                     if child_line_idx == 0:
                         tab = '└── '

@@ -37,7 +37,8 @@ def model_output(request):
             text = prompt.split("The document:\n\n", 1)[1].split("<document end>", 1)[0].strip()
             name = text.split()[1]
             return json.dumps({"entries": [
-                {"name": name, "summary": text, "text": text, "keywords": [name], "parent": "Attractions"},
+                {"name": "Attractions", "summary": "Attractions", "text": "Visitor guide", "keywords": [], "parent": None},
+                {"name": name, "summary": "Hours", "text": text, "keywords": [name], "parent": "Attractions"},
             ]})
         new_entries = prompt.split("New entries:\n\n", 1)[1].split("\n\nThe database excerpt:", 1)[0]
         return json.dumps({"entries": [json.loads(line) for line in new_entries.splitlines()]})
@@ -58,8 +59,9 @@ def model_output(request):
     expected = (
         "<root>\n"
         "└── Attractions: Attractions\n"
+        "    Visitor guide\n"
         "    ├── (1 more child entries not shown)\n"
-        f"    └── {name}: {answer}"
+        f"    └── {name}: Hours\n        {answer}"
     )
     if tree != expected:
         raise ValueError(f"Unexpected tree for {question}: {tree!r}")
@@ -96,7 +98,7 @@ class Provider(BaseHTTPRequestHandler):
             output = model_output(request)
         except (ValueError, KeyError) as exc:
             self.server.errors.append(str(exc))
-            self.send_error(400, str(exc))
+            self.send_error(400, explain=str(exc))
             return
         finish_reason = "stop"
         if request.get("response_format", {}).get("json_schema", {}).get("name") == "Changes":
@@ -224,6 +226,7 @@ class HierarchicalAPITest(unittest.TestCase):
                 self.assertIn("Skipping OPTIMIZING: ValidationError", (stages / "step_0000.log").read_text())
                 self.assertEqual(stub.optimization_calls, 2)
                 final_tree = (stages / "step_0001.txt").read_text()
+                self.assertNotIn("Visitor guide", final_tree)
                 self.assertIn("garden", final_tree.lower())
                 self.assertIn("observatory", final_tree.lower())
                 health = client.health()

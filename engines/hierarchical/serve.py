@@ -21,7 +21,7 @@ from natural_rag_evals.rest_api_rag.protocol import (
 )
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
-from components.answer import generate_answer
+from components.answer import DEFAULT_TOP_K, generate_answer
 from components.entry_models import Entry
 from components.model_client import OpenAILLM
 from components.tree import TreeKnowledgeBase
@@ -46,7 +46,7 @@ def validate_params(params, operation):
     unknown = params.keys() - allowed
     if unknown:
         raise ValueError(f"unknown {operation} parameter: {min(unknown)}")
-    top_k = params.get("top_k", 5)
+    top_k = params.get("top_k", DEFAULT_TOP_K)
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
     if type(params.get("debug", False)) is not bool:

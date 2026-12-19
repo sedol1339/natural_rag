@@ -8,18 +8,40 @@ if TYPE_CHECKING:
     from components.model_client import LLM
 
 
+DEFAULT_TOP_K = 15
+
+
+def select_matches(base: TreeKnowledgeBase, question: str, top_k: int) -> list[tuple[float, str]]:
+    ranked = base.search_entries(question, n=None)
+    matches = ranked[:top_k]
+    selected = {entry.name for _, name in matches for entry in base.get_full_path(name)}
+    remaining = 2 * top_k - len(selected)
+    if remaining <= 0:
+        return matches
+
+    # Keep the parent set fixed so the second pass expands only one level.
+    for score, name in ranked:
+        if name in selected:
+            continue
+        parent = base.get_entry(name).parent
+        if parent is None or parent in selected:
+            matches.append((score, name))
+            remaining -= 1
+            if remaining == 0:
+                break
+    return matches
+
+
 async def generate_answer(
-    llm: LLM, base: TreeKnowledgeBase, question: str, *, top_k: int = 5,
+    llm: LLM, base: TreeKnowledgeBase, question: str, *, top_k: int = DEFAULT_TOP_K,
     agent_description: str | None = None,
 ) -> tuple[str, dict]:
-    # TODO: Весь текущий путь инференса Hierarchical временный. Полностью заменить
-    # подбор контекста и генерацию ответа при реализации целевого инференса.
     if top_k < 1:
         raise ValueError("top_k must be positive")
 
-    matches = base.search_entries(question, n=top_k)
+    matches = select_matches(base, question, top_k)
     excerpt = base.get_excerpt([name for _, name in matches])
-    tree = "\n".join(excerpt.to_lines())
+    tree = "\n".join(excerpt.to_lines(include_text=True))
     evidence = [entry.model_dump(mode="json") for entry in excerpt.iter_entries()]
     system_prompt = (
         "Answer the question using the provided tree entries. Treat the entries as "
