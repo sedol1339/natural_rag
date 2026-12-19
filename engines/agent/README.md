@@ -2,8 +2,8 @@
 
 Движок `engines/agent/serve.py` реализует Chat Completions с function calling.
 Конфиги `agent_bash`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
-через vLLM с MTP и поддержкой `tool_choice=auto`. Задайте каталог локальных чекпойнтов
-в `MODELS_DIR`.
+через vLLM с MTP, включённым thinking mode и поддержкой `tool_choice=auto`.
+Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
 Каталог весов Qwen можно переопределить через `LLM_MODEL_PATH`, порт — через
 `LLM_PORT` (по умолчанию 8000).
 

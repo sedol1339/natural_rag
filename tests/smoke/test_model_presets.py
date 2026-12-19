@@ -30,6 +30,7 @@ class PresetTest(unittest.TestCase):
         self.assertEqual(embed["port"], 8002)
         self.assertIn('{"method":"mtp","num_speculative_tokens":3}', llm["args"])
         self.assertNotIn("--tool-call-parser", llm["args"])
+        self.assertIn('{"enable_thinking":false}', llm["args"])
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
         self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
@@ -40,6 +41,9 @@ class PresetTest(unittest.TestCase):
         self.assertEqual(llm["gpus"], "2")
         self.assertIn("4096", llm["args"])
         self.assertIn("qwen3_coder", llm["args"])
+        self.assertIn('{"enable_thinking":true}', llm["args"])
+        self.assertEqual(llm["args"].count("--default-chat-template-kwargs"), 1)
+        self.assertEqual(llm["args"][llm["args"].index("--reasoning-parser") + 1], "qwen3")
 
     def test_shared_gguf(self):
         preset = PRESETS["llamacpp", GGUF]

@@ -9,17 +9,21 @@ import re
 from .models import Spec
 
 
-def qwen_args():
+def qwen_args(*, tools=False):
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
         "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768", "--max-num-seqs", "1",
-        "--disable-prefix-caching", "--default-chat-template-kwargs", '{"enable_thinking":false}',
+        "--disable-prefix-caching", "--default-chat-template-kwargs",
+        '{"enable_thinking":true}' if tools else '{"enable_thinking":false}',
         "--generation-config", "vllm",
         "--override-generation-config",
         '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}',
         "--speculative-config", '{"method":"mtp","num_speculative_tokens":3}',
     ]
+    if tools:
+        args.extend(["--reasoning-parser", "qwen3",
+                     "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"])
     return args
 
 
@@ -53,13 +57,13 @@ class Preset:
     role: str
     port: int
     args: Callable[[], list[str]]
-    tool_args: tuple[str, ...] = ()
+    args_with_tools: Callable[[], list[str]] | None = None
 
 
 PRESETS = {
     ("vllm", "Qwen3.6-35B-A3B-BF16"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000, args=qwen_args,
-        tool_args=("--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"),
+        args_with_tools=lambda: qwen_args(tools=True),
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
@@ -88,7 +92,7 @@ def resolve_model(backend, name, proxy_port, *, alias=None, tools=False):
         raise ValueError(f"Неизвестный пресет: {backend} {name}")
     if alias is not None and not alias.strip():
         raise ValueError("Пустой алиас модели")
-    if tools and not preset.tool_args:
+    if tools and not preset.args_with_tools:
         raise ValueError("--tools поддерживается только для Qwen в vLLM")
 
     role = preset.role
@@ -102,9 +106,7 @@ def resolve_model(backend, name, proxy_port, *, alias=None, tools=False):
     if not re.fullmatch("[1-9][0-9]{0,4}", port):
         raise ValueError(f"Недопустимый порт модели: {port}")
 
-    args = preset.args()
-    if tools:
-        args.extend(preset.tool_args)
+    args = preset.args_with_tools() if tools else preset.args()
     if backend == "llamacpp":
         if path.is_dir():
             path /= Path(preset.path).name
