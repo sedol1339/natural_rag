@@ -56,7 +56,7 @@ class Proxy(ThreadingHTTPServer):
     request_queue_size = 128
 
     def __init__(self, *, openrouter_ttft=None):
-        self.openrouter_ttft = (os.getenv("LLM_PROXY_OPENROUTER_TTFT", "1") != "0"
+        self.openrouter_ttft = (os.getenv("LLM_PROXY_OPENROUTER_TTFT", "0") != "0"
                                 if openrouter_ttft is None else openrouter_ttft)
         cache_path = os.getenv("LLM_PROXY_CACHE_PATH")
         self.cache = ResponseCache(Path(cache_path).expanduser().resolve()) if cache_path else None
@@ -344,15 +344,19 @@ class Handler(BaseHTTPRequestHandler):
             return result
         mark("generation_metadata_sent")
         try:
-            # The generation record can appear a few seconds after completion.
-            for delay in (0, 0.5, 1, 2):
-                if delay:
-                    sleep(delay)
+            # Generation metadata may appear well after the completion is returned.
+            deadline = perf_counter() + 30
+            while True:
                 response = self.server.clients[client].get(
                     base + "/generation", params={"id": generation_id},
-                    headers={"Authorization": outgoing["Authorization"]}, timeout=5,
+                    headers={"Authorization": outgoing["Authorization"]},
+                    timeout=min(5, max(0.001, deadline - perf_counter())),
                 )
-                if response.status_code != 404:
+                remaining = deadline - perf_counter()
+                if response.status_code != 404 or remaining <= 0:
+                    break
+                sleep(min(2, remaining))
+                if perf_counter() >= deadline:
                     break
             response.raise_for_status()
             data = response.json()["data"]
@@ -370,6 +374,10 @@ class Handler(BaseHTTPRequestHandler):
                            openrouter_generation_time_ms=data.get("generation_time"))
             body["metrics"] = metrics
             return json.dumps(body, ensure_ascii=False).encode()
+        except httpx.HTTPStatusError as exc:
+            logging.warning("OpenRouter generation metadata unavailable for %s: HTTP %s",
+                            generation_id, exc.response.status_code)
+            return result
         except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
             logging.warning("OpenRouter generation metadata unavailable for %s: %s", generation_id, type(exc).__name__)
             return result
@@ -400,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--openrouter-ttft", action=argparse.BooleanOptionalAction, default=None,
-                        help="Fetch OpenRouter generation latency (default: enabled)")
+                        help="Fetch OpenRouter generation latency (default: disabled)")
     args = parser.parse_args()
     try:
         server = Proxy(openrouter_ttft=args.openrouter_ttft)

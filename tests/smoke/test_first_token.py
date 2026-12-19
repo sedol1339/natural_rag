@@ -26,11 +26,16 @@ class FirstTokenTest(unittest.TestCase):
                     {"message": {"content": "answer"}}]})
             self.assertEqual(request.url.path, "/api/v1/generation")
             self.assertEqual(request.url.params["id"], "gen-test")
+            if calls.count("GET") == 1:
+                return httpx.Response(404)
             return httpx.Response(200, json={"data": {"latency": 0, "generation_time": 2}})
 
         with TemporaryDirectory() as root, patch.dict(os.environ, LLM_PROXY_PORT="0", LLM_PROXY_ROOT=root,
-                LLM_PROXY_CACHE_PATH="", LLM_PROXY_OPENROUTER_TTFT="1", OPENROUTER_PROXY=""):
+                LLM_PROXY_CACHE_PATH="", OPENROUTER_PROXY=""):
+            os.environ.pop("LLM_PROXY_OPENROUTER_TTFT", None)
             with Proxy() as proxy:
+                self.assertFalse(proxy.openrouter_ttft)
+                proxy.openrouter_ttft = True
                 proxy.clients["openrouter"].close()
                 proxy.clients["openrouter"] = httpx.Client(transport=httpx.MockTransport(respond))
                 proxy.register(dict(model="test", backend="openrouter", api_key="upstream"))
@@ -39,7 +44,9 @@ class FirstTokenTest(unittest.TestCase):
                 thread.start()
                 try:
                     with httpx.Client(base_url=f"http://127.0.0.1:{proxy.server_port}", trust_env=False) as client:
-                        response = client.post("/v1/chat/completions", json={"model": "test"})
+                        with patch("natural_rag_evals.serve_models.__main__.sleep") as retry_wait:
+                            response = client.post("/v1/chat/completions", json={"model": "test"})
+                            retry_wait.assert_called_once_with(2)
                         response.raise_for_status()
                         metrics = response.json()["metrics"]
                         self.assertEqual(metrics["time_to_first_token_ms"], 0)
@@ -52,7 +59,7 @@ class FirstTokenTest(unittest.TestCase):
                         proxy.openrouter_ttft = False
                         response = client.post("/v1/chat/completions", json={"model": "test"})
                         self.assertNotIn("metrics", response.json())
-                        self.assertEqual(calls, ["POST", "GET", "POST"])
+                        self.assertEqual(calls, ["POST", "GET", "GET", "POST"])
                 finally:
                     proxy.shutdown()
                     thread.join()
