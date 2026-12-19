@@ -104,7 +104,8 @@ class AgentServer(EngineServer):
                 or type(params.get("max_steps", 2)) is not int or params.get("max_steps", 2) < 2):
             raise ValueError("expected debug (boolean), max_steps (integer >= 2)")
         try:
-            return run_agent(self.options, self.sandbox, question, self.manifest["agent_description"], params, self.guide)
+            return run_agent(self.options, self.sandbox, question, self.manifest["agent_description"],
+                             params, self.guide, require_first_tool=self.options.require_first_tool)
         except APIError:
             raise
         except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
@@ -117,6 +118,7 @@ if __name__ == "__main__":
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
     parser.add_argument("--guide-steps", type=int, default=32)
     parser.add_argument("--tools", type=tool_names, required=True)
+    parser.add_argument("--require-first-tool", action="store_true")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--llm-model", default="gpt-4o-mini")
     parser.add_argument("--sandbox-socket", default="/ipc/agent.sock")

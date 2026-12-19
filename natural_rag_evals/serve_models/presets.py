@@ -9,7 +9,7 @@ import re
 from .models import Spec
 
 
-def qwen_args(*, thinking=False):
+def qwen_args(*, thinking=False, tools=False):
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
@@ -22,8 +22,9 @@ def qwen_args(*, thinking=False):
         "--speculative-config", '{"method":"mtp","num_speculative_tokens":3}',
     ]
     if thinking:
-        args.extend(["--reasoning-parser", "qwen3",
-                     "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"])
+        args.extend(["--reasoning-parser", "qwen3"])
+    if thinking or tools:
+        args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"])
     return args
 
 
@@ -66,6 +67,10 @@ PRESETS = {
     ("vllm", "Qwen3.6-35B-A3B-BF16-thinking"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000,
         args=lambda: qwen_args(thinking=True),
+    ),
+    ("vllm", "Qwen3.6-35B-A3B-BF16-tools"): Preset(
+        model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000,
+        args=lambda: qwen_args(tools=True),
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,

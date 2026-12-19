@@ -40,8 +40,14 @@ stop_rest_api
 |---|---|
 | agent_grep | grep (регулярные выражения rg), read_file, list_files |
 | agent_bash | bash с rg, grep, sed, awk, jq и стандартными утилитами |
+| agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_python | bash и отдельный вызов python |
 | agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
+
+Конфиг `agent_bash_tools` использует пресет `Qwen3.6-35B-A3B-BF16-tools`.
+Флаг движка `--require-first-tool` задаёт `tool_choice=required` на первом
+шаге каждого вопроса, последующие шаги используют `auto`.
+Блок эксперимента включается через RUN_AGENT_TOOLS=1.
 
 Для Qwen3.5-9B через OpenRouter подключите `engines/agent/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте

@@ -19,10 +19,11 @@ start_agent_sandbox() {
 
 run_agent_api() {
   local tools=$1 llm=$2
+  shift 2
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
   start_engine --tools "$tools" --llm-model "$llm" \
     --openai-base-url "$LLM_PROXY_URL/v1" \
-    --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}"
+    --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}" "$@"
 }
 
 run_openrouter_bash_agent() {

@@ -11,6 +11,7 @@ from natural_rag_evals.serve_models.presets import PRESETS, resolve_model
 
 QWEN = "Qwen3.6-35B-A3B-BF16"
 QWEN_THINKING = "Qwen3.6-35B-A3B-BF16-thinking"
+QWEN_TOOLS = "Qwen3.6-35B-A3B-BF16-tools"
 GTE = "gte-multilingual-base-FP16"
 GGUF = "Qwen3.6-35B-A3B-Q4_K_M"
 
@@ -46,6 +47,13 @@ class PresetTest(unittest.TestCase):
         self.assertIn('{"enable_thinking":true}', llm["args"])
         self.assertEqual(llm["args"].count("--default-chat-template-kwargs"), 1)
         self.assertEqual(llm["args"][llm["args"].index("--reasoning-parser") + 1], "qwen3")
+
+    def test_tools_without_thinking(self):
+        llm = resolve_model("vllm", QWEN_TOOLS, 8100)
+        self.assertIn('{"enable_thinking":false}', llm["args"])
+        self.assertIn("--enable-auto-tool-choice", llm["args"])
+        self.assertIn("qwen3_coder", llm["args"])
+        self.assertNotIn("--reasoning-parser", llm["args"])
 
     def test_shared_gguf(self):
         preset = PRESETS["llamacpp", GGUF]

@@ -40,10 +40,10 @@ class Sandbox:
         return json.loads(self.stream.readline(256 * 1024))
 
 
-def complete(options, messages, tools):
+def complete(options, messages, tools, *, tool_choice="auto"):
     payload = {"model": options.llm_model, "messages": messages}
     if tools:
-        payload.update(tools=tools, tool_choice="auto")
+        payload.update(tools=tools, tool_choice=tool_choice)
     headers = {"Content-Type": "application/json"}
     if key := os.getenv("OPENAI_API_KEY"):
         headers["Authorization"] = f"Bearer {key}"
@@ -56,7 +56,8 @@ def complete(options, messages, tools):
         raise APIError(502, f"Chat Completions returned HTTP {exc.code}") from exc
 
 
-def run_agent(options, sandbox, question, description, params, guide=None, *, system=SYSTEM):
+def run_agent(options, sandbox, question, description, params, guide=None, *,
+              system=SYSTEM, require_first_tool=False):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
@@ -73,7 +74,9 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
         final = step == steps - 1 or calls >= options.max_calls
         if final:
             messages.append({"role": "user", "content": "Give your final answer now using available evidence."})
-        response = complete(options, messages, [] if final else tools)
+        required = require_first_tool and step == 0 and not final
+        response = complete(options, messages, [] if final else tools,
+                            tool_choice="required" if required else "auto")
         choice = response["choices"][0]
         finish_reason = choice.get("finish_reason")
         if response.get("error") or choice.get("error") or finish_reason == "error":
@@ -83,6 +86,8 @@ def run_agent(options, sandbox, question, description, params, guide=None, *, sy
         trace.append(record)
         requests = msg.get("tool_calls") or []
         if not requests:
+            if required:
+                raise APIError(502, "model did not request a required tool")
             answer = msg.get("content")
             if answer is not None and not isinstance(answer, str):
                 raise APIError(502, "invalid model answer")

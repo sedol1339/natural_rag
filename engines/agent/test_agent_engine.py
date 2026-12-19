@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from components.agent import run_agent
 from components.tools import command
+from natural_rag_evals.rest_api_rag.server import APIError
 from serve import AgentServer
 
 
@@ -60,6 +61,25 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(sandbox.call_count, 2)
         self.assertEqual(complete.call_args.args[-1], [])
 
+    @patch("components.agent.complete")
+    def test_required_first_tool(self, complete):
+        opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
+        call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
+        sandbox = Mock(side_effect=[{"ok": True}, {"output": "docs"}])
+        complete.side_effect = [
+            {"choices": [{"message": {"tool_calls": [call]}}]},
+            {"choices": [{"message": {"content": "done"}}]},
+        ]
+        result = run_agent(opts, sandbox, "question", None, {}, require_first_tool=True)
+        self.assertEqual(result["answer"], "done")
+        self.assertEqual([c.kwargs["tool_choice"] for c in complete.call_args_list],
+                         ["required", "auto"])
+        complete.side_effect = None
+        complete.return_value = {"choices": [{"message": {"content": "done"}}]}
+        with self.assertRaisesRegex(APIError, "required tool"):
+            run_agent(opts, Mock(return_value={"ok": True}), "question", None, {},
+                      require_first_tool=True)
+
     @patch("serve.Sandbox")
     @patch("components.agent.complete")
     def test_guide_restart(self, answer, sandbox):
@@ -67,7 +87,7 @@ class AgentTest(unittest.TestCase):
             root = Path(tmp)
             opts = Namespace(guide_steps=8, guide_trace=root / "trace.json", guide_model="kimi", llm_model="qwen", model_timeout=120,
                              index_dir=root, sandbox_socket="", host="127.0.0.1", port=0,
-                             tools=["bash"], max_steps=2, max_calls=1)
+                             tools=["bash"], max_steps=2, max_calls=1, require_first_tool=False)
             doc = dict(id="x", title=None, metadata={"text_path": "sub/My guide.md"}, text="source")
             sandbox.return_value.side_effect = [{"ok": True}, {"exit_code": 0, "output": "source"}, {"ok": True}]
             call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"cat docs/sub/*"}'}}
