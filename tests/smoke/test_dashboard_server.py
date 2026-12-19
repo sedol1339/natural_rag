@@ -117,7 +117,11 @@ class DashboardServerTest(unittest.TestCase):
                        "response": {"status": 200, "body": {
                            "metrics": {"first_token_at": "2026-01-01T00:00:00.005+00:00"},
                            "choices": [
-                           {"message": {"role": "assistant", "content": "reply"}}]}}}, stream)
+                           {"message": {"role": "assistant", "content": "reply",
+                                        "reasoning_content": "Analysis", "reasoning": "Reason",
+                                        "thinking": "Thought", "reasoning_details": [
+                                            {"type": "reasoning.summary", "summary": "Summary"},
+                                        ]}}]}}}, stream)
         (self.run / "answers/0.json").write_bytes(b"invalid")
         with patch("gzip.open", side_effect=AssertionError):
             self.assertEqual(self.start()["runs"][0]["cells"][0]["inference"], 2)
@@ -179,6 +183,12 @@ class DashboardServerTest(unittest.TestCase):
             self.assertNotIn(key, self.dashboard.lookup(base + "/1.json"))
             self.assertNotIn(key, self.dashboard.lookup(base + ".json")["requests"][0])
         self.assertEqual(record["reply"]["content"], "reply")
+        self.assertEqual(record["reply"]["reasoning_content"], "Analysis")
+        self.assertEqual(record["reply"]["reasoning"], "Reason")
+        self.assertEqual(record["reply"]["thinking"], "Thought")
+        self.assertEqual(record["reply"]["reasoning_details"], [
+            {"type": "reasoning.summary", "summary": "Summary"},
+        ])
         self.assertEqual(record["tools"], tools)
         self.assertNotIn("SECRET", json.dumps(record))
         with self.assertRaises(FileNotFoundError):

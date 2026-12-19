@@ -25,7 +25,9 @@ def archives(directory: Path) -> list[Path]:
 
 
 def message_fields(message: dict) -> dict:
-    public = {key: message[key] for key in ("role", "content", "name", "tool_call_id") if key in message}
+    fields = ("role", "content", "name", "tool_call_id",
+              "reasoning_content", "reasoning", "thinking", "reasoning_details")
+    public = {key: message[key] for key in fields if key in message}
     if calls := message.get("tool_calls"):
         public["tool_calls"] = [
             {"id": call.get("id"), "name": call.get("function", {}).get("name"),

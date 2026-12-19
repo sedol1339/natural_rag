@@ -27,7 +27,14 @@ export function dialogue(attempt: Attempt) {
   function append(message: Message, reply: boolean) {
     const text = format(message.content)
     const id = message.tool_call_id
-    if (text.trim() || !message.tool_calls?.length) {
+    const start = steps.length
+    for (const field of ['reasoning_content', 'reasoning', 'thinking', 'reasoning_details'] as const) {
+      const value = message[field]
+      if (Array.isArray(value) && !value.length) continue
+      const reasoning = format(value)
+      if (reasoning.trim()) steps.push({ role: 'thinking', name: field, text: reasoning, reply })
+    }
+    if (text.trim() || (!message.tool_calls?.length && steps.length === start)) {
       steps.push({
         role: message.role || (reply ? 'assistant' : 'unknown'),
         name: (id && names.get(id)) || message.name, id, text, reply,

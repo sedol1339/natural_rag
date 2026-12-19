@@ -76,6 +76,10 @@ export interface LogContext {
 export interface Message {
   role?: string
   content?: unknown
+  reasoning_content?: unknown
+  reasoning?: unknown
+  thinking?: unknown
+  reasoning_details?: unknown
   name?: string
   tool_call_id?: string
   tool_calls?: { id: string | null; name: string | null; arguments: unknown }[]

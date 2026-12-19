@@ -5,6 +5,7 @@ import { resolve as path } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { JSDOM } from 'jsdom'
 import { link, resolve } from '../src/router/index.ts'
+import { dialogue } from '../src/components/logs/steps.ts'
 
 const config = 'a & b'
 const run = {
@@ -258,6 +259,33 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.ok(!requests.some(file => file.endsWith('/index/2.json')))
   assert.equal(requests.filter(file => file.endsWith('/index/pages/0.json')).length, 1)
   window.close()
+})
+
+test('thinking fields are displayed before the associated message and tool calls', () => {
+  const details = [{ type: 'reasoning.summary', summary: 'Summary' }]
+  const steps = dialogue({
+    messages: [
+      { role: 'assistant', reasoning_content: 'Analysis', content: null,
+        tool_calls: [{ id: 'a', name: 'lookup', arguments: {} }] },
+      { role: 'tool', content: 'Result', tool_call_id: 'a' },
+    ],
+    reply: { role: 'assistant', reasoning: 'Reason', thinking: 'Thought',
+      reasoning_details: details, content: 'Answer' },
+    choices: 1,
+  })
+  assert.deepEqual(steps.map(step => [step.role, step.name, step.text, step.reply]), [
+    ['thinking', 'reasoning_content', 'Analysis', false],
+    ['tool call', 'lookup', '{}', false],
+    ['tool', 'lookup', 'Result', false],
+    ['thinking', 'reasoning', 'Reason', true],
+    ['thinking', 'thinking', 'Thought', true],
+    ['thinking', 'reasoning_details', JSON.stringify(details, null, 2), true],
+    ['assistant', undefined, 'Answer', true],
+  ])
+  assert.deepEqual(dialogue({ messages: [], choices: 1,
+    reply: { role: 'assistant', reasoning: '', reasoning_content: null,
+      thinking: null, reasoning_details: [], content: 'Answer' },
+  }).map(step => step.role), ['assistant'])
 })
 
 test('retry history, tools, stale attempts and non-chat requests', async () => {
