@@ -62,6 +62,9 @@ marks like (Sec (i)). You need to group it into several smalled documents \
 by indicating starting section index for each group. To give additional context, you \
 should provide a header for each group which describes what was said earlier.
 
+If you split the document, the first part must start at section 0, including the title. \
+Use the marked section IDs in strictly increasing order and include every section.
+
 Each group should be around 3-4 pages of text. If there is no need to split, or splitting \
 is impossible without breaking formatting, return `parts=None`.
 

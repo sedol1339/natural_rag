@@ -40,6 +40,9 @@ async def split_large_document(llm: LLM, doc: str) -> list[tuple[str, str]]:
     if split_rules.parts is None:
         return [('', doc)]
 
+    if split_rules.parts and split_rules.parts[0].starting_section_id == 1:
+        split_rules.parts[0].starting_section_id = 0
+
     starts = [part.starting_section_id for part in split_rules.parts]
     if not starts or starts[0] != 0 or starts != sorted(set(starts)) or starts[-1] >= len(sections):
         raise ValueError("model returned invalid document split boundaries")
