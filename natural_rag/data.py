@@ -220,7 +220,9 @@ class RAGAnswerAndEvals(BaseModel):
         'Rubric evaluations for the answer.'
     ))
 
-    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+    async def evaluate(
+        self, question: Question, *, client: AsyncOpenAI, model: str, max_completion_tokens: int | None = None,
+    ) -> None:
         """Evaluate this answer against the question's rubrics and update it in place."""
         rules = question.eval_rules
         if not rules or not rules.rubrics:
@@ -235,8 +237,10 @@ class RAGAnswerAndEvals(BaseModel):
             answer=self.answer,
             rules=rules.model_dump_json(),
         )
-        # GPT-6 Luna endpoints do not accept a temperature override.
-        sampling_options = {} if model == "openai/gpt-6-luna" else {"temperature": 0}
+        # Keep GPT-6 Luna and Astra requests compatible with structured-output routing.
+        sampling_options = {} if model in {"openai/gpt-6-luna", "openai/gpt-6.3-astra"} else {"temperature": 0}
+        if max_completion_tokens is not None:
+            sampling_options["max_completion_tokens"] = max_completion_tokens
         response = await client.chat.completions.create(
             model=model, messages=[{"role": "user", "content": prompt}],
             response_format={
@@ -266,9 +270,11 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
     TRIM_ANSWER_SYMBOLS: ClassVar[int] = 1200
     TRIM_ANSWER_NOTE: ClassVar[str] = "... (The answer was trimmed. Treat this excerpt as the full answer.)"
 
-    async def evaluate(self, question: Question, *, client: AsyncOpenAI, model: str) -> None:
+    async def evaluate(
+        self, question: Question, *, client: AsyncOpenAI, model: str, max_completion_tokens: int | None = None,
+    ) -> None:
         if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
             self.answer = (
                 self.answer[:self.TRIM_ANSWER_SYMBOLS] + self.TRIM_ANSWER_NOTE
             )
-        await super().evaluate(question, client=client, model=model)
+        await super().evaluate(question, client=client, model=model, max_completion_tokens=max_completion_tokens)

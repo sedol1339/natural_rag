@@ -27,6 +27,7 @@ class JudgeError(RuntimeError):
 async def judge_all(
     answers: dict[int, RAGAnswerAndEvals], questions: Sequence[Question],
     model: str, base_url: str, api_key: str, concurrency: int,
+    max_completion_tokens: int | None = None,
 ) -> None:
     from openai import AsyncOpenAI, OpenAIError
 
@@ -61,6 +62,7 @@ async def judge_all(
                     await entry.evaluate(
                         questions[index], model=model,
                         client=client.with_options(default_headers={QUESTION_INDEX_HEADER: str(index)}),
+                        max_completion_tokens=max_completion_tokens,
                     )
                 except (OpenAIError, ValueError, IndexError) as exc:
                     if failed:
@@ -97,12 +99,15 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--api-key",
                    help="API key for the judge endpoint (or set OPENAI_API_KEY)")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
+    p.add_argument("--max-completion-tokens", type=int, help="Token limit per judge completion")
     p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
 
 
 def evaluate(args: argparse.Namespace) -> int:
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
+    if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
+        raise ValueError("--max-completion-tokens must be positive")
     out = args.out
     if out.resolve() in (args.answers_dir.resolve(), args.dataset_path.resolve()):
         raise ValueError("--out must be separate from the answers and dataset directories")
@@ -161,6 +166,7 @@ def evaluate(args: argparse.Namespace) -> int:
             try:
                 asyncio.run(judge_all(
                     pending, questions, args.judge_model, args.base_url, api_key, args.concurrency,
+                    max_completion_tokens=args.max_completion_tokens,
                 ))
             except JudgeError as exc:
                 print(f"evaluate: {exc}", file=sys.stderr, flush=True)
