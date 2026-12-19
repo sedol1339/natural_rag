@@ -121,7 +121,7 @@ fi
 # Агент с локальной Qwen3.6-35B-A3B через vLLM с MTP. Включить явно.
 if [[ ${RUN_AGENT:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
-  source engines/agent/configs/agent_bash.sh
+  source engines/agent/configs/agent_bash_thinking.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"

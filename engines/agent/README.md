@@ -1,7 +1,7 @@
 # Агент над исходным корпусом
 
 Движок `engines/agent/serve.py` реализует Chat Completions с function calling.
-Конфиги `agent_bash`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
+Конфиги `agent_bash_thinking`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
 через vLLM с пресетом `Qwen3.6-35B-A3B-BF16-thinking`, MTP, включённым
 thinking mode и поддержкой `tool_choice=auto`.
 Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
@@ -24,7 +24,7 @@ python engines/agent/smoke.py
 export MODELS_DIR=/mnt/rag-data/models
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/agent/configs/agent_bash.sh
+source engines/agent/configs/agent_bash_thinking.sh
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0
@@ -33,13 +33,13 @@ stop_rest_api
 ```
 
 Для готового индекса пропустите index. Для полной оценки уберите --limit-questions.
-В runs/all_experiments.sh блок agent_bash включается через RUN_AGENT=1.
+В runs/all_experiments.sh блок agent_bash_thinking включается через RUN_AGENT=1.
 При ручной работе вызывайте stop_rest_api и после ошибки клиента.
 
 | Конфиг | Инструменты модели |
 |---|---|
 | agent_grep | grep (регулярные выражения rg), read_file, list_files |
-| agent_bash | bash с rg, grep, sed, awk, jq и стандартными утилитами |
+| agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_python | bash и отдельный вызов python |
 | agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
@@ -63,7 +63,7 @@ stop_rest_api
 введением его по умолчанию пишет Kimi K3.
 
 Для своего варианта создайте конфиг с уникальным CONFIG_NAME по примеру
-`agent_bash.sh`: вызовите `prepare_rest_api`, зарегистрируйте модель через
+`agent_bash_thinking.sh`: вызовите `prepare_rest_api`, зарегистрируйте модель через
 `serve_models` и передайте в `run_agent_api` имена инструментов через запятую
 и имя модели для движка. Баш может вызывать Python
 из общего образа. Для строго ограниченного поиска используйте agent_grep.
