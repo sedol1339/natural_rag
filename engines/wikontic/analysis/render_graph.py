@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import argparse
-from collections import Counter, defaultdict
 from contextlib import contextmanager
 import json
-import math
 import os
 from pathlib import Path
 import shutil
@@ -17,9 +14,16 @@ from tempfile import TemporaryDirectory
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from analysis.bundle import free_port, start_qdrant  # noqa: E402
 from components.graph_health import scroll_payloads  # noqa: E402
 from components.wikontic_prefix import SEPARATOR, sanitize_prefix  # noqa: E402
+from natural_rag_evals.graph_rag_utils.render_graph import (
+    graph_description as describe_graph,
+    parse_render_args,
+    render_argument_parser,
+    render_svg,
+)
 
 
 @contextmanager
@@ -55,61 +59,26 @@ def open_qdrant(storage: Path, url: str | None, binary: str):
 
 
 def graph_description(rows: list[dict], label_count: int) -> tuple[str, int, int]:
-    relations = defaultdict(Counter)
+    names = {}
+    edges = []
     for row in rows:
         subject, relation, obj = (row.get(field) for field in ("subject", "relation", "object"))
         if all(isinstance(value, str) and value.strip() for value in (subject, relation, obj)):
-            relations[subject, obj][relation] += 1
-    if not relations:
+            names[subject] = subject
+            names[obj] = obj
+            edges.append((subject, obj, relation))
+    if not edges:
         raise ValueError("The triplet collection has no valid subject–relation–object rows.")
-
-    neighbors = defaultdict(set)
-    for subject, obj in relations:
-        neighbors[subject].add(obj)
-        neighbors[obj].add(subject)
-    entities = sorted(neighbors, key=lambda name: (-len(neighbors[name]), name))
-    node_ids = {name: index for index, name in enumerate(entities)}
-
-    def quote(value: str) -> str:
-        return json.dumps(value, ensure_ascii=False)
-
-    lines = [
-        "digraph wikontic {",
-        'graph [start=42, overlap=prism, outputorder=edgesfirst, splines=line, bgcolor="#ffffff"];',
-        'node [shape=circle, fixedsize=true, style=filled, color="#ffffff", fillcolor="#286b85",'
-        ' fontname="sans-serif", fontsize=9, fontcolor="#172e42"];',
-        'edge [color="#63859760", arrowsize=0.36, penwidth=0.65];',
-    ]
-    for name in entities:
-        index = node_ids[name]
-        degree = len(neighbors[name])
-        size = min(0.55, 0.075 + 0.035 * math.sqrt(degree))
-        label = f", xlabel={quote(name)}" if index < label_count else ""
-        lines.append(f'{index} [label="", width={size:.3f}, tooltip={quote(name)}{label}];')
-    for (subject, obj), labels in sorted(relations.items()):
-        predicates = ", ".join(
-            f"{label} (×{count})" if count > 1 else label for label, count in sorted(labels.items())
-        )
-        tooltip = quote(f"{subject} → {obj}: {predicates}")
-        lines.append(f"{node_ids[subject]} -> {node_ids[obj]} [tooltip={tooltip}];")
-    lines.append("}")
-    return "\n".join(lines), len(entities), len(relations)
+    return describe_graph(names, edges, label_count, directed=True, graph_name="wikontic")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index-dir", type=Path, required=True, help="Directory with manifest.json")
-    parser.add_argument("--output", type=Path, help="SVG path (default: graph.svg next to index/)")
+    parser = render_argument_parser(__doc__)
     parser.add_argument("--qdrant-url", default=os.environ.get("WIKONTIC_QDRANT_URL"),
                         help="Running Qdrant. Otherwise open index/qdrant_storage with a local binary.")
     parser.add_argument("--qdrant-bin", default=os.environ.get("QDRANT_BIN", "qdrant"))
-    parser.add_argument("--labels", type=int, default=30, help="Number of high-degree nodes to label")
-    args = parser.parse_args()
-    if args.labels < 0:
-        parser.error("--labels must be nonnegative")
-
-    index_dir = args.index_dir.expanduser().resolve()
-    output = args.output or index_dir.parent / "graph.svg"
+    args = parse_render_args(parser)
+    index_dir = args.index_dir
     try:
         manifest = json.loads((index_dir / "manifest.json").read_text(encoding="utf-8"))
         collection = sanitize_prefix(manifest["collection_prefix"]) + SEPARATOR + "triplets"
@@ -124,12 +93,10 @@ def main() -> None:
         if rows is None:
             raise ValueError(f"Qdrant collection {collection!r} is missing.")
         dot, nodes, edges = graph_description(rows, args.labels)
-        svg = subprocess.run(["sfdp", "-Tsvg"], input=dot.encode(), stdout=subprocess.PIPE,
-                             check=True).stdout
-        output.write_bytes(svg)
+        render_svg(dot, args.output)
     except (OSError, ValueError, KeyError, httpx.HTTPError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"{exc}\n")
-    print(f"{output}: {nodes:,} entities, {edges:,} directed pairs, {len(rows):,} triplets")
+    print(f"{args.output}: {nodes:,} entities, {edges:,} directed pairs, {len(rows):,} triplets")
 
 
 if __name__ == "__main__":

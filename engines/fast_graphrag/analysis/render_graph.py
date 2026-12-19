@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from natural_rag_evals.graph_rag_utils.render_graph import (
     graph_description as describe_graph,
     parse_render_args,
+    render_argument_parser,
     render_svg,
 )
 
@@ -24,7 +25,8 @@ def graph_description(graph: ig.Graph, label_count: int) -> tuple[str, int, int]
 
 
 def main() -> None:
-    parser, args = parse_render_args(__doc__)
+    parser = render_argument_parser(__doc__)
+    args = parse_render_args(parser)
     try:
         graph = ig.Graph.Read_Picklez(str(args.index_dir / "storage" / "graph_igraph_data.pklz"))
         dot, nodes, edges = graph_description(graph, args.labels)

@@ -68,18 +68,22 @@ def graph_description(
     return "\n".join(lines), len(entities), len(relations)
 
 
-def parse_render_args(description: str | None) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
+def render_argument_parser(description: str | None) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--index-dir", type=Path, required=True, help="Directory with manifest.json")
     parser.add_argument("--output", type=Path, help="SVG path (default: graph.svg next to index/)")
     parser.add_argument("--labels", type=int, default=30, help="Number of high-degree nodes to label")
+    return parser
+
+
+def parse_render_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
     args = parser.parse_args()
     if args.labels < 0:
         parser.error("--labels must be nonnegative")
 
     args.index_dir = args.index_dir.expanduser().resolve()
     args.output = args.output or args.index_dir.parent / "graph.svg"
-    return parser, args
+    return args
 
 
 def render_svg(dot: str, output: Path) -> None:

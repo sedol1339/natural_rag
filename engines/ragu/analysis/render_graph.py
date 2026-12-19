@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from natural_rag_evals.graph_rag_utils.render_graph import (
     graph_description as describe_graph,
     parse_render_args,
+    render_argument_parser,
     render_svg,
 )
 
@@ -25,7 +26,8 @@ def graph_description(graph: nx.MultiDiGraph, label_count: int) -> tuple[str, in
 
 
 def main() -> None:
-    parser, args = parse_render_args(__doc__)
+    parser = render_argument_parser(__doc__)
+    args = parse_render_args(parser)
     try:
         graph = nx.read_gml(args.index_dir / "storage" / "knowledge_graph.gml")
         dot, nodes, edges = graph_description(graph, args.labels)
