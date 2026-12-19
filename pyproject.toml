@@ -26,3 +26,4 @@ exclude = ["natural_rag_evals.dashboard.frontend*", "natural_rag_evals.dashboard
 
 [tool.setuptools.package-data]
 "natural_rag_evals.dashboard" = ["static/index.html", "static/assets/*.js", "static/assets/*.css"]
+"natural_rag_evals.serve_models" = ["qwen3_reranker.jinja"]

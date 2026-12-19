@@ -31,6 +31,17 @@ def gte_args():
     ]
 
 
+def reranker_args():
+    return [
+        "--runner", "pooling", "--dtype", "bfloat16",
+        "--gpu-memory-utilization", os.getenv("RERANKER_GPU_MEMORY_UTILIZATION") or "0.025",
+        "--max-model-len", "2048", "--max-num-seqs", "4", "--enforce-eager",
+        "--hf-overrides", '{"architectures":["Qwen3ForSequenceClassification"],'
+        '"classifier_from_token":["no","yes"],"is_original_qwen3_reranker":true}',
+        "--chat-template", str(Path(__file__).with_name("qwen3_reranker.jinja")),
+    ]
+
+
 def llama_args():
     return ["--ctx-size", os.getenv("LLM_CONTEXT_SIZE") or "32768"]
 
@@ -53,6 +64,10 @@ PRESETS = {
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
         args=gte_args,
+    ),
+    ("vllm", "Qwen3-Reranker-0.6B-BF16"): Preset(
+        model="Qwen3-Reranker-0.6B", path="Qwen3-Reranker-0.6B", role="RERANKER",
+        port=8004, args=reranker_args,
     ),
     ("llamacpp", "Qwen3.6-35B-A3B-Q4_K_M"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-Q4_K_M.gguf",
@@ -102,5 +117,7 @@ def resolve_model(backend, name, proxy_port, *, alias=None, tools=False):
     data = dict(model=alias or preset.model, backend="local" if backend == "vllm" else "llama",
                 path=str(path), port=int(port),
                 gpus=os.getenv(f"{role}_GPUS", os.getenv("CUDA_VISIBLE_DEVICES", "0")), args=args)
+    if role == "RERANKER":
+        data["rerank"] = True
     Spec.parse(data, proxy_port)
     return data

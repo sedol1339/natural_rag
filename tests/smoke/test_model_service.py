@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/v1/chat/completions' and name == 'embedder':
             self.send_error(404)
             return
-        if self.path == '/v1/chat/completions' or 'input' in request:
+        if self.path in ('/v1/chat/completions', '/v1/rerank') or 'input' in request:
             with Path(f'{name}.warmup').open('a') as log:
                 print(self.path, file=log)
             if name == 'slow-warmup':
@@ -146,6 +146,25 @@ class ModelServiceTest(unittest.TestCase):
                 time.sleep(.05)
             else:
                 self.fail("Daemon did not stop")
+
+    def test_reranker_warmup_and_recording(self):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.env["RERANKER_PORT"] = str(sock.getsockname()[1])
+        self.env["RERANKER_MODEL_PATH"] = str(self.root)
+        self.shell("serve_models vllm Qwen3-Reranker-0.6B-BF16 --alias reranker")
+        self.assertEqual((self.root / "reranker.warmup").read_text().splitlines(), ["/v1/rerank"])
+        request = {"model": "reranker", "query": "question", "documents": ["passage"]}
+        with patch.dict(os.environ, LLM_PROXY_URL=str(self.client.base_url).rstrip("/"),
+                        LLM_PROXY_ROOT=str(self.root / "requests")):
+            with recording("infer", directory="infer/0/raw"):
+                self.assertEqual(self.client.post("/v1/rerank", json=request).status_code, 200)
+        log, = (self.root / "requests/infer/0/raw").glob("*.json.gz")
+        with gzip.open(log, "rt") as file:
+            record = json.load(file)
+        self.assertEqual(record["endpoint"], "/v1/rerank")
+        self.assertEqual(record["request"]["body"], request)
+        self.assertEqual(record["response"]["status"], 200)
 
     def test_local_presets(self):
         for name in ("Qwen3.6-35B-A3B", "gte-multilingual-base"):

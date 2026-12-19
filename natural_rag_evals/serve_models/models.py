@@ -25,6 +25,7 @@ class Spec:
     gpus: str
     args: tuple[str, ...]
     backend: str = "local"
+    rerank: bool = False
 
     @classmethod
     def parse(cls, data, proxy_port):
@@ -40,7 +41,8 @@ class Spec:
         reserved = {"--host", "--port", "--api-key", "--api-key-file", "--served-model-name", "--uds", "--alias", "-a"}
         if any(arg.split("=")[0].replace("_", "-") in reserved for arg in args):
             raise ValueError("Сетевые параметры и имя модели задаёт прокси")
-        return cls(data["model"], str(path), port, data["gpus"], tuple(args), data["backend"])
+        return cls(data["model"], str(path), port, data["gpus"], tuple(args), data["backend"],
+                   rerank=data.get("rerank") is True)
 
 
 @dataclass
@@ -149,6 +151,9 @@ class LocalModel:
             ("embeddings", {"input": prompt}),
             ("completions", {**generation, "prompt": prompt}),
         )
+        if self.spec.rerank:
+            requests = (("rerank", {"query": "What is the capital of France?",
+                                    "documents": ["Paris is the capital of France."], "top_n": 1}),)
         start = monotonic()
         outcomes = []
         for endpoint, body in requests:

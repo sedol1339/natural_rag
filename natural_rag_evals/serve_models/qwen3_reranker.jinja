@@ -1,0 +1,10 @@
+<|im_start|>system
+Decide whether the document is relevant to the query under the given instruction. Answer only "yes" or "no".<|im_end|>
+<|im_start|>user
+<Instruct>: Given a question, retrieve relevant passages that answer the question.
+<Query>: {{ messages | selectattr("role", "eq", "query") | map(attribute="content") | first }}
+<Document>: {{ messages | selectattr("role", "eq", "document") | map(attribute="content") | first }}<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>{{ "\n\n" -}}

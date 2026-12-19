@@ -38,6 +38,11 @@ class ModelHandler(BaseHTTPRequestHandler):
         elif self.path == "/chat/v1/chat/completions":
             response = {"metrics": {"first_token_at": "2026-01-01T00:00:00+00:00"},
                         "choices": [{"message": {"content": "Obsidian."}}]}
+        elif self.path == "/chat/v1/rerank":
+            response = {"results": [
+                {"index": row, "relevance_score": int(text.rsplit(" ", 1)[-1]) / 100}
+                for row, text in reversed(list(enumerate(request["documents"])))
+            ]}
         else:
             self.send_error(404)
             return
@@ -50,6 +55,40 @@ class ModelHandler(BaseHTTPRequestHandler):
 
 
 class DenseAPITest(unittest.TestCase):
+    def test_rerank_merges_microbatches_before_selecting_context(self):
+        from serve import DenseServer
+
+        model_server = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        model_server.requests = []
+        docs = [
+            {"id": str(i), "title": "", "text": f"Candidate {i}", "metadata": {}}
+            for i in range(35)
+        ]
+        with serve(model_server) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            settings = SimpleNamespace(
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
+            )
+            server = DenseServer(("127.0.0.1", 0), Path(temp_dir), settings)
+            with serve(server) as url:
+                client = EngineClient(url)
+                build = client.build(docs, {})
+                model_server.requests.clear()
+                result = client.answer(build["index_id"], "Rank the candidates", {})
+
+        batches = [request["documents"] for path, request, key in model_server.requests
+                   if path == "/chat/v1/rerank" and key == "Bearer chat-token"]
+        self.assertEqual([len(batch) for batch in batches], [4] * 7 + [2])
+        self.assertEqual([doc for batch in batches for doc in batch], [f"Candidate {i}" for i in range(30)])
+        expected = [str(i) for i in range(29, 19, -1)]
+        context = result["extra"]["context"]
+        self.assertEqual([match["doc_id"] for match in context], expected)
+        self.assertEqual([match["rerank_score"] for match in context], [int(i) / 100 for i in expected])
+        prompt = json.loads(model_server.requests[-1][1]["messages"][1]["content"])
+        self.assertEqual([passage["doc_id"] for passage in prompt["passages"]], expected)
+
     def test_build_retrieve_and_restart_without_reembedding(self):
         from serve import DenseServer
         from components.models import QWEN_QUERY_PREFIX
@@ -71,6 +110,7 @@ class DenseAPITest(unittest.TestCase):
                 openai_base_url=f"{model_url}/chat/v1",
                 openai_api_key="chat-token",
                 answer_model="gpt-4o-mini",
+                rerank_model=None,
                 chunk_size=512,
                 chunk_overlap=64,
             )

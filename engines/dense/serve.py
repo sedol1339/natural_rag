@@ -24,6 +24,7 @@ from components.retrieval import DenseIndex, ENGINE_VERSION, TOKENIZER, split_do
 
 
 LOG = logging.getLogger(__name__)
+RERANK_CANDIDATES = 30
 
 
 def answer_params(params):
@@ -123,7 +124,11 @@ class DenseServer(EngineServer):
             raise ValueError("question must be a non-empty string")
         started = perf_counter()
         try:
-            matches = self.index.search(self.models.embed_question(question), top_k)
+            rerank = self.models.settings.rerank_model is not None
+            candidate_count = max(RERANK_CANDIDATES, top_k) if rerank else top_k
+            matches = self.index.search(self.models.embed_question(question), candidate_count)
+            if rerank:
+                matches = self.models.rerank(question, matches, top_k)
             answer = self.models.answer(
                 question, matches, agent_description=self.index.manifest.get("agent_description"),
             )
@@ -146,6 +151,7 @@ def main():
     parser.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", OPENAI_URL))
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
+    parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
     parser.add_argument("--chunk-size", type=int, default=512)
     parser.add_argument("--chunk-overlap", type=int, default=64)
     args = parser.parse_args()

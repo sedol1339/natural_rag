@@ -242,7 +242,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         endpoint = self.path.removeprefix("/v1")
-        if self.path not in {"/v1/chat/completions", "/v1/completions", "/v1/embeddings", "/v1/responses"}:
+        if self.path not in {
+            "/v1/chat/completions", "/v1/completions", "/v1/embeddings", "/v1/responses", "/v1/rerank",
+        }:
             self.send_error(404)
             return
         timing = {}

@@ -2,6 +2,8 @@
 
 from contextlib import ExitStack
 import json
+from math import isfinite
+from typing import Any
 
 import numpy as np
 from openai import OpenAI
@@ -14,6 +16,7 @@ QWEN_QUERY_PREFIX = (
     "Instruct: Given a question, retrieve relevant passages that answer the question\nQuery: "
 )
 BATCH_SIZE = 32
+RERANK_BATCH_SIZE = 4
 
 
 class Models:
@@ -43,6 +46,30 @@ class Models:
 
     def embed_question(self, question):
         return self.embed([self.settings.embed_query_prefix + question])[0]
+
+    def rerank(self, question, matches, top_k):
+        ranked = []
+        for start in range(0, len(matches), RERANK_BATCH_SIZE):
+            batch = matches[start:start + RERANK_BATCH_SIZE]
+            response = self.generator.post("/rerank", cast_to=dict[str, Any], body={
+                "model": self.settings.rerank_model,
+                "query": question,
+                "documents": [embedding_text(match) for match in batch],
+                "return_documents": False,
+            })
+            scores = {}
+            for result in response["results"]:
+                index, score = result["index"], result["relevance_score"]
+                if type(index) is not int or index in scores or not 0 <= index < len(batch):
+                    raise ValueError("invalid index in rerank response")
+                if type(score) not in (int, float) or not isfinite(score):
+                    raise ValueError("invalid score in rerank response")
+                scores[index] = score
+            if len(scores) != len(batch):
+                raise ValueError("rerank response did not score every candidate")
+            ranked.extend(dict(match, rerank_score=scores[index]) for index, match in enumerate(batch))
+        ranked.sort(key=lambda match: match["rerank_score"], reverse=True)
+        return ranked[:top_k]
 
     def answer(self, question, matches, *, agent_description: str | None = None):
         sources = [
