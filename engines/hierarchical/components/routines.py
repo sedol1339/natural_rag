@@ -219,11 +219,43 @@ def find_similar_entries(base: TreeKnowledgeBase, entries: list[Entry]) -> list[
 
 
 def insert_entries_inplace(base: TreeKnowledgeBase, new_entries: list[Entry]):
-    known_names = set(base.entries()) | {entry.name for entry in new_entries}
-    for entry in new_entries:
-        if entry.parent is not None and entry.parent not in known_names:
-            routines_logger.warning(f'Parent {entry.parent!r} of {entry.name!r} is missing; using root')
-            entry.parent = None
+    existing = base.entries()
+    incoming = {entry.name: entry for entry in new_entries}
+    missing_parents: dict[str, list[str]] = defaultdict(list)
+    for entry in incoming.values():
+        if entry.parent is not None and entry.parent not in existing and entry.parent not in incoming:
+            missing_parents[entry.parent].append(entry.name)
+    for parent, children in missing_parents.items():
+        routines_logger.warning(f'Creating missing parent {parent!r} under root for {children!r}')
+        incoming[parent] = Entry(
+            name=parent, summary=parent, text=f'Parent category of: {", ".join(children)}.',
+            keywords=[], parent=None,
+        )
+
+    parents = {name: entry.parent for name, entry in (existing | incoming).items()}
+    for entry in incoming.values():
+        ancestors = set()
+        parent = entry.parent
+        while parent is not None and parent not in ancestors:
+            ancestors.add(parent)
+            parent = parents[parent]
+        if entry.name in ancestors:
+            previous_parent = existing[entry.name].parent if entry.name in existing else None
+            # Keep the old parent when its proposed ancestry is acyclic.
+            parent = previous_parent
+            visited = {entry.name}
+            while parent is not None and parent not in visited:
+                visited.add(parent)
+                parent = parents[parent]
+            if parent is not None:
+                previous_parent = None
+            routines_logger.warning(
+                f'Replacing cyclic parent {entry.parent!r} of {entry.name!r} with {previous_parent!r}'
+            )
+            entry.parent = previous_parent
+            parents[entry.name] = previous_parent
+
+    for entry in incoming.values():
         base.add_or_replace_entry(entry)
     base.check_if_entry_tree_valid()
     routines_logger.info(f'Inserted/modified entries: {[entry.name for entry in new_entries]}')

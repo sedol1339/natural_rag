@@ -94,6 +94,7 @@ Your task is to convert a plain text document into a structured knowledge base. 
 
 Return only list[Entry] as json. Try to achieve full document coverage, prefer to \
 cite the document text without changes. Parent may be another returned entry or none. \
+Never assign an entry to itself or create a cycle in the parent hierarchy. \
 Importantly: each entry should be at least a paragraph of text! Don't increase the \
 number of entries unnecessarily; instead, supplement the entry descriptions.
 
@@ -161,6 +162,11 @@ You need to **merge the new entries into the database**. Return a final list of 
 entries to add or modify. If you observe double inheritance, that is, node X
 is a child of on P1 and P2 in old and new versions, remove the least direct
 inheritance.
+
+If a suitable parent is missing from the database, include that parent as a new \
+entry in the returned list, with its own parent set to none. Use only information \
+supported by the supplied entries. Never assign an entry to itself or create a \
+cycle in the parent hierarchy.
 
 Typically, you need to return all the new entries, possibly **correcting the \
 parent** and omitting `text` field to save response size, if you don't have a \

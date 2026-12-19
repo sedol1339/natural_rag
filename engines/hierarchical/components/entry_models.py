@@ -11,7 +11,7 @@ class Entry(BaseModel):
     parent: str | None  # use None for root/unknown parent
 
     def model_post_init(self, __context: object):
-        if self.parent == 'none':
+        if self.parent in ('none', '<root>', 'root', 'null', ''):
             self.parent = None
     
     def get_all_fields(self) -> list[str]:
