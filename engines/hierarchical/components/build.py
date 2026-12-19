@@ -3,6 +3,8 @@ from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Protocol
 
+import numpy as np
+
 if TYPE_CHECKING:
     from components.model_client import LLM
 
@@ -59,6 +61,7 @@ async def add_document_to_base(
 async def build_base_from_docs(
     llm: LLM, base: TreeKnowledgeBase, docs: Iterable[Document], dump_stages_dir: Path | None = None,
 ):
+    rng = np.random.default_rng(0)
     if dump_stages_dir is not None:
         dump_stages_dir.mkdir(exist_ok=True, parents=True)
 
@@ -78,9 +81,11 @@ async def build_base_from_docs(
                 doc_parts = await split_large_document(llm, doc.text)
                 for part_idx, (part_header, part) in enumerate(doc_parts):
                     print(f'Processing part {part_idx}/{len(doc_parts)}')
-                    await add_document_to_base(llm, base, part, seed=doc_idx, doc_header=part_header)
+                    seed = int(rng.integers(0, 2**32))
+                    await add_document_to_base(llm, base, part, seed=seed, doc_header=part_header)
             else:
-                await add_document_to_base(llm, base, doc.text, seed=doc_idx)
+                seed = int(rng.integers(0, 2**32))
+                await add_document_to_base(llm, base, doc.text, seed=seed)
 
             if dump_stages_dir is not None:
                 base_repr_file = dump_stages_dir / f'step_{doc_idx:04d}.txt'

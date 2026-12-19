@@ -291,14 +291,16 @@ def insert_entries_inplace(base: TreeKnowledgeBase, new_entries: list[Entry]):
 
 
 def get_random_excerpt(base: TreeKnowledgeBase, seed: int, n_seed_entries: int = 5, max_siblings: int = 20):
-    seed_entries = np.random.default_rng(seed).choice(list(base._entries), n_seed_entries) # pyright: ignore[reportPrivateUsage]
+    rng = np.random.default_rng(seed)
+    seed_entries = rng.choice(sorted(base.entries()), n_seed_entries)
     routines_logger.info(f'Seed entries: {seed_entries}')
-    seed_entries_with_parents = list(set([
+    seed_entries_with_parents = sorted(set([
         e.name for e in chain(*[base.get_full_path(e) for e in seed_entries])
     ]))
-    all_entries_to_include = list(set(chain(*[
-        islice(base.get_siblings(e), max_siblings) for e in seed_entries_with_parents
+    all_entries_to_include = sorted(set(chain(*[
+        islice(sorted(base.get_siblings(e)), max_siblings) for e in seed_entries_with_parents
     ])))
+    rng.shuffle(all_entries_to_include)
     excerpt = base.get_excerpt(all_entries_to_include)
     routines_logger.info(f'Total excerpt lines: {len(excerpt.to_lines())}')
     return excerpt
