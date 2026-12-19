@@ -189,14 +189,33 @@ class DashboardServerTest(unittest.TestCase):
                            "request": {"body": "SECRET"}}, stream)
         (raw / "000005-broken.json.gz").write_bytes(b"invalid")
         self.start()
-        self.assertEqual(self.dashboard.lookup("api/runs/config/index/waterfall.json"), {
+        url = "api/runs/config/index/waterfall.json"
+        expected = {
             "requests": [
                 {"number": 2, "start_ms": 0, "duration_ms": 3000, "ttft_ms": None},
                 {"number": 1, "start_ms": 1000, "duration_ms": 2000, "ttft_ms": 1000},
                 {"number": 3, "start_ms": 2000, "duration_ms": 1000, "ttft_ms": None},
             ],
             "skipped": 2,
-        })
+        }
+        self.assertEqual(self.dashboard.lookup(url), expected)
+        path = self.run / "index_ttft.json"
+        cache = json.loads(path.read_bytes())
+        self.assertEqual(cache["requests"], expected["requests"])
+        self.assertNotIn("SECRET", json.dumps(cache))
+        with patch("natural_rag_evals.dashboard.logs.read_record", side_effect=AssertionError):
+            self.assertEqual(self.dashboard.lookup(url), expected)
+
+        with gzip.open(raw / "000005-broken.json.gz", "wt") as stream:
+            json.dump({"started_at": "2026-01-01T00:00:00+00:00", "timing_ms": {"finished": 10}}, stream)
+        updated = self.dashboard.lookup(url)
+        self.assertEqual(updated["skipped"], 1)
+        self.assertEqual(updated["requests"][0],
+                         {"number": 5, "start_ms": 0, "duration_ms": 10, "ttft_ms": None})
+        self.assertEqual(updated["requests"][1]["start_ms"], 1000)
+        path.write_text("{", encoding="utf-8")
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(self.dashboard.lookup(url), updated)
 
     def test_bind_address(self):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):

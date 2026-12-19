@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import logging
 import math
 import zlib
 from datetime import datetime
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from natural_rag_evals.dashboard.discovery import local_file
 from natural_rag_evals.dashboard.timings import elapsed_ms
+from natural_rag_evals.utils import atomic_write
 
 
 def archives(directory: Path) -> list[Path]:
@@ -182,11 +184,69 @@ def inference_page(directory: Path, questions: list[int], offset: int) -> dict:
     return {"requests": requests}
 
 
-def index_waterfall(directory: Path) -> dict:
+def archive_fingerprint(files: list[Path]) -> list[list[str | int]] | None:
+    source: list[list[str | int]] = []
+    try:
+        for path in files:
+            stat = path.stat()
+            source.append([path.name, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns])
+    except OSError:
+        return None
+    return source
+
+
+def load_index_ttft(path: Path, source: list[list[str | int]]) -> dict | None:
+    try:
+        if not local_file(path):
+            return None
+        cache = json.loads(path.read_bytes())
+        if not isinstance(cache, dict) or cache.get("version") != 1 or cache.get("source") != source:
+            return None
+        requests, skipped = cache["requests"], cache["skipped"]
+        if (not isinstance(requests, list) or type(skipped) is not int
+                or skipped < 0 or len(requests) + skipped != len(source)):
+            return None
+
+        def valid_time(value: object) -> bool:
+            return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < math.inf
+
+        for row in requests:
+            if (not isinstance(row, dict) or row.keys() != {"number", "start_ms", "duration_ms", "ttft_ms"}
+                    or type(row["number"]) is not int or not 1 <= row["number"] <= len(source)
+                    or not valid_time(row["start_ms"]) or not valid_time(row["duration_ms"])
+                    or (row["ttft_ms"] is not None and not valid_time(row["ttft_ms"]))):
+                return None
+        return {"requests": requests, "skipped": skipped}
+    except (OSError, ValueError, KeyError) as exc:
+        logging.warning("Cannot read %s: %s", path, exc)
+        return None
+
+
+def index_waterfall(run: Path) -> dict:
+    directory = run / "requests/index"
+    files = archives(directory)
+    if not files:
+        return {"requests": [], "skipped": 0}
+    path = run / "index_ttft.json"
+    source = archive_fingerprint(files)
+    if source is not None and (cached := load_index_ttft(path, source)) is not None:
+        return cached
+    result = measure_index_waterfall(files)
+    # Publishing can overlap with a new archive or a rebuild of the index.
+    if source is not None and archive_fingerprint(archives(directory)) == source:
+        try:
+            cache = {"version": 1, "source": source, **result}
+            atomic_write(path, json.dumps(cache, separators=(",", ":"), allow_nan=False) + "\n")
+        except (OSError, ValueError) as exc:
+            logging.warning("Cannot write %s: %s", path, exc)
+    return result
+
+
+def measure_index_waterfall(files: list[Path]) -> dict:
     """Return only timing fields, with a common origin at the first timed request."""
     requests = []
     skipped = 0
-    for number, path in enumerate(archives(directory), 1):
+    for number, path in enumerate(files, 1):
         try:
             record = read_record(path)
             stamp = record.get("started_at")

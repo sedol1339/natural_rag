@@ -59,7 +59,7 @@ class Dashboard:
         if resource == "index.txt":
             return api.read_log(run.directory / "index.log")
         if resource == "index/waterfall.json":
-            return index_waterfall(run.directory / "requests/index")
+            return index_waterfall(run.directory)
         if resource == "index.json":
             return request_list(run.directory / "requests/index", include_previews=True)
         if page := re.fullmatch(r"index/pages/([0-9]{1,9})\.json", resource):
