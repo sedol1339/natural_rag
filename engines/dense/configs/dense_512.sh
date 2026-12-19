@@ -20,5 +20,5 @@ run_dense() {
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" --answer-model "$llm" \
     --embed-base-url "$LLM_PROXY_URL/v1" --embed-model "$embedder" \
-    --chunk-size "$chunk_size" "${rerank_args[@]}"
+    --chunk-size "$chunk_size" "${rerank_args[@]}" "${@:3}"
 }

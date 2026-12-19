@@ -23,6 +23,7 @@ from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_
 from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
+from components.hybrid import build_bm25, hybrid_search
 from components.models import Models
 
 
@@ -42,12 +43,14 @@ def answer_params(params):
 
 
 class DenseServer(EngineServer):
-    def __init__(self, address, index_dir, settings):
+    def __init__(self, address, index_dir, settings, *, bm25_rrf=False):
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
         self.staging_path = index_dir / "index.tmp"
         self.resources = ExitStack()
         self.index = None
+        self.bm25_rrf = bm25_rrf
+        self.bm25 = None
         super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
@@ -57,6 +60,8 @@ class DenseServer(EngineServer):
             if can_open_index(self.index_path, self.staging_path):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
                 self.index = DenseIndex.load(self.index_path, manifest)
+                if self.bm25_rrf:
+                    self.bm25 = build_bm25(self.index.chunks)
             self.retriever = DenseRetriever(self.resources, settings)
             self.models = Models(self.resources, settings)
             self.server_bind()
@@ -69,7 +74,13 @@ class DenseServer(EngineServer):
         try:
             super().server_close()
         finally:
+            self.close_bm25()
             self.resources.close()
+
+    def close_bm25(self):
+        if self.bm25 is not None:
+            self.bm25.close()
+            self.bm25 = None
 
     def health(self):
         manifest = self.index.manifest if self.index is not None else None
@@ -84,11 +95,14 @@ class DenseServer(EngineServer):
         started = perf_counter()
         try:
             self.index = None
+            self.close_bm25()
             reset_index_dir(self.index_dir)
             manifest = create_manifest(ENGINE_VERSION, params, documents)
             if agent_description is not None:
                 manifest["agent_description"] = agent_description
             index = self.retriever.build(documents, manifest)
+            if self.bm25_rrf:
+                self.bm25 = build_bm25(index.chunks)
             self.staging_path.mkdir()
             try:
                 index.save(self.staging_path)
@@ -99,6 +113,7 @@ class DenseServer(EngineServer):
                 raise
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
+            self.close_bm25()
             LOG.exception("Dense index build failed")
             raise APIError(500, "Dense index build failed; see server logs") from exc
         self.index = index
@@ -120,7 +135,10 @@ class DenseServer(EngineServer):
         try:
             rerank = self.models.settings.rerank_model is not None
             candidate_count = max(RERANK_CANDIDATES, top_k) if rerank else top_k
-            matches = self.retriever.search(self.index, question, candidate_count)
+            if self.bm25 is not None:
+                matches = hybrid_search(self.bm25, self.retriever, self.index, question, candidate_count)
+            else:
+                matches = self.retriever.search(self.index, question, candidate_count)
             if rerank:
                 matches = self.models.rerank(question, matches, top_k)
             answer = self.models.answer(
@@ -143,6 +161,7 @@ def main():
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
     parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
+    parser.add_argument("--bm25-rrf", action="store_true", help="Fuse dense and BM25 candidates using RRF")
     args = parser.parse_args()
     args.openai_base_url = args.openai_base_url.rstrip("/")
     if not args.openai_api_key:
@@ -150,7 +169,7 @@ def main():
     validate_dense_arguments(parser, args)
 
     def create_server():
-        server = DenseServer((args.host, args.port), args.index_dir, args)
+        server = DenseServer((args.host, args.port), args.index_dir, args, bm25_rrf=args.bm25_rrf)
         if args.port_file is not None:
             try:
                 with args.port_file.open("x", encoding="utf-8") as file:

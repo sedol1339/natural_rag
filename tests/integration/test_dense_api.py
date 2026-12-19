@@ -55,6 +55,57 @@ class ModelHandler(BaseHTTPRequestHandler):
 
 
 class DenseAPITest(unittest.TestCase):
+    def test_bm25_rrf_fuses_rankings_before_reranking(self):
+        from serve import DenseServer
+
+        model_server = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        model_server.requests = []
+        docs = [
+            {"id": str(i), "title": "", "text": f"Candidate {i}", "metadata": {}}
+            for i in range(35)
+        ]
+        docs[29]["text"] = "obsidian 29"
+        docs[34]["text"] = "lexical lexical 34"
+        question = "obsidian lexical"
+        with serve(model_server) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            settings = SimpleNamespace(
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
+            )
+            address, index_dir = ("127.0.0.1", 0), Path(temp_dir)
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                build = EngineClient(url).build(docs, {})
+
+            model_server.requests.clear()
+            with serve(DenseServer(address, index_dir, settings, bm25_rrf=True)) as url:
+                client = EngineClient(url)
+                result = client.answer(build["index_id"], question, {"top_k": 2})
+                embeds = [request["input"] for path, request, _ in model_server.requests
+                          if path == "/embeddings/v1/embeddings"]
+                self.assertEqual(embeds, [[question]])
+                reranked = [
+                    doc for path, request, _ in model_server.requests if path == "/chat/v1/rerank"
+                    for doc in request["documents"]
+                ]
+                self.assertEqual(len(reranked), 30)
+                self.assertEqual(len(set(reranked)), 30)
+                self.assertEqual(reranked[0], "obsidian 29")
+                self.assertIn("lexical lexical 34", reranked)
+                lexical, overlap = result["extra"]["context"]
+                self.assertEqual((lexical["doc_id"], overlap["doc_id"]), ("34", "29"))
+                self.assertNotIn("dense_score", lexical)
+                self.assertGreater(lexical["bm25_score"], 0)
+                self.assertEqual(overlap["dense_score"], 1.0)
+                self.assertAlmostEqual(overlap["score"], 1 / 61 + 1 / 62)
+
+                rebuilt = client.build(docs, {})
+                self.assertEqual(
+                    client.answer(rebuilt["index_id"], question, {"top_k": 2})["extra"],
+                    result["extra"],
+                )
+
     def test_rerank_merges_microbatches_before_selecting_context(self):
         from serve import DenseServer
 

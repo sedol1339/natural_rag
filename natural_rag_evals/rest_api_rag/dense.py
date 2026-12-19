@@ -58,12 +58,16 @@ class DenseIndex:
     chunks: list[dict]
     vectors: np.ndarray
 
-    def search(self, query_vector, top_k):
+    def search(self, query_vector, top_k, *, include_chunk_index=False):
         if query_vector.shape != self.vectors.shape[1:]:
             raise ValueError("query embedding dimension does not match the index")
         scores = self.vectors @ query_vector
         indices = np.argsort(-scores, kind="stable")[:top_k]
-        return [{**self.chunks[row], "score": float(scores[row])} for row in indices]
+        matches = [{**self.chunks[row], "score": float(scores[row])} for row in indices]
+        if include_chunk_index:
+            for row, match in zip(indices, matches):
+                match["chunk_index"] = int(row)
+        return matches
 
     def save(self, path):
         write_staging_json(path / "chunks.json", self.chunks, mode="xb")
@@ -118,6 +122,6 @@ class DenseRetriever:
                 chunk["file"] = files[chunk["doc_id"]]
         return DenseIndex(manifest, chunks, self.embed_chunks(chunks))
 
-    def search(self, index, question, top_k):
+    def search(self, index, question, top_k, *, include_chunk_index=False):
         vector = self.embed([self.build_settings["embed_query_prefix"] + question])[0]
-        return index.search(vector, top_k)
+        return index.search(vector, top_k, include_chunk_index=include_chunk_index)
