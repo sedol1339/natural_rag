@@ -47,8 +47,6 @@ async def add_document_to_base(
         excerpt = base.get_excerpt(top_relevant_entry_names)
         entries_of_interest = await select_entries_of_interest(llm, new_entries, excerpt)
         new_entries = await refine_entries(llm, base, new_entries, excerpt, entries_of_interest)
-        if not new_entries:
-            raise ValueError("model discarded all entries from a document part")
     
     insert_entries_inplace(base, new_entries)
 

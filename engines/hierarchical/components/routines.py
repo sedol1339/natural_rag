@@ -123,21 +123,32 @@ async def select_entries_of_interest(llm: LLM, new_entries: list[Entry], excerpt
 async def refine_entries(
     llm: LLM, base: TreeKnowledgeBase, new_entries: list[Entry], excerpt: Excerpt, names_to_clarify: list[str]
 ) -> list[Entry]:
-    refined_new_entries = cast(EntriesList, await llm.chat_completion(
-        [{"role": "user", "content": INSERT_PROMPT.format(
-            new_entries='\n'.join([
-                e.model_dump_json()
-                for e in new_entries
-            ]),
-            excerpt_tree='\n'.join(excerpt.to_lines()),
-            excerpt_entries='\n'.join([
-                base.get_entry(name).model_dump_json()
-                for name in names_to_clarify
-                if name in base
-            ]),
-        )}],
-        output_schema=EntriesList,
-    )).entries
+    prompt = INSERT_PROMPT.format(
+        new_entries='\n'.join(e.model_dump_json() for e in new_entries),
+        excerpt_tree='\n'.join(excerpt.to_lines()),
+        excerpt_entries='\n'.join(
+            base.get_entry(name).model_dump_json() for name in names_to_clarify if name in base
+        ),
+    )
+    retry_instruction = (
+        '\nReturn only a compact JSON object with a nonempty entries array. Include all required '
+        'fields and keep text concise and factual. Do not write reasoning or instructions in any '
+        'field. Omit unchanged existing entries and finish immediately after the closing brace.'
+    )
+    for attempt_prompt in (prompt, prompt + retry_instruction):
+        try:
+            refined_new_entries = cast(EntriesList, await llm.chat_completion(
+                [{"role": "user", "content": attempt_prompt}], output_schema=EntriesList,
+            )).entries
+        except (LengthFinishReasonError, ValidationError) as exc:
+            routines_logger.warning('REFINE returned an invalid response: %s', type(exc).__name__)
+        else:
+            if refined_new_entries:
+                break
+            routines_logger.warning('REFINE returned no entries')
+    else:
+        routines_logger.warning('REFINE retry failed; keeping entries from BUILDING')
+        return new_entries
 
     old_and_new_parents: dict[str, list[str]] = defaultdict(lambda: ['', ''])
     for entry in new_entries:
