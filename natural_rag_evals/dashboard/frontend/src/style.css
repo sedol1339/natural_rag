@@ -41,14 +41,14 @@ th { font-weight: 600 }
 thead th { background: #f2f5f8 }
 .current { background: #eef5ff }
 .matrix { --pipeline: clamp(128px, 22vw, 350px); max-height: 50vh }
-.matrix table { font-variant-numeric: tabular-nums; color: #212529; text-align: center }
+.matrix table { font-variant-numeric: tabular-nums; color: #212529; text-align: center; line-height: 1.2 }
 .matrix th, .matrix td { padding: 0; min-width: 44px; vertical-align: middle; white-space: nowrap }
-.matrix th { padding: 8px 0; background: #f8f9fa }
+.matrix th { padding: 1px 0; background: #f8f9fa }
 .matrix tr > :first-child { position: sticky; left: 0; width: var(--pipeline); min-width: var(--pipeline); max-width: var(--pipeline); text-align: left; padding-left: 12px; overflow: hidden; text-overflow: ellipsis; z-index: 1 }
 .matrix .mean { position: sticky; left: var(--pipeline); min-width: 68px; background: #f8f9fa; font-weight: 650; z-index: 1; box-shadow: 2px 0 4px #17233914 }
 .matrix thead th { position: sticky; top: 0; z-index: 2 }
 .matrix thead tr > :first-child, .matrix thead .mean { z-index: 3 }
-.matrix a { display: block; padding: 9px 4px; color: inherit; text-decoration: none }
+.matrix a { display: block; padding: 1px 4px; color: inherit; text-decoration: none }
 .matrix a:hover, .matrix a:focus-visible { outline: 2px solid #1a2a3a; outline-offset: -2px }
 .matrix a[aria-current] { box-shadow: inset 0 0 0 3px #122348, inset 0 0 0 4px white; font-weight: 750 }
 .columns { margin-top: 22px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); align-items: start; gap: 20px }
