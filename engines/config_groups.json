@@ -3,5 +3,5 @@
   "Graph (Qwen 3.6 35B)": ["hipporag.*", "fast_graphrag.*", "nano_graphrag.*", "lightrag.*", "ragu.*", "wikontic.*"],
   "Agent (Qwen 3.6 35B)": ["agent(?!_deepseek|_gpt|_qwen3).*"],
   "Custom (Qwen 3.6 35B)": ["hierarchical*"],
-  "Reference (other models & comparison)": ["nocorpus.*", "agent_deepseek.*", "agent_gpt.*", "agent_qwen3.*", "oracle*"]
+  "Reference (other models & comparison)": ["nocorpus.*", "agent_deepseek.*", "agent_gpt.*", "agent_qwen3.*", "oracle.*"]
 }
