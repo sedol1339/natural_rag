@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 from components.agent import Sandbox, run_agent
-from components.guide import build_guide
+from components.guide import GREP_TOOLS, build_guide
 from components.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
@@ -171,8 +171,11 @@ if __name__ == "__main__":
             parser.error("dense-top-k must be positive")
         args.openai_api_key = os.getenv("OPENAI_API_KEY")
         validate_dense_arguments(parser, args)
-    if args.guide_model and ("bash" not in args.tools or args.guide_steps < 2):
-        parser.error("guide generation requires bash and >= 2 guide steps")
+    if args.guide_model:
+        if "bash" not in args.tools and not set(GREP_TOOLS).issubset(args.tools):
+            parser.error("guide generation requires bash or all of grep, read_file, list_files")
+        if args.guide_steps < 2:
+            parser.error("guide generation requires >= 2 guide steps")
     if args.max_steps < 2 or args.max_calls < 1 or args.model_timeout < 1:
         parser.error("expected max-steps >= 2 and positive limits")
     if args.max_completion_tokens is not None and args.max_completion_tokens < 1:

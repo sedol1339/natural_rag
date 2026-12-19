@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from components.agent import run_agent
+from components.guide import build_guide
 from components.tools import command
 from natural_rag_evals.rest_api_rag.server import APIError
 from serve import AgentServer
@@ -35,6 +36,25 @@ class AgentTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             command("read_file", dict(path="../x", start=1, end=2), allowed)
         self.assertIn("--", command("grep", {"pattern": "-v"}, allowed))
+
+    @patch("components.agent.complete")
+    def test_guide_uses_restricted_tools(self, complete):
+        opts = Namespace(tools=["grep", "read_file", "list_files"], guide_model="kimi",
+                         guide_steps=2, model_timeout=120)
+        call = {"id": "1", "function": {"name": "grep", "arguments": '{"pattern":"source"}'}}
+        complete.side_effect = [
+            {"choices": [{"message": {"tool_calls": [call]}}]},
+            {"choices": [{"message": {"content": "overview"}}]},
+        ]
+        sandbox = Mock(side_effect=[{"ok": True}, {"exit_code": 0, "output": "source"}])
+        guide, trace = build_guide(opts, sandbox, "scope")
+        self.assertEqual(guide, "overview")
+        self.assertEqual(trace["tools"], opts.tools)
+        self.assertEqual(trace["steps"][0]["tools"][0]["function"]["name"], "grep")
+        sandbox.assert_called_with({"name": "grep", "args": {"pattern": "source"}})
+        _, messages, tools = complete.call_args_list[0].args
+        self.assertIn("grep, read_file and list_files", messages[0]["content"])
+        self.assertEqual([tool["function"]["name"] for tool in tools], opts.tools)
 
     @patch("components.agent.complete")
     def test_empty_completion_is_final(self, complete):
