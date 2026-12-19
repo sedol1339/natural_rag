@@ -1,13 +1,13 @@
 CONFIG_NAME=ragu_local
 
 run_rest_api() {
-  local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
+  local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base
   local models=${MODELS_DIR:-}
   if [[ -z $models ]]; then
     printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
     return 1
   fi
-  local llm_path=${LLM_MODEL_PATH:-$models/$llm} embed_path=${EMBEDDING_MODEL_PATH:-$models/$embedder}
+  local llm_path=${LLM_MODEL_PATH:-$models/Qwen3.6-35B-A3B} embed_path=${EMBEDDING_MODEL_PATH:-$models/$embedder}
   local llm_port=${LLM_PORT:-8000} embed_port=${EMBEDDING_PORT:-8002}
   local gpus=${CUDA_VISIBLE_DEVICES-0}
 

@@ -37,14 +37,14 @@ start_wikontic_qdrant() {
 }
 
 run_rest_api() {
-  local llm=Qwen3.6-35B-A3B
+  local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B}
   local models=${MODELS_DIR:-}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   if [[ -z $models ]]; then
     printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
     return 1
   fi
-  local llm_path=${LLM_MODEL_PATH:-$models/$llm}
+  local llm_path=${LLM_MODEL_PATH:-$models/Qwen3.6-35B-A3B}
   local llm_port=${LLM_PORT:-8000} gpus=${CUDA_VISIBLE_DEVICES-0}
 
   check_vllm "$llm_path" "$llm_port" || return
