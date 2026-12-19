@@ -16,6 +16,11 @@ from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 QUERY_MODES = ("local", "global", "naive")
 DEFAULT_QUERY_MODE = "naive"
 LOG = logging.getLogger(__name__)
+COMMUNITY_REPORT_MAX_TOKENS = 4096
+# Leave room for chat framing, JSON schema and differences between the
+# upstream o200k_base tokenizer and the actual model tokenizer.
+COMMUNITY_REPORT_PROMPT_LIMIT = 24000
+COMMUNITY_REPORT_DATA_BUDGET = 16000
 
 COMMUNITY_REPORT_FORMAT = {
     "type": "json_schema",
@@ -84,22 +89,61 @@ class ModelSettings:
         )
 
 
-async def complete_community_report(client, model, messages):
+def limit_community_report_prompt(prompt, template, token_limit):
+    import tiktoken
+
+    encoding = tiktoken.encoding_for_model("gpt-4o")
+    tokens = encoding.encode_ordinary(prompt)
+    if len(tokens) <= token_limit:
+        return prompt
+
+    prefix, suffix = (part.format() for part in template.split("{input_text}"))
+    data = prompt[len(prefix):len(prompt) - len(suffix)]
+    data_budget = token_limit - len(encoding.encode_ordinary(prefix + suffix))
+    data_tokens = encoding.encode_ordinary(data)
+    while data_budget >= 0:
+        shortened = prefix + encoding.decode(data_tokens[:data_budget]) + suffix
+        excess = len(encoding.encode_ordinary(shortened)) - token_limit
+        if excess <= 0:
+            LOG.warning("Truncated NanoGraphRAG community report prompt from %d tokens to at most %d", len(tokens), token_limit)
+            return shortened
+        data_budget -= excess
+    raise ValueError("NanoGraphRAG community report template exceeds the prompt budget")
+
+
+async def complete_community_report(client, model, messages, template, *, structured, response_format):
+    from openai import BadRequestError
+
     instructions = (
         "Write five concise findings. Limit each explanation to 100 words.",
         "Write five short findings with one sentence per explanation. Keep the report concise.",
-    )
+    ) if structured else ("",)
+    completion_options = {"response_format": response_format} if response_format is not None else {}
+    if structured:
+        completion_options.update(response_format=COMMUNITY_REPORT_FORMAT, temperature=0.2)
+    prompt_limit = COMMUNITY_REPORT_PROMPT_LIMIT
     for instruction in instructions:
-        report_messages = [
-            *messages[:-1],
-            {"role": "user", "content": f"{messages[-1]['content']}\n\n{instruction}"},
-        ]
-        response = await client.chat.completions.create(
-            model=model, messages=report_messages, response_format=COMMUNITY_REPORT_FORMAT,
-            max_tokens=4096, temperature=0.2,
-        )
+        while True:
+            prompt = limit_community_report_prompt(messages[-1]["content"], template, prompt_limit)
+            if instruction:
+                prompt = f"{prompt}\n\n{instruction}"
+            report_messages = [*messages[:-1], {"role": "user", "content": prompt}]
+            try:
+                response = await client.chat.completions.create(
+                    model=model, messages=report_messages,
+                    max_tokens=COMMUNITY_REPORT_MAX_TOKENS, **completion_options,
+                )
+            except BadRequestError as exc:
+                if not is_context_overflow(exc) or prompt_limit <= 6000:
+                    raise
+                prompt_limit //= 2
+                LOG.warning("Retrying NanoGraphRAG community report with prompt limit %d after context overflow", prompt_limit)
+                continue
+            break
         choice = response.choices[0]
         content = choice.message.content or ""
+        if not structured:
+            return content
         if choice.finish_reason == "stop":
             try:
                 report = json.loads(content)
@@ -115,6 +159,10 @@ async def complete_community_report(client, model, messages):
     raise ValueError("NanoGraphRAG could not generate a complete JSON community report after two attempts")
 
 
+def is_context_overflow(exc):
+    return exc.code == "context_length_exceeded" or "maximum context length" in str(exc).lower()
+
+
 @contextmanager
 def open_pipeline(
     index_dir: Path, settings: ModelSettings, *,
@@ -124,10 +172,12 @@ def open_pipeline(
     from openai import AsyncOpenAI, BadRequestError
     from nano_graphrag.prompt import PROMPTS
 
-    if settings.structured_community_reports:
-        pipeline_options.setdefault(
-            "special_community_report_llm_kwargs", {"structured_community_report": True},
-        )
+    pipeline_options.setdefault("best_model_max_token_size", COMMUNITY_REPORT_DATA_BUDGET)
+    pipeline_options.setdefault(
+        "special_community_report_llm_kwargs",
+        {"community_report": True, "structured_community_report": settings.structured_community_reports,
+         "response_format": {"type": "json_object"}},
+    )
 
     with asyncio.Runner() as loop:
         llm = AsyncOpenAI(base_url=settings.openai_base_url, api_key=settings.api_key)
@@ -138,7 +188,7 @@ def open_pipeline(
                 # Function closures keep the live clients outside that deepcopy.
                 async def complete(
                     prompt, system_prompt=None, history_messages=None, *,
-                    response_format=None, structured_community_report=False, **_,
+                    response_format=None, community_report=False, structured_community_report=False, **_,
                 ):
                     if agent_description is not None:
                         system_prompt = (
@@ -150,19 +200,18 @@ def open_pipeline(
                     if history_messages:
                         messages.extend(history_messages)
                     messages.append({"role": "user", "content": prompt})
-                    if structured_community_report:
-                        return await complete_community_report(llm, settings.llm_model, messages)
+                    if community_report or structured_community_report:
+                        return await complete_community_report(
+                            llm, settings.llm_model, messages, PROMPTS["community_report"],
+                            structured=structured_community_report, response_format=response_format,
+                        )
                     completion_options = {} if response_format is None else {"response_format": response_format}
                     try:
                         response = await llm.chat.completions.create(
                             model=settings.llm_model, messages=messages, **completion_options,
                         )
                     except BadRequestError as exc:
-                        context_overflow = (
-                            exc.code == "context_length_exceeded"
-                            or "maximum context length" in str(exc).lower()
-                        )
-                        if history_messages and context_overflow:
+                        if history_messages and is_context_overflow(exc):
                             if prompt == PROMPTS["entiti_continue_extraction"]:
                                 LOG.warning("Skipping NanoGraphRAG gleaning: model context length exceeded")
                                 return ""
