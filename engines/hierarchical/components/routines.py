@@ -219,7 +219,11 @@ def find_similar_entries(base: TreeKnowledgeBase, entries: list[Entry]) -> list[
 
 
 def insert_entries_inplace(base: TreeKnowledgeBase, new_entries: list[Entry]):
+    known_names = set(base.entries()) | {entry.name for entry in new_entries}
     for entry in new_entries:
+        if entry.parent is not None and entry.parent not in known_names:
+            routines_logger.warning(f'Parent {entry.parent!r} of {entry.name!r} is missing; using root')
+            entry.parent = None
         base.add_or_replace_entry(entry)
     base.check_if_entry_tree_valid()
     routines_logger.info(f'Inserted/modified entries: {[entry.name for entry in new_entries]}')
