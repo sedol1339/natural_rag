@@ -13,10 +13,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
-    index_file_checksums,
     index_health,
-    validate_manifest_document_ids,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
@@ -72,9 +69,8 @@ class FastGraphRAGServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                self.manifest = self.read_manifest()
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 self.pipeline = self.pipeline_factory(self.storage_dir, self.settings)
-                self.pipeline.check_index()
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -91,40 +87,6 @@ class FastGraphRAGServer(EngineServer):
             if self.index_fd is not None:
                 os.close(self.index_fd)
                 self.index_fd = None
-
-    def index_checksums(self):
-        # Default storage layout of FastGraphRAG 0.0.5. Verify the files
-        # before opening because the engine can fall back to empty storage.
-        expected = {
-            "graph_igraph_data.pklz",
-            "chunks_kv_data.pkl",
-            f"entities_hnsw_index_{self.settings.embedding_dim}.bin",
-            "entities_hnsw_metadata.pkl",
-            "map_e2r_blob_data.pkl",
-            "map_r2c_blob_data.pkl",
-        }
-        if {path.name for path in self.storage_dir.iterdir()} != expected:
-            raise ValueError("FastGraphRAG storage files differ from the expected layout")
-        return index_file_checksums(
-            self.storage_dir, sorted(expected),
-            invalid_file="invalid FastGraphRAG storage file",
-        )
-
-    def read_manifest(self):
-        manifest = parse_json(self.manifest_path.read_bytes())
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid FastGraphRAG index manifest")
-        if manifest.get("engine_version") != self.engine_version:
-            raise ValueError("incompatible FastGraphRAG version")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("FastGraphRAG index was created with different model settings")
-        validate_params(manifest.get("params"), "index")
-        validate_manifest_identifiers(manifest)
-        validate_manifest_document_ids(manifest.get("document_ids"))
-        validate_agent_description(manifest.get("agent_description"))
-        if manifest.get("files") != self.index_checksums():
-            raise ValueError("FastGraphRAG index files do not match the manifest")
-        return manifest
 
     def health(self):
         return index_health("fast_graphrag", self.manifest)
@@ -152,8 +114,6 @@ class FastGraphRAGServer(EngineServer):
             started = perf_counter()
             self.pipeline.build_index(input_documents)
             index_seconds = perf_counter() - started
-            manifest["files"] = self.index_checksums()
-            self.pipeline.check_index(input_documents)
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)

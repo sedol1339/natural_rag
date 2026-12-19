@@ -74,27 +74,6 @@ class FastGraphRAGPipeline:
             await self._grag.state_manager.query_start()
             self._query_open = True
 
-    def check_index(self, documents: Iterable[TextDocument] = ()) -> None:
-        self._run(self._check_index(documents))
-
-    async def _check_index(self, documents: Iterable[TextDocument]) -> None:
-        from fast_graphrag._types import TDocument
-
-        await self._open_index()
-        state = self._grag.state_manager
-        if not await state.get_num_chunks() or not await state.get_num_entities():
-            raise ValueError("persisted FastGraphRAG index has no chunks or entities")
-        # Extraction can log a failure and skip a document. Verify the chunks
-        # expected by the pinned engine, including chunks shared by documents.
-        for document in documents:
-            chunks_by_document = await self._grag.chunking_service.extract(
-                [TDocument(data=document.text, metadata={})]
-            )
-            for chunks in chunks_by_document:
-                stored = await state.chunk_storage.get(chunk.id for chunk in chunks)
-                if any(chunk is None for chunk in stored):
-                    raise ValueError("FastGraphRAG index is missing chunks from an input document")
-
     async def _query(self, question: str, agent_description: str | None):
         await self._open_index()
         token = query_agent_description.set(agent_description)

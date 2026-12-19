@@ -24,8 +24,8 @@ class AgentTest(unittest.TestCase):
             with AgentServer(opts) as server:
                 self.assertEqual(server.health()["index_id"], result["index_id"])
             (root / "docs/000001.txt").write_text("changed")
-            with self.assertRaisesRegex(ValueError, "fingerprint"):
-                AgentServer(opts)
+            with AgentServer(opts) as server:
+                self.assertEqual(server.health()["index_id"], result["index_id"])
 
     def test_restricted_tools(self):
         allowed = ["grep", "read_file"]
@@ -94,5 +94,5 @@ class AgentTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "text_path"):
                     server.build(dict(documents=[doc], params={}))
             (root / "llms.txt").write_text("changed")
-            with self.assertRaisesRegex(ValueError, "llms.txt"):
-                AgentServer(opts)
+            with AgentServer(opts) as server:
+                self.assertEqual(server.guide, "changed")

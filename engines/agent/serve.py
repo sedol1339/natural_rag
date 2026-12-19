@@ -5,14 +5,14 @@ from pathlib import Path
 from time import perf_counter
 
 from components.agent import Sandbox, run_agent
-from components.guide import MAX_CHARS, build_guide
+from components.guide import build_guide
 from components.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
-    validate_manifest_identifiers, write_staging_json,
+    write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
 
 VERSION = "2"
@@ -26,29 +26,6 @@ def filename(i, doc):
         return f"docs/{path}"
     # Older API clients may supply arbitrary IDs with no source filename.
     return f"docs/{i:06d}.txt"
-
-
-def read_index(root, manifest):
-    validate_manifest_identifiers(manifest)
-    if manifest["engine_version"] != VERSION:
-        raise ValueError("incompatible agent index")
-    documents = []
-    with (root / "catalog.jsonl").open(encoding="utf-8") as catalog:
-        for i, line in enumerate(catalog, 1):
-            doc = json.loads(line)
-            if doc.pop("file") != filename(i, doc):
-                raise ValueError("invalid catalog path")
-            doc["text"] = (root / filename(i, doc)).read_bytes().decode()
-            documents.append(doc)
-    if (fingerprint(validate_documents(documents)) != manifest["corpus_fingerprint"]
-            or sum(p.is_file() for p in (root / "docs").rglob("*")) != len(documents)):
-        raise ValueError("corpus fingerprint mismatch")
-    guide = None
-    if manifest.get("guide_model"):
-        guide = (root / "llms.txt").read_bytes().decode()
-        if not 0 < len(guide) <= MAX_CHARS or fingerprint(guide) != manifest["guide_fingerprint"]:
-            raise ValueError("invalid llms.txt")
-    return guide
 
 
 class AgentServer(EngineServer):
@@ -65,10 +42,9 @@ class AgentServer(EngineServer):
         self.manifest = None
         self.guide = None
         if can_open_index(self.path, self.staging) and (self.root / INDEX_DONE).exists():
-            manifest = json.loads(self.path.read_bytes())
-            if manifest.get("guide_model") == options.guide_model:
-                self.guide = read_index(self.root, manifest)
-                self.manifest = manifest
+            self.manifest = json.loads(self.path.read_bytes())
+            if self.manifest.get("guide_model"):
+                self.guide = (self.root / "llms.txt").read_bytes().decode()
         super().__init__((options.host, options.port))
 
     def server_close(self):
@@ -90,6 +66,7 @@ class AgentServer(EngineServer):
         manifest = create_manifest(VERSION, {}, documents, agent_description=description,
                                    guide_model=self.options.guide_model)
         self.manifest = None
+        self.guide = None
         try:
             reset_index_dir(self.root)
             (self.root / "docs").mkdir()
@@ -105,9 +82,9 @@ class AgentServer(EngineServer):
                 guide, trace = build_guide(self.options, self.sandbox, description)
                 write_staging_json(self.options.guide_trace, trace, mode="wb")
                 (self.root / "llms.txt").write_bytes(guide.encode())
-                manifest.update(guide_fingerprint=fingerprint(guide), guide_usage=[s["usage"] for s in trace["steps"]])
+                manifest["guide_usage"] = [s["usage"] for s in trace["steps"]]
+                self.guide = guide
             write_staging_json(self.staging, manifest, mode="xb")
-            self.guide = read_index(self.root, manifest)
             self.staging.replace(self.path)
             (self.root / INDEX_DONE).touch(exist_ok=False)
         except OSError as exc:

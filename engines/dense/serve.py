@@ -59,7 +59,7 @@ class DenseServer(EngineServer):
             self.resources.callback(os.close, index_fd)
             fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.index_path, self.staging_path):
-                self.index = DenseIndex.load(self.index_path, self.build_settings)
+                self.index = DenseIndex.load(self.index_path)
             self.models = Models(self.resources, settings)
             self.server_bind()
             self.server_activate()

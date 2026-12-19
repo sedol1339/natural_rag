@@ -14,7 +14,6 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     index_health,
     reset_index_dir,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_documents
@@ -36,12 +35,7 @@ class NoCorpusServer(EngineServer):
         self.staging = self.root / "manifest.tmp"
         self.manifest = None
         if can_open_index(self.path, self.staging) and (self.root / INDEX_DONE).exists():
-            manifest = json.loads(self.path.read_bytes())
-            validate_manifest_identifiers(manifest)
-            validate_agent_description(manifest.get("agent_description"))
-            if manifest.get("engine_version") != VERSION or manifest.get("params") != {}:
-                raise ValueError("incompatible nocorpus manifest")
-            self.manifest = manifest
+            self.manifest = json.loads(self.path.read_bytes())
         super().__init__((options.host, options.port))
 
     def health(self):
@@ -53,7 +47,6 @@ class NoCorpusServer(EngineServer):
         started = perf_counter()
         documents = validate_documents(request.get("documents"))
         description = validate_agent_description(request.get("agent_description"))
-        # The evaluation CLI checks the corpus fingerprint before sending questions.
         manifest = create_manifest(VERSION, {}, documents, agent_description=description)
         self.manifest = None
         try:

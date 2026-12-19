@@ -3,7 +3,6 @@
 from contextlib import closing
 from dataclasses import dataclass
 import fcntl
-from hashlib import file_digest
 import logging
 import os
 from pathlib import Path
@@ -18,20 +17,16 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     can_open_index,
     reset_index_dir,
     index_health,
-    validate_manifest_document_ids,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import (
-    fingerprint, validate_agent_description, validate_documents,
+    validate_agent_description, validate_documents,
 )
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.engine_timing import DocumentTimings
-from components.graph_health import assert_http_url, collect
-from components.wikontic_prefix import (
-    CONTRIEVER_DIM, ONTOLOGY_VECTOR_COLLECTIONS, SEPARATOR, index_vector_collections,
-)
+from components.graph_health import assert_http_url
+from components.wikontic_prefix import SEPARATOR
 
 
 LOG = logging.getLogger(__name__)
@@ -44,7 +39,6 @@ ANSWER_DEFAULTS = {
     "qa_collapsing": False,
     "debug": False,
 }
-ONTOLOGY_COLLECTIONS = ("entity_types", "entity_type_aliases", "properties", "property_aliases")
 REDIRECT_ONLY_TEXT = "This page has no content since it contains redirects only."
 
 
@@ -82,23 +76,6 @@ def build_params(params):
     return validate_params(params, defaults)
 
 
-def model_fingerprint(path):
-    """Record the local Contriever weights, tokenizer and config across restarts."""
-    if not path.is_dir() or not (path / "config.json").is_file():
-        raise ValueError("HF_MODEL_PATH must point to a local Contriever model directory")
-    files = sorted(
-        item for item in path.iterdir()
-        if item.is_file() and item.suffix in {".bin", ".safetensors", ".txt", ".json", ".model"}
-    )
-    if not any(item.suffix in {".bin", ".safetensors"} for item in files):
-        raise ValueError("HF_MODEL_PATH has no Contriever weights")
-    digests = {}
-    for item in files:
-        with item.open("rb") as file:
-            digests[item.name] = file_digest(file, "sha256").hexdigest()
-    return fingerprint(digests)
-
-
 def open_pipeline(settings, manifest, *, building):
     from components.wikontic_pipeline import WikonticPipeline
 
@@ -126,10 +103,6 @@ class WikonticServer(EngineServer):
         self.staging_path = index_dir / "manifest.json.tmp"
         self.settings = settings
         self.pipeline_factory = pipeline_factory
-        self.build_settings = {
-            "llm_model": settings.llm_model,
-            "contriever_sha256": model_fingerprint(settings.hf_model_path),
-        }
         self.manifest = None
         self.pipeline = None
         self.index_fd = None
@@ -139,8 +112,7 @@ class WikonticServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                manifest = self.read_manifest()
-                self.preflight(manifest)
+                manifest = parse_json(self.manifest_path.read_bytes())
                 # Prepare retrieval before reporting ready. Cold CPU imports and
                 # model loading can outlast the common client's answer timeout.
                 self.pipeline = self.pipeline_factory(self.settings, manifest, building=False)
@@ -164,68 +136,11 @@ class WikonticServer(EngineServer):
                     os.close(self.index_fd)
                     self.index_fd = None
 
-    def read_manifest(self, path=None):
-        manifest = parse_json((path or self.manifest_path).read_bytes())
-        if not isinstance(manifest, dict) or manifest.get("engine_version") != ENGINE_VERSION:
-            raise ValueError("incompatible Wikontic index manifest")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("Wikontic index was created with different build settings")
-        params = manifest.get("params")
-        validate_manifest_identifiers(manifest)
-        if manifest.get("collection_prefix") != f"wikontic_{manifest['index_id']}":
-            raise ValueError("collection prefix does not match the Wikontic index ID")
-        validate_manifest_document_ids(
-            manifest.get("document_ids"), error="invalid document IDs in the Wikontic index manifest",
-        )
-        validate_agent_description(manifest.get("agent_description"))
-        redirects = manifest.get("redirect_only_document_ids", [])
-        if not isinstance(redirects, list) or any(doc_id not in manifest["document_ids"] for doc_id in redirects):
-            raise ValueError("invalid redirect-only document IDs")
-        if build_params(params) != params or manifest.get("scope") != "corpus":
-            raise ValueError("incomplete Wikontic build parameters")
-        return manifest
-
     def qdrant_client(self):
         headers = {"api-key": self.settings.qdrant_api_key} if self.settings.qdrant_api_key else None
         return httpx.Client(
             base_url=self.settings.qdrant_url, headers=headers, timeout=self.settings.qdrant_timeout,
         )
-
-    def check_collection(self, client, name, *, vector_name=None):
-        response = client.get(f"collections/{name}")
-        if response.status_code == 404:
-            raise ValueError(f"Qdrant collection {name} is missing")
-        response.raise_for_status()
-        collection = response.json()["result"]
-        if not collection["points_count"]:
-            raise ValueError(f"Qdrant collection {name} is empty")
-        if vector_name:
-            vectors = collection["config"]["params"]["vectors"]
-            if not isinstance(vectors, dict) or vectors.get(vector_name, {}).get("size") != CONTRIEVER_DIM:
-                raise ValueError(f"Qdrant collection {name} lacks the {vector_name} Contriever vector")
-
-    def check_ontology(self, client):
-        for name in ONTOLOGY_COLLECTIONS:
-            self.check_collection(client, name, vector_name=name if name in ONTOLOGY_VECTOR_COLLECTIONS else None)
-
-    def preflight(self, manifest):
-        mode = manifest["params"]["mode"]
-        with self.qdrant_client() as client:
-            if mode == "structured":
-                self.check_ontology(client)
-            for name in index_vector_collections(mode):
-                collection = f"{manifest['collection_prefix']}{SEPARATOR}{name}"
-                self.check_collection(client, collection, vector_name=name)
-        redirects = set(manifest.get("redirect_only_document_ids", []))
-        health = collect(
-            self.settings.qdrant_url, manifest["collection_prefix"], mode=mode,
-            api_key=self.settings.qdrant_api_key,
-            expected_document_ids=[doc_id for doc_id in manifest["document_ids"] if doc_id not in redirects],
-        )
-        for warning in health.warnings():
-            LOG.warning("%s", warning)
-        if problems := health.problems():
-            raise ValueError("Wikontic graph preflight failed: " + "; ".join(problems))
 
     def health(self):
         return index_health("wikontic", self.manifest)
@@ -249,7 +164,7 @@ class WikonticServer(EngineServer):
         timings = DocumentTimings() if include_timings else None
         manifest = create_manifest(
             ENGINE_VERSION, params, raw_documents, scope="corpus",
-            document_ids=document_ids, build_settings=self.build_settings,
+            document_ids=document_ids, build_settings={"llm_model": self.settings.llm_model},
         )
         if agent_description is not None:
             manifest["agent_description"] = agent_description
@@ -260,24 +175,20 @@ class WikonticServer(EngineServer):
         if resume:
             if not self.staging_path.is_file():
                 raise ValueError("Wikontic has no pending index to resume")
-            staged = self.read_manifest(self.staging_path)
+            staged = parse_json(self.staging_path.read_bytes())
             manifest["index_id"] = staged["index_id"]
             manifest["collection_prefix"] = staged["collection_prefix"]
-            staged_documents = staged.pop("redirect_only_document_ids", sorted(redirects))
-            if manifest != staged or staged_documents != sorted(redirects):
-                raise ValueError("pending Wikontic index has different documents or settings")
         elif self.staging_path.exists():
             raise ValueError("Wikontic already contains data for a pending index. Retry with resume=true or use another index directory.")
+        else:
+            manifest["collection_prefix"] = f"wikontic_{manifest['index_id']}"
         if redirects:
             manifest["redirect_only_document_ids"] = sorted(redirects)
             LOG.info("Skipping redirect-only documents: %s", ", ".join(sorted(redirects)))
         index_id = manifest["index_id"]
-        manifest["collection_prefix"] = f"wikontic_{index_id}"
         try:
-            with self.qdrant_client() as client:
-                if params["mode"] == "structured":
-                    self.check_ontology(client)
-                if not resume:
+            if not resume:
+                with self.qdrant_client() as client:
                     response = client.get("collections")
                     response.raise_for_status()
                     namespace = manifest["collection_prefix"] + SEPARATOR
@@ -297,7 +208,6 @@ class WikonticServer(EngineServer):
                 started = perf_counter()
                 pipeline.build_index(documents=indexed_documents, timer=timings, resume=resume)
                 index_seconds = perf_counter() - started
-            self.preflight(manifest)
             if resume:
                 # Keep the pending manifest until the updated one is durable.
                 write_staging_json(self.manifest_path, manifest)

@@ -2,10 +2,6 @@ CONFIG_NAME=wikontic
 
 start_wikontic_qdrant() {
   local storage=$index_dir/qdrant_storage
-  if [[ ! -d $storage && ( -e $index_dir/manifest.json || -e $index_dir/manifest.json.tmp ) ]]; then
-    printf 'В %s есть манифест без локальной базы Qdrant. Укажите прежний Qdrant в WIKONTIC_QDRANT_URL или переместите старый index/ перед новой индексацией.\n' "$index_dir" >&2
-    return 1
-  fi
   mkdir -p -- "$storage" || return
   # Reserve one container name per storage directory, including across launchers.
   local storage_hash container

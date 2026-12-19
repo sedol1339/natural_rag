@@ -4,7 +4,6 @@ from contextlib import ExitStack
 from dataclasses import dataclass
 import fcntl
 from importlib.metadata import version
-import json
 import logging
 import os
 from time import perf_counter
@@ -15,10 +14,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
-    index_file_checksums,
     index_health,
-    validate_manifest_document_ids,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
@@ -76,7 +72,7 @@ class NanoGraphRAGServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                self.manifest = self.read_manifest()
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(self.manifest))
             self.server_bind()
             self.server_activate()
@@ -94,64 +90,11 @@ class NanoGraphRAGServer(EngineServer):
                 os.close(self.index_fd)
                 self.index_fd = None
 
-    def index_checksums(self):
-        # GraphRAG can create empty stores after a missing file. Validate
-        # persisted data before opening it. The LLM cache can change on query.
-        expected = {
-            "graph_chunk_entity_relation.graphml",
-            "kv_store_full_docs.json",
-            "kv_store_text_chunks.json",
-            "kv_store_community_reports.json",
-            "vdb_chunks.json",
-            "vdb_entities.json",
-        }
-        return index_file_checksums(
-            self.storage_dir, sorted(expected),
-            invalid_file="invalid NanoGraphRAG storage file",
-        )
-
-    def check_corpus(self, documents):
-        from nano_graphrag._utils import compute_mdhash_id
-
-        expected = {
-            compute_mdhash_id(doc.text.strip(), prefix="doc-"): {"content": doc.text.strip()}
-            for doc in documents
-        }
-        full_docs = json.loads((self.storage_dir / "kv_store_full_docs.json").read_bytes())
-        if full_docs != expected:
-            raise ValueError("NanoGraphRAG did not persist every document in the corpus")
-        chunks = json.loads((self.storage_dir / "kv_store_text_chunks.json").read_bytes())
-        reports = json.loads((self.storage_dir / "kv_store_community_reports.json").read_bytes())
-        if not chunks or not reports:
-            raise ValueError("NanoGraphRAG persisted empty chunks or community reports")
-        for name in ("vdb_chunks.json", "vdb_entities.json"):
-            storage = json.loads((self.storage_dir / name).read_bytes())
-            if not storage.get("data") or storage.get("embedding_dim") != self.settings.embedding_dim:
-                raise ValueError(f"NanoGraphRAG persisted an invalid {name}")
-            if name == "vdb_chunks.json" and {row["__id__"] for row in storage["data"]} != chunks.keys():
-                raise ValueError("NanoGraphRAG chunk vectors differ from the saved text chunks")
-
     def open_pipeline(self, manifest=None):
         return open_pipeline(
             self.storage_dir, self.settings, enable_naive_rag=True,
             agent_description=manifest.get("agent_description") if manifest is not None else None,
         )
-
-    def read_manifest(self):
-        manifest = parse_json(self.manifest_path.read_bytes())
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid NanoGraphRAG index manifest")
-        if manifest.get("engine_version") != self.engine_version:
-            raise ValueError("incompatible NanoGraphRAG version")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("NanoGraphRAG index was created with different model settings")
-        validate_params(manifest.get("params"), "index")
-        validate_manifest_identifiers(manifest)
-        validate_manifest_document_ids(manifest.get("document_ids"))
-        validate_agent_description(manifest.get("agent_description"))
-        if manifest.get("files") != self.index_checksums():
-            raise ValueError("NanoGraphRAG index files do not match the manifest")
-        return manifest
 
     def health(self):
         return index_health("nano_graphrag", self.manifest)
@@ -179,8 +122,6 @@ class NanoGraphRAGServer(EngineServer):
                 pipeline.build_index(input_documents)
                 index_seconds = perf_counter() - started
             del pipeline  # Release the in-memory index before reopening from disk.
-            manifest["files"] = self.index_checksums()
-            self.check_corpus(input_documents)
             self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(manifest))
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)

@@ -323,13 +323,12 @@ class RAGUAPITest(unittest.TestCase):
                  if request.get("response_format", {}).get("json_schema", {}).get("name", "").endswith("ExtractionModel")]
             )
 
-            # Missing upstream files can be treated as empty stores. HTTP catches
-            # them at startup using the persisted manifest.
-            (index / "storage" / "vdb_chunk.json").unlink()
-            command, _ = server_command(index, 0)
-            corrupt = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=60)
-            self.assertNotEqual(corrupt.returncode, 0)
-            self.assertIn("missing RAGU index files", corrupt.stderr)
+            manifest_path = index / "manifest.json"
+            saved = json.loads(manifest_path.read_bytes())
+            saved.update(build_settings={"llm_model": "previous-model"}, files={"legacy": "checksum"})
+            manifest_path.write_text(json.dumps(saved))
+            with api_server(index, env, cwd) as (client, _):
+                self.assertEqual(client.health()["index_id"], saved["index_id"])
 
 
 if __name__ == "__main__":

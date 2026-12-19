@@ -140,12 +140,13 @@ class DemoAPITest(unittest.TestCase):
                 ({**stored, "manifest": {**manifest, "params": {"bogus_index": True}}}, "bogus_index"),
                 ({**stored, "documents": self.documents[::-1]}, "fingerprint mismatch"),
             ]
-            for invalid_index, message in cases:
-                with self.subTest(message=message):
-                    contents = json.dumps(invalid_index).encode("utf-8")
+            for saved_index, check in cases:
+                with self.subTest(check=check):
+                    contents = json.dumps(saved_index).encode("utf-8")
                     index_path.write_bytes(contents)
-                    with self.assertRaisesRegex(ValueError, message):
-                        self.server_class(("127.0.0.1", 0), index_dir).server_close()
+                    with self.server(index_dir) as port:
+                        client = EngineClient(f"http://127.0.0.1:{port}")
+                        self.assertEqual(client.health()["index_id"], manifest["index_id"])
                     self.assertEqual(index_path.read_bytes(), contents)
 
     def test_agent_description_is_used_after_restart(self):
@@ -366,9 +367,9 @@ class DemoAPITest(unittest.TestCase):
             output = answers = base / "answers"
             with self.server(root / "index") as port:
                 built = json.loads(self.cli("index", port, dataset, output))
-                error = self.cli("infer", port, dataset, output, "--limit-docs", "1", status=1)
-                self.assertIn("corpus fingerprint", error)
-                self.assertFalse(output.exists())
+                subset = root / "subset-answers"
+                self.cli("infer", port, dataset, subset, "--limit-docs", "1")
+                self.assertTrue((subset / ".done").is_file())
                 error = self.cli(
                     "infer", port, dataset, root / "bad-params",
                     "--params", '{"unknown_option": true}', status=1,

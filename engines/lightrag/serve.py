@@ -15,7 +15,6 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     can_open_index,
     reset_index_dir,
     index_health,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
@@ -25,17 +24,6 @@ from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_ar
 
 
 LOG = logging.getLogger(__name__)
-INDEX_FILES = {
-    "graph_chunk_entity_relation.graphml",
-    "kv_store_doc_status.json",
-    "kv_store_full_docs.json",
-    "kv_store_text_chunks.json",
-    "vdb_chunks.json",
-    "vdb_entities.json",
-    "vdb_relationships.json",
-}
-
-
 @dataclass(frozen=True)
 class Document:
     id: str
@@ -82,7 +70,7 @@ class LightRAGServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                self.manifest = self.read_manifest(self.manifest_path)
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 self.worker.submit(
                     self.open_pipeline, self.manifest.get("agent_description"),
                 ).result()
@@ -119,40 +107,6 @@ class LightRAGServer(EngineServer):
                 os.close(self.index_fd)
                 self.index_fd = None
 
-    def read_manifest(self, path):
-        manifest = parse_json(path.read_bytes())
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid LightRAG index manifest")
-        if manifest.get("engine_version") != self.engine_version:
-            raise ValueError("incompatible LightRAG version")
-        build_settings = manifest.get("build_settings")
-        if isinstance(build_settings, dict):
-            build_settings.setdefault("structured_extraction", False)
-        if not isinstance(build_settings, dict) or any(
-            build_settings.get(key) != value for key, value in self.build_settings.items()
-        ):
-            raise ValueError("LightRAG index was created with different model or answer settings")
-        validate_params(manifest.get("params"), "index")
-        validate_manifest_identifiers(manifest)
-        validate_agent_description(manifest.get("agent_description"))
-        ids = manifest.get("document_ids")
-        if not isinstance(ids, list) or not ids or any(not isinstance(i, str) for i in ids):
-            raise ValueError("invalid index manifest document IDs")
-
-        missing = sorted(name for name in INDEX_FILES if not (self.index_dir / name).is_file())
-        if missing:
-            raise ValueError(f"LightRAG index files missing: {', '.join(missing)}")
-        # LightRAG can return from ainsert after a document has failed. Check
-        # persisted per-document status before publishing a ready index.
-        statuses = parse_json((self.index_dir / "kv_store_doc_status.json").read_bytes())
-        if not isinstance(statuses, dict):
-            raise ValueError("invalid LightRAG document status store")
-        for doc_id in ids:
-            row = statuses.get(doc_id)
-            if not isinstance(row, dict) or row.get("status") != "processed":
-                raise ValueError(f"LightRAG did not process document {doc_id!r}")
-        return manifest
-
     def health(self):
         return index_health("lightrag", self.manifest)
 
@@ -177,13 +131,12 @@ class LightRAGServer(EngineServer):
             index_seconds = self.worker.submit(
                 self.build_index, input_documents, agent_description,
             ).result()
-            saved_manifest = self.read_manifest(self.staging_path)
             self.staging_path.replace(self.manifest_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             LOG.exception("LightRAG index build failed")
             raise APIError(500, "LightRAG index build failed; see server logs") from exc
-        self.manifest = saved_manifest
+        self.manifest = manifest
         return {
             "index_id": manifest["index_id"], "count": len(input_documents),
             "index_seconds": index_seconds,

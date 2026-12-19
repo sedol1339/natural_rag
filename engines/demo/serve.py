@@ -2,7 +2,6 @@
 
 import logging
 from time import perf_counter
-from uuid import UUID
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.rest_api_rag.index_manifest import (
@@ -14,7 +13,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import (
-    fingerprint, validate_agent_description, validate_documents,
+    validate_agent_description, validate_documents,
 )
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
 
@@ -32,25 +31,6 @@ def validate_params(params, operation):
         raise ValueError("debug must be a boolean")
 
 
-def read_index(path):
-    index = parse_json(path.read_bytes())
-    if not isinstance(index, dict) or not isinstance(index.get("manifest"), dict):
-        raise ValueError("invalid index manifest")
-    manifest = index["manifest"]
-    if manifest.get("engine_version") != ENGINE_VERSION:
-        raise ValueError("incompatible demo engine version")
-    index_id = manifest.get("index_id")
-    if not isinstance(index_id, str) or UUID(index_id).hex != index_id:
-        raise ValueError("invalid index ID")
-    validate_params(manifest.get("params"), "index")
-    validate_agent_description(manifest.get("agent_description"))
-    documents = index.get("documents")
-    validate_documents(documents, check_fields_first=False)
-    if manifest.get("corpus_fingerprint") != fingerprint(documents):
-        raise ValueError("index corpus fingerprint mismatch")
-    return index
-
-
 class DemoServer(EngineServer):
     request_timeout = None
     max_request_bytes = 1024 * 1024
@@ -62,7 +42,7 @@ class DemoServer(EngineServer):
         self.staging_path = index_dir / "index.json.tmp"
         self.index = None
         if can_open_index(self.index_path, self.staging_path):
-            self.index = read_index(self.index_path)
+            self.index = parse_json(self.index_path.read_bytes())
         super().__init__(address)
 
     def health(self):
@@ -83,14 +63,14 @@ class DemoServer(EngineServer):
         manifest = create_manifest(ENGINE_VERSION, params, documents)
         if agent_description is not None:
             manifest["agent_description"] = agent_description
+        saved = {"manifest": manifest, "documents": documents}
         # A leftover staging file makes an interrupted build visible at startup.
         try:
             self.index = None
             reset_index_dir(self.index_dir)
             started = perf_counter()
-            write_staging_json(self.staging_path, {"manifest": manifest, "documents": documents}, mode="xb", sync=False)
+            write_staging_json(self.staging_path, saved, mode="xb", sync=False)
             index_seconds = perf_counter() - started
-            saved = read_index(self.staging_path)
             self.staging_path.replace(self.index_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except OSError as exc:

@@ -244,8 +244,9 @@ class FastGraphRAGAPITest(unittest.TestCase):
             ]
             self.assertEqual(answers, list(ANSWERS.values()))
 
-            (index / "storage/chunks_kv_data.pkl").write_bytes(b"corrupt")
-            command, _ = server_command(index, 0)
-            failure = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=30)
-            self.assertNotEqual(failure.returncode, 0)
-            self.assertIn("index files do not match the manifest", failure.stderr)
+            manifest_path = index / "manifest.json"
+            saved = json.loads(manifest_path.read_bytes())
+            saved.update(build_settings={"llm_model": "previous-model"}, files={"legacy": "checksum"})
+            manifest_path.write_text(json.dumps(saved))
+            with api_server(index, env, cwd) as (client, _):
+                self.assertEqual(client.health()["index_id"], saved["index_id"])

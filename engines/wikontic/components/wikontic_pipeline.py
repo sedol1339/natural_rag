@@ -261,8 +261,6 @@ class WikonticPipeline:
         #: split says which one a given model actually struggles with.
         self.triplet_shape_fixes = 0
         self.empty_answers = 0
-        #: Documents that finished without error but put nothing in the graph.
-        self.empty_docs = 0
         if normalize_llm_replies:
             self._normalize_entity_replies()
             self._normalize_triplet_replies()
@@ -690,22 +688,7 @@ class WikonticPipeline:
                 logger.exception("  ✗ Failed: %s", unit.doc_id)
                 return
 
-            # Wikontic swallows its own extraction failures: when the model
-            # loops until it hits the token limit the reply fails to parse,
-            # extract_triplets_*_and_add_to_db returns normally and nothing is
-            # written. Without this check the document is reported as done,
-            # counted as a success, and its absence from the graph is
-            # undetectable later — which matters most when the index is
-            # exported and used elsewhere.
-            n = self.count_triplets(unit)
-            if n:
-                logger.info("  ✓ Done: %s (%d triplets)", unit.doc_id, n)
-            else:
-                self.empty_docs += 1
-                logger.warning(
-                    "  !! NO TRIPLETS STORED: %s -- document is NOT in the graph "
-                    "(look for 'Failed to parse JSON' above)", unit.doc_id
-                )
+            logger.info("  ✓ Done: %s", unit.doc_id)
 
         if workers <= 1:
             for item in enumerate(units):

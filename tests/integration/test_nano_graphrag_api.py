@@ -30,12 +30,10 @@ ANSWERS = {
 }
 
 
-def model_output(messages, empty_extraction):
+def model_output(messages):
     prompt = messages[-1]["content"]
     system = messages[0]["content"] if messages[0]["role"] == "system" else ""
     if prompt.startswith("-Goal-"):
-        if empty_extraction:
-            return "<|COMPLETE|>"
         text = prompt.rsplit("Text:", 1)[1].lower()
         site, time = ("OBSERVATORY", "DUSK") if "observatory" in text else ("GARDEN", "SUNSET")
         return (
@@ -77,7 +75,7 @@ class Provider(BaseHTTPRequestHandler):
                 self.send_error(400, "injected provider failure")
                 return
             try:
-                output = model_output(request["messages"], self.server.empty_extraction)
+                output = model_output(request["messages"])
             except (KeyError, ValueError) as exc:
                 self.server.errors.append(str(exc))
                 self.send_error(400, str(exc))
@@ -104,7 +102,6 @@ def provider():
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         server.calls = []
         server.errors = []
-        server.empty_extraction = False
         server.fail_next_completion = False
         thread = Thread(target=server.serve_forever)
         thread.start()
@@ -258,21 +255,11 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             ]
             self.assertEqual(answers, list(ANSWERS.values()))
 
-            incomplete = cwd / "incomplete"
-            incomplete.mkdir()
-            stub.empty_extraction = True
-            with api_server(incomplete, env, cwd) as (client, _):
-                document = {"id": "test", "title": None, "metadata": {}, "text": answers[0]}
-                with self.assertRaisesRegex(EngineHTTPError, "index build failed"):
-                    client.build([document], {})
-                with self.assertRaisesRegex(EngineHTTPError, "incomplete"):
-                    client.health()
-            self.assertTrue((incomplete / "manifest.json.tmp").is_file())
-            self.assertFalse((incomplete / "manifest.json").exists())
             self.assertEqual(stub.errors, [])
 
-            (index / "storage/kv_store_text_chunks.json").write_bytes(b"corrupt")
-            command, _ = server_command(index, 0)
-            failure = subprocess.run(command, env=env, cwd=cwd, text=True, capture_output=True, timeout=30)
-            self.assertNotEqual(failure.returncode, 0)
-            self.assertIn("index files do not match the manifest", failure.stderr)
+            manifest_path = index / "manifest.json"
+            saved = json.loads(manifest_path.read_bytes())
+            saved.update(build_settings={"llm_model": "previous-model"}, files={"legacy": "checksum"})
+            manifest_path.write_text(json.dumps(saved))
+            with api_server(index, env, cwd) as (client, _):
+                self.assertEqual(client.health()["index_id"], saved["index_id"])

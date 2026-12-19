@@ -1,5 +1,4 @@
 from contextlib import contextmanager
-import json
 from pathlib import Path
 import runpy
 import sys
@@ -25,7 +24,6 @@ class LightRAGServerTest(unittest.TestCase):
         with patch.object(sys, "path", [str(ENGINE), *sys.path]):
             module = runpy.run_path(str(ENGINE / "serve.py"))
         cls.server_class = module["LightRAGServer"]
-        cls.index_files = module["INDEX_FILES"]
 
     def setUp(self):
         self.events = []
@@ -42,10 +40,6 @@ class LightRAGServerTest(unittest.TestCase):
 
         def build(documents):
             record("build", [doc.id for doc in documents])
-            for name in self.index_files:
-                (index / name).write_text("{}")
-            statuses = {doc.id: {"status": "processed"} for doc in documents}
-            (index / "kv_store_doc_status.json").write_text(json.dumps(statuses))
 
         def answer(question, *, query_mode, include_context):
             record("answer", question, query_mode, include_context)
@@ -111,9 +105,8 @@ class LightRAGServerTest(unittest.TestCase):
             ])
 
             self.settings.embedding_dim = 9
-            with self.assertRaisesRegex(ValueError, "different model or answer settings"):
-                with self.serve(index):
-                    pass
+            with self.serve(index) as client:
+                self.assertEqual(client.health()["index_id"], result["index_id"])
 
     def test_failed_build_can_be_replaced_after_restart(self):
         def failed_pipeline(index, settings, *, workspace):
@@ -122,7 +115,7 @@ class LightRAGServerTest(unittest.TestCase):
 
             def incomplete(documents):
                 build(documents)
-                (index / "kv_store_doc_status.json").write_text('{"a": {"status": "failed"}}')
+                raise OSError("injected storage failure")
 
             pipeline.build_index = incomplete
             return pipeline

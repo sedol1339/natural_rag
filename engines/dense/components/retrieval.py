@@ -6,17 +6,11 @@ from dataclasses import dataclass
 import numpy as np
 import tiktoken
 
-from natural_rag_evals.rest_api_rag.index_manifest import (
-    index_file_checksums,
-    validate_manifest_identifiers,
-    write_staging_json,
-)
-from natural_rag_evals.rest_api_rag.protocol import validate_agent_description
+from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
 from natural_rag_evals.rest_api_rag.server import parse_json
 
 
 TOKENIZER = "cl100k_base"
-INDEX_FILES = ("chunks.json", "vectors.npy")
 ENGINE_VERSION = "0.1.0"
 
 
@@ -53,10 +47,6 @@ def normalize(vectors, count):
     return matrix / norms
 
 
-def checksums(path):
-    return index_file_checksums(path, INDEX_FILES, invalid_file="missing Dense index file")
-
-
 @dataclass(frozen=True)
 class DenseIndex:
     manifest: dict
@@ -76,27 +66,11 @@ class DenseIndex:
             np.save(file, self.vectors, allow_pickle=False)
             file.flush()
             os.fsync(file.fileno())
-        write_staging_json(
-            path / "manifest.json", {**self.manifest, "checksums": checksums(path)}, mode="xb",
-        )
+        write_staging_json(path / "manifest.json", self.manifest, mode="xb")
 
     @classmethod
-    def load(cls, path, build_settings):
+    def load(cls, path):
         manifest = parse_json((path / "manifest.json").read_bytes())
-        if not isinstance(manifest, dict) or manifest.get("engine_version") != ENGINE_VERSION:
-            raise ValueError("incompatible Dense index version")
-        if manifest.get("build_settings") != build_settings:
-            raise ValueError("Dense index was created with different build settings")
-        validate_manifest_identifiers(manifest)
-        validate_agent_description(manifest.get("agent_description"))
-        if manifest.get("params") != {} or manifest.get("checksums") != checksums(path):
-            raise ValueError("Dense index files do not match the manifest")
         chunks = parse_json((path / "chunks.json").read_bytes())
         vectors = np.load(path / "vectors.npy", allow_pickle=False)
-        if (
-            not isinstance(chunks, list) or not chunks
-            or vectors.dtype != np.float32 or vectors.ndim != 2
-            or vectors.shape[0] != len(chunks) or vectors.shape[1] == 0
-        ):
-            raise ValueError("invalid Dense index contents")
         return cls(manifest, chunks, vectors)

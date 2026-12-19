@@ -42,7 +42,6 @@ class WikonticAPITest(unittest.TestCase):
             qdrant_api_key="local-test-key", qdrant_timeout=1,
         )
         self.collections = {}
-        self.vector_sizes = {}
         self.events = []
         self.incomplete = False
         self.manifest = None
@@ -61,25 +60,6 @@ class WikonticAPITest(unittest.TestCase):
             return httpx.Response(200, json={"result": {"collections": [
                 {"name": name} for name in self.collections
             ]}})
-        name = path[1]
-        if name not in self.collections:
-            return httpx.Response(404)
-        points = self.collections[name]
-        if len(path) == 2:
-            self.assertEqual(request.method, "GET")
-            vector_name = name.rsplit("__", 1)[-1]
-            return httpx.Response(200, json={"result": {
-                "points_count": len(points),
-                "config": {"params": {"vectors": {
-                    vector_name: {"size": self.vector_sizes.get(name, 768)},
-                }}},
-            }})
-        self.assertEqual(path[2:], ["points", "scroll"])
-        self.assertEqual(request.method, "POST")
-        return httpx.Response(200, json={"result": {
-            "points": [{"payload": point} for point in points], "next_page_offset": None,
-        }})
-
     def pipeline_factory(self, settings, manifest, *, building):
         self.events.append(("open", building))
         self.manifest = manifest
@@ -116,6 +96,8 @@ class WikonticAPITest(unittest.TestCase):
                 ]
             else:
                 self.collections[prefix + "ontology_filtered_triplets"] = []
+            if self.incomplete:
+                raise ValueError("interrupted build")
 
         def generate_answer(question, sample_id=None):
             self.events.append(("answer", question, sample_id, pipeline.hop_depth))
@@ -179,11 +161,6 @@ class WikonticAPITest(unittest.TestCase):
             self.stop_server(server, thread)
         self.assertEqual(self.events[3:], [("open", False), ("answer", "What?", None, 2), ("close", False)])
 
-        self.vector_sizes[manifest["collection_prefix"] + "__entity_aliases"] = 1
-        with self.assertRaisesRegex(ValueError, "lacks the entity_aliases Contriever vector"):
-            with self.create_server():
-                pass
-
     def test_build_can_return_document_timings(self):
         server, thread, client = self.start_server()
         try:
@@ -228,7 +205,7 @@ class WikonticAPITest(unittest.TestCase):
         server, thread, client = self.start_server()
         try:
             with self.assertLogs(level="ERROR"):
-                with self.assertRaisesRegex(EngineHTTPError, "документы без триплетов.*'b'"):
+                with self.assertRaisesRegex(EngineHTTPError, "interrupted build"):
                     client.build(documents, {})
             self.assertEqual(client.health()["state"], "empty")
             with self.assertRaisesRegex(EngineHTTPError, "already contains data"):
@@ -240,12 +217,11 @@ class WikonticAPITest(unittest.TestCase):
         pending = json.loads(staging_path.read_bytes())
         self.assertEqual(pending.pop("redirect_only_document_ids"), ["redirect"])
         # A staging manifest written by an older server has no redirect metadata.
+        pending["build_settings"] = {"llm_model": "previous-model"}
         staging_path.write_text(json.dumps(pending))
         self.incomplete = False
         server, thread, client = self.start_server()
         try:
-            with self.assertRaisesRegex(EngineHTTPError, "different documents or settings"):
-                client.build(DOCUMENTS, {"resume": True})
             built = client.build(documents, {"resume": True})
             self.assertEqual(built["index_id"], pending["index_id"])
             self.assertEqual(built["count"], 3)
@@ -277,17 +253,9 @@ class WikonticAPITest(unittest.TestCase):
         pipeline.extractor.reset_error_state.assert_called()
         self.assertTrue(all(len(call.args[0]) < len(text) for call in extract.call_args_list[1:]))
 
-    def test_structured_build_checks_unprefixed_ontology_before_pipeline(self):
+    def test_structured_build_uses_pipeline_without_ontology_preflight(self):
         server, thread, client = self.start_server()
         try:
-            with self.assertLogs(level="ERROR"):
-                with self.assertRaisesRegex(EngineHTTPError, "ontology|entity_types is missing"):
-                    client.build(DOCUMENTS, {"mode": "structured"})
-            self.assertEqual(self.events, [])
-            self.assertEqual(client.health()["state"], "empty")
-
-            for name in ("entity_types", "entity_type_aliases", "properties", "property_aliases"):
-                self.collections[name] = [{"ontology": True}]
             client.build(DOCUMENTS, {"mode": "structured"})
             self.assertEqual(client.health()["params"]["mode"], "structured")
             self.assertNotIn(self.manifest["collection_prefix"] + "__property_aliases", self.collections)

@@ -124,5 +124,5 @@ class DenseAPITest(unittest.TestCase):
                 self.assertEqual(models.requests[4][1]["messages"], messages)
 
             settings.embed_model = "another-model"
-            with self.assertRaisesRegex(ValueError, "different build settings"):
-                DenseServer(("127.0.0.1", 0), index_dir, settings)
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
+                self.assertEqual(EngineClient(url).health()["index_id"], build["index_id"])

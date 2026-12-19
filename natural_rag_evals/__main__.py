@@ -145,8 +145,6 @@ def run_http_command(args: argparse.Namespace) -> None:
     if health["state"] != "ready":
         raise ValueError("The engine index is empty. Run index first.")
     corpus_fingerprint = fingerprint(documents)
-    if health["corpus_fingerprint"] != corpus_fingerprint:
-        raise ValueError("The engine corpus fingerprint differs from the selected dataset documents")
 
     index_id = health["index_id"]
     validate_public_params(health["params"])

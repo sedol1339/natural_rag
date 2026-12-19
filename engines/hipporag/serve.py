@@ -13,10 +13,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
-    index_file_checksums,
     index_health,
-    validate_manifest_document_ids,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
@@ -68,9 +65,8 @@ class HippoRAGServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                self.manifest = self.read_manifest()
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 self.pipeline = self.open_index(self.manifest.get("agent_description"))
-                self.pipeline.check_index()
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -97,38 +93,6 @@ class HippoRAGServer(EngineServer):
             agent_description=agent_description,
         )
 
-    def index_checksums(self):
-        # The SQLite LLM cache changes during inference. Only the files needed
-        # to reopen the graph and its retrieval objects are part of the index.
-        llm = self.settings.llm_model.replace("/", "_")
-        embed = self.settings.embed_model.replace("/", "_")
-        workspace = f"{llm}_{embed}"
-        expected = [f"openie_results_ner_{llm}.json", f"{workspace}/graph.pickle"]
-        expected.extend(
-            f"{workspace}/{name}_embeddings/vdb_{name}.parquet"
-            for name in ("chunk", "entity", "fact")
-        )
-        return index_file_checksums(
-            self.storage_dir, expected,
-            invalid_file="missing or empty HippoRAG index file",
-        )
-
-    def read_manifest(self):
-        manifest = parse_json(self.manifest_path.read_bytes())
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid HippoRAG index manifest")
-        if manifest.get("engine_version") != self.engine_version:
-            raise ValueError("incompatible HippoRAG version")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("HippoRAG index was created with different model settings")
-        validate_params(manifest.get("params"), "index")
-        validate_manifest_identifiers(manifest)
-        validate_manifest_document_ids(manifest.get("document_ids"))
-        validate_agent_description(manifest.get("agent_description"))
-        if manifest.get("files") != self.index_checksums():
-            raise ValueError("HippoRAG index files do not match the manifest")
-        return manifest
-
     def health(self):
         return index_health("hipporag", self.manifest)
 
@@ -154,9 +118,7 @@ class HippoRAGServer(EngineServer):
             pipeline.build_index(input_documents)
             index_seconds = perf_counter() - started
             del pipeline
-            manifest["files"] = self.index_checksums()
             self.pipeline = self.open_index(agent_description)
-            self.pipeline.check_index(input_documents)
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)

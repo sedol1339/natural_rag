@@ -17,10 +17,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
-    index_file_checksums,
     index_health,
-    validate_manifest_document_ids,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import (
@@ -180,7 +177,7 @@ class RAGUServer(EngineServer):
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
-                self.manifest = self.read_manifest()
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 self.runner.run(self.open_index(
                     self.manifest["params"], self.manifest.get("agent_description"),
                 ))
@@ -204,34 +201,6 @@ class RAGUServer(EngineServer):
             if self.index_fd is not None:
                 os.close(self.index_fd)
                 self.index_fd = None
-
-    def index_checksums(self):
-        required = {"kv_chunks.json", "vdb_chunk.json", "knowledge_graph.gml", "vdb_entity.json"}
-        missing = required - {path.name for path in self.storage_dir.iterdir() if path.is_file()}
-        if missing:
-            raise ValueError(f"missing RAGU index files: {', '.join(sorted(missing))}")
-        return index_file_checksums(
-            self.storage_dir, (path.name for path in sorted(self.storage_dir.iterdir())),
-            invalid_file="invalid RAGU storage file",
-            reject_symlinks=True,
-        )
-
-    def read_manifest(self):
-        manifest = parse_json(self.manifest_path.read_bytes())
-        if not isinstance(manifest, dict):
-            raise ValueError("invalid RAGU index manifest")
-        if manifest.get("engine_version") != self.engine_version:
-            raise ValueError("incompatible RAGU engine version")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("RAGU index was created with different model settings")
-        if build_params(manifest.get("params")) != manifest["params"]:
-            raise ValueError("incomplete RAGU index parameters")
-        validate_manifest_identifiers(manifest)
-        validate_manifest_document_ids(manifest.get("document_ids"))
-        validate_agent_description(manifest.get("agent_description"))
-        if manifest.get("files") != self.index_checksums():
-            raise ValueError("RAGU index files do not match the manifest")
-        return manifest
 
     def health(self):
         return index_health("ragu", self.manifest)
@@ -284,26 +253,16 @@ class RAGUServer(EngineServer):
         pipeline, self.pipeline = self.pipeline, None
         await pipeline.knowledge_graph.index.close()
 
-    async def build_and_verify(self, params, documents, agent_description):
+    async def build_index(self, params, documents, agent_description):
         await self.open_index(params)
         try:
             started = perf_counter()
             await self.pipeline.a_build_index(documents)
             seconds = perf_counter() - started
-            # RAGU deduplicates chunks by content across documents. Compare the
-            # expected chunk set after deduplication, not the upstream doc IDs.
-            expected = {chunk.id for chunk in self.pipeline.chunker.split([doc.text for doc in documents])}
         finally:
             await self.close_pipeline()
-        checksums = self.index_checksums()
         await self.open_index(params, agent_description)
-        index = self.pipeline.knowledge_graph.index
-        if not expected or set(await index.chunks_kv_storage.all_keys()) != expected:
-            raise ValueError("RAGU did not persist every chunk in the corpus")
-        consistency = await index.check_consistency()
-        if not consistency.is_consistent:
-            raise ValueError(consistency.to_text())
-        return seconds, checksums
+        return seconds
 
     def build(self, request):
         params = build_params(request.get("params"), self.settings.index_params)
@@ -322,8 +281,8 @@ class RAGUServer(EngineServer):
                 self.runner.run(self.close_pipeline())
             reset_index_dir(self.index_dir)
             self.staging_path.touch(exist_ok=False)
-            manifest["index_seconds"], manifest["files"] = self.runner.run(
-                self.build_and_verify(params, input_documents, agent_description)
+            manifest["index_seconds"] = self.runner.run(
+                self.build_index(params, input_documents, agent_description)
             )
             write_staging_json(self.staging_path, manifest)
             self.staging_path.replace(self.manifest_path)

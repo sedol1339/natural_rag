@@ -14,11 +14,10 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     can_open_index,
     reset_index_dir,
     index_health,
-    validate_manifest_identifiers,
     write_staging_json,
 )
 from natural_rag_evals.rest_api_rag.protocol import (
-    fingerprint, validate_agent_description, validate_documents,
+    validate_agent_description, validate_documents,
 )
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
@@ -112,23 +111,8 @@ class BaselineServer(EngineServer):
 
     def read_index(self, path):
         saved = parse_json(path.read_bytes())
-        if not isinstance(saved, dict) or not isinstance(saved.get("manifest"), dict):
-            raise ValueError("invalid Baseline index")
-        manifest = saved["manifest"]
-        if manifest.get("engine_version") != ENGINE_VERSION:
-            raise ValueError("incompatible Baseline index version")
-        if manifest.get("build_settings") != self.build_settings:
-            raise ValueError("Baseline index was created with different build settings")
-        validate_params(manifest.get("params"), "index")
-        validate_manifest_identifiers(manifest)
-        validate_agent_description(manifest.get("agent_description"))
-        rows = saved.get("entries")
-        if not isinstance(rows, list) or not rows or fingerprint(rows) != manifest.get("entries_sha256"):
-            raise ValueError("Baseline entries do not match the manifest")
-        entries = [Entry.model_validate(row, strict=True) for row in rows]
-        if len({entry.name for entry in entries}) != len(entries):
-            raise ValueError("duplicate Baseline entry names")
-        return manifest, entries
+        entries = [Entry.model_validate(row, strict=True) for row in saved["entries"]]
+        return saved["manifest"], entries
 
     def health(self):
         return index_health("baseline", self.manifest)
@@ -155,14 +139,11 @@ class BaselineServer(EngineServer):
             entries = [entry.model_dump(mode="json") for entry in base.entries().values()]
             manifest = create_manifest(
                 ENGINE_VERSION, params, raw_documents,
-                build_settings=self.build_settings, entries_sha256=fingerprint(entries),
+                build_settings=self.build_settings,
             )
             if agent_description is not None:
                 manifest["agent_description"] = agent_description
             write_staging_json(self.staging_path, {"manifest": manifest, "entries": entries})
-            _, saved_entries = self.read_index(self.staging_path)
-            if saved_entries != list(base.entries().values()):
-                raise ValueError("Baseline entries changed during serialization")
             self.staging_path.replace(self.index_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:

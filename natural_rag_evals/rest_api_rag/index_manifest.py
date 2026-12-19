@@ -1,10 +1,8 @@
 """Shared manifest and disk state operations for engine indexes."""
 
-from collections.abc import Iterable, Mapping
-from hashlib import file_digest
+from collections.abc import Mapping
 import os
 from pathlib import Path
-import re
 import shutil
 from typing import Any, Literal
 from uuid import uuid4
@@ -26,37 +24,6 @@ def create_manifest(
         "corpus_fingerprint": fingerprint(documents),
         **extra_fields,
     }
-
-
-def validate_manifest_identifiers(manifest: Mapping[str, Any]) -> None:
-    for field, size in (("index_id", 32), ("corpus_fingerprint", 64)):
-        value = manifest.get(field)
-        if not isinstance(value, str) or not re.fullmatch(f"[0-9a-f]{{{size}}}", value):
-            raise ValueError(f"invalid index manifest field: {field}")
-
-
-def validate_manifest_document_ids(
-    ids: object, *, error: str = "invalid index manifest document IDs",
-) -> None:
-    if (
-        not isinstance(ids, list) or not ids
-        or any(not isinstance(doc_id, str) or not doc_id.strip() for doc_id in ids)
-        or len(set(ids)) != len(ids)
-    ):
-        raise ValueError(error)
-
-
-def index_file_checksums(
-    storage_dir: Path, names: Iterable[str], *, invalid_file: str, reject_symlinks: bool = False,
-) -> dict[str, str]:
-    checksums = {}
-    for name in names:
-        path = storage_dir / name
-        if (reject_symlinks and path.is_symlink()) or not path.is_file() or path.stat().st_size == 0:
-            raise ValueError(f"{invalid_file}: {name}")
-        with path.open("rb") as file:
-            checksums[name] = file_digest(file, "sha256").hexdigest()
-    return checksums
 
 
 def reset_index_dir(index_dir: Path, *, preserve: tuple[str, ...] = ()) -> None:
