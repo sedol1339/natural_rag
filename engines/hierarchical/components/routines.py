@@ -146,9 +146,19 @@ async def propose_optimizations(llm: LLM, base: TreeKnowledgeBase, excerpt: Exce
         output_schema=Changes,
     )).changes
 
+    entries = base.entries()
+    names_by_label = {f'{entry.name}: {entry.summary}': entry.name for entry in entries.values()}
+    for change in proposed_changes:
+        if change.entry not in entries:
+            change.entry = names_by_label.get(change.entry, change.entry)
+        if change.new_parent is not None and change.new_parent not in entries:
+            change.new_parent = names_by_label.get(change.new_parent, change.new_parent)
+
     proposed_changes = [
         change for change in proposed_changes
-        if base.get_entry(change.entry).parent != change.new_parent
+        if change.entry in entries
+        and (change.new_parent is None or change.new_parent in entries)
+        and entries[change.entry].parent != change.new_parent
     ]
 
     diff_df = pd.DataFrame([

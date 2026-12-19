@@ -180,6 +180,10 @@ for entries where you feel that the entry is more related to the new parent, \
 than to the current parent. Propose changes if you are sure, otherwise return \
 nothing if structure is fine. \
 
+Each tree line contains an entry name followed by its summary. In `entry` and \
+`new_parent`, return the exact existing entry name only, without the summary, \
+colon separator or tree indentation. Use null for the root parent.
+
 {{excerpt_tree}}
 
 Now tell me which parent changes you propose.
