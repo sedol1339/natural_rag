@@ -41,7 +41,7 @@ stop_rest_api
 | agent_grep | grep (регулярные выражения rg), read_file, list_files |
 | agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
-| dense_agent_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
+| agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
 | agent_python | bash и отдельный вызов python |
 | agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
 
@@ -50,7 +50,7 @@ stop_rest_api
 шаге каждого вопроса, последующие шаги используют `auto`.
 Блок эксперимента включается через RUN_AGENT_TOOLS=1.
 
-Конфиг [dense_agent_bash_tools](configs/dense_agent_bash_tools.sh) требует
+Конфиг [agent_dense_bash_tools](configs/agent_dense_bash_tools.sh) требует
 веса `$MODELS_DIR/gte-multilingual-base`. Индексация сохраняет исходные файлы
 и строит Dense-индекс в том же каталоге (512 токенов, перекрытие 64).
 Для каждого вопроса `--dense-top-k 10` добавляет в промпт до десяти чанков

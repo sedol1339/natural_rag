@@ -64,7 +64,7 @@ WORK_DIR=$TEST_DIR/work
 run_rest_api
 unset LLM_PROXY_URL
 name=$engine_container
-if [[ $1 == agent_bash_thinking || $1 == dense_agent_bash_tools ]]; then
+if [[ $1 == agent_bash_thinking || $1 == agent_dense_bash_tools ]]; then
   python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0
 fi
 python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$TEST_DIR/$1"
@@ -76,7 +76,7 @@ test -z "$(docker ps -aq --filter name="$name")"
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Model) as model:
         threading.Thread(target=model.serve_forever, daemon=True).start()
-        for mode in ("agent_bash_thinking", "agent_grep", "agent_python", "dense_agent_bash_tools"):
+        for mode in ("agent_bash_thinking", "agent_grep", "agent_python", "agent_dense_bash_tools"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp)
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -84,6 +84,6 @@ if __name__ == "__main__":
             traces = list((Path(tmp) / mode).glob("[0-9]*.json"))
             assert len(traces) == 2
             assert all(json.loads(p.read_bytes())["extra"]["steps"][0]["tools"] for p in traces)
-            if mode == "dense_agent_bash_tools":
+            if mode == "agent_dense_bash_tools":
                 assert all(len(json.loads(p.read_bytes())["extra"]["context"]) == 10 for p in traces)
         model.shutdown()

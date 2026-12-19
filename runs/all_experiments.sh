@@ -149,7 +149,7 @@ fi
 # Bash-агент с десятью фрагментами Dense в начальном контексте.
 if [[ ${RUN_DENSE_AGENT_TOOLS:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
-  source engines/agent/configs/dense_agent_bash_tools.sh
+  source engines/agent/configs/agent_dense_bash_tools.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"

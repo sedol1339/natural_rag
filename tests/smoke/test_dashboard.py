@@ -37,7 +37,7 @@ class DashboardTest(unittest.TestCase):
         expected = {
             "Dense": ["dense_512"],
             "Graph": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
-            "Agent": ["agent_bash_thinking"],
+            "Agent": ["agent_bash_thinking", "agent_dense_bash_tools"],
             "Reference": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
             "Other": ["custom"],
         }
