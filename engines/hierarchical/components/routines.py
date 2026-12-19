@@ -47,7 +47,8 @@ async def split_large_document(llm: LLM, doc: str) -> list[tuple[str, str]]:
 
     starts = [part.starting_section_id for part in split_rules.parts]
     if not starts or starts[0] != 0 or starts != sorted(set(starts)) or starts[-1] >= len(sections):
-        return []
+        routines_logger.warning('Invalid split boundaries %r; processing the entire document as one part', starts)
+        return [('', doc)]
     for part in split_rules.parts:
         routines_logger.info(f'Extracted part: {part}')
     
