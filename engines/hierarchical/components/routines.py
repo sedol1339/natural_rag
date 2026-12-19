@@ -221,10 +221,17 @@ def find_similar_entries(base: TreeKnowledgeBase, entries: list[Entry]) -> list[
 def insert_entries_inplace(base: TreeKnowledgeBase, new_entries: list[Entry]):
     existing = base.entries()
     incoming = {entry.name: entry for entry in new_entries}
+    # Tree excerpts display both names and summaries; parent references need only names.
+    names_by_label = {
+        f'{entry.name}: {entry.summary}': entry.name
+        for entry in chain(existing.values(), incoming.values())
+    }
     missing_parents: dict[str, list[str]] = defaultdict(list)
     for entry in incoming.values():
         if entry.parent is not None and entry.parent not in existing and entry.parent not in incoming:
-            missing_parents[entry.parent].append(entry.name)
+            entry.parent = names_by_label.get(entry.parent, entry.parent)
+            if entry.parent not in existing and entry.parent not in incoming:
+                missing_parents[entry.parent].append(entry.name)
     for parent, children in missing_parents.items():
         routines_logger.warning(f'Creating missing parent {parent!r} under root for {children!r}')
         incoming[parent] = Entry(

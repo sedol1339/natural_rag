@@ -167,6 +167,8 @@ If a suitable parent is missing from the database, include that parent as a new 
 entry in the returned list, with its own parent set to none. Use only information \
 supported by the supplied entries. Never assign an entry to itself or create a \
 cycle in the parent hierarchy.
+For `parent`, use only the exact entry name, without the summary, the colon \
+separator, or tree indentation. The excerpt displays each entry as name: summary. \
 
 Typically, you need to return all the new entries, possibly **correcting the \
 parent** and omitting `text` field to save response size, if you don't have a \
