@@ -31,7 +31,7 @@ stop_models
 # Dense 512 без инструкций из agent_description.txt. Включить явно.
 if [[ ${RUN_DENSE_NO_AGENT_DESCRIPTION:-0} == 1 ]]; then
   DATASET_NAME=${DENSE_NO_AGENT_DESCRIPTION_DATASET:-bl_medium}
-  source engines/dense/configs/dense_512_no_agent_description.sh
+  source engines/dense/configs/dense_512_ND.sh
   source runs/set_paths.sh
   run_rest_api
   python -m natural_rag_evals index --dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
