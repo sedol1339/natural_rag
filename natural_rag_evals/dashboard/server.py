@@ -13,7 +13,7 @@ from threading import Lock
 from urllib.parse import unquote
 
 from natural_rag_evals.dashboard import api
-from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, local_file, scan
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, index_artifact, local_file, scan
 from natural_rag_evals.dashboard.logs import attempt, index_waterfall, inference_page, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
@@ -57,19 +57,19 @@ class Dashboard:
             raise FileNotFoundError
         resource = match[2]
         if resource == "index.txt":
-            return api.read_log(run.directory / "index.log")
+            return api.read_log(index_artifact(run.directory, "index.log"))
         if resource == "index/waterfall.json":
             return index_waterfall(run.directory)
         if resource == "index.json":
-            return request_list(run.directory / "requests/index", include_previews=True)
+            return request_list(index_artifact(run.directory, "requests/index"), include_previews=True)
         if page := re.fullmatch(r"index/pages/([0-9]{1,9})\.json", resource):
-            return request_list(run.directory / "requests/index", include_previews=True, offset=int(page[1]))
+            return request_list(index_artifact(run.directory, "requests/index"), include_previews=True, offset=int(page[1]))
         if page := re.fullmatch(r"inference/pages/([0-9]{1,9})\.json", resource):
             return inference_page(
                 run.directory / "requests/infer", sorted(run.answers | run.scores.keys()), int(page[1]),
             )
         if log := re.fullmatch(r"index/([0-9]{1,9})\.json", resource):
-            return attempt(run.directory / "requests/index", int(log[1]))
+            return attempt(index_artifact(run.directory, "requests/index"), int(log[1]))
         detail = re.fullmatch(r"([0-9]{1,9})(\.json|\.txt|/(inference|evaluation)(?:/([0-9]{1,9}))?\.json)", resource)
         if not detail:
             raise FileNotFoundError

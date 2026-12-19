@@ -19,6 +19,18 @@ def local_file(path: Path) -> bool:
     return path.resolve() == path and path.is_file()
 
 
+def index_artifact(run: Path, name: str) -> Path:
+    """Allow shared index artifacts at the same relative path in a sibling run."""
+    path = run / name
+    resolved = path.resolve()
+    root = run.parent
+    if resolved.is_relative_to(root):
+        relative = resolved.relative_to(root)
+        if relative.parts[1:] == Path(name).parts:
+            return resolved
+    return path
+
+
 @dataclass(frozen=True)
 class Run:
     directory: Path
@@ -63,12 +75,13 @@ def load_run(directory: Path, dataset: RAGDataset) -> Run:
         if verdict.rubrics.keys() != rules.rubrics.keys():
             raise ValueError(f"Rubric IDs in {path} do not match the dataset")
         scores[index] = calculate_score(rules, verdict)
+    timing_path = index_artifact(directory, "index_timing.json")
     return Run(
         directory=directory,
-        index_done=local_file(directory / "index" / ".done"),
+        index_done=local_file(index_artifact(directory, "index/.done")),
         answers_done=answers_done,
         evals_done=evals_done,
-        index_timing=load_index_timing(directory) if local_file(directory / "index_timing.json") else IndexTiming(),
+        index_timing=load_index_timing(timing_path.parent) if local_file(timing_path) else IndexTiming(),
         answers=answers,
         scores=scores,
         mean=mean_score(scores.values()),

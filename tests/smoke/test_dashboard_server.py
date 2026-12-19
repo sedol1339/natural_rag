@@ -177,6 +177,38 @@ class DashboardServerTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.dashboard.lookup(base + "/0.json")
 
+    def test_shared_index_artifacts(self):
+        (self.run / "index_timing.json").write_text(json.dumps({
+            "started_at": "2026-01-01T00:00:00+00:00",
+            "finished_at": "2026-01-01T00:00:02+00:00",
+        }))
+        (self.run / "index.log").write_text("Index built")
+        raw = self.run / "requests/index/raw"
+        raw.mkdir(parents=True)
+        with gzip.open(raw / "000001-test.json.gz", "wt") as stream:
+            json.dump({"model": "demo", "started_at": "2026-01-01T00:00:00+00:00",
+                       "timing_ms": {"finished": 2000}}, stream)
+        shared = self.run.with_name("shared")
+        (shared / "requests").mkdir(parents=True)
+        for artifact in ("index", "index_timing.json", "index.log", "requests/index"):
+            (shared / artifact).symlink_to(self.run / artifact)
+        outside = self.root / "index.log"
+        outside.write_text("SECRET")
+        rejected = self.run.with_name("rejected")
+        rejected.mkdir()
+        (rejected / "index.log").symlink_to(outside)
+        runs = {run["config"]: run for run in self.start()["runs"]}
+        self.assertTrue(runs["shared"]["index_done"])
+        self.assertEqual(runs["shared"]["index"], runs["config"]["index"])
+        self.assertEqual(runs["shared"]["index"]["duration_ms"], 2000)
+        for resource in ("index.txt", "index.json", "index/pages/0.json", "index/1.json",
+                         "index/waterfall.json"):
+            self.assertEqual(self.dashboard.lookup(f"api/runs/shared/{resource}"),
+                             self.dashboard.lookup(f"api/runs/config/{resource}"))
+        self.assertFalse(runs["rejected"]["index"]["has_log"])
+        with self.assertRaises(FileNotFoundError):
+            self.dashboard.lookup("api/runs/rejected/index.txt")
+
     def test_index_waterfall(self):
         raw = self.run / "requests/index/raw"
         raw.mkdir(parents=True)

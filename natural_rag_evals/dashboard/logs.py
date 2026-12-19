@@ -7,7 +7,7 @@ import math
 import zlib
 from pathlib import Path
 
-from natural_rag_evals.dashboard.discovery import local_file
+from natural_rag_evals.dashboard.discovery import index_artifact, local_file
 from natural_rag_evals.dashboard.timings import elapsed_ms, timestamp_ms
 from natural_rag_evals.utils import atomic_write
 
@@ -223,7 +223,7 @@ def load_index_ttft(path: Path, source: list[list[str | int]]) -> dict | None:
 
 
 def index_waterfall(run: Path) -> dict:
-    directory = run / "requests/index"
+    directory = index_artifact(run, "requests/index")
     files = archives(directory)
     if not files:
         return {"requests": [], "skipped": 0}
