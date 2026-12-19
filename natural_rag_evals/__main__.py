@@ -132,6 +132,8 @@ def run_http_command(args: argparse.Namespace) -> None:
                     raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
                 doc["metadata"]["text_path"] = path
     if args.command == "index":
+        if args.run_dir is not None and (args.run_dir / "index").is_symlink():
+            raise ValueError("Cannot rebuild a shared index. Run infer directly.")
         with recording("index"):
             set_directory("index/raw")
             run_dir = args.run_dir
@@ -148,6 +150,11 @@ def run_http_command(args: argparse.Namespace) -> None:
     corpus_fingerprint = fingerprint(documents)
 
     index_id = health["index_id"]
+    shared_index = args.answers_dir.parent / "index"
+    if shared_index.is_symlink():
+        source = json.loads((shared_index / "manifest.json").read_text(encoding="utf-8"))
+        if source["index_id"] != index_id or source["corpus_fingerprint"] != corpus_fingerprint:
+            raise ValueError(f"Shared index {shared_index} does not match the engine or dataset")
     validate_public_params(health["params"])
     manifest = {
         "engine": health["engine"],

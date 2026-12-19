@@ -96,6 +96,10 @@ stop_models() {
 
 start_engine() {
   local -x OPENAI_API_KEY=local EMBED_API_KEY=local
+  local index_options=
+  if [[ -L $INDEX_DIR ]]; then
+    index_options=,readonly
+  fi
   server_log=$(realpath -m -- "$server_log") || return
   touch -- "$server_log" || return
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
@@ -104,7 +108,7 @@ start_engine() {
     --env OPENAI_API_KEY --env EMBED_API_KEY \
     --env PYTHONUNBUFFERED=1 --env NATURAL_RAG_SERVER_LOG=/run/natural-rag-server.log \
     --mount "type=bind,\"src=${server_log//\"/\"\"}\",dst=/run/natural-rag-server.log" \
-    --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index" \
+    --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index$index_options" \
     --mount "type=bind,\"src=${work_dir//\"/\"\"}\",dst=/work" \
     "$engine_image" --host 127.0.0.1 --port "$ENGINE_PORT" "$@" >/dev/null || {
       stop_rest_api 1
