@@ -264,6 +264,10 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   const snapshot = { ...data, runs: [{ ...run, cells: { 0: { ...run.cells[0], inference: 4 } } }] }
   const base = 'api/runs/a%20%26%20b/0/inference'
   let release, pending
+  const tools = [{ type: 'function', function: {
+    name: 'lookup', description: 'Find a document',
+    parameters: { type: 'object', properties: { id: { type: 'integer' } } },
+  } }]
   const { window, find, requests } = mount('../static', '', (file, signal) => {
     if (file === 'api/summary.json') return snapshot
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
@@ -276,7 +280,7 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
       { status: 200, ttft_ms: 400, full_duration_ms: 2400 }, { status: 200 },
     ] }
     if (file === base + '/1.json') return {
-      messages: [{ role: 'developer', content: 'retry me' }], reply: null, choices: 0,
+      messages: [{ role: 'developer', content: 'retry me' }], tools, reply: null, choices: 0,
     }
     if (file === base + '/2.json') {
       pending = signal
@@ -330,6 +334,11 @@ test('retry history, tools, stale attempts and non-chat requests', async () => {
   assert.match(find('.toolbar').textContent, /503 Failed/)
   assert.match(find('.toolbar').textContent, /TTFT —\s*Full duration —/)
   assert.equal(find('article pre').textContent, 'retry me')
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.steps .role'), el => el.textContent),
+    ['developer', 'tools'])
+  find('.steps button:last-child').click()
+  await wait(5)
+  assert.equal(find('article pre').textContent, JSON.stringify(tools, null, 2))
   let copied
   window.document.execCommand = command => {
     assert.equal(command, 'copy')

@@ -52,7 +52,7 @@ watchPostEffect(() => {
 [data-role=user] { background: #d3e6ff; color: #124e97 }
 [data-role=assistant] { background: #cff3e1; color: #10623f }
 [data-role=system], [data-role=developer] { background: #eadfff; color: #5a308a }
-[data-role=tool], [data-role="tool call"] { background: #ffebc5; color: #804300 }
+[data-role=tools], [data-role=tool], [data-role="tool call"] { background: #ffebc5; color: #804300 }
 .preview { display: block; margin-top: 5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) }
 article { padding: 16px }
 article pre { max-height: none; overflow: visible; background: transparent; padding: 0; font: 14px/1.6 monospace }

@@ -83,6 +83,7 @@ export interface Message {
 
 export interface Attempt extends RequestInfo {
   messages: Message[]
+  tools?: unknown[]
   reply: Message | null
   choices: number
 }

@@ -280,11 +280,13 @@ def public_attempt(record: dict) -> dict:
     response = record.get("response") or {}
     body = response.get("body")
     messages = request.get("messages") if isinstance(request, dict) else None
+    tools = request.get("tools") if isinstance(request, dict) else None
     choices = body.get("choices") if isinstance(body, dict) else None
     reply = choices[0].get("message") if choices else None
     return {
         **request_info(record),
         "messages": [message_fields(m) for m in messages or []],
+        "tools": tools if isinstance(tools, list) else [],
         "reply": message_fields(reply) if reply else None,
         "choices": len(choices or []),
     }

@@ -104,11 +104,16 @@ class DashboardServerTest(unittest.TestCase):
         raw = self.run / "requests/infer/0/raw"
         raw.mkdir(parents=True)
         (raw / "000002-error.json.gz").write_bytes(b"invalid")
+        tools = [{"type": "function", "function": {
+            "name": "lookup", "description": "Find a document",
+            "parameters": {"type": "object", "properties": {"id": {"type": "integer"}}},
+        }}]
         with gzip.open(raw / "000001-test.json.gz", "wt") as stream:
             json.dump({"model": "demo", "sequence": 1, "started_at": "2026-01-01T00:00:00+00:00",
                        "timing_ms": {"upstream_sent": 2, "response_complete": 9, "finished": 11},
                        "request": {"headers": {"authorization": "SECRET"},
-                                   "body": {"messages": [{"role": "user", "content": "question"}]}},
+                                   "body": {"messages": [{"role": "user", "content": "question"}],
+                                            "tools": tools}},
                        "response": {"status": 200, "body": {
                            "metrics": {"first_token_at": "2026-01-01T00:00:00.005+00:00"},
                            "choices": [
@@ -126,6 +131,7 @@ class DashboardServerTest(unittest.TestCase):
         self.assertEqual(info["full_duration_ms"], 7)
         self.assertEqual([m["text"] for m in info["previews"]], ["question", "reply"])
         self.assertNotIn("messages", info)
+        self.assertNotIn("tools", info)
         self.assertNotIn("SECRET", json.dumps(info))
         self.assertTrue(broken["unreadable"])
         inference, unreadable = self.dashboard.lookup("api/runs/config/inference/pages/0.json")["requests"]
@@ -173,6 +179,7 @@ class DashboardServerTest(unittest.TestCase):
             self.assertNotIn(key, self.dashboard.lookup(base + "/1.json"))
             self.assertNotIn(key, self.dashboard.lookup(base + ".json")["requests"][0])
         self.assertEqual(record["reply"]["content"], "reply")
+        self.assertEqual(record["tools"], tools)
         self.assertNotIn("SECRET", json.dumps(record))
         with self.assertRaises(FileNotFoundError):
             self.dashboard.lookup(base + "/0.json")

@@ -42,6 +42,12 @@ export function dialogue(attempt: Attempt) {
     }
   }
   for (const message of attempt.messages) append(message, false)
+  if (attempt.tools?.length) {
+    const firstMessage = steps.findIndex(step => step.role !== 'system' && step.role !== 'developer')
+    steps.splice(firstMessage === -1 ? steps.length : firstMessage, 0, {
+      role: 'tools', text: format(attempt.tools), reply: false,
+    })
+  }
   if (attempt.reply) append(attempt.reply, true)
   return steps
 }
