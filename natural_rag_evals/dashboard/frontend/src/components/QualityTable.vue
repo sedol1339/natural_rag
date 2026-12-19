@@ -45,9 +45,11 @@ function timeRange(values: number[]) {
     [Math.min(min, value), Math.max(max, value)], [values[0], values[0]])
 }
 
-const timingMeans = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
-  const values = measurements(run)
-  return [run.config, values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null]
+const timingMedians = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
+  const values = measurements(run).sort((a, b) => a - b)
+  if (!values.length) return [run.config, null]
+  const middle = Math.floor(values.length / 2)
+  return [run.config, values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2]
 })))
 const ttftRange = computed(() => timeRange(visibleRuns.value.flatMap(measurements)))
 const indexRange = computed(() => timeRange(visibleRuns.value
@@ -165,7 +167,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
       <thead><tr>
         <th>Pipeline</th>
         <th v-if="showTimings" class="index-time">Index</th>
-        <th class="mean">Mean</th>
+        <th class="mean">{{ showTimings ? 'Median' : 'Mean' }}</th>
         <th v-for="i in data.questions" :key="i">{{ i }}</th>
       </tr></thead>
       <tbody v-for="group in groups" :key="group.name">
@@ -182,10 +184,10 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
                 :title="timeTitle(run.index.duration_ms)">
               {{ summaryTime(run.index.duration_ms, 0) }}
             </td>
-            <td v-if="showTimings" class="mean" :class="{ unrated: timingMeans[run.config] == null }"
-                :style="{ backgroundColor: timeColor(timingMeans[run.config], ttftRange) }"
-                :title="timeTitle(timingMeans[run.config])">
-              {{ summaryTime(timingMeans[run.config], 2) }}
+            <td v-if="showTimings" class="mean" :class="{ unrated: timingMedians[run.config] == null }"
+                :style="{ backgroundColor: timeColor(timingMedians[run.config], ttftRange) }"
+                :title="timeTitle(timingMedians[run.config])">
+              {{ summaryTime(timingMedians[run.config], 2) }}
             </td>
             <td v-else class="mean" :style="{ backgroundColor: color(run.mean === null ? null : { actual: run.mean, maximum: 1 }) }">
               {{ run.mean?.toFixed(3) ?? '—' }}

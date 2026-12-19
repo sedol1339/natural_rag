@@ -546,9 +546,10 @@ test('indexing paginates requests and opens the correct attempt on later pages',
   window.close()
 })
 
-test('timings table shows TTFT, means and an independent index duration scale', async () => {
-  const snapshot = { ...data, runs: [
+test('timings table shows TTFT, medians and an independent index duration scale', async () => {
+  const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'] }, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
+    { ...run, config: 'third' },
     { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
@@ -556,6 +557,7 @@ test('timings table shows TTFT, means and an independent index duration scale', 
     if (file === 'api/timings.json') return { runs: {
       [config]: { 0: 400, 1: 2600, 2: null },
       second: { 1: 100999 },
+      third: { 0: 12000, 1: 400, 2: 2600 },
     } }
     if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
     return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
@@ -565,11 +567,12 @@ test('timings table shows TTFT, means and an independent index duration scale', 
   find('.table-switch button:last-child').click()
   await wait(30)
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
-  assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Mean'])
+  assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Median'])
   const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
   assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
   assert.equal(rows[1].querySelector('.mean').textContent.trim(), '101.00')
+  assert.equal(rows[2].querySelector('.mean').textContent.trim(), '2.60')
   assert.equal(rows[0].querySelector('.index-time').textContent.trim(), '99')
   assert.equal(rows[0].querySelector('.index-time').title, '99 s')
   assert.equal(rows[1].querySelector('.index-time').textContent.trim(), '1235')
