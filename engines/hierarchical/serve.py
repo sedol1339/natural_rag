@@ -143,7 +143,9 @@ class HierarchicalServer(EngineServer):
             base = TreeKnowledgeBase(self.vector_index())
             llm = self.llm(self.settings.llm_model)
             started = perf_counter()
-            self.runner.run(build_base_from_docs(llm, base, documents))
+            self.runner.run(build_base_from_docs(
+                llm, base, documents, dump_stages_dir=self.index_dir / "dump_stages",
+            ))
             index_seconds = perf_counter() - started
             entries = [entry.model_dump(mode="json") for entry in base.entries().values()]
             manifest = create_manifest(

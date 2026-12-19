@@ -206,6 +206,13 @@ class HierarchicalAPITest(unittest.TestCase):
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: top_k"):
                     client.build([], {"top_k": 1})
                 run([*cli, "index", *data, "--url", url], env)
+                stages = index / "dump_stages"
+                self.assertEqual(sorted(path.name for path in stages.glob("*.txt")),
+                                 ["step_0000.txt", "step_0001.txt"])
+                self.assertTrue((stages / "step_0000.log").is_file())
+                final_tree = (stages / "step_0001.txt").read_text()
+                self.assertIn("garden", final_tree.lower())
+                self.assertIn("observatory", final_tree.lower())
                 health = client.health()
                 self.assertEqual(health["state"], "ready")
                 with self.assertRaisesRegex(EngineHTTPError, "documents must be a non-empty array"):

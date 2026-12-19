@@ -88,4 +88,6 @@ async def build_base_from_docs(
 
             if dump_stages_dir is not None:
                 base_repr_file = dump_stages_dir / f'step_{doc_idx:04d}.txt'
-                base_repr_file.write_text('\n'.join(base.get_excerpt().to_lines()), encoding="utf-8")
+                staging_file = base_repr_file.with_suffix('.txt.tmp')
+                staging_file.write_text('\n'.join(base.get_excerpt().to_lines()), encoding="utf-8")
+                staging_file.replace(base_repr_file)
