@@ -26,6 +26,8 @@ args = sys.argv
 llama = Path(args[0]).name == 'docker'
 if llama and args[1] != 'run':
     sys.exit(0)
+if llama:
+    assert args[args.index('--model') + 1] == '/models/shared.gguf'
 name_arg = '--alias' if llama else '--served-model-name'
 name = args[args.index(name_arg) + 1]
 Path(name).write_text(str(os.getpid()))
@@ -80,10 +82,13 @@ class ModelServiceTest(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         self.env = dict(os.environ, XDG_RUNTIME_DIR=tmp.name, LLM_PROXY_PORT=str(port),
-                        VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), MODEL_PATH=tmp.name,
+                        VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), LLM_MODEL_PATH=tmp.name, EMBEDDING_MODEL_PATH=tmp.name,
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
                         LLM_PROXY_CACHE_PATH="",
                         PATH=os.pathsep.join((tmp.name, str(Path(sys.executable).parent), os.environ["PATH"])))
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            self.env["LLM_PORT"] = str(sock.getsockname()[1])
         self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False)
         self.addCleanup(self.client.close)
         self.start_proxy()
@@ -150,21 +155,22 @@ class ModelServiceTest(unittest.TestCase):
             embed.bind(("127.0.0.1", 0))
             self.env.update(MODELS_DIR=str(self.root), LLM_PORT=str(llm.getsockname()[1]),
                             EMBEDDING_PORT=str(embed.getsockname()[1]))
-        self.shell("configure_llm_proxy; "
-                   "serve_models Qwen3.6-35B-A3B=answer gte-multilingual-base=embedder")
+        self.shell("unset LLM_MODEL_PATH EMBEDDING_MODEL_PATH; "
+                   "serve_models vllm Qwen3.6-35B-A3B-BF16 --alias answer; "
+                   "serve_models vllm gte-multilingual-base-FP16 --alias embedder")
         self.wait_file("answer")
         self.wait_file("embedder")
 
     def test_lifecycle(self):
         self.assertEqual(self.client.post("/admin/models", json={}).status_code, 403)
-        serve = "MODEL_GPUS=3 serve_model local test --enforce-eager"
+        serve = "LLM_GPUS=3 serve_models vllm Qwen3.6-35B-A3B-BF16 --alias test --tools"
         self.shell(serve)
         pid = self.wait_file("test")
         self.shell(serve)
         self.assertEqual(pid, self.wait_file("test"))
         self.assertEqual((self.root / "test.warmup").read_text().splitlines(), ["/v1/chat/completions"])
-        self.shell("serve_model local test", False)
-        self.shell("OUTPUT_DIR=$OUTPUT_DIR/other serve_model local other", False)
+        self.shell("serve_models vllm Qwen3.6-35B-A3B-BF16 --alias test", False)
+        self.shell("OUTPUT_DIR=$OUTPUT_DIR/other serve_models vllm Qwen3.6-35B-A3B-BF16 --alias other", False)
         self.assertEqual(self.client.post("/v1/embeddings", json={"model": "test"}).json()["gpu"], "3")
         self.shell('export JUDGE_MODEL_NAME=ignored; source runs/serve_judge.sh; '
                    'test "$JUDGE_MODEL_NAME" = openai/gpt-6-luna; '
@@ -177,14 +183,14 @@ class ModelServiceTest(unittest.TestCase):
         self.shell("stop_models")
         self.assert_stopped(pid)
         self.assertEqual(self.client.get("/v1/models").json()["data"], [])
-        self.shell("serve_model local broken", False)
+        self.shell("serve_models vllm Qwen3.6-35B-A3B-BF16 --alias broken", False)
         self.assert_stopped(self.wait_file("broken"))
         self.shell(serve)
         self.shutdown()
         self.assert_stopped(self.wait_file("test"))
 
     def test_cancel_startup(self):
-        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_model local slow"],
+        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_models vllm Qwen3.6-35B-A3B-BF16 --alias slow"],
                               env=self.env, stderr=subprocess.DEVNULL) as command:
             pid = self.wait_file("slow")
             self.shell("stop_models")
@@ -192,14 +198,14 @@ class ModelServiceTest(unittest.TestCase):
             self.assert_stopped(pid)
 
     def test_warm_up_embedder(self):
-        self.shell("serve_model local embedder")
+        self.shell("serve_models vllm Qwen3.6-35B-A3B-BF16 --alias embedder")
         self.assertEqual((self.root / "embedder.warmup").read_text().splitlines(), ["/v1/embeddings"])
 
     def test_proxy_cache_replays_across_restarts_and_runs(self):
         self.shutdown()
         self.env["LLM_PROXY_CACHE_PATH"] = str(self.root / "cache" / "shared.sqlite3")
         self.start_proxy()
-        serve = "serve_model local test --enforce-eager"
+        serve = "serve_models vllm Qwen3.6-35B-A3B-BF16 --alias test --tools"
         self.shell(serve)
         chat = {"model": "test", "prompt": "retry"}
         embedding = {"model": "test", "input": "text"}
@@ -235,11 +241,14 @@ class ModelServiceTest(unittest.TestCase):
                              ["/v1/chat/completions"])
 
     def test_warm_up_llama(self):
-        self.shell("serve_model llama llama-model")
+        weights = self.root / "shared.gguf"
+        weights.touch()
+        self.env["LLM_MODEL_PATH"] = str(weights)
+        self.shell("serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M --alias llama-model")
         self.assertEqual((self.root / "llama-model.warmup").read_text().splitlines(), ["/v1/chat/completions"])
 
     def test_cancel_warm_up(self):
-        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_model local slow-warmup"],
+        with subprocess.Popen(["bash", "-ec", "source runs/common.sh; serve_models vllm Qwen3.6-35B-A3B-BF16 --alias slow-warmup"],
                               env=self.env, stderr=subprocess.DEVNULL) as command:
             pid = self.wait_file("slow-warmup")
             warmup = self.root / "slow-warmup.warmup"

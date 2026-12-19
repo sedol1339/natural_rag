@@ -1,12 +1,13 @@
 """Command-line client for the per-user model service."""
 
+import argparse
 import os
 from pathlib import Path
 import sys
 
 import httpx
 
-from .presets import resolve_presets
+from .presets import resolve_model
 
 
 def token_path(port):
@@ -16,29 +17,17 @@ def token_path(port):
 
 def main(command, *args):
     port = int(os.getenv("LLM_PROXY_PORT", "8100"))
-    if command in {"check-presets", "serve-presets"}:
-        models = resolve_presets(args, port)
-        if command == "serve-presets":
-            for model in models:
-                post(port, "models", model)
-        return
     payload = {}
     endpoint = command
     if command == "serve":
-        backend, model, *options = args
+        parser = argparse.ArgumentParser(prog="serve_models", allow_abbrev=False)
+        parser.add_argument("backend", choices=("openrouter", "vllm", "llamacpp"))
+        parser.add_argument("name")
+        parser.add_argument("--alias")
+        parser.add_argument("--tools", action="store_true")
+        options = parser.parse_args(args)
+        payload = resolve_model(options.backend, options.name, port, alias=options.alias, tools=options.tools)
         endpoint = "models"
-        payload.update(model=model, backend=backend)
-        if backend in {"local", "llama"}:
-            path = os.getenv("MODEL_PATH")
-            if not path:
-                if not os.getenv("MODELS_DIR"):
-                    raise ValueError("Укажите MODELS_DIR или MODEL_PATH")
-                path = Path(os.environ["MODELS_DIR"]) / model
-            payload.update(path=str(Path(path).resolve()), port=int(os.getenv("MODEL_PORT") or 0),
-                           gpus=os.getenv("MODEL_GPUS", os.getenv("CUDA_VISIBLE_DEVICES", "0")),
-                           args=options)
-        elif backend == "openrouter":
-            payload.update(api_key=os.getenv("OPENROUTER_KEY"), proxy=os.getenv("OPENROUTER_PROXY"))
     elif command == "logging/root":
         payload["log_embeddings"] = os.getenv("LLM_LOG_EMBEDDINGS") == "full"
     elif command not in {"models/stop", "models/release"}:

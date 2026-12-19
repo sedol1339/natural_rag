@@ -1,5 +1,7 @@
-"""Resolve a complete set of vLLM presets before starting any servers."""
+"""Local model presets and proxy registration parameters."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import re
@@ -7,7 +9,7 @@ import re
 from .models import Spec
 
 
-def qwen_args(tools):
+def qwen_args():
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
@@ -18,47 +20,87 @@ def qwen_args(tools):
         '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}',
         "--speculative-config", '{"method":"mtp","num_speculative_tokens":3}',
     ]
-    if tools:
-        args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"])
     return args
 
 
-def resolve_presets(names, proxy_port):
-    tools = "--tools" in names
-    models = []
-    for name in names:
-        if name == "--tools":
-            continue
-        preset, separator, alias = name.partition("=")
-        if preset == "Qwen3.6-35B-A3B":
-            role, default_port = "LLM", "8000"
-            args = qwen_args(tools)
-        elif preset == "gte-multilingual-base":
-            role, default_port = "EMBEDDING", "8002"
-            args = [
-                "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.05",
-                "--hf-overrides", '{"architectures":["GteNewModel"]}', "--trust-remote-code",
-            ]
-        else:
-            raise ValueError(f"Неизвестный пресет модели: {preset}")
+def gte_args():
+    return [
+        "--dtype", "float16",
+        "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.05",
+        "--hf-overrides", '{"architectures":["GteNewModel"]}', "--trust-remote-code",
+    ]
 
-        path = os.getenv(f"{role}_MODEL_PATH")
-        if not path:
-            if not os.getenv("MODELS_DIR"):
-                raise ValueError(f"Укажите MODELS_DIR или {role}_MODEL_PATH")
-            path = Path(os.environ["MODELS_DIR"]) / preset
-        port = os.getenv(f"{role}_PORT") or default_port
-        if not re.fullmatch("[1-9][0-9]{0,4}", port):
-            raise ValueError(f"Недопустимый порт модели: {port}")
-        model = alias if separator else preset
-        if not model or any(item["model"] == model for item in models):
-            raise ValueError(f"Пустое или повторное имя модели: {model}")
-        if any(item["port"] == int(port) for item in models):
-            raise ValueError("Для моделей нужны разные порты")
-        data = dict(model=model, backend="local", path=str(Path(path).resolve()), port=int(port),
-                    gpus=os.getenv(f"{role}_GPUS", os.getenv("CUDA_VISIBLE_DEVICES", "0")), args=args)
-        Spec.parse(data, proxy_port)
-        models.append(data)
-    if not models:
-        raise ValueError("Укажите пресет модели")
-    return models
+
+def llama_args():
+    return ["--ctx-size", os.getenv("LLM_CONTEXT_SIZE") or "32768"]
+
+
+@dataclass(frozen=True)
+class Preset:
+    model: str
+    path: str  # Relative to MODELS_DIR: a vLLM directory or a GGUF file.
+    role: str
+    port: int
+    args: Callable[[], list[str]]
+    tool_args: tuple[str, ...] = ()
+
+
+PRESETS = {
+    ("vllm", "Qwen3.6-35B-A3B-BF16"): Preset(
+        model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000, args=qwen_args,
+        tool_args=("--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"),
+    ),
+    ("vllm", "gte-multilingual-base-FP16"): Preset(
+        model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
+        args=gte_args,
+    ),
+    ("llamacpp", "Qwen3.6-35B-A3B-Q4_K_M"): Preset(
+        model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-Q4_K_M.gguf",
+        role="LLM", port=8000, args=llama_args,
+    ),
+}
+
+
+def resolve_model(backend, name, proxy_port, *, alias=None, tools=False):
+    if backend == "openrouter":
+        if alias is not None or tools or not re.fullmatch(r"[^/\s]+/[^/\s]+", name):
+            raise ValueError("Для OpenRouter укажите только полное имя provider/model")
+        return dict(backend=backend, model=name, api_key=os.getenv("OPENROUTER_KEY"),
+                    proxy=os.getenv("OPENROUTER_PROXY"))
+
+    preset = PRESETS.get((backend, name))
+    if preset is None:
+        raise ValueError(f"Неизвестный пресет: {backend} {name}")
+    if alias is not None and not alias.strip():
+        raise ValueError("Пустой алиас модели")
+    if tools and not preset.tool_args:
+        raise ValueError("--tools поддерживается только для Qwen в vLLM")
+
+    role = preset.role
+    path = os.getenv(f"{role}_MODEL_PATH")
+    if not path:
+        if not os.getenv("MODELS_DIR"):
+            raise ValueError(f"Укажите MODELS_DIR или {role}_MODEL_PATH")
+        path = Path(os.environ["MODELS_DIR"]) / preset.path
+    path = Path(path).resolve()
+    port = os.getenv(f"{role}_PORT") or str(preset.port)
+    if not re.fullmatch("[1-9][0-9]{0,4}", port):
+        raise ValueError(f"Недопустимый порт модели: {port}")
+
+    args = preset.args()
+    if tools:
+        args.extend(preset.tool_args)
+    if backend == "llamacpp":
+        if path.is_dir():
+            path /= Path(preset.path).name
+        if not path.is_file() or path.suffix.lower() != ".gguf":
+            raise ValueError(f"Нет файла GGUF: {path}")
+        args.extend(["--model", f"/models/{path.name}"])
+        path = path.parent
+
+    # Keep the daemon protocol compatible with existing proxy processes.
+    data = dict(model=alias or preset.model, backend="local" if backend == "vllm" else "llama",
+                path=str(path), port=int(port),
+                gpus=os.getenv(f"{role}_GPUS", os.getenv("CUDA_VISIBLE_DEVICES", "0")), args=args)
+    Spec.parse(data, proxy_port)
+    return data

@@ -36,7 +36,7 @@ run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   prepare_rest_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" || return
-  serve_models "Qwen3.6-35B-A3B=$llm" || return
+  serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
   if [[ -z $qdrant_url ]]; then
     start_wikontic_qdrant || { stop_rest_api 1; return 1; }
   else

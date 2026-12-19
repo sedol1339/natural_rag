@@ -1,45 +1,73 @@
+from dataclasses import replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from natural_rag_evals.serve_models.presets import resolve_presets
+from natural_rag_evals.serve_models import control
+from natural_rag_evals.serve_models.presets import PRESETS, resolve_model
 
 
-QWEN = "Qwen3.6-35B-A3B"
-GTE = "gte-multilingual-base"
+QWEN = "Qwen3.6-35B-A3B-BF16"
+GTE = "gte-multilingual-base-FP16"
+GGUF = "Qwen3.6-35B-A3B-Q4_K_M"
 
 
 class PresetTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.dict(os.environ, {"MODELS_DIR": str(self.root)}, clear=True))
-        for name in (QWEN, GTE):
+        for name in ("Qwen3.6-35B-A3B", "gte-multilingual-base"):
             (self.root / name).mkdir()
 
     def test_aliases_and_defaults(self):
-        llm, embed = resolve_presets([QWEN + "=answer", GTE + "=text-embedding-" + GTE], 8100)
-        self.assertEqual((llm["model"], llm["path"], llm["port"]), ("answer", str(self.root / QWEN), 8000))
-        self.assertEqual(embed["path"], str(self.root / GTE))
+        llm = resolve_model("vllm", QWEN, 8100, alias="answer")
+        embed = resolve_model("vllm", GTE, 8100)
+        self.assertEqual((llm["model"], llm["port"]), ("answer", 8000))
+        self.assertEqual(llm["path"], str(self.root / "Qwen3.6-35B-A3B"))
+        self.assertEqual(embed["model"], "gte-multilingual-base")
         self.assertEqual(embed["port"], 8002)
         self.assertIn('{"method":"mtp","num_speculative_tokens":3}', llm["args"])
         self.assertNotIn("--tool-call-parser", llm["args"])
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
+        self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
     def test_agent_overrides(self):
         del os.environ["MODELS_DIR"]
         os.environ.update(LLM_MODEL_PATH=str(self.root), LLM_GPUS="2", LLM_CONTEXT_SIZE="4096")
-        llm, = resolve_presets([QWEN, "--tools"], 8100)
+        llm = resolve_model("vllm", QWEN, 8100, tools=True)
         self.assertEqual(llm["gpus"], "2")
         self.assertIn("4096", llm["args"])
         self.assertIn("qwen3_coder", llm["args"])
 
-    def test_invalid_pair(self):
-        for port in ("0", "8000", "8080", "8123", "65536", "abc", "08002"):
+    def test_shared_gguf(self):
+        preset = PRESETS["llamacpp", GGUF]
+        weights = self.root / preset.path
+        weights.parent.mkdir()
+        weights.touch()
+        other = replace(preset, args=lambda: ["--ctx-size", "8192"])
+        with patch.dict(PRESETS, {("llamacpp", "other"): other}):
+            a = resolve_model("llamacpp", GGUF, 8100)
+            b = resolve_model("llamacpp", "other", 8100)
+        self.assertEqual(a["path"], b["path"])
+        self.assertIn("/models/" + weights.name, a["args"])
+        self.assertIn("/models/" + weights.name, b["args"])
+        self.assertNotEqual(a["args"], b["args"])
+
+    def test_invalid_args(self):
+        for port in ("0", "8080", "8123", "65536", "abc", "08002"):
             with self.subTest(port=port), patch.dict(os.environ, EMBEDDING_PORT=port):
                 with self.assertRaises(ValueError):
-                    resolve_presets([QWEN, GTE], 8123)
-        (self.root / GTE).rmdir()
-        with self.assertRaises(ValueError):
-            resolve_presets([QWEN, GTE], 8123)
+                    resolve_model("vllm", GTE, 8123)
+        for backend, name in (("openrouter", "short"), ("llamacpp", QWEN), ("vllm", GGUF),
+                              ("llamacpp", GGUF)):
+            with self.subTest(backend=backend, name=name), self.assertRaises(ValueError):
+                resolve_model(backend, name, 8100)
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            control.main("serve", "vllm", QWEN, GTE)
+
+    def test_openrouter(self):
+        os.environ.clear()
+        name = "deepseek/deepseek-v4.1-flash-1214"
+        self.assertEqual(resolve_model("openrouter", name, 8100)["model"], name)

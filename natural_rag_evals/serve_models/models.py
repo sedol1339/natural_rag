@@ -57,7 +57,10 @@ class LocalModel:
         if timeout <= 0:
             raise ValueError("VLLM_STARTUP_TIMEOUT должен быть положительным")
         with socket.socket() as sock:
+            # A stopped server can leave connections in TIME_WAIT on its fixed port.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(("127.0.0.1", spec.port))
+            sock.listen()
             port = sock.getsockname()[1]
         key = secrets.token_hex()
         llama = spec.backend == "llama"

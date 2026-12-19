@@ -21,7 +21,7 @@ run_agent_api() {
   local tools=$1
   local llm=Qwen3.6-35B-A3B
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
-  serve_models "$llm" --tools || return
+  serve_models vllm Qwen3.6-35B-A3B-BF16 --tools || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
   start_engine --tools "$tools" --llm-model "$llm" \
     --openai-base-url "$LLM_PROXY_URL/v1" \
@@ -34,10 +34,10 @@ run_openrouter_bash_agent() {
   local previous= arg
   prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
   start_agent_sandbox bash || { stop_rest_api 1; return 1; }
-  serve_model openrouter "$model" || return
+  serve_models openrouter "$model" || return
   for arg in "$@"; do
     if [[ $previous == --guide-model && $arg != "$model" ]]; then
-      serve_model openrouter "$arg" || return
+      serve_models openrouter "$arg" || return
     fi
     previous=$arg
   done

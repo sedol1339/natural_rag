@@ -47,9 +47,8 @@ url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
 source engines/agent/configs/agent_$1.sh
 # Substitute the test HTTP server for the local model launcher.
-check_vllm() { :; }
 configure_llm_proxy() { :; }
-serve_model() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
+serve_models() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
 stop_models() { :; }
 source runs/set_paths.sh
 INDEX_DIR=$TEST_DIR/index

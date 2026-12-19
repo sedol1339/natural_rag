@@ -43,14 +43,6 @@ prepare_rest_api() {
   fi
 }
 
-serve_models() (
-  # Передать в Python также переменные текущего сеанса Bash без export.
-  export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
-  export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
-  export LLM_GPU_MEMORY_UTILIZATION EMBEDDING_GPU_MEMORY_UTILIZATION
-  python -m natural_rag_evals.serve_models.control serve-presets "$@"
-)
-
 start_llm_proxy() {
   local deadline=$((SECONDS + 20))
   if ! curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; then
@@ -85,11 +77,16 @@ configure_llm_proxy() {
   export LLM_PROXY_ROOT=$root
 }
 
-serve_model() {
+serve_models() {
   configure_llm_proxy || return
-  MODELS_DIR=${MODELS_DIR:-} CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES-0} \
-    OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
+  (
+    # Передать в Python также переменные текущего сеанса Bash без export.
+    export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
+    export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
+    export LLM_GPU_MEMORY_UTILIZATION EMBEDDING_GPU_MEMORY_UTILIZATION
+    export OPENROUTER_KEY OPENROUTER_PROXY
     python -m natural_rag_evals.serve_models.control serve "$@"
+  )
 }
 
 stop_models() {

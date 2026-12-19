@@ -97,22 +97,22 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    подготовьте модели и завершите функцию вызовом
    `start_engine` с аргументами сервера. Возвращайте ошибки промежуточных
    шагов через `|| return`, в том числе при ручном запуске без `set -e`.
-   - Для локальных моделей используйте
-     `serve_models "$llm" "$embedder" || return`.
-     Эмбеддер можно опустить. Пресеты определены в
+   - Один вызов `serve_models` регистрирует одну модель. Для локальных
+     моделей укажите бэкенд и имя пресета из
      [serve_models/presets.py](natural_rag_evals/serve_models/presets.py).
-     Формат `пресет=алиас` меняет имя в API, сохраняя каталог весов.
-     Для вызова инструментов Qwen добавьте `--tools`.
-     Функция проверяет все модели до регистрации первой из них в прокси.
-     По умолчанию веса лежат в
-     `$MODELS_DIR/<пресет>`, порты Qwen и GTE — 8000 и 8002, GPU задаёт
-     `CUDA_VISIBLE_DEVICES` (по умолчанию 0). Для переопределения используйте
-     `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS` и аналогичные `EMBEDDING_*`.
-   - Для произвольной модели vLLM используйте `serve_model local "$model" ... || return`
-     с аргументами vLLM и необязательными `MODEL_PATH`, `MODEL_PORT`, `MODEL_GPUS`.
-   - Для OpenRouter задайте `OPENROUTER_KEY` до запуска первой модели,
-     затем вызовите `serve_model openrouter "$model" || return` с полным ID
-     провайдера и модели. Зарегистрируйте также вспомогательные модели.
+     Например, `serve_models vllm Qwen3.6-35B-A3B-BF16 || return`, затем
+     `serve_models vllm gte-multilingual-base-FP16 || return`.
+     Для llama.cpp используйте `serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M || return`.
+     Движку передавайте имя из поля `model` или заданный через `--alias` алиас.
+     Для вызова инструментов Qwen в vLLM добавьте `--tools`.
+   - Поле `path` пресета задаёт каталог vLLM или файл GGUF относительно
+     `MODELS_DIR`. Несколько пресетов могут указывать один путь.
+     Для переопределения используйте `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS`
+     и аналогичные `EMBEDDING_*`. Для одновременного запуска двух пресетов
+     одной модели задайте разные порты и алиасы.
+   - Для OpenRouter задайте `OPENROUTER_KEY`, затем вызовите
+     `serve_models openrouter "$model" || return` с полным ID провайдера
+     и модели. Зарегистрируйте также вспомогательные модели.
      Для исходящих запросов к OpenRouter можно задать `OPENROUTER_PROXY`.
    - Передайте движку `"$LLM_PROXY_URL/v1"` как базовый URL для генерации
      и эмбеддингов. `start_engine` передаёт контейнеру ключ-заглушку для SDK.
@@ -155,7 +155,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 Выполняйте `index` и `infer` в той же оболочке, чтобы они получили настройки.
 `stop_rest_api` останавливает движок и по умолчанию вызывает `stop_models`,
 который снимает маршруты и останавливает локальные серверы моделей. Служба остаётся запущенной.
-`source runs/serve_judge.sh` регистрирует модель через `serve_model` и задаёт
+`source runs/serve_judge.sh` регистрирует модель через `serve_models` и задаёт
 `JUDGE_ARGS`. После оценки вызовите `stop_models`.
 Для бэкенда OpenRouter экспортируйте `OPENROUTER_KEY` перед регистрацией модели.
 При необходимости задайте `OPENROUTER_PROXY` для соединения с OpenRouter.
@@ -193,8 +193,7 @@ export MODELS_DIR=/mnt/rag-data/models
 export VLLM_BIN="$HOME/.local/bin/vllm"
 source runs/common.sh
 export OUTPUT_DIR=$(mktemp -d /tmp/natural-rag-model-smoke.XXXXXX)
-configure_llm_proxy
-serve_models Qwen3.6-35B-A3B
+serve_models vllm Qwen3.6-35B-A3B-BF16
 curl -fs "$LLM_PROXY_URL/v1/models"
 curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
   -H 'Content-Type: application/json' \
