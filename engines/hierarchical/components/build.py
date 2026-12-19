@@ -79,6 +79,9 @@ async def build_base_from_docs(
 
             if len(doc.text) > 4000:
                 doc_parts = await split_large_document(llm, doc.text)
+                if not doc_parts:
+                    routines_logger.warning('Skipping document %r: invalid split boundaries', doc.id)
+                    continue
                 for part_idx, (part_header, part) in enumerate(doc_parts):
                     print(f'Processing part {part_idx}/{len(doc_parts)}')
                     seed = int(rng.integers(0, 2**32))
