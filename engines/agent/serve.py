@@ -1,4 +1,4 @@
-"""Agent over unmodified documents with tools in a separate sandbox."""
+"""Agent with sandboxed tools and optional corpus augmentation."""
 
 from contextlib import ExitStack
 import json
@@ -6,10 +6,11 @@ import os
 from pathlib import Path
 from time import perf_counter
 
-from components.agent import Sandbox, run_agent
-from components.guide import GREP_TOOLS, build_guide
-from components.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag_evals.rest_api_rag.corpus_agent.agent import SYSTEM, Sandbox, run_agent
+from natural_rag_evals.rest_api_rag.corpus_agent.guide import GREP_TOOLS, build_guide
+from natural_rag_evals.rest_api_rag.corpus_agent.roc import ANSWER_HINT, build_roc, check_roc_paths
+from natural_rag_evals.rest_api_rag.corpus_agent.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
     write_staging_json,
@@ -30,16 +31,31 @@ def filename(i, doc):
     return f"docs/{i:06d}.txt"
 
 
+def write_documents(root, documents, paths, *, mode):
+    with (root / "catalog.jsonl").open(mode, encoding="utf-8") as catalog:
+        for path, doc in zip(paths, documents, strict=True):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as file:
+                file.write(doc["text"].encode())
+            entry = {k: v for k, v in doc.items() if k != "text"}
+            print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
+
+
 class AgentServer(EngineServer):
     max_request_bytes = 1024**3
     request_timeout = None
 
     def __init__(self, options):
         self.options = options
+        self.roc_iterations = getattr(options, "roc_iterations", None)
         with ExitStack() as resources:
             self._open_index(options, resources)
             self.sandbox = Sandbox(options.sandbox_socket)
             resources.callback(self.sandbox.close)
+            if self.roc_iterations:
+                self.roc_sandbox = Sandbox("/roc-ipc/agent.sock")
+                resources.callback(self.roc_sandbox.close)
             super().__init__((options.host, options.port))
             self.resources = resources.pop_all()
 
@@ -58,6 +74,8 @@ class AgentServer(EngineServer):
         self.guide = None
         if can_open_index(self.path, self.staging) and (self.root / INDEX_DONE).exists():
             manifest = json.loads(self.path.read_bytes())
+            if self.roc_iterations and manifest.get("roc_iterations") != self.roc_iterations:
+                return
             if self.retriever is None:
                 self.manifest = manifest
             elif manifest.get("build_settings") == self.retriever.build_settings:
@@ -81,6 +99,8 @@ class AgentServer(EngineServer):
         paths = [filename(i, doc) for i, doc in enumerate(documents, 1)]
         if len(set(paths)) != len(paths):
             raise ValueError("duplicate document path")
+        if self.roc_iterations:
+            check_roc_paths(path.removeprefix("docs/") for path in paths)
         started = perf_counter()
         manifest = create_manifest(VERSION, {}, documents, agent_description=description,
                                    guide_model=self.options.guide_model)
@@ -90,27 +110,31 @@ class AgentServer(EngineServer):
         try:
             reset_index_dir(self.root)
             (self.root / "docs").mkdir()
-            with (self.root / "catalog.jsonl").open("x", encoding="utf-8") as catalog:
-                for path, doc in zip(paths, documents, strict=True):
-                    target = self.root / path
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with target.open("xb") as file:
-                        file.write(doc["text"].encode())
-                    entry = {k: v for k, v in doc.items() if k != "text"}
-                    print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
-            if self.retriever:
-                files = {doc["id"]: path for doc, path in zip(documents, paths, strict=True)}
-                try:
-                    self.dense_index = self.retriever.build(documents, manifest, files=files)
-                except Exception as exc:
-                    raise APIError(502, f"Dense indexing failed ({type(exc).__name__})") from exc
-                self.dense_index.save(self.root)
+            write_documents(self.root, documents, paths, mode="x")
             if self.options.guide_model:
                 guide, trace = build_guide(self.options, self.sandbox, description)
                 write_staging_json(self.options.guide_trace, trace, mode="wb")
                 (self.root / "llms.txt").write_bytes(guide.encode())
                 manifest["guide_usage"] = [s["usage"] for s in trace["steps"]]
                 self.guide = guide
+            indexed = documents
+            if self.roc_iterations:
+                summaries = build_roc(
+                    self.options, self.roc_sandbox, description, self.guide,
+                    source_dir=self.root / "docs", source_ids=(doc["id"] for doc in documents),
+                )
+                summary_paths = [filename(i, doc) for i, doc in enumerate(summaries, 1)]
+                write_documents(self.root, summaries, summary_paths, mode="a")
+                indexed = documents + summaries
+                paths.extend(summary_paths)
+                manifest.update(roc_iterations=self.roc_iterations, roc_documents=len(summaries))
+            if self.retriever:
+                files = {doc["id"]: path for doc, path in zip(indexed, paths, strict=True)}
+                try:
+                    self.dense_index = self.retriever.build(indexed, manifest, files=files)
+                except Exception as exc:
+                    raise APIError(502, f"Dense indexing failed ({type(exc).__name__})") from exc
+                self.dense_index.save(self.root)
             write_staging_json(self.staging, manifest, mode="xb")
             self.staging.replace(self.path)
             (self.root / INDEX_DONE).touch(exist_ok=False)
@@ -140,6 +164,7 @@ class AgentServer(EngineServer):
             return run_agent(
                 self.options, self.sandbox, question, self.manifest["agent_description"],
                 params, self.guide, context=context, require_first_tool=self.options.require_first_tool,
+                system=SYSTEM + "\n" + ANSWER_HINT if self.manifest.get("roc_documents") else SYSTEM,
             )
         except APIError:
             raise
@@ -156,6 +181,7 @@ if __name__ == "__main__":
     parser.add_argument("--guide-model")
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
     parser.add_argument("--guide-steps", type=int, default=32)
+    parser.add_argument("--roc-iterations", type=int, help="Bash sessions after guide generation")
     parser.add_argument("--tools", type=tool_names, required=True)
     parser.add_argument("--require-first-tool", action="store_true")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
@@ -166,6 +192,8 @@ if __name__ == "__main__":
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--model-timeout", type=int, default=120)
     args = parser.parse_args()
+    if args.roc_iterations is not None and (args.roc_iterations < 1 or not args.guide_model):
+        parser.error("ROC requires --guide-model and positive --roc-iterations")
     if args.dense_top_k is not None:
         if args.dense_top_k < 1:
             parser.error("dense-top-k must be positive")

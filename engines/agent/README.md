@@ -42,6 +42,8 @@ stop_rest_api
 | agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
+| agent_dense_bash_tools_llms | как agent_dense_bash_tools, с введением llms.txt |
+| agent_dense_bash_tools_roc | как agent_dense_bash_tools_llms, с тематическими сводками в корпусе и Dense |
 | agent_python | bash и отдельный вызов python |
 | agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
 
@@ -89,6 +91,51 @@ AGENT_GUIDE_STEPS для ограничения числа шагов (по ум
 индексация завершается ошибкой. Qwen получает index/llms.txt с каждым вопросом,
 в том числе после перезапуска. В обычном конфиге вызовов LLM при индексации нет.
 
+## Reasoning over Corpus (ROC)
+
+Конфиг [agent_dense_bash_tools_roc](configs/agent_dense_bash_tools_roc.sh)
+включается в `runs/all_experiments.sh` через `RUN_DENSE_AGENT_TOOLS_ROC=1`.
+Для ручного запуска подключите его вместо `agent_bash_thinking.sh` в примере выше.
+Понадобятся `OPENROUTER_KEY` и те же локальные модели, что у `agent_dense_bash_tools`.
+
+После подготовки введения та же модель (`AGENT_GUIDE_MODEL`, по умолчанию
+`moonshotai/kimi-k3`) выполняет 20 последовательных Bash-сессий.
+`AGENT_ROC_ITERATIONS` задаёт число сессий, `AGENT_GUIDE_STEPS` ограничивает число
+шагов в каждой. Один шаг может включать несколько команд. Каждая сессия начинает
+новый диалог и получает задание сопоставить источники по вопросам, на которые
+трудно ответить с помощью лексического или векторного поиска.
+
+Отдельный контейнер без сети получает рабочую копию `docs/` с правом записи.
+Модель читает `docs/_llms.txt`, ведёт заметки в `docs/autosummary_todo.txt` и
+создаёт или редактирует `docs/autosummary_*.txt`. Эти имена в корне исходного
+корпуса зарезервированы. Трассы с командами и usage лежат в `work/roc/01.json`
+и далее по номеру сессии.
+
+Перед Dense-индексацией движок удаляет оба служебных файла, переносит только
+готовые сводки в `index/docs/` и `catalog.jsonl` и очищает рабочую копию.
+Если сводок нет, индексация завершается ошибкой. Сводки получают
+`metadata.generated_by=roc`. Векторы строятся по оригиналам и сводкам вместе.
+Число документов в ответе API и отпечаток корпуса относятся к исходному датасету.
+В манифесте `roc_documents` хранит число сводок. При каждом вопросе агент получает
+введение из `index/llms.txt` и подсказку искать сводки и проверять их по источникам.
+
+### Подключение ROC к другому движку
+
+1. Добавьте в Dockerfile копирование `/corpus_agent/` из контекста
+   `rest_api_rag`, как в [Dockerfile агента](Dockerfile). Модули используют
+   стандартную библиотеку и общий HTTP-пакет.
+2. Подключите [runs/corpus_agent.sh](../../runs/corpus_agent.sh) и вызовите
+   `start_roc_sandbox` между `prepare_rest_api` и `start_engine`. Для Bash
+   используется образ `AGENT_IMAGE`. Конфиг для инференса по готовому индексу
+   может обойтись без этого контейнера, если движок не использует Bash в ответах.
+3. На сервере откройте `Sandbox("/roc-ipc/agent.sock")` из `corpus_agent.agent`
+   и закройте его при остановке. Для готового введения вызовите
+   [build_roc](../../natural_rag_evals/rest_api_rag/corpus_agent/roc.py)
+   с каталогом исходных текстов и их ID. В `options` нужны `openai_base_url`,
+   `model_timeout`, `guide_model`, `guide_steps` и `roc_iterations`.
+   Функция возвращает список дополнительных документов в формате API.
+   Передайте его вместе с оригиналами своему индексатору.
+
 ## Индекс и ответы
 
 POST /v1/index принимает пустой объект params. По флагу accepts_text_path в health
@@ -109,7 +156,8 @@ POST /v1/answer поддерживает params.max_steps (минимум 2) и 
 
 ## Изоляция
 
-Из образа AGENT_IMAGE (по умолчанию natural-rag-agent) запускаются два контейнера.
+Из образа AGENT_IMAGE (по умолчанию natural-rag-agent) запускаются сервер
+и sandbox для чтения. Конфиг ROC также запускает sandbox для записи.
 Сервер получает /index с записью, /work и ключ модели. Он создаёт Unix-сокет
 в отдельном временном каталоге. Sandbox подключается к сокету, видит каталог
 сокета и тот же индекс в /corpus только для чтения. Корпус доступен сразу после

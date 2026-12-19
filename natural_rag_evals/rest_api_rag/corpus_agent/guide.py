@@ -2,7 +2,7 @@
 
 from copy import copy
 
-from components.agent import complete, run_agent
+from natural_rag_evals.rest_api_rag.corpus_agent.agent import complete, run_agent
 from natural_rag_evals.rest_api_rag.server import APIError
 
 MAX_CHARS = 9000
@@ -23,19 +23,23 @@ Return only the Markdown introduction, aiming for 5500 characters.
 Hard limit: {MAX_CHARS} Unicode characters including spaces."""
 
 
-def build_guide(options, sandbox, description):
+def guide_options(options):
     model = copy(options)
     model.llm_model = options.guide_model
     model.max_completion_tokens = None
     model.model_timeout = max(600, model.model_timeout)
-    if "bash" in options.tools:
-        model.tools = ["bash"]
-        system = BASH_SYSTEM
-    else:
-        model.tools = list(GREP_TOOLS)
-        system = GREP_SYSTEM
+    model.tools = ["bash"]
     model.max_steps = options.guide_steps
     model.max_calls = options.guide_steps * 3
+    return model
+
+
+def build_guide(options, sandbox, description):
+    model = guide_options(options)
+    system = BASH_SYSTEM
+    if "bash" not in options.tools:
+        model.tools = list(GREP_TOOLS)
+        system = GREP_SYSTEM
     result = run_agent(model, sandbox, PROMPT, description, {}, system=system)
     trace = result["extra"]
     if not any(tool["result"].get("exit_code") == 0 and tool["result"].get("output")

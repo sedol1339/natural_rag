@@ -13,7 +13,7 @@ from serve import AgentServer
 
 class DenseAgentTest(unittest.TestCase):
     @patch("serve.Sandbox")
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     @patch("natural_rag_evals.rest_api_rag.dense.DenseRetriever.embed")
     def test_dense_context_before_bash_after_restart(self, embed, complete, sandbox):
         with TemporaryDirectory() as tmp:

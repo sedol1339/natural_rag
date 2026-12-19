@@ -1,20 +1,9 @@
 # Общий запуск для конфигов агента.
+source runs/corpus_agent.sh
+
 start_agent_sandbox() {
-  local tools=$1 ipc=$runtime_dir/ipc id
-  local quota cpu=()
-  quota=$(docker info --format '{{.CPUCfsQuota}}') || return
-  if [[ $quota == true ]]; then cpu=(--cpus 1); fi
-  mkdir -m 700 "$ipc" || return
-  engine_docker_args=(--mount "type=bind,src=$ipc,dst=/ipc")
-  id=$(docker create --name "$engine_container-sandbox" "${docker_user_args[@]}" \
-    --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --pids-limit 64 --memory 512m "${cpu[@]}" --ipc none \
-    --tmpfs /tmp:rw,nosuid,nodev,size=64m,mode=1777 \
-    --mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/corpus,readonly" \
-    --mount "type=bind,src=$ipc,dst=/ipc,readonly" \
-    --entrypoint python "$engine_image" /app/components/sandbox.py --tools "$tools") || return
-  aux_containers+=("$id")
-  docker start "$id" >/dev/null || return
+  start_corpus_sandbox "$1" "$engine_image" \
+    "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/corpus,readonly" sandbox /ipc
 }
 
 run_agent_api() {

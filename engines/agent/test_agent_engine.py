@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from components.agent import run_agent
-from components.guide import build_guide
-from components.tools import command
+from natural_rag_evals.rest_api_rag.corpus_agent.agent import run_agent
+from natural_rag_evals.rest_api_rag.corpus_agent.guide import build_guide
+from natural_rag_evals.rest_api_rag.corpus_agent.tools import command
 from natural_rag_evals.rest_api_rag.server import APIError
 from serve import AgentServer
 
@@ -37,7 +37,7 @@ class AgentTest(unittest.TestCase):
             command("read_file", dict(path="../x", start=1, end=2), allowed)
         self.assertIn("--", command("grep", {"pattern": "-v"}, allowed))
 
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     def test_guide_uses_restricted_tools(self, complete):
         opts = Namespace(tools=["grep", "read_file", "list_files"], guide_model="kimi",
                          guide_steps=2, model_timeout=120)
@@ -56,7 +56,7 @@ class AgentTest(unittest.TestCase):
         self.assertIn("grep, read_file and list_files", messages[0]["content"])
         self.assertEqual([tool["function"]["name"] for tool in tools], opts.tools)
 
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     def test_empty_completion_is_final(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         for content in (None, "", " \n"):
@@ -66,7 +66,7 @@ class AgentTest(unittest.TestCase):
             self.assertEqual(result, {"answer": "", "extra": {"empty_completion": "length"}})
             complete.assert_called_once()
 
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     def test_budget(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -81,7 +81,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(sandbox.call_count, 2)
         self.assertEqual(complete.call_args.args[-1], [])
 
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     def test_required_first_tool(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -101,7 +101,7 @@ class AgentTest(unittest.TestCase):
                       require_first_tool=True)
 
     @patch("serve.Sandbox")
-    @patch("components.agent.complete")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
     def test_guide_restart(self, answer, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

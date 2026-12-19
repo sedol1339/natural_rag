@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import threading
@@ -13,7 +14,10 @@ class Model(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/v1/embeddings":
-            data = [{"index": i, "embedding": [1.0, 0.0]} for i in range(len(request["input"]))]
+            data = [{"index": i, "embedding": [1.0, float(text.startswith("ROC test"))]}
+                    for i, text in enumerate(request["input"])]
+            if len(data) == 1:
+                data[0]["embedding"] = [1.0, 1.0]
             self.respond({"data": data})
             return
         assert self.path == "/v1/chat/completions"
@@ -33,6 +37,31 @@ class Model(BaseHTTPRequestHandler):
                 "list_files": {},
                 "python": {"code": "print(2+2)"},
             }
+            if match := re.match(r"Reason over the corpus, session (\d+) of 20", messages[-1]["content"]):
+                i = int(match[1])
+                assert request["model"] == "moonshotai/kimi-k3"
+                assert len(messages) == 2 and tools == {"bash"}
+                assert "sed -i" in request["tools"][0]["function"]["description"]
+                args["bash"]["command"] = f"""set -e
+cd docs
+grep -Fx Проверено _llms.txt
+if [ {i} = 1 ]; then
+    test ! -e autosummary_todo.txt
+    cat > autosummary_topic.txt <<'EOF'
+ROC test 0
+EOF
+else
+    grep -Fx {i - 1} autosummary_todo.txt
+fi
+grep -Fx 'ROC test {i - 1}' autosummary_topic.txt
+sed -i 's/test {i - 1}/test {i}/' autosummary_topic.txt
+echo {i} | tee autosummary_todo.txt
+"""
+            elif "autosummary_*.txt" in messages[0]["content"]:
+                assert "Проверено" in messages[1]["content"]
+                assert "ROC test 20" in messages[2]["content"]
+                args["bash"]["command"] += (" && grep -Fx 'ROC test 20' docs/autosummary_topic.txt"
+                                           " && ! touch docs/autosummary_topic.txt")
             msg = {"role": "assistant", "content": None, "tool_calls": [
                 {"id": name, "type": "function",
                  "function": {"name": name, "arguments": json.dumps(args[name])}}
@@ -64,8 +93,19 @@ WORK_DIR=$TEST_DIR/work
 run_rest_api
 unset LLM_PROXY_URL
 name=$engine_container
-if [[ $1 == agent_bash_thinking || $1 == agent_dense_bash_tools ]]; then
+if [[ $1 == agent_bash_thinking || $1 == agent_dense_bash_tools || $1 == agent_dense_bash_tools_roc ]]; then
   python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0
+fi
+if [[ $1 == agent_dense_bash_tools_roc ]]; then
+  test ! -e "$INDEX_DIR/docs/_llms.txt"
+  test ! -e "$INDEX_DIR/docs/autosummary_todo.txt"
+  test ! -e "$runtime_dir/roc/docs"
+  test -f "$WORK_DIR/roc/20.json"
+  grep -q 'docs/autosummary_topic.txt' "$INDEX_DIR/catalog.jsonl"
+  stop_rest_api
+  run_rest_api
+  unset LLM_PROXY_URL
+  name=$engine_container
 fi
 python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$TEST_DIR/$1"
 test ! -f "$INDEX_DIR/test"
@@ -76,7 +116,8 @@ test -z "$(docker ps -aq --filter name="$name")"
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Model) as model:
         threading.Thread(target=model.serve_forever, daemon=True).start()
-        for mode in ("agent_bash_thinking", "agent_grep", "agent_python", "agent_dense_bash_tools"):
+        for mode in ("agent_bash_thinking", "agent_grep", "agent_python", "agent_dense_bash_tools",
+                     "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp)
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -86,4 +127,8 @@ if __name__ == "__main__":
             assert all(json.loads(p.read_bytes())["extra"]["steps"][0]["tools"] for p in traces)
             if mode == "agent_dense_bash_tools":
                 assert all(len(json.loads(p.read_bytes())["extra"]["context"]) == 10 for p in traces)
+            if mode == "agent_dense_bash_tools_roc":
+                for trace in traces:
+                    context = json.loads(trace.read_bytes())["extra"]["context"]
+                    assert context[0]["file"] == "docs/autosummary_topic.txt"
         model.shutdown()

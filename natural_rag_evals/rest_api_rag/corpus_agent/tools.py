@@ -6,7 +6,9 @@ def valid_path(path):
 
 
 TOOLS = {
-    "bash": ("Run Bash in /corpus. Use rg, grep, sed, awk, jq and pipelines.", {"command": str}),
+    "bash": ("Run Bash in /corpus. Use rg, grep, sed, awk, jq and pipelines. "
+             "In writable directories create or edit files with cat <<'EOF' > file, "
+             "tee -a, sed -i or python3.", {"command": str}),
     "python": ("Run Python 3 code in /corpus.", {"code": str}),
     "grep": ("Search docs/ and catalog.jsonl for a case-insensitive ripgrep regex. "
              "Returns filename, line number and text.", {"pattern": str}),
