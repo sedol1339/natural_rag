@@ -27,6 +27,17 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
+# RAGU с контекстом 8k на готовом индексе ragu_local
+DATASET_NAME=bl_medium
+source engines/ragu/configs/ragu_local_8k.sh
+source runs/set_paths.sh
+run_rest_api
+python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+stop_rest_api
+source runs/serve_judge.sh
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+stop_models
+
 # Dense, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
 source engines/dense/configs/dense_128.sh
