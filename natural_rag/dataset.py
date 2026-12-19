@@ -135,6 +135,7 @@ class RAGDataset(BaseModel):
         load_texts: bool = True,
         preserve_newlines: bool = False,
         load_sources: bool = False,
+        include_agent_description: bool = True,
         qa_path: str = 'questions.yaml',
         corpus_info_path: str = 'corpus_info.yaml',
         texts_dir: str = 'docs',
@@ -219,7 +220,7 @@ class RAGDataset(BaseModel):
         return cls(
             documents=selected_docs,
             questions=qa,
-            agent_description=load_agent_description(ROOT_DIR),
+            agent_description=load_agent_description(ROOT_DIR) if include_agent_description else None,
             eval_class_name=eval_class_name,
         )
 

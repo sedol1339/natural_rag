@@ -18,6 +18,8 @@ def add_dataset_arguments(parser: argparse.ArgumentParser) -> None:
     dataset.add_argument("--dataset", dest="dataset_path", type=benchmark_path,
                          metavar="NAME", help="Name from natural_rag.benchmarks")
     dataset.add_argument("--dataset-path", type=Path, help="Path to a dataset directory")
+    parser.add_argument("--no-agent-description", dest="include_agent_description", action="store_false",
+                        help="Skip loading the dataset's agent_description.txt")
 
 
 def add_answers_argument(parser: argparse.ArgumentParser) -> None:

@@ -14,6 +14,7 @@ Each dataset is a directory of YAML files.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from natural_rag.dataset import load_agent_description
@@ -33,8 +34,9 @@ class Benchmark:
     source: str                  # provenance / paper / URL
     notes: str = ""
     answers_pattern: str = ""    # glob for the consolidated answers JSON
-    agent_description: str | None = None
-
+    @cached_property
+    def agent_description(self) -> str | None:
+        return load_agent_description(DATASET_ROOT.parent / self.path)
 
     def default_answers_pattern(self) -> str:
         return self.answers_pattern or f"{self.name}_*.json"
@@ -51,7 +53,6 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=12,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), tiny slice",
-            agent_description=load_agent_description(DATASET_ROOT / "bl_tiny"),
             notes="Набор для smoke-теста: полный цикл индексация+ответы "
                   "занимает ~20 минут на одном GPU. Используется "
                   "чек-лист-оценка, не LLM-судья.",
@@ -64,7 +65,6 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=38,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), medium slice",
-            agent_description=load_agent_description(DATASET_ROOT / "bl_medium"),
         ),
         Benchmark(
             name="bl",
@@ -74,7 +74,6 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=138,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), full",
-            agent_description=load_agent_description(DATASET_ROOT / "bl"),
             notes="Готовится ноутбуками из notebooks/.",
         ),
     ]

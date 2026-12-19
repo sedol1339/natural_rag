@@ -112,6 +112,7 @@ def run_http_command(args: argparse.Namespace) -> None:
     health = client.wait_for_health(startup_timeout=args.startup_timeout)
     dataset = RAGDataset.load_from_dir(
         args.dataset_path, preserve_newlines=health.get("accepts_text_path", False),
+        include_agent_description=args.include_agent_description,
     )
     documents = [
         doc.model_dump(mode="json", include={"id", "title", "text", "metadata"})

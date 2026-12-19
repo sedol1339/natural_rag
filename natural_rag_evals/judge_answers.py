@@ -112,7 +112,9 @@ def evaluate(args: argparse.Namespace) -> int:
     flag = out / ".done"
     if out.exists():
         flag.unlink(missing_ok=True)
-    dataset = RAGDataset.load_from_dir(args.dataset_path, load_texts=False)
+    dataset = RAGDataset.load_from_dir(
+        args.dataset_path, load_texts=False, include_agent_description=args.include_agent_description,
+    )
     questions = dataset.questions
     eval_class = dataset.eval_class
 

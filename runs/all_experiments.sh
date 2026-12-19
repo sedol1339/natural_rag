@@ -28,6 +28,20 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
+# Dense 512 без инструкций из agent_description.txt. Включить явно.
+if [[ ${RUN_DENSE_NO_AGENT_DESCRIPTION:-0} == 1 ]]; then
+  DATASET_NAME=${DENSE_NO_AGENT_DESCRIPTION_DATASET:-bl_medium}
+  source engines/dense/configs/dense_512_no_agent_description.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" --answers "$ANSWERS_DIR"
+  stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_models
+fi
+
 # FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag.sh
