@@ -802,7 +802,8 @@
     not possible to say in advance which of the Sludgeon plants contains more beneficial
     Aspects. However, Ground Pale Grass is the only Sludgeon plant with Aspect Tier
     II, and Edge Leaves are the only Sludgeon plant that contains 4 aspects. So, these
-    two have the highest probability to be beneficial.
+    two have the highest probability to be beneficial. Finally, Pale Grass is the only
+    Sludgeon plant used to craft dyes.
   relevant:
   - doc_id: Farming
     loc:
