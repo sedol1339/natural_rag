@@ -30,7 +30,7 @@ function select(run: Run) {
 <template>
   <h2>Indexing</h2>
   <p v-if="!data.runs.length">No pipelines found.</p>
-  <div v-else class="panel scroll">
+  <div v-else class="panel scroll index-configs">
     <table class="index-table">
       <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
       <tbody>

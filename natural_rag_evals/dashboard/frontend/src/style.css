@@ -80,9 +80,12 @@ summary { cursor: pointer; color: var(--accent); margin-bottom: 12px }
   nav a { padding-top: 3px; padding-bottom: 10px }
   .card { padding: 15px }
 }
+.index-configs { max-height: 50vh; max-height: 50dvh }
+.index-table thead th { position: sticky; top: 0; z-index: 1 }
 .index-table tbody tr { cursor: pointer }
 .index-table tbody tr:hover { background: #e6effc }
-.index-table td, .index-table th { vertical-align: middle; white-space: nowrap }
+.index-table td, .index-table th { padding: 3px 12px; vertical-align: middle; white-space: nowrap }
+.index-table td > button { padding: 1px 10px }
 .completion { display: inline-block; font-size: 12px; border-radius: 4px; background: #e8ecf1; padding: 2px 6px; margin-left: 6px; color: var(--muted) }
 .completion.done { background: #dcf4e8; color: #15623f }
 .index-details { margin-top: 20px }
