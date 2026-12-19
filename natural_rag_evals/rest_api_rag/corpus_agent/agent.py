@@ -3,7 +3,7 @@
 import json
 import os
 import socket
-from time import perf_counter
+from time import perf_counter, sleep
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -40,6 +40,19 @@ class Sandbox:
         return json.loads(self.stream.readline(256 * 1024))
 
 
+def in_flight_budget_retry_after(error):
+    if error.code != 402 or error.headers is None:
+        return None
+    try:
+        delay = int(error.headers.get("Retry-After", ""))
+        reason = json.load(error)["error"]["metadata"]["reason"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if reason == "in_flight_budget_exhausted" and delay >= 0:
+        return delay
+    return None
+
+
 def complete(options, messages, tools, *, tool_choice="auto"):
     payload = {"model": options.llm_model, "messages": messages}
     if options.max_completion_tokens is not None:
@@ -51,11 +64,19 @@ def complete(options, messages, tools, *, tool_choice="auto"):
         headers["Authorization"] = f"Bearer {key}"
     request = Request(options.openai_base_url.rstrip("/") + "/chat/completions",
                       data=json.dumps(payload).encode(), headers=headers)
-    try:
-        with urlopen(request, timeout=options.model_timeout) as response:
-            return json.load(response)
-    except HTTPError as exc:
-        raise APIError(502, f"Chat Completions returned HTTP {exc.code}") from exc
+    retry_budget = getattr(options, "retry_in_flight_budget", False)
+    while True:
+        try:
+            with urlopen(request, timeout=options.model_timeout) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            with exc:
+                delay = in_flight_budget_retry_after(exc) if retry_budget else None
+            if delay is None:
+                raise APIError(502, f"Chat Completions returned HTTP {exc.code}") from exc
+            retry_budget = False
+            print(f"{options.llm_model}: in_flight_budget_exhausted, retrying in {delay}s", flush=True)
+            sleep(delay)
 
 
 def run_agent(options, sandbox, question, description, params, guide=None, *,

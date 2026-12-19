@@ -1,9 +1,15 @@
 from argparse import Namespace
+from email.message import Message
+from io import BytesIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
+from natural_rag_evals.rest_api_rag.corpus_agent.agent import complete
+from natural_rag_evals.rest_api_rag.corpus_agent.guide import guide_options
 from natural_rag_evals.rest_api_rag.corpus_agent.roc import build_roc, check_roc_paths
 from natural_rag_evals.rest_api_rag.protocol import validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError
@@ -66,3 +72,37 @@ class RocTest(unittest.TestCase):
         for name in ("_llms.txt", "autosummary_todo.txt", "autosummary_topic.txt"):
             with self.assertRaisesRegex(ValueError, "reserved"):
                 check_roc_paths([name])
+
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.sleep")
+    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.urlopen")
+    def test_retry_only_in_flight_budget_error(self, urlopen, sleep):
+        self.options.openai_base_url = "http://localhost/v1"
+        model = guide_options(self.options)
+
+        def error(reason):
+            headers = Message()
+            headers["Retry-After"] = "120"
+            body = json.dumps({"error": {"metadata": {"reason": reason}}}).encode()
+            return HTTPError(model.openai_base_url, 402, "Payment Required", headers, BytesIO(body))
+
+        urlopen.side_effect = [error("in_flight_budget_exhausted"), BytesIO(b'{"choices": []}')]
+        self.assertEqual(complete(model, [], []), {"choices": []})
+        sleep.assert_called_once_with(120)
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertIs(urlopen.call_args_list[0].args[0], urlopen.call_args_list[1].args[0])
+
+        urlopen.reset_mock()
+        sleep.reset_mock()
+        urlopen.side_effect = [error("in_flight_budget_exhausted"), error("in_flight_budget_exhausted")]
+        with self.assertRaisesRegex(APIError, "HTTP 402"):
+            complete(model, [], [])
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(120)
+
+        urlopen.reset_mock()
+        sleep.reset_mock()
+        urlopen.side_effect = error("insufficient_credits")
+        with self.assertRaisesRegex(APIError, "HTTP 402"):
+            complete(model, [], [])
+        urlopen.assert_called_once()
+        sleep.assert_not_called()

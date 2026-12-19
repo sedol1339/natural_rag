@@ -28,6 +28,7 @@ def guide_options(options):
     model.llm_model = options.guide_model
     model.max_completion_tokens = None
     model.model_timeout = max(600, model.model_timeout)
+    model.retry_in_flight_budget = bool(getattr(options, "roc_iterations", None))
     model.tools = ["bash"]
     model.max_steps = options.guide_steps
     model.max_calls = options.guide_steps * 3
