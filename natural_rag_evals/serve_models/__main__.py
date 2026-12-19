@@ -9,11 +9,13 @@ import os
 from pathlib import Path
 import secrets
 import signal
+import sqlite3
 from threading import Event, Lock, Thread
 from time import perf_counter
 
 import httpx
 
+from .cache import cacheable_response, request_key
 from .control import token_path
 from .models import LocalModel, Spec
 from .recorder import Recorder
@@ -151,6 +153,7 @@ class Proxy(ThreadingHTTPServer):
             self.local_models[model] = instance
             url = f"http://127.0.0.1:{instance.port}/v1"
             key = instance.key
+            identity = (backend, spec.path, spec.args)
         elif backend == "openrouter":
             url = "https://openrouter.ai/api/v1"
             key = data.get("api_key", os.getenv("OPENROUTER_KEY"))
@@ -161,9 +164,10 @@ class Proxy(ThreadingHTTPServer):
                 raise ValueError("invalid OpenRouter proxy")
             if proxy != self.openrouter_proxy:
                 client = (backend, proxy)
+            identity = (backend, url, key)
         else:
             raise ValueError("invalid backend")
-        route = (backend, url, key, client)
+        route = (backend, url, key, client, identity)
         if self.routes.get(model, route) != route:
             raise ValueError("model already registered with different routing settings")
         if client not in self.clients:
@@ -211,9 +215,12 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if not isinstance(payload, dict):
                     raise ValueError("expected object")
+                cache_index = False
                 if self.path == "/admin/logging":
-                    self.server.check_root(payload)
-                    self.server.recorder.switch(payload["directory"])
+                    cache_index = payload.get("cache_index", False)
+                    self.server.recorder.switch(
+                        payload["directory"], cache_index=cache_index, root=payload.get("root"),
+                    )
                 elif self.path == "/admin/logging/root":
                     self.server.configure(payload)
                 elif self.path == "/admin/models/release":
@@ -227,12 +234,15 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except (ValueError, KeyError, TypeError) as exc:
                 self.reply(400, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
-            except (OSError, RuntimeError) as exc:
+            except (OSError, RuntimeError, sqlite3.Error) as exc:
                 logging.exception("Model service error")
                 self.reply(500, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
             else:
                 root = self.server.recorder.root
-                self.reply(200, json.dumps({"root": str(root) if root is not None else None}).encode())
+                reply = {"root": str(root) if root is not None else None}
+                if cache_index:
+                    reply["cache_index"] = True
+                self.reply(200, json.dumps(reply).encode())
             return
 
         endpoint = self.path.removeprefix("/v1")
@@ -243,13 +253,13 @@ class Handler(BaseHTTPRequestHandler):
         record = dict(schema_version=1, started_at=started_at, endpoint=self.path,
                       timing_ms=timing, error=None, response=None,
                       request=dict(method="POST", headers=public_headers(self.headers)))
-        directory = None
-        if endpoint != "/embeddings" or self.server.log_embeddings:
-            try:
-                directory = self.server.recorder.begin(record, self.headers)
-            except ValueError as exc:
-                self.send_error(400, str(exc))
-                return
+        try:
+            directory, cache = self.server.recorder.begin(
+                record, self.headers, log_request=endpoint != "/embeddings" or self.server.log_embeddings,
+            )
+        except ValueError as exc:
+            self.send_error(400, str(exc))
+            return
 
         def mark(event):
             timing[event] = round((perf_counter() - start) * 1000, 3)
@@ -268,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
             elif body.get("stream"):
                 status, result = 400, b'{"error":{"message":"streaming is disabled"}}'
             else:
-                backend, base, key, client = route
+                backend, base, key, client, identity = route
                 record["backend"] = backend
                 if (backend == "openrouter" and endpoint == "/chat/completions"
                         and require_strict_schema_support(body)):
@@ -277,30 +287,27 @@ class Handler(BaseHTTPRequestHandler):
                 for name in ("OpenAI-Beta", "X-Request-ID", "Idempotency-Key", "HTTP-Referer", "X-Title"):
                     if name in self.headers:
                         outgoing[name] = self.headers[name]
-                mark("upstream_sent")
-                chunks = []
                 try:
-                    with self.server.clients[client].stream(
-                        "POST", base + endpoint, content=raw, headers=outgoing,
-                    ) as response:
-                        mark("response_headers")
-                        status, headers = response.status_code, response.headers
-                        for chunk in response.iter_bytes():
-                            if not chunks:
-                                mark("first_body_bytes")
-                            chunks.append(chunk)
-                        mark("response_complete")
-                    result = b"".join(chunks)
-                except httpx.HTTPError as exc:
-                    record["error"] = type(exc).__name__
-                    if chunks:
-                        record["partial_response"] = body_value(b"".join(chunks))
-                    status = 504 if isinstance(exc, httpx.TimeoutException) else 502
-                    headers = {}
-                    result = json.dumps({"error": {"message": record["error"]}}).encode()
+                    cache_key = request_key(identity, self.path, raw, outgoing) if cache else None
+                    saved = cache.get(cache_key) if cache else None
+                    if saved is not None:
+                        status, headers, result = saved
+                    else:
+                        status, headers, result = self.forward(client, base + endpoint, raw, outgoing, record, mark)
+                        if cache and cacheable_response(status, headers, result):
+                            saved = cache.store(cache_key, status, headers, result)
+                            if saved is not None:
+                                status, headers, result = saved
+                    if cache:
+                        record["cache_hit"] = saved is not None
+                except sqlite3.Error:
+                    logging.exception("Model response cache failed")
+                    record["error"] = "Model response cache failed"
+                    status, headers = 500, {}
+                    result = b'{"error":{"message":"Model response cache failed; see proxy log"}}'
             if directory:
                 response_body = body_value(result)
-                if route is not None and route[0] == "llama" and status == 200:
+                if route is not None and route[0] == "llama" and status == 200 and not record.get("cache_hit"):
                     # Estimate first-token time from the end of decoding, including queueing.
                     timings = response_body.get("timings", {}) if isinstance(response_body, dict) else {}
                     decode_ms = timings.get("predicted_ms")
@@ -322,6 +329,28 @@ class Handler(BaseHTTPRequestHandler):
             if directory:
                 mark("finished")
                 self.server.recorder.submit(directory, record)
+            elif cache is not None:
+                self.server.recorder.complete()
+
+    def forward(self, client, url, body, outgoing, record, mark):
+        mark("upstream_sent")
+        chunks = []
+        try:
+            with self.server.clients[client].stream("POST", url, content=body, headers=outgoing) as response:
+                mark("response_headers")
+                status, headers = response.status_code, response.headers
+                for chunk in response.iter_bytes():
+                    if not chunks:
+                        mark("first_body_bytes")
+                    chunks.append(chunk)
+                mark("response_complete")
+            return status, headers, b"".join(chunks)
+        except httpx.HTTPError as exc:
+            record["error"] = type(exc).__name__
+            if chunks:
+                record["partial_response"] = body_value(b"".join(chunks))
+            status = 504 if isinstance(exc, httpx.TimeoutException) else 502
+            return status, {}, json.dumps({"error": {"message": record["error"]}}).encode()
 
 
 def main():

@@ -1,5 +1,7 @@
 """Exercise the actual Bash client and daemon without GPU or paid requests."""
 
+import gzip
+import json
 import os
 from pathlib import Path
 import signal
@@ -9,8 +11,11 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import httpx
+
+from natural_rag_evals.serve_models.client import recording
 
 
 FAKE = """#!/usr/bin/env python3
@@ -35,12 +40,17 @@ class Handler(BaseHTTPRequestHandler):
             key = os.environ['LLAMA_API_KEY' if llama else 'VLLM_API_KEY']
             assert self.headers['Authorization'] == 'Bearer ' + key
         self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
         self.end_headers()
         self.wfile.write(json.dumps({"data": [{"id": name}], "gpu": os.environ["CUDA_VISIBLE_DEVICES"]}).encode())
 
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         assert request['model'] == name
+        if request.get('prompt') == 'retry' and not Path('retried').exists():
+            Path('retried').touch()
+            self.send_error(429)
+            return
         if llama:
             assert request['cache_prompt'] is False
         if self.path == '/v1/chat/completions' and name == 'embedder':
@@ -73,14 +83,17 @@ class ModelServiceTest(unittest.TestCase):
                         VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), MODEL_PATH=tmp.name,
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
                         PATH=os.pathsep.join((tmp.name, str(Path(sys.executable).parent), os.environ["PATH"])))
-        self.server = subprocess.Popen(
-            [sys.executable, "-m", "natural_rag_evals.serve_models"],
-            cwd=tmp.name, env=self.env, stderr=subprocess.DEVNULL,
-        )
-        self.addCleanup(self.shutdown)
         self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False)
         self.addCleanup(self.client.close)
-        self.wait_file(f"natural-rag-models-{port}.key")
+        self.start_proxy()
+        self.addCleanup(self.shutdown)
+
+    def start_proxy(self):
+        self.server = subprocess.Popen(
+            [sys.executable, "-m", "natural_rag_evals.serve_models"],
+            cwd=self.root, env=self.env, stderr=subprocess.DEVNULL,
+        )
+        self.wait_file(f"natural-rag-models-{self.env['LLM_PROXY_PORT']}.key")
 
     def wait_file(self, name):
         for _ in range(100):
@@ -164,6 +177,44 @@ class ModelServiceTest(unittest.TestCase):
     def test_warm_up_embedder(self):
         self.shell("serve_model local embedder")
         self.assertEqual((self.root / "embedder.warmup").read_text().splitlines(), ["/v1/embeddings"])
+
+    def test_index_cache_replays_after_restart(self):
+        serve = "serve_model local test --enforce-eager"
+        self.shell(serve)
+        root = self.root / "requests"
+        cache_settings = {"directory": "index/raw", "cache_index": True}
+        chat = {"model": "test", "prompt": "retry"}
+        embedding = {"model": "test", "input": "text"}
+
+        def post(endpoint, body):
+            return self.client.post("/v1/" + endpoint, json=body)
+
+        with patch.dict(os.environ, {"LLM_PROXY_URL": str(self.client.base_url).rstrip("/"),
+                                     "LLM_PROXY_ROOT": str(root)}):
+            with recording("index", **cache_settings):
+                self.assertEqual(post("chat/completions", chat).status_code, 429)
+                response = post("chat/completions", chat)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(post("embeddings", embedding).status_code, 200)
+            self.shutdown()
+            self.start_proxy()
+            self.shell(serve)
+            calls = self.root / "test.warmup"
+            before = calls.read_text()
+            with recording("index", **cache_settings):
+                self.assertEqual(post("chat/completions", chat).content, response.content)
+                self.assertEqual(post("embeddings", embedding).status_code, 200)
+            self.assertEqual(calls.read_text(), before)
+            log, = (root / "index" / "raw").glob("*.json.gz")
+            with gzip.open(log) as stream:
+                record = json.load(stream)
+            self.assertTrue(record["cache_hit"])
+            self.assertNotIn("upstream_sent", record["timing_ms"])
+            with recording("index", **cache_settings):
+                self.assertEqual(post("chat/completions", chat | {"temperature": 0}).status_code, 200)
+            self.assertEqual(post("chat/completions", chat).status_code, 200)
+            self.assertEqual(calls.read_text().splitlines()[len(before.splitlines()):],
+                             ["/v1/chat/completions", "/v1/chat/completions"])
 
     def test_warm_up_llama(self):
         self.shell("serve_model llama llama-model")
