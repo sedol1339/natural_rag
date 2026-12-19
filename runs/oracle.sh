@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Запуск из корня репозитория: bash runs/oracle.sh bl_medium
+source runs/common.sh
+DATASET_NAME=${1:-${DATASET_NAME:-bl_medium}}
+CONFIG_NAME=oracle
+USE_INDEX=
+source runs/set_paths.sh
+
+python - "$DATASET_NAME" "$ANSWERS_DIR" "$EVAL_DIR" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+from natural_rag.benchmarks import get_benchmark
+from natural_rag.dataset import RAGDataset
+from natural_rag_evals.utils import atomic_write, lock_output
+
+name, answers_path, eval_path = sys.argv[1:]
+dataset = RAGDataset.load_from_dir(get_benchmark(name).path, load_texts=False)
+answers_dir = Path(answers_path)
+answers = {}
+for i, question in enumerate(dataset.questions):
+    # При нескольких эталонах используем первый непустой.
+    answer = next((ref for ref in question.reference_answers if ref.strip()), None)
+    if answer is None:
+        if question.eval_rules and question.eval_rules.rubrics:
+            raise ValueError(f"Question {i} has rubrics but no reference answer")
+        continue
+    answers[i] = answer
+
+answers_dir.mkdir(parents=True, exist_ok=True)
+with lock_output(answers_dir / ".infer.lock"):
+    (answers_dir / ".done").unlink(missing_ok=True)
+    (Path(eval_path) / ".done").unlink(missing_ok=True)
+    manifest = {"engine": "oracle", "source": "reference_answers"}
+    atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2) + "\n")
+    for i, answer in answers.items():
+        atomic_write(answers_dir / f"{i}.json", json.dumps({"answer": answer}, ensure_ascii=False) + "\n")
+    (answers_dir / ".done").touch()
+print(f"Wrote {len(answers)} reference answers to {answers_dir}")
+PY
+
+source runs/serve_judge.sh
+trap 'stop_models' EXIT
+python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
