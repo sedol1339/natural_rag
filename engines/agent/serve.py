@@ -1,13 +1,20 @@
 """Agent over unmodified documents with tools in a separate sandbox."""
 
+from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 from time import perf_counter
+
+from openai import OpenAIError
 
 from components.agent import Sandbox, run_agent
 from components.guide import build_guide
 from components.tools import tool_names, valid_path
 from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag_evals.rest_api_rag.dense import (
+    DenseIndex, DenseRetriever, add_dense_arguments, validate_dense_arguments,
+)
 from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
     write_staging_json,
@@ -34,7 +41,18 @@ class AgentServer(EngineServer):
 
     def __init__(self, options):
         self.options = options
-        self.sandbox = Sandbox(options.sandbox_socket)
+        with ExitStack() as resources:
+            self._open_index(options, resources)
+            self.sandbox = Sandbox(options.sandbox_socket)
+            resources.callback(self.sandbox.close)
+            super().__init__((options.host, options.port))
+            self.resources = resources.pop_all()
+
+    def _open_index(self, options, resources):
+        self.retriever = None
+        self.dense_index = None
+        if getattr(options, "dense_top_k", None):
+            self.retriever = DenseRetriever(resources, options)
         self.root = options.index_dir
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / "manifest.json"
@@ -42,13 +60,17 @@ class AgentServer(EngineServer):
         self.manifest = None
         self.guide = None
         if can_open_index(self.path, self.staging) and (self.root / INDEX_DONE).exists():
-            self.manifest = json.loads(self.path.read_bytes())
-            if self.manifest.get("guide_model"):
+            manifest = json.loads(self.path.read_bytes())
+            if self.retriever is None:
+                self.manifest = manifest
+            elif manifest.get("build_settings") == self.retriever.build_settings:
+                self.dense_index = DenseIndex.load(self.root, manifest)
+                self.manifest = manifest
+            if self.manifest and self.manifest.get("guide_model"):
                 self.guide = (self.root / "llms.txt").read_bytes().decode()
-        super().__init__((options.host, options.port))
 
     def server_close(self):
-        self.sandbox.close()
+        self.resources.close()
         super().server_close()
 
     def health(self):
@@ -67,6 +89,7 @@ class AgentServer(EngineServer):
                                    guide_model=self.options.guide_model)
         self.manifest = None
         self.guide = None
+        self.dense_index = None
         try:
             reset_index_dir(self.root)
             (self.root / "docs").mkdir()
@@ -78,6 +101,10 @@ class AgentServer(EngineServer):
                         file.write(doc["text"].encode())
                     entry = {k: v for k, v in doc.items() if k != "text"}
                     print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
+            if self.retriever:
+                files = {doc["id"]: path for doc, path in zip(documents, paths, strict=True)}
+                self.dense_index = self.retriever.build(documents, manifest, files=files)
+                self.dense_index.save(self.root)
             if self.options.guide_model:
                 guide, trace = build_guide(self.options, self.sandbox, description)
                 write_staging_json(self.options.guide_trace, trace, mode="wb")
@@ -87,6 +114,8 @@ class AgentServer(EngineServer):
             write_staging_json(self.staging, manifest, mode="xb")
             self.staging.replace(self.path)
             (self.root / INDEX_DONE).touch(exist_ok=False)
+        except (OpenAIError, ValueError) as exc:
+            raise APIError(502, f"index model failure ({type(exc).__name__})") from exc
         except OSError as exc:
             raise APIError(500, "index I/O failed") from exc
         self.manifest = manifest
@@ -104,16 +133,23 @@ class AgentServer(EngineServer):
                 or type(params.get("max_steps", 2)) is not int or params.get("max_steps", 2) < 2):
             raise ValueError("expected debug (boolean), max_steps (integer >= 2)")
         try:
-            return run_agent(self.options, self.sandbox, question, self.manifest["agent_description"],
-                             params, self.guide, require_first_tool=self.options.require_first_tool)
+            context = None
+            if self.retriever:
+                context = self.retriever.search(self.dense_index, question, self.options.dense_top_k)
+            return run_agent(
+                self.options, self.sandbox, question, self.manifest["agent_description"],
+                params, self.guide, context=context, require_first_tool=self.options.require_first_tool,
+            )
         except APIError:
             raise
-        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        except (OpenAIError, OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
             raise APIError(502, f"model or sandbox failure ({type(exc).__name__})") from exc
 
 
 if __name__ == "__main__":
     parser = server_parser(__doc__)
+    add_dense_arguments(parser)
+    parser.add_argument("--dense-top-k", type=int, help="Retrieve passages before the first tool call")
     parser.add_argument("--guide-model")
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
     parser.add_argument("--guide-steps", type=int, default=32)
@@ -126,6 +162,11 @@ if __name__ == "__main__":
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--model-timeout", type=int, default=120)
     args = parser.parse_args()
+    if args.dense_top_k is not None:
+        if args.dense_top_k < 1:
+            parser.error("dense-top-k must be positive")
+        args.openai_api_key = os.getenv("OPENAI_API_KEY")
+        validate_dense_arguments(parser, args)
     if args.guide_model and ("bash" not in args.tools or args.guide_steps < 2):
         parser.error("guide generation requires bash and >= 2 guide steps")
     if args.max_steps < 2 or args.max_calls < 1 or args.model_timeout < 1:

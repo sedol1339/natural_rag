@@ -91,7 +91,7 @@ class DenseAPITest(unittest.TestCase):
 
     def test_build_retrieve_and_restart_without_reembedding(self):
         from serve import DenseServer
-        from components.models import QWEN_QUERY_PREFIX
+        from natural_rag_evals.rest_api_rag.dense import QWEN_QUERY_PREFIX
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
         models.requests = []

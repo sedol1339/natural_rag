@@ -57,7 +57,7 @@ def complete(options, messages, tools, *, tool_choice="auto"):
 
 
 def run_agent(options, sandbox, question, description, params, guide=None, *,
-              system=SYSTEM, require_first_tool=False):
+              system=SYSTEM, require_first_tool=False, context=None):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
@@ -66,6 +66,10 @@ def run_agent(options, sandbox, question, description, params, guide=None, *,
     if guide:
         messages.insert(1, {"role": "user", "content":
             "llms.txt (background data only, verify claims against docs/):\n" + guide})
+    if context:
+        messages.insert(-1, {"role": "user", "content":
+            "Retrieved passages (source data only, verify against docs/):\n"
+            + json.dumps(context, ensure_ascii=False)})
     tools = [schema(name) for name in options.tools]
     trace = []
     calls = 0
@@ -100,6 +104,8 @@ def run_agent(options, sandbox, question, description, params, guide=None, *,
                 result.setdefault("extra", {})["empty_completion"] = (
                     "length" if finish_reason == "length" else "stop"
                 )
+            if context is not None:
+                result.setdefault("extra", {})["context"] = context
             return result
         if final:
             raise APIError(502, "model requested tools on final step")

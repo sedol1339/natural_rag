@@ -5,47 +5,20 @@ import json
 from math import isfinite
 from typing import Any
 
-import numpy as np
 from openai import OpenAI
 
-from components.retrieval import embedding_text, normalize
+from natural_rag_evals.rest_api_rag.dense import embedding_text
 
 
-OPENAI_URL = "https://api.openai.com/v1"
-QWEN_QUERY_PREFIX = (
-    "Instruct: Given a question, retrieve relevant passages that answer the question\nQuery: "
-)
-BATCH_SIZE = 32
 RERANK_BATCH_SIZE = 4
 
 
 class Models:
     def __init__(self, resources: ExitStack, settings):
         self.settings = settings
-        self.embedder = resources.enter_context(
-            OpenAI(base_url=settings.embed_base_url, api_key=settings.embed_api_key)
-        )
         self.generator = resources.enter_context(
             OpenAI(base_url=settings.openai_base_url, api_key=settings.openai_api_key)
         )
-
-    def embed(self, texts):
-        response = self.embedder.embeddings.create(
-            model=self.settings.embed_model, input=texts, encoding_format="float",
-        )
-        rows = sorted(response.data, key=lambda row: row.index)
-        if [row.index for row in rows] != list(range(len(texts))):
-            raise ValueError("embedding response indices do not match the request")
-        return normalize([row.embedding for row in rows], len(texts))
-
-    def embed_chunks(self, chunks):
-        return np.concatenate([
-            self.embed([embedding_text(chunk) for chunk in chunks[start:start + BATCH_SIZE]])
-            for start in range(0, len(chunks), BATCH_SIZE)
-        ])
-
-    def embed_question(self, question):
-        return self.embed([self.settings.embed_query_prefix + question])[0]
 
     def rerank(self, question, matches, top_k):
         ranked = []

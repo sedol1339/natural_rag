@@ -6,4 +6,3 @@
 !components/
 components/*
 !components/models.py
-!components/retrieval.py
