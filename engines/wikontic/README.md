@@ -46,9 +46,9 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 
 Для авторизации Qdrant добавьте `WIKONTIC_QDRANT_API_KEY` в `.env`.
 
-### Запуск с локальной Qwen3.6-35B-A3B-BF16-DFlash
+### Запуск с локальной Qwen3.6-35B-A3B
 
-Конфиг использует `Qwen3.6-35B-A3B-BF16-DFlash` для извлечения триплетов и
+Конфиг использует `Qwen3.6-35B-A3B` для извлечения триплетов и
 ответов. Эмбеддинги вычисляет `facebook/contriever` из Docker-образа.
 `run_rest_api` запускает Qdrant в Docker с хранилищем в `$INDEX_DIR/qdrant_storage/`.
 Для `bl_medium` это `generated/bl_medium/wikontic/index/qdrant_storage/`.

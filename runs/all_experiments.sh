@@ -4,7 +4,7 @@ set -euo pipefail
 source runs/common.sh
 start_llm_proxy
 
-# RAGU, Qwen3.6-35B-A3B-BF16-DFlash и локальный графовый поиск
+# RAGU, Qwen3.6-35B-A3B и локальный графовый поиск
 DATASET_NAME=bl_medium
 source engines/ragu/configs/ragu_local.sh
 source runs/set_paths.sh
@@ -16,7 +16,7 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
-# Dense, Qwen3.6-35B-A3B-BF16-DFlash и локальный эмбеддер
+# Dense, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
 source engines/dense/configs/dense_128.sh
 source runs/set_paths.sh
@@ -28,7 +28,7 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
-# FastGraphRAG, Qwen3.6-35B-A3B-BF16-DFlash и локальный эмбеддер
+# FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag.sh
 source runs/set_paths.sh
@@ -40,7 +40,7 @@ source runs/serve_judge.sh
 python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
 stop_models
 
-# Wikontic с локальной Qwen3.6-35B-A3B-BF16-DFlash и Qdrant в каталоге индекса.
+# Wikontic с локальной Qwen3.6-35B-A3B и Qdrant в каталоге индекса.
 if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
   source engines/wikontic/configs/wikontic.sh
@@ -54,7 +54,7 @@ if [[ ${RUN_WIKONTIC:-0} == 1 ]]; then
   stop_models
 fi
 
-# Агент с локальной Qwen3.6-35B-A3B-BF16-DFlash через llama.cpp. Включить явно.
+# Агент с локальной Qwen3.6-35B-A3B через vLLM с MTP. Включить явно.
 if [[ ${RUN_AGENT:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
   source engines/agent/configs/agent_bash.sh

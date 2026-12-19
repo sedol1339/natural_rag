@@ -108,18 +108,17 @@ serve_model() {
     python -m natural_rag_evals.serve_models.control serve "$@"
 }
 
-serve_qwen_dflash() {
-  local target=Qwen3.6-35B-A3B-MTP-GGUF/BF16/Qwen3.6-35B-A3B-BF16-00001-of-00002.gguf
-  local draft=Qwen3.6-35B-A3B-DFlash-GGUF/Qwen3.6-35B-A3B-DFlash-F16.gguf
-  local file
-  for file in "$target" "${target/00001-of-00002/00002-of-00002}" "$draft"; do
-    [[ -f $MODEL_PATH/$file ]] || { printf 'GGUF не найден: %s\n' "$MODEL_PATH/$file" >&2; return 1; }
-  done
-  serve_model llama "$1" --model "/models/$target" --model-draft "/models/$draft" \
-    --spec-type draft-dflash --spec-draft-n-max 5 \
-    -ngl 99 -c "${LLM_CONTEXT_SIZE:-32768}" -np 1 -fa on --no-mmproj \
-    --no-cache-prompt --reasoning off --chat-template-kwargs '{"enable_thinking":false}' \
-    --temp 1 --top-k 20 --top-p 0.95 --min-p 0 --repeat-penalty 1
+serve_qwen_mtp() {
+  local model=$1
+  shift
+  serve_model local "$model" \
+    --dtype bfloat16 --language-model-only \
+    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
+    --max-model-len "${LLM_CONTEXT_SIZE:-32768}" --max-num-seqs 1 \
+    --disable-prefix-caching --default-chat-template-kwargs '{"enable_thinking":false}' \
+    --generation-config vllm \
+    --override-generation-config '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}' \
+    --speculative-config '{"method":"mtp","num_speculative_tokens":3}' "$@"
 }
 
 stop_models() {

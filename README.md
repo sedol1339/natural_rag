@@ -103,13 +103,15 @@ Python-пакет. Для просмотра достаточно базовых
 `build_per_request_timing_metrics`. После обновления прокси перезапустите
 службу `natural-rag-models@8100.service` между экспериментами.
 
-Локальные конфиги Qwen3.6-35B-A3B используют llama.cpp с GGUF BF16 и
-DFlash F16 (5 draft-токенов, 1 слот, контекст 32768). В API модель называется
-`Qwen3.6-35B-A3B-BF16-DFlash`. В `MODELS_DIR` должны находиться каталоги
-`Qwen3.6-35B-A3B-MTP-GGUF/BF16` и `Qwen3.6-35B-A3B-DFlash-GGUF`.
-Через `LLM_CONTEXT_SIZE` можно задать другой размер контекста.
-Прокси запускает закреплённый CUDA-образ llama.cpp в Docker и сохраняет
-его вывод в `generated/llama-<port>.log`. Для llama.cpp время первого токена
+Локальные конфиги запускают `Qwen3.6-35B-A3B` в vLLM с весами BF16 из
+`$MODELS_DIR/Qwen3.6-35B-A3B` и встроенным MTP (3 speculative tokens).
+По умолчанию обрабатывается один запрос одновременно, контекст составляет
+32768 токенов. `LLM_CONTEXT_SIZE` задаёт размер контекста, а
+`LLM_GPU_MEMORY_UTILIZATION` задаёт долю памяти GPU (по умолчанию `0.92`).
+Прокси прогревает модель при запуске и сохраняет вывод vLLM в
+`generated/vllm-<port>.log`.
+
+Для запросов, выполненных через llama.cpp, время первого токена
 оценивается по времени получения HTTP-заголовков за вычетом
 `timings.predicted_ms`; в логе указывается `metrics.first_token_source`.
 

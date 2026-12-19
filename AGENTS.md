@@ -100,8 +100,8 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    - Для локальных моделей требуйте непустую переменную окружения `MODELS_DIR`
      с путём к каталогу моделей. Для пары моделей вызовите `check_vllm` до
      `prepare_rest_api`. Для Qwen3.6-35B-A3B вызывайте
-     `serve_qwen_dflash "$llm" || return` с именем
-     `Qwen3.6-35B-A3B-BF16-DFlash` и `MODEL_PATH="$MODELS_DIR"`.
+     `serve_qwen_mtp "$llm" || return` с именем
+     `Qwen3.6-35B-A3B` и `MODEL_PATH="$MODELS_DIR/$llm"`.
      Для эмбеддеров vLLM вызывайте `serve_model local "$model" ... || return`.
      Аргументы после имени передаются в vLLM.
      Каталог, порт и GPU можно задать перед вызовом через `MODEL_PATH`,
@@ -157,38 +157,26 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 Для бэкенда OpenRouter экспортируйте `OPENROUTER_KEY` перед регистрацией модели.
 При необходимости задайте `OPENROUTER_PROXY` для соединения с OpenRouter.
 
-### Подготовка Qwen3.6-35B-A3B BF16 + DFlash на GPU-сервере
+### Подготовка Qwen3.6-35B-A3B BF16 + MTP на GPU-сервере
 
-На сервере нужны драйвер NVIDIA, Docker с NVIDIA Container Toolkit,
-доступ к Docker у пользователя, запускающего прокси, и диск с моделями.
-На Yandex Cloud используйте `/mnt/rag-data/models`. Для весов GGUF нужно
-около 72 ГБ места на диске. Скачивайте их напрямую с Hugging Face.
-Образ llama.cpp закреплён по digest в
-`natural_rag_evals/serve_models/models.py` (build 13449, commit 0e66caddc).
+На сервере нужны драйвер NVIDIA, vLLM в отдельном Python-окружении,
+Docker для движков и диск с моделями. На Yandex Cloud используйте
+`/mnt/rag-data/models`. Для весов BF16 нужно около 72 ГБ места на диске.
+Скачивайте их напрямую с Hugging Face.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
 nvidia-smi
-docker pull ghcr.io/ggml-org/llama.cpp@sha256:f332d5c5c4e4372fdd5c9fa44e8de2f8fc26a238e0ac6129c4d1080a8cfeccc4
-
-uvx --from huggingface_hub hf download unsloth/Qwen3.6-35B-A3B-MTP-GGUF \
-  'BF16/Qwen3.6-35B-A3B-BF16-00001-of-00002.gguf' \
-  'BF16/Qwen3.6-35B-A3B-BF16-00002-of-00002.gguf' \
-  --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B-MTP-GGUF"
-uvx --from huggingface_hub hf download williamliao/Qwen3.6-35B-A3B-DFlash-GGUF \
-  Qwen3.6-35B-A3B-DFlash-F16.gguf \
-  --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B-DFlash-GGUF"
+uvx --from huggingface_hub hf download Qwen/Qwen3.6-35B-A3B \
+  --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B"
 ```
 
-Функция `serve_qwen_dflash` в `runs/common.sh` проверяет наличие обеих
-частей BF16 и F16 draft-модели. Прокси запускает контейнер llama.cpp
-на локальном порту и монтирует корневой каталог моделей read-only.
-По умолчанию используются GPU 0, контекст 32768, один слот,
-DFlash с пятью draft-токенами, Flash Attention, thinking off.
-Для контекста 64K задайте `LLM_CONTEXT_SIZE=65536` перед `run_rest_api`.
-На A100 80 ГиБ режим 32K занимает около 67 ГиБ VRAM без эмбеддера.
-Для конфигов с `gte-multilingual-base` подготовьте также vLLM и веса
-эмбеддера в `$MODELS_DIR/gte-multilingual-base`.
+Функция `serve_qwen_mtp` в `runs/common.sh` запускает vLLM через `VLLM_BIN`
+с нативными весами BF16 и встроенной головой MTP на три speculative tokens.
+По умолчанию используются GPU 0, контекст 32768, один активный запрос
+и отключённый thinking. Размер контекста задаёт `LLM_CONTEXT_SIZE`.
+По умолчанию vLLM резервирует долю GPU `0.92` для Qwen и `0.05` для эмбеддера.
+Для конфигов с эмбеддером подготовьте веса в `$MODELS_DIR/gte-multilingual-base`.
 
 После обновления кода через `ya`, между экспериментами, перезапустите
 уже работающий демон `systemctl --user restart natural-rag-models@8100.service`.
@@ -202,21 +190,18 @@ export MODELS_DIR=/mnt/rag-data/models
 export VLLM_BIN="$HOME/.local/bin/vllm"
 source runs/common.sh
 export OUTPUT_DIR=$(mktemp -d /tmp/natural-rag-model-smoke.XXXXXX)
-MODEL_PATH="$MODELS_DIR" MODEL_PORT=8000 MODEL_GPUS=0 \
-  serve_qwen_dflash Qwen3.6-35B-A3B-BF16-DFlash
+MODEL_PATH="$MODELS_DIR/Qwen3.6-35B-A3B" MODEL_PORT=8000 MODEL_GPUS=0 \
+  serve_qwen_mtp Qwen3.6-35B-A3B
 curl -fs "$LLM_PROXY_URL/v1/models"
 curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
   -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen3.6-35B-A3B-BF16-DFlash","messages":[{"role":"user","content":"Ответь одним словом: столица России?"}],"stream":false,"max_tokens":64}'
+  -d '{"model":"Qwen3.6-35B-A3B","messages":[{"role":"user","content":"Ответь одним словом: столица России?"}],"stream":false,"max_tokens":64}'
 stop_models
 ```
 
 Следите за загрузкой в другом терминале через
-`tail -f generated/llama-8000.log`. Прокси передаёт OpenAI-совместимые
-запросы с JSON Schema и сохраняет `timings` llama.cpp в HTTP-логах.
-Для TTFT используется оценка по времени получения HTTP-заголовков
-за вычетом `timings.predicted_ms`; источник записан в
-`metrics.first_token_source` как `llama_decode_end_estimate`.
+`tail -f generated/vllm-8000.log`. Прокси передаёт OpenAI-совместимые
+запросы с JSON Schema и сохраняет `metrics.first_token_at` в HTTP-логах.
 
 Каталог логов выбирает CLI. Перед сборкой индекса он отправляет
 `POST /admin/logging` с `{"directory":"index/raw"}`, перед каждым вопросом

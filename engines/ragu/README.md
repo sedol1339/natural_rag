@@ -139,9 +139,9 @@ python -m natural_rag_evals evaluate --dataset-path "$dataset" \
 [Визуализация сохранённого графа](analysis/README.md).
 
 [Сценарий экспериментов](../../runs/all_experiments.sh) подключает
-[`ragu_local`](configs/ragu_local.sh). `Qwen3.6-35B-A3B-BF16-DFlash` строит граф
+[`ragu_local`](configs/ragu_local.sh). `Qwen3.6-35B-A3B` строит граф
 и отвечает на вопросы. Режим `local` выполняет графовый поиск напрямую.
-Эмбеддер — `gte-multilingual-base`. LLM запускается через llama.cpp, эмбеддер — через vLLM.
+Эмбеддер — `gte-multilingual-base`. Обе модели запускаются через vLLM. Для LLM включён MTP.
 
 ### Другие конфигурации из прошлых прогонов
 

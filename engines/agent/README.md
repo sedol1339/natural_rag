@@ -1,10 +1,10 @@
 # Агент над исходным корпусом
 
 Движок `engines/agent/serve.py` реализует Chat Completions с function calling.
-Конфиги `agent_bash`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B-BF16-DFlash`
-через llama.cpp с поддержкой `tool_choice=auto`. Задайте каталог локальных чекпойнтов
+Конфиги `agent_bash`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
+через vLLM с MTP и поддержкой `tool_choice=auto`. Задайте каталог локальных чекпойнтов
 в `MODELS_DIR`.
-Корневой каталог GGUF моделей можно переопределить через `LLM_MODEL_PATH`, порт — через
+Каталог весов Qwen можно переопределить через `LLM_MODEL_PATH`, порт — через
 `LLM_PORT` (по умолчанию 8000).
 
 ## Сборка и запуск
@@ -17,7 +17,7 @@ docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t na
 python engines/agent/smoke.py
 ```
 
-Пример запуска с локальной Qwen3.6-35B-A3B-BF16-DFlash:
+Пример запуска с локальной Qwen3.6-35B-A3B:
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
