@@ -300,6 +300,20 @@ if [[ ${RUN_AGENT_SOL_LLMS:-0} == 1 ]]; then
   stop_models
 fi
 
+# Bash-агент с GPT-6.3 Astra и введением llms.txt через OpenRouter.
+if [[ ${RUN_AGENT_ASTRA_LLMS:-0} == 1 ]]; then
+  DATASET_NAME=bl_medium
+  source engines/agent/configs/agent_gpt_6_3_astra_bash_llms.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --answer-timeout 2400
+  stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_models
+fi
+
 # Bash-агент с GPT-6.2 Sol и llms.txt без agent_description.txt.
 if [[ ${RUN_AGENT_SOL_LLMS_ND:-0} == 1 ]]; then
   DATASET_NAME=bl_medium
