@@ -70,3 +70,21 @@ PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_i
 
 Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_entities.json`,
 `vdb_relationships.json` и `vdb_chunks.json`.
+
+## Визуализация графа эксперимента
+
+`analysis/render_graph.py` читает `index/graph_chunk_entity_relation.graphml`
+и строит SVG с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от
+числа соседей, подписи видны у самых связных узлов. При наведении доступны
+названия всех сущностей и ключевые слова отношений.
+
+Для запуска нужны NetworkX (входит в зависимости окружения LightRAG) и Graphviz.
+
+```bash
+sudo apt-get install graphviz
+engines/lightrag/.venv/bin/python engines/lightrag/analysis/render_graph.py \
+  --index-dir generated/bl_medium/lightrag/index
+```
+
+Результат сохраняется в `graph.svg` рядом с `index/`. Параметр `--output`
+задаёт другой путь, `--labels` управляет числом подписей (по умолчанию 30).
