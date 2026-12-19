@@ -38,7 +38,8 @@ async def add_document_to_base(
     print(f'---------------- BUILDING ----------------')
     new_entries = await extract_entries(llm, doc, doc_header)
     if not new_entries:
-        raise ValueError("model extracted no entries from a document part")
+        routines_logger.warning('Skipping document part: BUILDING returned no entries')
+        return
     top_relevant_entry_names = find_similar_entries(base, new_entries)
 
     if len(top_relevant_entry_names):
