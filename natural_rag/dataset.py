@@ -203,14 +203,15 @@ class RAGDataset(BaseModel):
                 if revision is None:
                     continue
                 stem += revision[2]
-            if load_texts:
-                for suffix in (".md", ".txt"):
-                    path = texts_path / f"{stem}{suffix}"
-                    if path.exists():
+            doc.text_path = None
+            for suffix in (".md", ".txt"):
+                path = texts_path / f"{stem}{suffix}"
+                if path.is_file():
+                    doc.text_path = path.relative_to(texts_path).as_posix()
+                    if load_texts:
                         with path.open(encoding="utf-8", newline="" if preserve_newlines else None) as file:
                             doc.text = file.read()
-                        doc.text_path = path.relative_to(texts_path).as_posix()
-                        break
+                    break
             if load_sources:
                 path = sources_path / f'{stem}{doc.source_ext}'
                 if path.exists():

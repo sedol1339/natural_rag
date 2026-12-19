@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
 
-from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.data import Document, Question, RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.dashboard.server import STATIC, Dashboard, create_server
 
@@ -46,6 +46,37 @@ class DashboardServerTest(unittest.TestCase):
         with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
             self.dashboard = Dashboard("example", self.root / "generated")
         return self.dashboard.lookup("api/summary.json")
+
+    def test_corpus_documents_and_question_highlights(self):
+        docs = self.root / "datasets/example/docs"
+        docs.mkdir(parents=True)
+        text = "😀abcde **Some** words Some words\nTitle\n-----\n"
+        (docs / "example.md").write_text(text)
+        (docs / "link.md").symlink_to(self.run / "answers/0.json")
+        self.dataset.documents = {
+            "A/B": Document(id="A/B", text_path="example.md"),
+            "link": Document(id="link", text_path="link.md"),
+        }
+        self.dataset.questions[0] = Question.model_validate({
+            "text": "Question", "relevant": [
+                {"doc_id": "A/B", "loc": [[1, 4], "cde", "Some words"]},
+                {"doc_id": "A/B", "loc": ["<Title>", "missing"]},
+                {"doc_id": "link", "loc": ["😀"]},
+            ],
+        })
+        self.start()
+        self.assertEqual(self.dashboard.lookup("api/corpus.json"), {"documents": ["A/B", "link"]})
+        with patch("natural_rag_evals.dashboard.server.PROJECT_ROOT", self.root):
+            self.assertEqual(self.dashboard.lookup("api/corpus/0.json")["tail"], text)
+            card = self.dashboard.lookup("api/corpus/0/0.json")
+            self.assertEqual([p["match"] for p in card["parts"]], [
+                "abcde", "Some** words", "Some words", "Title",
+            ])
+            self.assertEqual(card["missing"], ["missing"])
+            self.assertEqual("".join(p["before"] + p["match"] for p in card["parts"]) + card["tail"], text)
+            for path in ("1", "2", "0/1", "../answers/0"):
+                with self.assertRaises(FileNotFoundError):
+                    self.dashboard.lookup(f"api/corpus/{path}.json")
 
     def test_only_selected_public_fields_and_logs(self):
         for file in ("index/db", "work/debug", "requests/infer/0/raw/1.json.gz",

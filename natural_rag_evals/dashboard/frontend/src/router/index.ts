@@ -5,7 +5,8 @@ export const INDEX_PAGE_SIZE = 1000
 export type Tab = 'results' | 'indexing'
 export interface LogRoute extends LogContext { request: number; message: number }
 export type RequestStage = 'index' | 'inference' | 'waterfall'
-export interface Selection { tab: Tab; requestStage?: RequestStage; run?: Run; question?: number; error?: string; logs?: LogRoute }
+export interface CorpusRoute { doc?: string; highlight: boolean }
+export interface Selection { corpus?: CorpusRoute; tab: Tab; requestStage?: RequestStage; run?: Run; question?: number; error?: string; logs?: LogRoute }
 
 export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, logs?: LogRoute, requestStage?: RequestStage) {
   const params = new URLSearchParams()
@@ -23,14 +24,30 @@ export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, log
   return '#/' + tab + (params.size ? '?' + params : '')
 }
 
+export function corpusLink(selection: Selection, doc?: string, highlight = false) {
+  const { tab, run, question, requestStage } = selection
+  const base = link(tab, run, question, undefined, requestStage)
+  const params = new URLSearchParams({ logs: 'corpus' })
+  if (doc !== undefined) params.set('doc', doc)
+  if (highlight) params.set('highlight', '1')
+  return base + (base.includes('?') ? '&' : '?') + params
+}
+
 export function resolve(data: Summary, hash: string): Selection {
   const [path, ...query] = hash.slice(1).split('?')
+  const params = new URLSearchParams(query.join('?'))
+  if (params.get('logs') !== 'corpus') return resolvePage(data, path, params)
+  params.delete('logs')
+  const page = resolvePage(data, path, params)
+  return { ...page, corpus: { doc: params.get('doc') ?? undefined, highlight: params.get('highlight') === '1' } }
+}
+
+function resolvePage(data: Summary, path: string, params: URLSearchParams): Selection {
   const pathname = path || '/'
   const tab = pathname === '/indexing' || (pathname === '/' && !data.questions.length)
     ? 'indexing' : 'results'
   const fail = (error: string): Selection => ({ tab, error })
   if (!['/', '/indexing', '/results'].includes(pathname)) return fail('Unknown dashboard tab.')
-  const params = new URLSearchParams(query.join('?'))
   const config = params.get('config')
   const raw = params.get('question')
   const inference = tab === 'indexing' && params.get('requests') === 'inference'

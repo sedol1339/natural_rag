@@ -145,3 +145,56 @@ def timing_summary(results: Results) -> dict:
             if run.answers
         },
     }
+
+
+def _matches(text: str, loc: str | tuple[int, int]) -> Iterator[tuple[int, int]]:
+    if isinstance(loc, tuple):
+        if 0 <= loc[0] < loc[1] <= len(text):
+            yield loc
+        return
+    if not loc.strip():
+        return
+    # Heading references in the benchmarks use <Title> or [Title].
+    if (loc[0], loc[-1]) in {("<", ">"), ("[", "]")}:
+        title = re.escape(loc[1:-1])
+        heading = re.compile(
+            rf"^(?:#{{1,6}}[ \t]+|Infobox: |(?=[^\n]+\n[-=]+$))\*{{0,2}}({title})\*{{0,2}}[ \t]*$", re.M,
+        )
+        matches = [match.span(1) for match in heading.finditer(text)]
+        if matches:
+            yield from matches
+            return
+    # Match whitespace and emphasis around words without altering displayed text.
+    tokens = re.findall(r"\s+|\w+|[^\s\w]", loc.strip())
+    separator = "" if "*" in loc else r"\*{0,2}+"
+    pattern = separator.join(r"\s+" if token.isspace() else re.escape(token) for token in tokens)
+    for match in re.finditer(r"(?=(" + pattern + r"))", text):
+        yield match.span(1)
+
+
+def document_card(doc_id: str, text: str, question: Question | None) -> dict:
+    spans = []
+    missing = []
+    sources = question.relevant if question else None
+    for source in sources or []:
+        if source.doc_id != doc_id:
+            continue
+        for loc in source.loc or []:
+            matches = list(_matches(text, loc))
+            if not matches:
+                missing.append(loc)
+            spans.extend(matches)
+
+    # Merge overlaps before slicing by Python character offsets (including non-BMP text).
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start < merged[-1][1]:
+            merged[-1] = merged[-1][0], max(end, merged[-1][1])
+        else:
+            merged.append((start, end))
+    parts = []
+    cursor = 0
+    for start, end in merged:
+        parts.append({"before": text[cursor:start], "match": text[start:end]})
+        cursor = end
+    return {"id": doc_id, "parts": parts, "tail": text[cursor:], "missing": missing}

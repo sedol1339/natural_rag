@@ -49,5 +49,7 @@ class DatasetRevisionsTest(unittest.TestCase):
             self.assertEqual(early.documents['static'].source, b'static source')
 
             metadata = RAGDataset.load_from_dir(root, load_texts=False, load_sources=True)
+            self.assertEqual(metadata.documents['nested/history'].text_path,
+                             'nested/history # 2019-04-01T00-00-00Z_11.md')
             self.assertIsNone(metadata.documents['nested/history'].text)
             self.assertIsNone(metadata.documents['nested/history'].source)

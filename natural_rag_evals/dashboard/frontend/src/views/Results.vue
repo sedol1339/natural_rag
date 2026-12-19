@@ -13,7 +13,7 @@ import RequestTable from '../components/logs/RequestTable.vue'
 import LogButton from '../components/LogButton.vue'
 
 const props = defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; requestError: string }>()
-const emit = defineEmits<{ logs: [context: LogContext, request?: number] }>()
+const emit = defineEmits<{ source: [doc: string]; logs: [context: LogContext, request?: number] }>()
 function openRequest(_row: RequestInfo, number: number) {
   emit('logs', { config: props.selection.run!.config, question: props.selection.question, stage: 'inference' }, number)
 }
@@ -42,7 +42,7 @@ watch([() => props.selection.run, () => props.selection.question], async ([run, 
     <p v-if="error" role="alert">{{ error }}</p>
     <div v-else-if="cards" class="columns">
       <div class="stack">
-        <QuestionCard :question="cards[0]" :index="selection.question" />
+        <QuestionCard @source="$emit('source', $event)" :question="cards[0]" :index="selection.question" />
       </div>
       <div class="stack">
         <AnswerCard :answer="cards[1]" :has-answer="selection.run.cells[selection.question].has_answer">

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Question } from '../types'
 import Markdown from './Markdown.vue'
+defineEmits<{ source: [doc: string] }>()
 const props = defineProps<{ question: Question; index: number }>()
 const metadata = computed(() => Object.fromEntries(
   Object.entries(props.question.metadata).filter(([key]) => key !== 'comment')
@@ -20,7 +21,7 @@ const metadata = computed(() => Object.fromEntries(
     <template v-if="question.relevant?.length">
       <h3>Relevant sources</h3>
       <ul><li v-for="(source, i) in question.relevant" :key="i">
-        {{ source.doc_id }}
+        <button type="button" aria-haspopup="dialog" @click="$emit('source', source.doc_id)">{{ source.doc_id }}</button>
         <div v-for="(loc, j) in source.loc" :key="j" class="muted">{{ Array.isArray(loc) ? loc.join('–') : loc }}</div>
       </li></ul>
     </template>

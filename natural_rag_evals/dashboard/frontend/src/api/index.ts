@@ -58,3 +58,19 @@ export function attempt(context: LogContext, number: number, signal: AbortSignal
 export function indexWaterfall(config: string, signal: AbortSignal) {
   return read<Waterfall>(logPath({ config, stage: 'index' }) + '/waterfall.json', signal)
 }
+
+export function corpus(signal: AbortSignal) {
+  return read<{ documents: string[] }>('api/corpus.json', signal)
+}
+
+export interface DocumentCard {
+  id: string
+  parts: { before: string; match: string }[]
+  tail: string
+  missing: (string | [number, number])[]
+}
+
+export function documentCard(index: number, question: number | undefined, signal: AbortSignal) {
+  const path = 'api/corpus/' + index + (question === undefined ? '' : '/' + question)
+  return read<DocumentCard>(path + '.json', signal)
+}

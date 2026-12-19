@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { indexRequests, inferenceRequests, requests, summary } from './api'
-import { INDEX_PAGE_SIZE, link, resolve, type LogRoute } from './router'
+import { INDEX_PAGE_SIZE, corpusLink, link, resolve, type LogRoute } from './router'
+import CorpusModal from './components/CorpusModal.vue'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
 import Results from './views/Results.vue'
@@ -101,7 +102,7 @@ function openLogs(context: LogContext, request = 1) {
   // Back should return to the row whose button opened the dialog.
   if (location.hash !== base) history.replaceState(null, '', base)
   const route = { ...context, request, message: 1 }
-  history.pushState({ openedLogs: true }, '', link(tab, context, context.question, route))
+  history.pushState({ openedModal: true }, '', link(tab, context, context.question, route))
   navigate()
 }
 
@@ -111,8 +112,19 @@ function updateLogs(route: LogRoute) {
   navigate()
 }
 
-function closeLogs() {
-  if (history.state?.openedLogs) {
+function openCorpus(doc?: string) {
+  history.pushState({ openedModal: true }, '', corpusLink(selection.value!, doc, doc !== undefined))
+  navigate()
+}
+
+function changeDocument(doc: string) {
+  const current = selection.value!
+  history.replaceState(history.state, '', corpusLink(current, doc, current.corpus?.highlight))
+  navigate()
+}
+
+function closeModal() {
+  if (history.state?.openedModal) {
     history.back()
     return
   }
@@ -146,7 +158,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
 <template>
   <header>
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Natural RAG</div>
-    <h1 v-if="data">{{ data.dataset }}</h1>
+    <h1 v-if="data && selection"><a :href="corpusLink(selection)" aria-haspopup="dialog" @click.exact.prevent="openCorpus()">{{ data.dataset }}</a></h1>
     <nav v-if="selection" aria-label="Results by stage">
       <a :href="link('indexing', selection.run)" :aria-current="selection.tab === 'indexing' ? 'page' : undefined">Indexing</a>
       <a :href="link('results', selection.run && Object.keys(selection.run.cells).length ? selection.run : undefined, selection.question)"
@@ -159,9 +171,11 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question, undefined, selection.requestStage)">Return to result</a>
         <a v-else href="#/">Reset selection</a></p>
       <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="inferenceRun ? inferenceRows : indexRows" :error="inferenceRun ? inferenceError : indexError" :inference-count="inferenceCount" v-model:offset="indexOffset" v-model:inference-offset="inferenceOffset" @logs="openLogs" />
-      <Results v-else :data :selection :rows="resultRows" :request-error="resultError" @logs="openLogs" />
+      <Results v-else @source="openCorpus" :data :selection :rows="resultRows" :request-error="resultError" @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>
   </main>
-  <LogsModal v-if="logs && data" :key="contextKey" :context="logs" :dataset="data.dataset" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeLogs" />
+  <CorpusModal v-if="selection?.corpus && data" :dataset="data.dataset" :doc="selection.corpus.doc"
+               :question="selection.corpus.highlight ? selection.question : undefined" @select="changeDocument" @close="closeModal" />
+  <LogsModal v-if="logs && data" :key="contextKey" :context="logs" :dataset="data.dataset" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeModal" />
 </template>

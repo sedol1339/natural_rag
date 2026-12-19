@@ -697,3 +697,46 @@ test('indexing waterfall uses elapsed time, draws TTFT and handles missing timin
   assert.equal(find('.request-range'), null)
   window.close()
 })
+
+test('corpus opens on a source, preserves plain text and restores direct links', async () => {
+  const id = 'A/B & C'
+  const load = file => {
+    if (file === 'api/summary.json') return data
+    if (file === 'api/corpus.json') return { documents: ['First', id] }
+    if (file === 'api/corpus/1/0.json') return { id, parts: [
+      { before: '<img>\n', match: 'word' }, { before: ' ', match: 'word' },
+    ], tail: '!', missing: [] }
+    if (file === 'api/corpus/0.json' || file === 'api/corpus/0/0.json')
+      return { id: 'First', parts: [], tail: '# Title', missing: [] }
+    if (file.includes('questions/')) return { text: 'Question', rules: {}, metadata: {}, reference_answers: [],
+      relevant: [{ doc_id: id, loc: ['word'] }] }
+    return { answer: 'Answer', verdicts: null }
+  }
+  const { window, find } = mount('../static', '', load)
+  await wait(20)
+  find('.card li button').click()
+  await wait(20)
+  const hash = window.location.hash
+  assert.match(hash, /logs=corpus&doc=A%2FB\+%26\+C&highlight=1/)
+  assert.equal(find('dialog pre').textContent, '<img>\nword word!')
+  assert.equal(find('dialog img'), null)
+  assert.equal(window.document.querySelectorAll('mark').length, 2)
+  find('aside button').click()
+  await wait(20)
+  assert.equal(find('dialog pre').textContent, '# Title')
+  find('dialog [aria-label=Close]').click()
+  await wait(20)
+  assert.equal(find('dialog[open]'), null)
+  find('h1 a').click()
+  await wait(20)
+  assert.match(window.location.hash, /logs=corpus&doc=First$/)
+  window.close()
+
+  const direct = mount('../static', hash, load)
+  await wait(20)
+  assert.equal(direct.find('mark').textContent, 'word')
+  direct.find('dialog [aria-label=Close]').click()
+  await wait(20)
+  assert.equal(direct.window.location.hash, link('results', run, 0))
+  direct.window.close()
+})

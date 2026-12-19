@@ -23,6 +23,7 @@ class Dashboard:
     def __init__(self, dataset: str, generated: Path):
         self.generated = generated.resolve()
         self.results = discover(dataset, generated=self.generated)
+        self.documents = sorted(self.results.dataset.documents)
         self.lock = Lock()
 
     def read(self, name: str) -> bytes:
@@ -44,6 +45,24 @@ class Dashboard:
                 return api.summary(self.results)
 
         results = self.results
+        if name == "api/corpus.json":
+            return {"documents": self.documents}
+        if match := re.fullmatch(r"api/corpus/([0-9]{1,9})(?:/([0-9]{1,9}))?\.json", name):
+            index = int(match[1])
+            if index >= len(self.documents):
+                raise FileNotFoundError
+            doc = results.dataset.documents[self.documents[index]]
+            question = None
+            if match[2]:
+                number = int(match[2])
+                if number not in results.question_indices:
+                    raise FileNotFoundError
+                question = results.dataset.questions[number]
+            root = PROJECT_ROOT / "datasets" / results.name / "docs"
+            if not doc.text_path or Path(doc.text_path).is_absolute() or not local_file(root / doc.text_path):
+                raise FileNotFoundError
+            text = (root / doc.text_path).read_text(encoding="utf-8")
+            return api.document_card(doc.id, text, question)
         if name == "api/timings.json":
             return api.timing_summary(results)
         if match := re.fullmatch(r"api/questions/([0-9]{1,9})\.json", name):
