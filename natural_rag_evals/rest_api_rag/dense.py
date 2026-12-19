@@ -5,14 +5,13 @@ import os
 from dataclasses import dataclass
 
 import numpy as np
-import tiktoken
 from openai import OpenAI
 
 from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
+from natural_rag_evals.rest_api_rag.passages import TOKENIZER, split_documents
 from natural_rag_evals.rest_api_rag.server import parse_json
 
 
-TOKENIZER = "cl100k_base"
 OPENAI_URL = "https://api.openai.com/v1"
 QWEN_QUERY_PREFIX = (
     "Instruct: Given a question, retrieve relevant passages that answer the question\nQuery: "
@@ -40,24 +39,6 @@ def validate_dense_arguments(parser, args):
         args.embed_query_prefix = QWEN_QUERY_PREFIX if model.startswith("qwen3-embedding") else ""
     if not 0 <= args.chunk_overlap < args.chunk_size or args.chunk_size < 8:
         parser.error("require chunk size >= 8 and 0 <= chunk overlap < chunk size")
-
-
-def split_documents(documents, chunk_size, chunk_overlap):
-    tokenizer = tiktoken.get_encoding(TOKENIZER)
-    chunks = []
-    for doc in documents:
-        text = doc["text"].strip()
-        tokens = tokenizer.encode_ordinary(text)
-        _, offsets = tokenizer.decode_with_offsets(tokens)
-        offsets.append(len(text))
-        for start in range(0, len(tokens), chunk_size - chunk_overlap):
-            end = min(start + chunk_size, len(tokens))
-            fragment = text[offsets[start]:offsets[end]].strip()
-            if fragment:
-                chunks.append({"doc_id": doc["id"], "title": doc["title"], "text": fragment})
-            if end == len(tokens):
-                break
-    return chunks
 
 
 def embedding_text(chunk):
