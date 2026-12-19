@@ -55,3 +55,22 @@ OpenAI-совместимым провайдером с фиксированны
 NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
   python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
 ```
+
+## Визуализация графа эксперимента
+
+`analysis/render_graph.py` читает `index/storage/graph_chunk_entity_relation.graphml`
+и строит SVG с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от
+числа соседей, подписи видны у самых связных узлов. При наведении доступны
+названия всех сущностей и текстовые описания отношений. Связи отображаются
+без стрелок, поскольку NanoGraphRAG сохраняет неориентированный граф.
+
+Для запуска нужны NetworkX (входит в зависимости окружения NanoGraphRAG) и Graphviz.
+
+```bash
+sudo apt-get install graphviz
+engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/analysis/render_graph.py \
+  --index-dir generated/bl_medium/nano_graphrag/index
+```
+
+Результат сохраняется в `graph.svg` рядом с `index/`. Параметр `--output`
+задаёт другой путь, `--labels` управляет числом подписей (по умолчанию 30).
