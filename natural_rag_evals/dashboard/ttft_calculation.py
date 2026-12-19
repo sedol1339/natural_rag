@@ -64,7 +64,7 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRe
     except (OSError, EOFError, ValueError, zlib.error) as exc:
         logging.warning("Cannot read %s: %s", last, exc)
         return FinalRequestMetrics()
-    stamp = record
+    stamp = None if record.get("cache_hit") else record
     for field in ("response", "body", "metrics", "first_token_at"):
         stamp = stamp.get(field) if isinstance(stamp, dict) else None
     value = elapsed_ms(answer.started_at, stamp)

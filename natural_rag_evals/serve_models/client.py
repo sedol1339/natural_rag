@@ -12,48 +12,32 @@ from urllib.request import ProxyHandler, Request, build_opener
 from natural_rag_evals.utils import lock_output
 
 
-def set_directory(directory: str | None, *, cache_index: bool = False) -> None:
+def set_directory(directory: str | None) -> None:
     if not (url := os.getenv("LLM_PROXY_URL")):
-        if cache_index:
-            raise ValueError("--cache-model-requests requires the model proxy (LLM_PROXY_URL)")
         return
-    root = os.getenv("LLM_PROXY_ROOT")
-    if not root:
-        raise ValueError("Set LLM_PROXY_ROOT before using the model proxy")
-    payload = {"directory": directory, "root": root}
-    if cache_index:
-        payload["cache_index"] = True
     request = Request(
         url + "/admin/logging",
-        data=json.dumps(payload).encode(),
+        data=json.dumps({"directory": directory, "root": os.environ["LLM_PROXY_ROOT"]}).encode(),
         headers={"Content-Type": "application/json"},
     )
     with build_opener(ProxyHandler({})).open(request, timeout=600) as response:
-        settings = json.load(response)
-        if settings["root"] != root:
+        if json.load(response)["root"] != os.environ["LLM_PROXY_ROOT"]:
             raise ValueError("Proxy and CLI have different request directories")
-        if cache_index and settings.get("cache_index") is not True:
-            set_directory(None)
-            raise ValueError("The model proxy needs to be updated and restarted to cache index requests")
 
 
 @contextmanager
-def recording(stage: str, *, directory: str | None = None, cache_index: bool = False):
+def recording(stage: str, *, directory: str | None = None):
     if not os.getenv("LLM_PROXY_URL"):
-        if cache_index:
-            raise ValueError("--cache-model-requests requires the model proxy (LLM_PROXY_URL)")
         yield
         return
-    if not (configured_root := os.getenv("LLM_PROXY_ROOT")):
-        raise ValueError("Set LLM_PROXY_ROOT before using the model proxy")
-    root = Path(configured_root)
+    root = Path(os.environ["LLM_PROXY_ROOT"])
     with lock_output(root / ".recording.lock"):
         set_directory(None)  # Drain previous writes before clearing this stage.
         target = root / stage
         if target.exists():
             shutil.rmtree(target)
         if directory is not None:
-            set_directory(directory, cache_index=cache_index)
+            set_directory(directory)
         try:
             yield
         finally:
@@ -81,7 +65,8 @@ def logged_first_token(index: int, answer: str) -> str | None:
                 if (isinstance(content, str) and content.strip() == answer.strip()
                         and not message.get("tool_calls")):
                     metrics = body.get("metrics") or {}
-                    matches.append(metrics.get("first_token_at") if record.get("backend") in {"local", "llama"} else None)
+                    local_generation = record.get("backend") in {"local", "llama"} and not record.get("cache_hit")
+                    matches.append(metrics.get("first_token_at") if local_generation else None)
         except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError):
             logging.warning("Cannot identify final generation in %s", path)
             return None

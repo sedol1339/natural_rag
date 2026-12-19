@@ -15,7 +15,7 @@ from time import perf_counter
 
 import httpx
 
-from .cache import cacheable_response, request_key
+from .cache import ResponseCache, cacheable_response, request_key
 from .control import token_path
 from .models import LocalModel, Spec
 from .recorder import Recorder
@@ -54,6 +54,8 @@ class Proxy(ThreadingHTTPServer):
     request_queue_size = 128
 
     def __init__(self):
+        cache_path = os.getenv("LLM_PROXY_CACHE_PATH")
+        self.cache = ResponseCache(Path(cache_path).expanduser().resolve()) if cache_path else None
         super().__init__(("127.0.0.1", int(os.getenv("LLM_PROXY_PORT", "8100"))), Handler)
         root = os.getenv("LLM_PROXY_ROOT")
         self.recorder = Recorder(Path(root) if root else None)
@@ -215,12 +217,9 @@ class Handler(BaseHTTPRequestHandler):
                 payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 if not isinstance(payload, dict):
                     raise ValueError("expected object")
-                cache_index = False
                 if self.path == "/admin/logging":
-                    cache_index = payload.get("cache_index", False)
-                    self.server.recorder.switch(
-                        payload["directory"], cache_index=cache_index, root=payload.get("root"),
-                    )
+                    self.server.check_root(payload)
+                    self.server.recorder.switch(payload["directory"])
                 elif self.path == "/admin/logging/root":
                     self.server.configure(payload)
                 elif self.path == "/admin/models/release":
@@ -234,15 +233,12 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except (ValueError, KeyError, TypeError) as exc:
                 self.reply(400, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
-            except (OSError, RuntimeError, sqlite3.Error) as exc:
+            except (OSError, RuntimeError) as exc:
                 logging.exception("Model service error")
                 self.reply(500, json.dumps({"error": str(exc)}, ensure_ascii=False).encode())
             else:
                 root = self.server.recorder.root
-                reply = {"root": str(root) if root is not None else None}
-                if cache_index:
-                    reply["cache_index"] = True
-                self.reply(200, json.dumps(reply).encode())
+                self.reply(200, json.dumps({"root": str(root) if root is not None else None}).encode())
             return
 
         endpoint = self.path.removeprefix("/v1")
@@ -253,13 +249,14 @@ class Handler(BaseHTTPRequestHandler):
         record = dict(schema_version=1, started_at=started_at, endpoint=self.path,
                       timing_ms=timing, error=None, response=None,
                       request=dict(method="POST", headers=public_headers(self.headers)))
-        try:
-            directory, cache = self.server.recorder.begin(
-                record, self.headers, log_request=endpoint != "/embeddings" or self.server.log_embeddings,
-            )
-        except ValueError as exc:
-            self.send_error(400, str(exc))
-            return
+        directory = None
+        if endpoint != "/embeddings" or self.server.log_embeddings:
+            try:
+                directory = self.server.recorder.begin(record, self.headers)
+            except ValueError as exc:
+                self.send_error(400, str(exc))
+                return
+        cache = self.server.cache
 
         def mark(event):
             timing[event] = round((perf_counter() - start) * 1000, 3)
@@ -329,8 +326,6 @@ class Handler(BaseHTTPRequestHandler):
             if directory:
                 mark("finished")
                 self.server.recorder.submit(directory, record)
-            elif cache is not None:
-                self.server.recorder.complete()
 
     def forward(self, client, url, body, outgoing, record, mark):
         mark("upstream_sent")
@@ -354,7 +349,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    with Proxy() as server:
+    try:
+        server = Proxy()
+    except (OSError, sqlite3.Error) as exc:
+        raise SystemExit(f"Cannot start model proxy: {exc}") from exc
+    with server:
         try:
             if directory := os.getenv("LLM_PROXY_LOG_DIRECTORY"):
                 server.recorder.switch(directory)

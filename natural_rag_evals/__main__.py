@@ -131,7 +131,8 @@ def run_http_command(args: argparse.Namespace) -> None:
                     raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
                 doc["metadata"]["text_path"] = path
     if args.command == "index":
-        with recording("index", directory="index/raw", cache_index=args.cache_model_requests):
+        with recording("index"):
+            set_directory("index/raw")
             run_dir = args.run_dir
             artifacts = record_request(
                 run_dir / "index.log", "index", timing_path=run_dir / "index_timing.json",
@@ -245,8 +246,6 @@ def main(argv: list[str] | None = None) -> int:
             subcommand.set_defaults(index_timeout=600)
         else:
             subcommand.add_argument("--run-dir", type=Path, help="Write index.log and index_timing.json here")
-            subcommand.add_argument("--cache-model-requests", action="store_true",
-                                    help="Persist and replay completed model requests via the model proxy")
             subcommand.add_argument(
                 "--index-timeout", type=float, default=600,
                 help="HTTP index timeout in seconds; 0 disables it (default: %(default)s)",

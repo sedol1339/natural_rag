@@ -1,4 +1,4 @@
-"""Persistent replay of completed OpenAI-compatible requests during indexing."""
+"""Persistent replay of completed OpenAI-compatible requests."""
 
 from contextlib import closing
 from hashlib import sha256
@@ -36,6 +36,7 @@ def cacheable_response(status, headers, body):
 class ResponseCache:
     def __init__(self, path: Path):
         self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
         os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
         with closing(sqlite3.connect(path, timeout=30)) as db, db:
             db.execute("""

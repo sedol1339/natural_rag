@@ -29,3 +29,12 @@ class FirstTokenTest(unittest.TestCase):
                                               response=dict(status=200, body=body)))
                 self.assertEqual(logged_first_token(4, "answer"), "1" if i == 1 else None)
             drain.assert_called_with(None)
+
+    @patch("natural_rag_evals.serve_models.client.set_directory")
+    def test_replayed_response_has_no_first_token_time(self, _drain):
+        with TemporaryDirectory() as root, patch.dict(os.environ, LLM_PROXY_URL="proxy", LLM_PROXY_ROOT=root):
+            directory = Path(root) / "infer/4/raw"
+            body = dict(choices=[dict(message=dict(content="answer"))], metrics=dict(first_token_at="1"))
+            write_record(directory, dict(sequence=1, request_id="test", backend="local", cache_hit=True,
+                                         response=dict(status=200, body=body)))
+            self.assertIsNone(logged_first_token(4, "answer"))

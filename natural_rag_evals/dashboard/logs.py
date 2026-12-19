@@ -56,6 +56,8 @@ def read_record(path: Path) -> dict:
 
 
 def first_token_offset(record: dict) -> float | None:
+    if record.get("cache_hit"):
+        return None
     response = record.get("response") or {}
     body = response.get("body")
     metrics = body.get("metrics") if isinstance(body, dict) else None

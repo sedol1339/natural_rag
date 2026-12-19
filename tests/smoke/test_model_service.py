@@ -82,6 +82,7 @@ class ModelServiceTest(unittest.TestCase):
         self.env = dict(os.environ, XDG_RUNTIME_DIR=tmp.name, LLM_PROXY_PORT=str(port),
                         VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), MODEL_PATH=tmp.name,
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
+                        LLM_PROXY_CACHE_PATH="",
                         PATH=os.pathsep.join((tmp.name, str(Path(sys.executable).parent), os.environ["PATH"])))
         self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False)
         self.addCleanup(self.client.close)
@@ -118,6 +119,8 @@ class ModelServiceTest(unittest.TestCase):
     def test_start_without_unit(self):
         self.shutdown()
         self.env["XDG_CONFIG_HOME"] = str(self.root)
+        cache_path = self.root / "shared.sqlite3"
+        self.env["LLM_PROXY_CACHE_PATH"] = str(cache_path)
         common = Path("runs/common.sh").resolve()
         (self.root / "natural_rag_evals").symlink_to(Path("natural_rag_evals").resolve())
 
@@ -128,6 +131,7 @@ class ModelServiceTest(unittest.TestCase):
 
         pid = start()
         try:
+            self.assertTrue(cache_path.is_file())
             self.assertEqual(start(), pid)
         finally:
             os.kill(pid, signal.SIGTERM)
@@ -178,30 +182,31 @@ class ModelServiceTest(unittest.TestCase):
         self.shell("serve_model local embedder")
         self.assertEqual((self.root / "embedder.warmup").read_text().splitlines(), ["/v1/embeddings"])
 
-    def test_index_cache_replays_after_restart(self):
+    def test_proxy_cache_replays_across_restarts_and_runs(self):
+        self.shutdown()
+        self.env["LLM_PROXY_CACHE_PATH"] = str(self.root / "cache" / "shared.sqlite3")
+        self.start_proxy()
         serve = "serve_model local test --enforce-eager"
         self.shell(serve)
-        root = self.root / "requests"
-        cache_settings = {"directory": "index/raw", "cache_index": True}
         chat = {"model": "test", "prompt": "retry"}
         embedding = {"model": "test", "input": "text"}
 
         def post(endpoint, body):
             return self.client.post("/v1/" + endpoint, json=body)
 
+        self.assertEqual(post("chat/completions", chat).status_code, 429)
+        response = post("chat/completions", chat)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(post("embeddings", embedding).status_code, 200)
+        self.shutdown()
+        self.start_proxy()
+        self.shell("OUTPUT_DIR=$OUTPUT_DIR/another-run; " + serve)
+        root = self.root / "another-run" / "requests"
+        calls = self.root / "test.warmup"
+        before = calls.read_text()
         with patch.dict(os.environ, {"LLM_PROXY_URL": str(self.client.base_url).rstrip("/"),
                                      "LLM_PROXY_ROOT": str(root)}):
-            with recording("index", **cache_settings):
-                self.assertEqual(post("chat/completions", chat).status_code, 429)
-                response = post("chat/completions", chat)
-                self.assertEqual(response.status_code, 200)
-                self.assertEqual(post("embeddings", embedding).status_code, 200)
-            self.shutdown()
-            self.start_proxy()
-            self.shell(serve)
-            calls = self.root / "test.warmup"
-            before = calls.read_text()
-            with recording("index", **cache_settings):
+            with recording("index", directory="index/raw"):
                 self.assertEqual(post("chat/completions", chat).content, response.content)
                 self.assertEqual(post("embeddings", embedding).status_code, 200)
             self.assertEqual(calls.read_text(), before)
@@ -210,11 +215,11 @@ class ModelServiceTest(unittest.TestCase):
                 record = json.load(stream)
             self.assertTrue(record["cache_hit"])
             self.assertNotIn("upstream_sent", record["timing_ms"])
-            with recording("index", **cache_settings):
-                self.assertEqual(post("chat/completions", chat | {"temperature": 0}).status_code, 200)
             self.assertEqual(post("chat/completions", chat).status_code, 200)
+            self.assertEqual(calls.read_text(), before)
+            self.assertEqual(post("chat/completions", chat | {"temperature": 0}).status_code, 200)
             self.assertEqual(calls.read_text().splitlines()[len(before.splitlines()):],
-                             ["/v1/chat/completions", "/v1/chat/completions"])
+                             ["/v1/chat/completions"])
 
     def test_warm_up_llama(self):
         self.shell("serve_model llama llama-model")
