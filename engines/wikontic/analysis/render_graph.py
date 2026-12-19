@@ -58,7 +58,7 @@ def open_qdrant(storage: Path, url: str | None, binary: str):
                 process.wait()
 
 
-def graph_description(rows: list[dict], label_count: int) -> tuple[str, int, int]:
+def graph_data(rows: list[dict]) -> tuple[dict[str, str], list[tuple[str, str, str]]]:
     names = {}
     edges = []
     for row in rows:
@@ -67,6 +67,11 @@ def graph_description(rows: list[dict], label_count: int) -> tuple[str, int, int
             names[subject] = subject
             names[obj] = obj
             edges.append((subject, obj, relation))
+    return names, edges
+
+
+def graph_description(rows: list[dict], label_count: int) -> tuple[str, int, int]:
+    names, edges = graph_data(rows)
     if not edges:
         raise ValueError("The triplet collection has no valid subject–relation–object rows.")
     return describe_graph(names, edges, label_count, directed=True, graph_name="wikontic")

@@ -32,7 +32,7 @@ function select(run: Run) {
   <p v-if="!data.runs.length">No pipelines found.</p>
   <div v-else class="panel scroll index-configs">
     <table class="index-table">
-      <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
+      <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Nodes</th><th title="Includes parallel edges">Edges</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
       <tbody>
         <tr v-for="run in data.runs" :key="run.config" :class="{ current: selection.run === run }" @click="select(run)">
           <th><a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a></th>
@@ -41,6 +41,8 @@ function select(run: Run) {
             <span class="completion" :class="{ done: run.index_done }">{{ run.index_done ? 'Complete' : 'Unconfirmed' }}</span>
           </td>
           <td>{{ duration(run.index.duration_ms) }}</td>
+          <td>{{ run.index.graph?.nodes ?? "—" }}</td>
+          <td>{{ run.index.graph?.edges ?? "—" }}</td>
           <td>{{ run.index.requests }}</td>
           <td><ConsoleLogButton :config="run.config" :available="run.index.has_log" /></td>
         </tr>

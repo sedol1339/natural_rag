@@ -12,6 +12,7 @@ export interface Run {
   answers_done: boolean
   evals_done: boolean
   index: {
+    graph: { nodes: number; edges: number } | null
     status: string | null
     started_at: string | null
     finished_at: string | null

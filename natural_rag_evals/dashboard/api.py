@@ -9,6 +9,7 @@ from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifact, local_file
+from natural_rag_evals.dashboard.graph_stats import graph_stats
 from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag_evals.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
@@ -93,6 +94,7 @@ def run_summary(run: Run) -> dict:
         "evals_done": run.evals_done,
         "index": {
             **asdict(run.index_timing),
+            "graph": graph_stats(run),
             "has_log": local_file(index_artifact(run.directory, "index.log")),
             "requests": len(archives(index_artifact(run.directory, "requests/index"))),
         },

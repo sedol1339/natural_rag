@@ -197,7 +197,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
 
 test('index-only runs, missing times and recorded requests', async () => {
   const snapshot = { ...data, questions: [], runs: [
-    { ...run, cells: {}, index: { requests: 0 } },
+    { ...run, cells: {}, index: { requests: 0, graph: { nodes: 42, edges: 0 } } },
     { ...run, config: 'next', cells: {}, index_done: false,
       index: { requests: 2, status: 'error', has_log: true, duration_ms: 0,
         started_at: '2026-01-02T03:04:05+03:00', finished_at: null } },
@@ -220,6 +220,8 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.equal(find('.index-details h2'), null)
   assert.equal(find('.requests-heading .number').textContent, run.config)
   assert.ok(find('.index-table button').disabled)
+  assert.deepEqual(Array.from(window.document.querySelectorAll(".index-table tbody tr"), row =>
+    Array.from(row.cells).slice(3, 5).map(cell => cell.textContent)), [["42", "0"], ["—", "—"]])
   assert.equal(requests.length, 1)
   find('.index-table tbody tr:last-child a').click()
   await wait(25)
@@ -668,7 +670,7 @@ test('indexing waterfall uses elapsed time, draws TTFT and handles missing timin
       fillRect(...rect) { rectangles.push([this.fillStyle, ...rect]) },
     })
   })
-  await wait(25)
+  for (let i = 0; i < 100 && !rectangles.length; i++) await wait(10)
   assert.equal(find('.request-tabs a[aria-current]').textContent, 'Indexing waterfall')
   assert.deepEqual(requests, ['api/summary.json', 'api/runs/a%20%26%20b/index/waterfall.json'])
   const plot = find('.waterfall-rows')
