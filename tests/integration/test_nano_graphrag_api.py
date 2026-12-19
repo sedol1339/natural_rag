@@ -74,6 +74,22 @@ class Provider(BaseHTTPRequestHandler):
                 self.server.fail_next_completion = False
                 self.send_error(400, "injected provider failure")
                 return
+            if self.server.overflow_next_gleaning and request["messages"][-1]["content"].startswith(
+                "MANY entities were missed"
+            ):
+                self.server.overflow_next_gleaning = False
+                body = json.dumps({"error": {
+                    "message": "This model's maximum context length is 32768 tokens. "
+                               "However, your prompt contains at least 32769 input tokens, "
+                               "which exceeds this limit even without any output tokens.",
+                    "type": "BadRequestError", "param": "input_tokens", "code": 400,
+                }}).encode()
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             try:
                 output = model_output(request["messages"])
             except (KeyError, ValueError) as exc:
@@ -103,6 +119,7 @@ def provider():
         server.calls = []
         server.errors = []
         server.fail_next_completion = False
+        server.overflow_next_gleaning = False
         thread = Thread(target=server.serve_forever)
         thread.start()
         try:
@@ -199,7 +216,9 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                 self.assertEqual(client.health(), {"engine": "nano_graphrag", "state": "empty"})
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
                     client.build([], {"bogus": 1})
+                stub.overflow_next_gleaning = True
                 run([*cli, "index", *data, "--url", url], env, cwd)
+                self.assertFalse(stub.overflow_next_gleaning)
                 ready = client.health()
                 self.assertEqual(ready["state"], "ready")
             manifest = (index / "manifest.json").read_bytes()

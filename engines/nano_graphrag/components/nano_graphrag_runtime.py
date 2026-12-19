@@ -121,7 +121,8 @@ def open_pipeline(
     agent_description: str | None = None, **pipeline_options,
 ):
     import numpy as np
-    from openai import AsyncOpenAI
+    from openai import AsyncOpenAI, BadRequestError
+    from nano_graphrag.prompt import PROMPTS
 
     if settings.structured_community_reports:
         pipeline_options.setdefault(
@@ -152,9 +153,23 @@ def open_pipeline(
                     if structured_community_report:
                         return await complete_community_report(llm, settings.llm_model, messages)
                     completion_options = {} if response_format is None else {"response_format": response_format}
-                    response = await llm.chat.completions.create(
-                        model=settings.llm_model, messages=messages, **completion_options,
-                    )
+                    try:
+                        response = await llm.chat.completions.create(
+                            model=settings.llm_model, messages=messages, **completion_options,
+                        )
+                    except BadRequestError as exc:
+                        context_overflow = (
+                            exc.code == "context_length_exceeded"
+                            or "maximum context length" in str(exc).lower()
+                        )
+                        if history_messages and context_overflow:
+                            if prompt == PROMPTS["entiti_continue_extraction"]:
+                                LOG.warning("Skipping NanoGraphRAG gleaning: model context length exceeded")
+                                return ""
+                            if prompt == PROMPTS["entiti_if_loop_extraction"]:
+                                LOG.warning("Stopping NanoGraphRAG gleaning: model context length exceeded")
+                                return "NO"
+                        raise
                     return response.choices[0].message.content or ""
 
                 async def embed(texts):
