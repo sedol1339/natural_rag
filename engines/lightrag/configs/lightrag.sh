@@ -2,7 +2,8 @@ CONFIG_NAME=lightrag
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
-  prepare_local_api "${LIGHTRAG_IMAGE:-natural-rag-lightrag}" "$llm" "$embedder" || return
+  prepare_rest_api "${LIGHTRAG_IMAGE:-natural-rag-lightrag}" || return
+  serve_models "$llm" "$embedder" || return
 
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" \

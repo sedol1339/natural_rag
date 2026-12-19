@@ -20,7 +20,8 @@ start_agent_sandbox() {
 run_agent_api() {
   local tools=$1
   local llm=Qwen3.6-35B-A3B
-  prepare_local_api "${AGENT_IMAGE:-natural-rag-agent}" "$llm" --tools || return
+  prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
+  serve_models "$llm" --tools || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
   start_engine --tools "$tools" --llm-model "$llm" \
     --openai-base-url "$LLM_PROXY_URL/v1" \

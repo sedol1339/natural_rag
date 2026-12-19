@@ -150,8 +150,8 @@ class ModelServiceTest(unittest.TestCase):
             embed.bind(("127.0.0.1", 0))
             self.env.update(MODELS_DIR=str(self.root), LLM_PORT=str(llm.getsockname()[1]),
                             EMBEDDING_PORT=str(embed.getsockname()[1]))
-        self.shell("prepare_rest_api() { configure_llm_proxy; }; "
-                   "prepare_local_api image Qwen3.6-35B-A3B=answer gte-multilingual-base=embedder")
+        self.shell("configure_llm_proxy; "
+                   "serve_models Qwen3.6-35B-A3B=answer gte-multilingual-base=embedder")
         self.wait_file("answer")
         self.wait_file("embedder")
 

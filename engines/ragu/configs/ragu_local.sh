@@ -2,7 +2,8 @@ CONFIG_NAME=ragu_local
 
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base
-  prepare_local_api "${RAGU_IMAGE:-natural-rag-ragu}" "Qwen3.6-35B-A3B=$llm" "$embedder" || return
+  prepare_rest_api "${RAGU_IMAGE:-natural-rag-ragu}" || return
+  serve_models "Qwen3.6-35B-A3B=$llm" "$embedder" || return
 
   start_engine \
     --log-level "${RAGU_LOG_LEVEL:-TRACE}" \

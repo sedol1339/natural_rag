@@ -93,22 +93,22 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    `run_rest_api`. Запускайте
    процессы только при вызове функции. Используйте `local` для её переменных,
    чтобы настройки не переходили в следующий эксперимент в том же сеансе Bash.
-2. В `run_rest_api` подготовьте модели и завершите функцию вызовом
+2. В `run_rest_api` вызовите `prepare_rest_api "$image" || return`,
+   подготовьте модели и завершите функцию вызовом
    `start_engine` с аргументами сервера. Возвращайте ошибки промежуточных
    шагов через `|| return`, в том числе при ручном запуске без `set -e`.
    - Для локальных моделей используйте
-     `prepare_local_api "$image" "$llm" "$embedder" || return`.
+     `serve_models "$llm" "$embedder" || return`.
      Эмбеддер можно опустить. Пресеты определены в
      [serve_models/presets.py](natural_rag_evals/serve_models/presets.py).
      Формат `пресет=алиас` меняет имя в API, сохраняя каталог весов.
      Для вызова инструментов Qwen добавьте `--tools`.
-     Функция проверяет все модели до `prepare_rest_api` и регистрирует их
-     после подготовки окружения. По умолчанию веса лежат в
+     Функция проверяет все модели до регистрации первой из них в прокси.
+     По умолчанию веса лежат в
      `$MODELS_DIR/<пресет>`, порты Qwen и GTE — 8000 и 8002, GPU задаёт
      `CUDA_VISIBLE_DEVICES` (по умолчанию 0). Для переопределения используйте
      `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS` и аналогичные `EMBEDDING_*`.
-   - Без пресетов сначала вызовите `prepare_rest_api "$image" || return`.
-     Для произвольной модели vLLM используйте `serve_model local "$model" ... || return`
+   - Для произвольной модели vLLM используйте `serve_model local "$model" ... || return`
      с аргументами vLLM и необязательными `MODEL_PATH`, `MODEL_PORT`, `MODEL_GPUS`.
    - Для OpenRouter задайте `OPENROUTER_KEY` до запуска первой модели,
      затем вызовите `serve_model openrouter "$model" || return` с полным ID
@@ -194,7 +194,7 @@ export VLLM_BIN="$HOME/.local/bin/vllm"
 source runs/common.sh
 export OUTPUT_DIR=$(mktemp -d /tmp/natural-rag-model-smoke.XXXXXX)
 configure_llm_proxy
-model_presets serve-presets Qwen3.6-35B-A3B
+serve_models Qwen3.6-35B-A3B
 curl -fs "$LLM_PROXY_URL/v1/models"
 curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
   -H 'Content-Type: application/json' \

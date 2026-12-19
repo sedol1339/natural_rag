@@ -43,21 +43,13 @@ prepare_rest_api() {
   fi
 }
 
-model_presets() (
+serve_models() (
   # Передать в Python также переменные текущего сеанса Bash без export.
   export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
   export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
   export LLM_GPU_MEMORY_UTILIZATION EMBEDDING_GPU_MEMORY_UTILIZATION
-  python -m natural_rag_evals.serve_models.control "$@"
+  python -m natural_rag_evals.serve_models.control serve-presets "$@"
 )
-
-prepare_local_api() {
-  local image=$1
-  shift
-  model_presets check-presets "$@" || return
-  prepare_rest_api "$image" || return
-  model_presets serve-presets "$@"
-}
 
 start_llm_proxy() {
   local deadline=$((SECONDS + 20))

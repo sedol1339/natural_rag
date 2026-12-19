@@ -7,7 +7,8 @@ run_rest_api() {
 run_dense() {
   local chunk_size=$1
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
-  prepare_local_api "${DENSE_IMAGE:-natural-rag-dense}" "$llm" "$embedder" || return
+  prepare_rest_api "${DENSE_IMAGE:-natural-rag-dense}" || return
+  serve_models "$llm" "$embedder" || return
 
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" --answer-model "$llm" \
