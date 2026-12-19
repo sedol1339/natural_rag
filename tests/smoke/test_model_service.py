@@ -142,6 +142,19 @@ class ModelServiceTest(unittest.TestCase):
             else:
                 self.fail("Daemon did not stop")
 
+    def test_local_presets(self):
+        for name in ("Qwen3.6-35B-A3B", "gte-multilingual-base"):
+            (self.root / name).mkdir()
+        with socket.socket() as llm, socket.socket() as embed:
+            llm.bind(("127.0.0.1", 0))
+            embed.bind(("127.0.0.1", 0))
+            self.env.update(MODELS_DIR=str(self.root), LLM_PORT=str(llm.getsockname()[1]),
+                            EMBEDDING_PORT=str(embed.getsockname()[1]))
+        self.shell("prepare_rest_api() { configure_llm_proxy; }; "
+                   "prepare_local_api image Qwen3.6-35B-A3B=answer gte-multilingual-base=embedder")
+        self.wait_file("answer")
+        self.wait_file("embedder")
+
     def test_lifecycle(self):
         self.assertEqual(self.client.post("/admin/models", json={}).status_code, 403)
         serve = "MODEL_GPUS=3 serve_model local test --enforce-eager"

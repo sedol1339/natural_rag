@@ -93,20 +93,23 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    `run_rest_api`. Запускайте
    процессы только при вызове функции. Используйте `local` для её переменных,
    чтобы настройки не переходили в следующий эксперимент в том же сеансе Bash.
-2. В `run_rest_api` вызовите `prepare_rest_api "$image"`, запустите нужные
-   модели и завершите функцию вызовом `start_engine` с аргументами сервера.
-   Возвращайте ошибки промежуточных шагов через `|| return`, в том числе
-   при ручном запуске без `set -e`.
-   - Для локальных моделей требуйте непустую переменную окружения `MODELS_DIR`
-     с путём к каталогу моделей. Для пары моделей вызовите `check_vllm` до
-     `prepare_rest_api`. Для Qwen3.6-35B-A3B вызывайте
-     `serve_qwen_mtp "$llm" || return` с именем
-     `Qwen3.6-35B-A3B` и `MODEL_PATH="$MODELS_DIR/$llm"`.
-     Для эмбеддеров vLLM вызывайте `serve_model local "$model" ... || return`.
-     Аргументы после имени передаются в vLLM.
-     Каталог, порт и GPU можно задать перед вызовом через `MODEL_PATH`,
-     `MODEL_PORT`, `MODEL_GPUS`. По умолчанию используются `$MODELS_DIR/$model`,
-     свободный порт и `CUDA_VISIBLE_DEVICES` (по умолчанию GPU 0).
+2. В `run_rest_api` подготовьте модели и завершите функцию вызовом
+   `start_engine` с аргументами сервера. Возвращайте ошибки промежуточных
+   шагов через `|| return`, в том числе при ручном запуске без `set -e`.
+   - Для локальных моделей используйте
+     `prepare_local_api "$image" "$llm" "$embedder" || return`.
+     Эмбеддер можно опустить. Пресеты определены в
+     [serve_models/presets.py](natural_rag_evals/serve_models/presets.py).
+     Формат `пресет=алиас` меняет имя в API, сохраняя каталог весов.
+     Для вызова инструментов Qwen добавьте `--tools`.
+     Функция проверяет все модели до `prepare_rest_api` и регистрирует их
+     после подготовки окружения. По умолчанию веса лежат в
+     `$MODELS_DIR/<пресет>`, порты Qwen и GTE — 8000 и 8002, GPU задаёт
+     `CUDA_VISIBLE_DEVICES` (по умолчанию 0). Для переопределения используйте
+     `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS` и аналогичные `EMBEDDING_*`.
+   - Без пресетов сначала вызовите `prepare_rest_api "$image" || return`.
+     Для произвольной модели vLLM используйте `serve_model local "$model" ... || return`
+     с аргументами vLLM и необязательными `MODEL_PATH`, `MODEL_PORT`, `MODEL_GPUS`.
    - Для OpenRouter задайте `OPENROUTER_KEY` до запуска первой модели,
      затем вызовите `serve_model openrouter "$model" || return` с полным ID
      провайдера и модели. Зарегистрируйте также вспомогательные модели.
@@ -171,7 +174,7 @@ uvx --from huggingface_hub hf download Qwen/Qwen3.6-35B-A3B \
   --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B"
 ```
 
-Функция `serve_qwen_mtp` в `runs/common.sh` запускает vLLM через `VLLM_BIN`
+Пресет `Qwen3.6-35B-A3B` запускает vLLM через `VLLM_BIN`
 с нативными весами BF16 и встроенной головой MTP на три speculative tokens.
 По умолчанию используются GPU 0, контекст 32768, один активный запрос
 и отключённый thinking. Размер контекста задаёт `LLM_CONTEXT_SIZE`.
@@ -190,8 +193,8 @@ export MODELS_DIR=/mnt/rag-data/models
 export VLLM_BIN="$HOME/.local/bin/vllm"
 source runs/common.sh
 export OUTPUT_DIR=$(mktemp -d /tmp/natural-rag-model-smoke.XXXXXX)
-MODEL_PATH="$MODELS_DIR/Qwen3.6-35B-A3B" MODEL_PORT=8000 MODEL_GPUS=0 \
-  serve_qwen_mtp Qwen3.6-35B-A3B
+configure_llm_proxy
+model_presets serve-presets Qwen3.6-35B-A3B
 curl -fs "$LLM_PROXY_URL/v1/models"
 curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
   -H 'Content-Type: application/json' \

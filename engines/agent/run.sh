@@ -20,19 +20,7 @@ start_agent_sandbox() {
 run_agent_api() {
   local tools=$1
   local llm=Qwen3.6-35B-A3B
-  local models=${MODELS_DIR:-}
-  if [[ -z $models ]]; then
-    printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
-    return 1
-  fi
-  local llm_path=${LLM_MODEL_PATH:-$models/$llm}
-  local llm_port=${LLM_PORT:-8000}
-  local gpus=${CUDA_VISIBLE_DEVICES-0}
-
-  check_vllm "$llm_path" "$llm_port" || return
-  prepare_rest_api "${AGENT_IMAGE:-natural-rag-agent}" || return
-  MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
-    serve_qwen_mtp "$llm" --enable-auto-tool-choice --tool-call-parser qwen3_coder || return
+  prepare_local_api "${AGENT_IMAGE:-natural-rag-agent}" "$llm" --tools || return
   start_agent_sandbox "$tools" || { stop_rest_api 1; return 1; }
   start_engine --tools "$tools" --llm-model "$llm" \
     --openai-base-url "$LLM_PROXY_URL/v1" \

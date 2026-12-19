@@ -43,28 +43,20 @@ prepare_rest_api() {
   fi
 }
 
-check_vllm() {
-  # Один сервер: path port. Два сервера: path path port port.
-  local path port
-  local paths=("$1") ports=("$2")
-  if (( $# == 4 )); then
-    paths=("$1" "$2")
-    ports=("$3" "$4")
-  fi
-  for path in "${paths[@]}"; do
-    [[ -d $path ]] || { printf 'Каталог модели не найден: %s\n' "$path" >&2; return 1; }
-  done
-  for port in "${ports[@]}"; do
-    if [[ ! $port =~ ^[1-9][0-9]{0,4}$ || $port == "${LLM_PROXY_PORT:-8100}" ]] ||
-       (( port > 65535 || port == ENGINE_PORT )); then
-      printf 'Недопустимый порт vLLM: %s\n' "$port" >&2
-      return 2
-    fi
-  done
-  if (( ${#ports[@]} == 2 )) && [[ ${ports[0]} == "${ports[1]}" ]]; then
-    printf 'Для моделей нужны разные порты.\n' >&2
-    return 2
-  fi
+model_presets() (
+  # Передать в Python также переменные текущего сеанса Bash без export.
+  export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
+  export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
+  export LLM_GPU_MEMORY_UTILIZATION EMBEDDING_GPU_MEMORY_UTILIZATION
+  python -m natural_rag_evals.serve_models.control "$@"
+)
+
+prepare_local_api() {
+  local image=$1
+  shift
+  model_presets check-presets "$@" || return
+  prepare_rest_api "$image" || return
+  model_presets serve-presets "$@"
 }
 
 start_llm_proxy() {
@@ -106,19 +98,6 @@ serve_model() {
   MODELS_DIR=${MODELS_DIR:-} CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES-0} \
     OPENROUTER_KEY=${OPENROUTER_KEY:-} OPENROUTER_PROXY=${OPENROUTER_PROXY:-} \
     python -m natural_rag_evals.serve_models.control serve "$@"
-}
-
-serve_qwen_mtp() {
-  local model=$1
-  shift
-  serve_model local "$model" \
-    --dtype bfloat16 --language-model-only \
-    --gpu-memory-utilization "${LLM_GPU_MEMORY_UTILIZATION:-0.92}" \
-    --max-model-len "${LLM_CONTEXT_SIZE:-32768}" --max-num-seqs 1 \
-    --disable-prefix-caching --default-chat-template-kwargs '{"enable_thinking":false}' \
-    --generation-config vllm \
-    --override-generation-config '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}' \
-    --speculative-config '{"method":"mtp","num_speculative_tokens":3}' "$@"
 }
 
 stop_models() {

@@ -34,24 +34,13 @@ start_wikontic_qdrant() {
 
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B}
-  local models=${MODELS_DIR:-}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
-  if [[ -z $models ]]; then
-    printf 'Укажите каталог локальных моделей в MODELS_DIR.\n' >&2
-    return 1
-  fi
-  local llm_path=${LLM_MODEL_PATH:-$models/Qwen3.6-35B-A3B}
-  local llm_port=${LLM_PORT:-8000} gpus=${CUDA_VISIBLE_DEVICES-0}
-
-  check_vllm "$llm_path" "$llm_port" || return
-  prepare_rest_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" || return
+  prepare_local_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" "Qwen3.6-35B-A3B=$llm" || return
   if [[ -z $qdrant_url ]]; then
     start_wikontic_qdrant || { stop_rest_api 1; return 1; }
   else
     engine_docker_args+=(--env WIKONTIC_QDRANT_API_KEY)
   fi
-  MODEL_PATH="$llm_path" MODEL_PORT="$llm_port" MODEL_GPUS="${LLM_GPUS-$gpus}" \
-    serve_qwen_mtp "$llm" || return
 
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" \

@@ -6,6 +6,8 @@ import sys
 
 import httpx
 
+from .presets import resolve_presets
+
 
 def token_path(port):
     directory = Path(os.getenv("XDG_RUNTIME_DIR") or Path.home() / ".cache")
@@ -14,8 +16,13 @@ def token_path(port):
 
 def main(command, *args):
     port = int(os.getenv("LLM_PROXY_PORT", "8100"))
-    token = token_path(port).read_text()
-    payload = {"root": os.getenv("LLM_PROXY_ROOT") or None}
+    if command in {"check-presets", "serve-presets"}:
+        models = resolve_presets(args, port)
+        if command == "serve-presets":
+            for model in models:
+                post(port, "models", model)
+        return
+    payload = {}
     endpoint = command
     if command == "serve":
         backend, model, *options = args
@@ -36,6 +43,12 @@ def main(command, *args):
         payload["log_embeddings"] = os.getenv("LLM_LOG_EMBEDDINGS") == "full"
     elif command not in {"models/stop", "models/release"}:
         raise ValueError("unknown command")
+    post(port, endpoint, payload)
+
+
+def post(port, endpoint, payload):
+    token = token_path(port).read_text()
+    payload["root"] = os.getenv("LLM_PROXY_ROOT") or None
     response = httpx.post(f"http://127.0.0.1:{port}/admin/{endpoint}", json=payload,
                           headers={"Authorization": "Bearer " + token},
                           trust_env=False, timeout=None)
