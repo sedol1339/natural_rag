@@ -11,7 +11,7 @@ ENGINES = (
     "hipporag",
     "nano_graphrag",
     "ragu",
-    "baseline",
+    "hierarchical",
     "wikontic",
 )
 

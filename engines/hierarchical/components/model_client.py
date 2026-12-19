@@ -13,7 +13,7 @@ class LLM(Protocol):
 
 
 class OpenAILLM:
-    """The structured and text completions needed by the Baseline pipeline."""
+    """The structured and text completions needed by the Hierarchical pipeline."""
 
     def __init__(self, client, model_name: str, max_completion_tokens: int):
         self.client = client

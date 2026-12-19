@@ -1,4 +1,4 @@
-"""Serve one Baseline index through the Natural RAG engine API."""
+"""Serve one Hierarchical index through the Natural RAG engine API."""
 
 import asyncio
 from dataclasses import dataclass
@@ -25,7 +25,7 @@ from components.answer import generate_answer
 from components.entry_models import Entry
 from components.model_client import OpenAILLM
 from components.tree import TreeKnowledgeBase
-from components.vector_index import EMBEDDING_MODEL, EMBEDDING_REVISION
+from components.vector_index import EMBEDDING_MODEL, VectorIndex
 
 
 LOG = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ def validate_params(params, operation):
     return top_k
 
 
-class BaselineServer(EngineServer):
+class HierarchicalServer(EngineServer):
     request_timeout = None
 
     def __init__(self, address, index_dir, settings):
@@ -65,12 +65,13 @@ class BaselineServer(EngineServer):
         self.build_settings = {
             "llm_model": settings.llm_model,
             "max_completion_tokens": settings.max_completion_tokens,
-            "embedding_model": EMBEDDING_MODEL,
-            "embedding_revision": EMBEDDING_REVISION,
+            "embedding_model": settings.embed_model,
+            "embed_base_url": settings.embed_base_url,
         }
         self.manifest = None
         self.base = None
         self.client = None
+        self.embedder = None
         self.index_fd = None
         self.runner = asyncio.Runner()
         super().__init__(address, bind_and_activate=False)
@@ -78,9 +79,12 @@ class BaselineServer(EngineServer):
             index_dir.mkdir(parents=True, exist_ok=True)
             self.index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            from openai import OpenAI
+
+            self.embedder = OpenAI(base_url=settings.embed_base_url, api_key=settings.embed_api_key)
             if can_open_index(self.index_path, self.staging_path):
                 self.manifest, entries = self.read_index(self.index_path)
-                self.base = TreeKnowledgeBase.from_entries(entries)
+                self.base = TreeKnowledgeBase.from_entries(entries, self.vector_index())
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -94,6 +98,8 @@ class BaselineServer(EngineServer):
                     self.runner.run(self.client.close())
         finally:
             try:
+                if self.embedder is not None:
+                    self.embedder.close()
                 super().server_close()
             finally:
                 if self.index_fd is not None:
@@ -109,13 +115,16 @@ class BaselineServer(EngineServer):
             )
         return OpenAILLM(self.client, model, self.settings.max_completion_tokens)
 
+    def vector_index(self):
+        return VectorIndex(self.embedder, self.settings.embed_model)
+
     def read_index(self, path):
         saved = parse_json(path.read_bytes())
         entries = [Entry.model_validate(row, strict=True) for row in saved["entries"]]
         return saved["manifest"], entries
 
     def health(self):
-        return index_health("baseline", self.manifest)
+        return index_health("hierarchical", self.manifest)
 
     def build(self, request):
         params = request.get("params")
@@ -131,7 +140,7 @@ class BaselineServer(EngineServer):
             from components.build import build_base_from_docs
 
             self.staging_path.touch(exist_ok=False)
-            base = TreeKnowledgeBase()
+            base = TreeKnowledgeBase(self.vector_index())
             llm = self.llm(self.settings.llm_model)
             started = perf_counter()
             self.runner.run(build_base_from_docs(llm, base, documents))
@@ -147,8 +156,8 @@ class BaselineServer(EngineServer):
             self.staging_path.replace(self.index_path)
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
-            LOG.exception("Baseline index build failed")
-            raise APIError(500, "Baseline index build failed; see server logs") from exc
+            LOG.exception("Hierarchical index build failed")
+            raise APIError(500, "Hierarchical index build failed; see server logs") from exc
         self.base = base
         self.manifest = manifest
         return {
@@ -160,7 +169,7 @@ class BaselineServer(EngineServer):
     def answer(self, request):
         top_k = validate_params(request.get("params"), "answer")
         if self.manifest is None:
-            raise APIError(409, "no ready Baseline index")
+            raise APIError(409, "no ready Hierarchical index")
         if request.get("index_id") != self.manifest["index_id"]:
             raise APIError(409, "index_id does not match the open index")
         question = request.get("question")
@@ -174,8 +183,8 @@ class BaselineServer(EngineServer):
                 agent_description=self.manifest.get("agent_description"),
             ))
         except Exception as exc:
-            LOG.exception("Baseline answer failed")
-            raise APIError(500, "Baseline answer failed; see server logs") from exc
+            LOG.exception("Hierarchical answer failed")
+            raise APIError(500, "Hierarchical answer failed; see server logs") from exc
         result = {"answer": answer, "extra": context}
         if request["params"].get("debug"):
             result["extra"]["debug"] = {
@@ -190,21 +199,28 @@ def main():
     parser = server_parser(__doc__)
     parser.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
-    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "mistralai/mistral-medium-3"))
-    parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
+    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
+    parser.add_argument("--embed-api-key", default=os.environ.get("EMBED_API_KEY"))
+    parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", EMBEDDING_MODEL))
+    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "Qwen3.6-35B-A3B"))
+    parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "Qwen3.6-35B-A3B"))
     parser.add_argument(
-        "--max-completion-tokens", type=int, default=os.environ.get("MAX_COMPLETION_TOKENS", "100000"),
+        "--max-completion-tokens", type=int, default=os.environ.get("MAX_COMPLETION_TOKENS", "16384"),
     )
     args = parser.parse_args()
-    if not args.openai_api_key:
-        parser.error("OPENAI_API_KEY is required")
+    args.openai_base_url = args.openai_base_url.rstrip("/")
+    args.embed_base_url = (args.embed_base_url or args.openai_base_url).rstrip("/")
+    if not args.embed_api_key and args.embed_base_url == args.openai_base_url:
+        args.embed_api_key = args.openai_api_key
+    if not args.openai_api_key or not args.embed_api_key:
+        parser.error("set OPENAI_API_KEY and, for a separate embedding endpoint, EMBED_API_KEY")
     if args.max_completion_tokens < 1:
         parser.error("--max-completion-tokens must be positive")
 
     try:
-        run_server(lambda: BaselineServer((args.host, args.port), args.index_dir, args))
+        run_server(lambda: HierarchicalServer((args.host, args.port), args.index_dir, args))
     except Exception as exc:
-        parser.exit(1, f"Cannot serve Baseline index: {exc}\n")
+        parser.exit(1, f"Cannot serve Hierarchical index: {exc}\n")
 
 
 if __name__ == "__main__":

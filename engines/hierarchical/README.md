@@ -1,27 +1,37 @@
-# Baseline
+# Hierarchical
 
 Безграфовый tree-structured RAG.
 
+## Запуск эксперимента
+
+Конфиг [`hierarchical`](configs/hierarchical.sh) запускает локальную
+`Qwen3.6-35B-A3B` через vLLM для построения дерева и генерации ответов.
+Эмбеддинги рассчитывает `gte-multilingual-base` через vLLM (как в dense). Команды эксперимента находятся
+в [`runs/all_experiments.sh`](../../runs/all_experiments.sh) (`RUN_HIERARCHICAL=1`).
+
 ## HTTP-сервер
 
-Образ фиксирует Python 3.12 и CPU-окружение Linux x86_64. При сборке
-скачивается зафиксированная ревизия `sentence-transformers/all-MiniLM-L6-v2`.
-Задайте `OPENAI_API_KEY` в `.env.baseline` и выполните команды из корня
+Образ фиксирует Python 3.12 и CPU-окружение Linux x86_64. Модели доступны через OpenAI-совместимые API.
+Задайте `OPENAI_BASE_URL` и `OPENAI_API_KEY` в `.env.hierarchical` для API
+модели и выполните команды из корня
 репозитория.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-baseline engines/baseline
-index="$PWD/generated/baseline-http/bl_tiny/index"
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-hierarchical engines/hierarchical
+index="$PWD/generated/hierarchical-http/bl_tiny/index"
 mkdir -p "$index"
-docker run --rm --env-file .env.baseline -p 127.0.0.1:8080:8080 \
-  -v "$index:/index" natural-rag-baseline
+docker run --rm --env-file .env.hierarchical -p 127.0.0.1:8080:8080 \
+  -v "$index:/index" natural-rag-hierarchical
 ```
 
 Сервер принимает `OPENAI_BASE_URL` и `OPENAI_API_KEY`, `LLM_MODEL` для
-сборки дерева (по умолчанию `mistralai/mistral-medium-3`),
-`ANSWER_MODEL` для ответов (по умолчанию `gpt-4o-mini`) и
-`MAX_COMPLETION_TOKENS` для обоих вызовов. Модель сборки должна
-поддерживать структурированные ответы по JSON Schema.
+сборки дерева (по умолчанию `Qwen3.6-35B-A3B`),
+`ANSWER_MODEL` для ответов (по умолчанию `Qwen3.6-35B-A3B`) и
+`MAX_COMPLETION_TOKENS` для обоих вызовов (по умолчанию 16384).
+Модель сборки должна поддерживать структурированные ответы по JSON Schema.
+Для эмбеддингов задайте `EMBED_MODEL` (по умолчанию `gte-multilingual-base`),
+`EMBED_BASE_URL` (по умолчанию `OPENAI_BASE_URL`) и `EMBED_API_KEY`
+(при общем URL используется `OPENAI_API_KEY`).
 
 Во втором терминале проверьте состояние индекса. После сборки ожидается
 `state=ready`.
@@ -34,12 +44,12 @@ curl -fsS http://127.0.0.1:8080/v1/health
 
 ```bash
 data=(--dataset-path datasets/bl_tiny)
-answers=generated/baseline-http/bl_tiny/answers
+answers=generated/hierarchical-http/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
 python -m natural_rag_evals index "${data[@]}" "${api[@]}"
 python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"top_k":5}'
 python -m natural_rag_evals evaluate "${data[@]}" --base-url https://api.openai.com/v1 \
-  --answers-dir "$answers" --out generated/baseline-http/bl_tiny/evals
+  --answers-dir "$answers" --out generated/hierarchical-http/bl_tiny/evals
 ```
 
 Для `POST /v1/index` передаётся пустой объект параметров. Необязательное
@@ -53,4 +63,4 @@ python -m natural_rag_evals evaluate "${data[@]}" --base-url https://api.openai.
 записей. Если у вас сохранился только `entries.pkl`, пересоберите индекс
 из датасета через `natural_rag_evals index`. При повторном запросе сервер
 очистит каталог перед сборкой.
-Серверный адаптер находится в [`engines/baseline/serve.py`](serve.py).
+Серверный адаптер находится в [`engines/hierarchical/serve.py`](serve.py).

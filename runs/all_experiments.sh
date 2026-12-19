@@ -78,6 +78,20 @@ if [[ ${RUN_DENSE_NO_AGENT_DESCRIPTION:-0} == 1 ]]; then
   stop_models
 fi
 
+# Hierarchical, Qwen3.6-35B-A3B для индексации и инференса. Включить явно.
+if [[ ${RUN_HIERARCHICAL:-0} == 1 ]]; then
+  DATASET_NAME=${HIERARCHICAL_DATASET:-bl_medium}
+  source engines/hierarchical/configs/hierarchical.sh
+  source runs/set_paths.sh
+  run_rest_api
+  python -m natural_rag_evals index --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR"
+  stop_rest_api
+  source runs/serve_judge.sh
+  python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+  stop_models
+fi
+
 # FastGraphRAG, Qwen3.6-35B-A3B и локальный эмбеддер
 DATASET_NAME=bl_medium
 source engines/fast_graphrag/configs/fast_graphrag.sh

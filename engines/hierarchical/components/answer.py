@@ -13,7 +13,7 @@ async def generate_answer(
     llm: LLM, base: TreeKnowledgeBase, question: str, *, top_k: int = 5,
     agent_description: str | None = None,
 ) -> tuple[str, dict]:
-    # TODO: Весь текущий путь инференса Baseline временный. Полностью заменить
+    # TODO: Весь текущий путь инференса Hierarchical временный. Полностью заменить
     # подбор контекста и генерацию ответа при реализации целевого инференса.
     if top_k < 1:
         raise ValueError("top_k must be positive")

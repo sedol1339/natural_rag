@@ -1,4 +1,4 @@
-"""Exercise the shared CLI with Baseline, real MiniLM and fixed completions."""
+"""Exercise the shared CLI with Hierarchical, fixed embeddings and completions."""
 
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,11 +18,11 @@ from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = ROOT / "engines/baseline"
+ENGINE = ROOT / "engines/hierarchical"
 DATASET = ROOT / "tests/fixtures/demo"
 AGENT_DESCRIPTION = "You answer questions about visitor attractions."
-ENGINE_PYTHON = os.environ.get("NATURAL_RAG_BASELINE_PYTHON", str(ENGINE / ".venv/bin/python"))
-IMAGE = os.environ.get("NATURAL_RAG_BASELINE_IMAGE")
+ENGINE_PYTHON = os.environ.get("NATURAL_RAG_HIERARCHICAL_PYTHON", str(ENGINE / ".venv/bin/python"))
+IMAGE = os.environ.get("NATURAL_RAG_HIERARCHICAL_IMAGE")
 ANSWERS = {
     "When does the observatory open?": "The observatory opens at dusk.",
     "When does the garden close?": "The garden closes at sunset.",
@@ -66,6 +66,22 @@ class Provider(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if self.path == "/v1/embeddings":
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.server.embedding_calls.append(request["model"])
+            rows = []
+            for index, value in enumerate(request["input"]):
+                text = value.lower()
+                vector = [float("observatory" in text), float("garden" in text), 0.1]
+                rows.append({"object": "embedding", "index": index, "embedding": vector})
+            data = json.dumps({"object": "list", "model": request["model"], "data": rows,
+                               "usage": {"prompt_tokens": 1, "total_tokens": 1}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path != "/v1/chat/completions":
             self.send_error(404)
             return
@@ -99,6 +115,7 @@ class Provider(BaseHTTPRequestHandler):
 def provider():
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         server.calls = []
+        server.embedding_calls = []
         server.errors = []
         thread = Thread(target=server.serve_forever)
         thread.start()
@@ -124,9 +141,9 @@ def engine(index, env):
     container = None
     flags = ["--host", "127.0.0.1", "--port", str(port)]
     if IMAGE:
-        container = f"baseline-test-{uuid4().hex[:12]}"
+        container = f"hierarchical-test-{uuid4().hex[:12]}"
         docker_env = [
-            item for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "ANSWER_MODEL")
+            item for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "ANSWER_MODEL", "EMBED_BASE_URL", "EMBED_API_KEY", "EMBED_MODEL")
             for item in ("--env", key)
         ]
         security = run(["docker", "info", "--format", "{{json .SecurityOptions}}"], env).stdout
@@ -160,9 +177,9 @@ def engine(index, env):
             raise AssertionError(log.read_text())
 
 
-class BaselineAPITest(unittest.TestCase):
+class HierarchicalAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
-        with TemporaryDirectory(prefix="baseline-api-") as directory, provider() as stub:
+        with TemporaryDirectory(prefix="hierarchical-api-") as directory, provider() as stub:
             out = Path(directory)
             dataset = copytree(DATASET, out / DATASET.name)
             (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
@@ -175,7 +192,9 @@ class BaselineAPITest(unittest.TestCase):
                 "OPENAI_API_KEY": "fixture",
                 "LLM_MODEL": "fixture-build",
                 "ANSWER_MODEL": "fixture-answer",
-                "HF_HUB_OFFLINE": "1",
+                "EMBED_BASE_URL": f"http://127.0.0.1:{stub.server_port}/v1",
+                "EMBED_API_KEY": "fixture",
+                "EMBED_MODEL": "fixture-embedder",
                 "OMP_NUM_THREADS": "1",
                 "OPENBLAS_NUM_THREADS": "1",
             }
@@ -204,6 +223,8 @@ class BaselineAPITest(unittest.TestCase):
                     client.answer(health["index_id"], next(iter(ANSWERS)), {"top_k": True})
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url, "--params", '{"top_k":1,"debug":true}'], env)
             self.assertEqual(stub.calls[calls_before_restart:], ["fixture-answer", "fixture-answer"])
+            self.assertTrue(stub.embedding_calls)
+            self.assertEqual(set(stub.embedding_calls), {"fixture-embedder"})
             self.assertFalse(stub.errors, stub.errors)
             self.assertEqual((index / "index.json").read_bytes(), before)
             results = out / "results" / DATASET.name

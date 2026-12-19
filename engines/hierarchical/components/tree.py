@@ -17,13 +17,13 @@ class TreeKnowledgeBase:
     its name, summary, or full text.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, vector_index: VectorIndex) -> None:
         self._entries: dict[str, Entry] = {}
-        self._vector_index = VectorIndex()
+        self._vector_index = vector_index
 
     @classmethod
-    def from_entries(cls, entries: Iterable[Entry]) -> TreeKnowledgeBase:
-        base = cls()
+    def from_entries(cls, entries: Iterable[Entry], vector_index: VectorIndex) -> TreeKnowledgeBase:
+        base = cls(vector_index)
         for entry in entries:
             base.add_or_replace_entry(entry)
         base.check_if_entry_tree_valid()
