@@ -37,7 +37,7 @@ def model_output(request):
             text = prompt.split("The document:\n\n", 1)[1].split("<document end>", 1)[0].strip()
             name = text.split()[1]
             return json.dumps({"entries": [
-                {"name": name, "summary": text, "text": text, "keywords": [name], "parent": None},
+                {"name": name, "summary": text, "text": text, "keywords": [name], "parent": "Attractions"},
             ]})
         new_entries = prompt.split("New entries:\n\n", 1)[1].split("\n\nThe database excerpt:", 1)[0]
         return json.dumps({"entries": [json.loads(line) for line in new_entries.splitlines()]})
@@ -52,12 +52,17 @@ def model_output(request):
         AGENT_DESCRIPTION + "\n\nAnswer the question using the provided tree entries."
     ):
         raise ValueError("Answer system prompt is missing the indexed agent description")
-    query = json.loads(prompt)
-    if set(query) != {"question", "entries"}:
-        raise ValueError("Unexpected answer request fields")
-    answer = ANSWERS[query["question"]]
-    if [entry["text"] for entry in query["entries"]] != [answer]:
-        raise ValueError(f"No matching top entry for {query['question']}")
+    question, _, tree = prompt.removeprefix("Question: ").partition("\n\nTree:\n")
+    answer = ANSWERS[question]
+    name = answer.split()[1]
+    expected = (
+        "<root>\n"
+        "└── Attractions: Attractions\n"
+        "    ├── (1 more child entries not shown)\n"
+        f"    └── {name}: {answer}"
+    )
+    if tree != expected:
+        raise ValueError(f"Unexpected tree for {question}: {tree!r}")
     return answer
 
 
@@ -247,9 +252,11 @@ class HierarchicalAPITest(unittest.TestCase):
                 record = json.loads((results / "answers" / f"{idx}.json").read_text())
                 self.assertEqual(record["answer"], answer)
                 context = record["extra"]
-                self.assertEqual([entry["text"] for entry in context["context"]], [answer])
+                self.assertEqual([entry["name"] for entry in context["context"]], ["Attractions", answer.split()[1]])
+                self.assertEqual(context["context"][1]["text"], answer)
+                self.assertEqual([match["name"] for match in context["matches"]], [answer.split()[1]])
                 debug = context["debug"]
-                self.assertEqual([entry["text"] for entry in debug["fragments"]], [answer])
+                self.assertEqual(debug["fragments"], context["context"])
                 self.assertEqual(debug["matches"], context["matches"])
                 self.assertGreaterEqual(debug["answer_seconds"], 0)
 

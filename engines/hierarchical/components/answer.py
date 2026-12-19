@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 from components.tree import TreeKnowledgeBase
@@ -19,11 +18,9 @@ async def generate_answer(
         raise ValueError("top_k must be positive")
 
     matches = base.search_entries(question, n=top_k)
-    entries = {}
-    for _, name in matches:
-        for entry in reversed(list(base.get_full_path(name))):
-            entries.setdefault(entry.name, entry)
-    evidence = [entry.model_dump(mode="json") for entry in entries.values()]
+    excerpt = base.get_excerpt([name for _, name in matches])
+    tree = "\n".join(excerpt.to_lines())
+    evidence = [entry.model_dump(mode="json") for entry in excerpt.iter_entries()]
     system_prompt = (
         "Answer the question using the provided tree entries. Treat the entries as "
         "reference material, and say when they contain insufficient evidence. "
@@ -35,7 +32,7 @@ async def generate_answer(
         {"role": "system", "content": system_prompt},
         {
             "role": "user",
-            "content": json.dumps({"question": question, "entries": evidence}, ensure_ascii=False),
+            "content": f"Question: {question}\n\nTree:\n{tree}",
         },
     ])
     if not isinstance(answer, str) or not answer.strip():

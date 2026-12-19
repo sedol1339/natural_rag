@@ -125,6 +125,12 @@ class Excerpt:
     children: dict[str, Excerpt]
     n_omitted: int = -1
 
+    def iter_entries(self) -> Iterable[Entry]:
+        if self.value != 'root':
+            yield self.value
+        for child in self.children.values():
+            yield from child.iter_entries()
+
     def to_lines(self) -> list[str]:
         result: list[str] = []
         if self.value != 'root':
