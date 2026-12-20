@@ -11,7 +11,7 @@ from dotenv import dotenv_values
 
 from .queue import HERE, ROOT, JobInactive, now
 from .results import checked_path, flags
-from .transport import Offline, Remote, clear_previous
+from .transport import Offline, Remote, clear_previous, run_process
 
 
 def run(queue, remote, job):
@@ -23,9 +23,10 @@ def run(queue, remote, job):
         with queue.log(job).open("ab") as log:
             log.write(f"=== deploy ===\n{sha}\n".encode())
             log.flush()
-            sp.run(["git", "push", "origin", f"{sha}:refs/heads/oleg"], cwd=ROOT, check=True,
-                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=120,
-                   stdout=log, stderr=sp.STDOUT)
+            cmd = ["git", "push", "origin", f"{sha}:refs/heads/oleg"]
+            if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log,
+                                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}):
+                raise RuntimeError(f"git push: код {code}")
         if job['start_at'] == 'index':
             clear_previous(queue, job)
         queue.update(job, revision=sha)
@@ -48,6 +49,9 @@ def copy_stage(queue, remote, job, *, index_only):
 
 def evaluate(queue, job):
     directory = checked_path(queue.generated, job["dataset"], job["config"])
+    if job["cancel_requested"] and not all(flags(directory)):
+        queue.finish_cancel(job)
+        return
     if not all(flags(directory)[:2]):
         raise RuntimeError("На VPS нет готового индекса или ответов")
     if (directory / "evals/.done").is_file():
@@ -65,14 +69,17 @@ def evaluate(queue, job):
     with queue.log(job).open("a") as log:
         print("\n=== evaluate · VPS ===", file=log, flush=True)
         cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory)]
-        with sp.Popen(cmd, cwd=ROOT, env=env, stdout=sp.PIPE, stderr=sp.STDOUT,
-                      text=True, errors="replace") as proc:
-            for line in proc.stdout:
+
+        def consume(stream):
+            for line in stream:
                 log.write(line.replace(settings["OPENROUTER_KEY"], "[redacted]"))
                 log.flush()
                 if match := re.search(r"Judge (\d+/\d+)", line):
                     queue.progress[job["id"]] = match[1]
-    if proc.returncode or not all(flags(directory)):
+
+        code = run_process(queue, job, cmd, cwd=ROOT, env=env, stdout=sp.PIPE,
+                           text=True, errors="replace", consume=consume)
+    if code or not all(flags(directory)):
         raise RuntimeError("Не удалось завершить оценку на VPS. Ответы сохранены")
     queue.evaluated(job)
 
@@ -137,6 +144,11 @@ class Workers:
                 if self.hosts.get(host, {}).get("state") == "offline":
                     # Keep the button available during a potentially slow reconnect.
                     remote.command("true")
+                if job["cancel_requested"]:
+                    remote.stop(job)
+                    queue.finish_cancel(job)
+                    refresh = 0
+                    continue
                 with queue.running(job):
                     self.hosts[host] = dict(state="busy", ready=self.hosts.get(host, {}).get("ready", {}))
                 logging.info("Запуск #%s %s на %s", job["id"], job["config"], host)

@@ -1,9 +1,13 @@
 """SSH only starts and observes a transient unit. Losing the connection is safe."""
+from contextlib import suppress
 import json
+import os
 from pathlib import Path
 import shlex
 import shutil
+import signal
 import subprocess as sp
+from threading import Thread
 import time
 
 from .queue import BENCHMARKS, HERE, STAGES, fingerprint
@@ -31,12 +35,27 @@ d="$HOME/.local/state/natural-rag-runner/$1"
 unit="natural-rag-$1"
 shift
 mkdir -p "${d%/*}"
+exec 9>"$d.lock"
+flock 9
 if mkdir "$d" 2>/dev/null; then
     cat > "$d/run.sh"
     systemd-run --user --quiet --collect --unit="$unit" \
         -p TimeoutStopSec=90 -p KillMode=control-group \
         /usr/bin/flock -n -o "$PWD/.git/ya.lock" /bin/bash "$d/run.sh" "$@"
 fi
+"""
+
+# Serialize with an SSH launch that may still be in flight after disconnection.
+STOP = r"""
+set -eu
+d="$HOME/.local/state/natural-rag-runner/$1"
+mkdir -p "${d%/*}"
+exec 9>"$d.lock"
+flock 9
+mkdir -p "$d"
+unit="natural-rag-$1.service"
+state=$(systemctl --user show -p LoadState --value "$unit")
+if [[ $state != not-found ]]; then systemctl --user stop "$unit"; fi
 """
 
 POLL = r"""
@@ -69,6 +88,35 @@ if [[ -f log ]]; then tail -c "+$2" log | head -c 262144; fi
 """
 
 
+def run_process(queue, job, cmd, *, timeout=None, consume=None, **options):
+    """Stop the entire local command group even when the child is silent."""
+    queue.check_running(job)
+    started = time.monotonic()
+    with sp.Popen(cmd, start_new_session=True, stderr=sp.STDOUT, **options) as proc:
+        if consume:
+            reader = Thread(target=consume, args=(proc.stdout,))
+            reader.start()
+        try:
+            while True:
+                try:
+                    return proc.wait(timeout=1)
+                except sp.TimeoutExpired:
+                    queue.check_running(job)
+                    if timeout and time.monotonic() - started >= timeout:
+                        raise sp.TimeoutExpired(cmd, timeout)
+        except BaseException:
+            with suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGTERM)
+                with suppress(sp.TimeoutExpired):
+                    proc.wait(timeout=15)
+                # The shell can exit before a child that still holds the log pipe.
+                os.killpg(proc.pid, signal.SIGKILL)
+            raise
+        finally:
+            if consume:
+                reader.join()
+
+
 class Offline(Exception):
     pass
 
@@ -90,6 +138,15 @@ class Remote:
             error = Offline if proc.returncode == 255 else RuntimeError
             raise error(proc.stderr.decode(errors="replace").strip() or f"ssh: {proc.returncode}")
         return proc.stdout
+
+    def stop(self, job):
+        if not job["revision"] or job["stage"] in ("copy_index", "copy"):
+            return
+        index = job["start_at"] == "index" and job["stage"] != "infer"
+        try:
+            self.command(STOP, job["token"] + ("-index" if index else ""))
+        except RuntimeError as exc:
+            raise Offline(f"Не удалось подтвердить остановку запуска: {exc}") from exc
 
     def inventory(self):
         probe = """
@@ -118,7 +175,8 @@ class Remote:
                str(source) + "/", f"{self.target}:{staging}/"]
         with queue.log(job).open("a") as log:
             print("Передаю сохранённый индекс с VPS на A100", file=log, flush=True)
-            sp.run(cmd, check=True, stdout=log, stderr=sp.STDOUT)
+            if code := run_process(queue, job, cmd, stdout=log):
+                raise RuntimeError(f"Передача индекса: rsync, код {code}")
 
     def follow(self, queue, job, *, index_only=False):
         log = queue.log(job)
@@ -129,6 +187,7 @@ class Remote:
         offset = queue.state / f"{job['id']}{suffix}.offset"
         start = int(offset.read_text()) if offset.exists() else 0
         while True:
+            queue.check_running(job)
             header, _, chunk = self.command(
                 POLL, unit, start + 1, job["dataset"], job["config"]
             ).partition(b"\n")
@@ -138,6 +197,7 @@ class Remote:
                     raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
                 if phase == "infer":
                     self.upload_index(queue, job)
+                queue.check_running(job)
                 self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
                              job["dataset"], job["confirmed"], job["base"] or "-",
                              job["manifest"] or "-", phase, job["token"],
@@ -198,11 +258,11 @@ class Remote:
                f"{self.target}:{path}", str(incoming) + "/"]
         with queue.log(job).open("ab") as log:
             for attempt in range(3):
-                result = sp.run(cmd, stdout=log, stderr=sp.STDOUT, timeout=7200)
-                if not result.returncode:
+                code = run_process(queue, job, cmd, stdout=log, timeout=7200)
+                if not code:
                     break
                 if attempt == 2:
-                    raise RuntimeError(f"rsync: код {result.returncode}")
+                    raise RuntimeError(f"rsync: код {code}")
                 time.sleep(5)
         with queue.running(job):
             previous = publish(incoming, dest, job, index_only=index_only)

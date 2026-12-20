@@ -1,13 +1,14 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const labels = {idle:"Свободна", busy:"Занята", offline:"Нет связи", queued:"В очереди",
-  running:"В работе", done:"Готово", failed:"Ошибка", cancelled:"Снято",
+  running:"В работе", done:"Готово", failed:"Ошибка", cancelled:"Отменено", cancelling:"Отмена…",
   deploy:"Коммит", build:"Сборка", clean:"Очистка", index:"Индекс", infer:"Инференс",
   evaluate:"Оценка · VPS", copy_index:"Копия индекса", copy:"Копия ответов"};
-let key = sessionStorage.keyValue || "", dataset = "bl_medium", state, selected, offset = 0;
+let key = sessionStorage.keyValue || "", dataset = "bl", state, selected, offset = 0;
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
 const stamp = date => new Date(date).toLocaleString("ru-RU");
+const statusOf = job => job.status==="running" && job.cancel_requested ? "cancelling" : job.status;
 const badge = status => `<b class="${status}">${labels[status]}</b>`;
 
 function logout(){
@@ -26,7 +27,7 @@ async function api(url, body){
     sessionStorage.clear();
     key = "";
     $("dashboardsDialog").close();
-    document.querySelector("main").hidden = $("logout").hidden = true;
+    document.querySelector("main").hidden = $("logout").hidden = $("openDashboards").hidden = true;
     $("login").hidden = false;
     throw Error("Неверный ключ доступа");
   }
@@ -46,7 +47,7 @@ function renderConfigs(){
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
-    const action = busy ? labels[busy.status] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
+    const action = busy ? labels[statusOf(busy)] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
     const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
     return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
@@ -71,14 +72,14 @@ function render(){
   const job=jobs.find(j=>j.id===selected)||order[0];
   if(job) selected=job.id;
   $("history").innerHTML=order.map(j=>{
-    const button=j.status==="queued"?'<button data-op="cancel">Снять</button>':
-      j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
+    const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Отменить</button>':"";
+    const button=j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
     const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
       h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
       <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с индексом "+j.base:""}</small></div>
-      ${badge(j.status)}${button}</div>`;
+      ${badge(statusOf(j))}${cancel}${button}</div>`;
   }).join("")||"Пока нет запусков";
   $("details").hidden=!job;
   if(!job) return;
@@ -89,8 +90,8 @@ function render(){
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
     const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && ["index","copy_index"].includes(s);
     if(skipped) return `<span class="skipped" title="Этап пропущен">${labels[s]}</span>`;
-    const style=job.status==="done"||i<current?"done":i===current?job.status:"wait";
-    return `<span class="${style}">${labels[s]}</span>`;
+    const style=job.status==="done"||i<current?"done":job.status==="cancelled"?"cancelled":i===current?statusOf(job):"wait";
+    return `<span class="${style}" title="${labels[style]||""}">${labels[s]}</span>`;
   }).join("");
 }
 async function readLog(){
@@ -250,7 +251,11 @@ $("history").onclick=async e=>{
   const op=e.target.dataset.op;
   try{
     $("error").textContent="";
-    if(op==="force-fail"){
+    if(op==="cancel"){
+      const job=state.jobs.find(j=>j.id===selected);
+      if(!confirm(`Отменить запуск #${job.id} · ${job.dataset}/${job.config}? Готовые результаты на VPS сохранятся.`)) return;
+      await api(`jobs/${job.id}/cancel`,{});
+    }else if(op==="force-fail"){
       const job=state.jobs.find(j=>j.id===selected);
       if(!confirm(`Принудительно завершить #${job.id} · ${job.dataset}/${job.config} на ${job.host}?\n\nЗадание получит статус «Ошибка». Данные на VPS сохранятся. Очередь больше не примет результаты этого запуска с A100.\n\nПроцесс на A100 может продолжать работу и расходовать ресурсы.`)) return;
       await api(`jobs/${job.id}/force-fail`,{confirmed:true});

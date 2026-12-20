@@ -3,8 +3,10 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import uuid
 
@@ -60,6 +62,8 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "cancel_requested" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER DEFAULT 0")
             if "start_at" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN start_at TEXT DEFAULT 'index'")
             if "gpu_host" not in columns:
@@ -129,7 +133,7 @@ class Queue:
                       AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, directory.name))
 
     def clear_dependents(self, job):
-        with self.db() as db:
+        with self.running(job) as db:
             directory, configs = self._select(job["dataset"], job["config"])
             affected = self._check(db, directory, configs, replacing=True,
                                    dependents=json.loads(job["dependents"]), exclude=job["id"])
@@ -183,13 +187,18 @@ class Queue:
                  json.dumps(affected))).lastrowid
 
     @contextmanager
-    def running(self, job):
+    def running(self, job, *, finishing=False):
         """Serialize worker commits and reconnection with forced failure."""
         with self.db() as db:
-            if not db.execute("""SELECT 1 FROM jobs WHERE id=? AND token=? AND host=?
-                                 AND status='running'""", (job["id"], job["token"], job["host"])).fetchone():
+            row = db.execute("""SELECT cancel_requested FROM jobs WHERE id=? AND token=? AND host=?
+                                AND status='running'""", (job["id"], job["token"], job["host"])).fetchone()
+            if not row or (row["cancel_requested"] and not finishing):
                 raise JobInactive
             yield db
+
+    def check_running(self, job):
+        with self.running(job):
+            pass
 
     def enqueue_evaluation(self, job):
         # Release the GPU and reserve the result for evaluation in the same transaction.
@@ -199,7 +208,7 @@ class Queue:
             db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
 
     def evaluated(self, job):
-        with self.db() as db:
+        with self.running(job, finishing=True) as db:
             db.execute("UPDATE jobs SET status='done',finished=? WHERE id=?", (now(), job["id"]))
             db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
 
@@ -232,9 +241,41 @@ class Queue:
 
     def cancel(self, number):
         with self.db() as db:
-            if not db.execute("UPDATE jobs SET status='cancelled',finished=? WHERE id=? AND status='queued'",
-                              (now(), number)).rowcount:
-                raise Conflict("Задание уже снято или запущено")
+            if db.execute("UPDATE jobs SET status='cancelled',finished=? WHERE id=? AND status='queued'",
+                          (now(), number)).rowcount:
+                return
+            if not db.execute("UPDATE jobs SET cancel_requested=1 WHERE id=? AND status='running'",
+                              (number,)).rowcount:
+                raise Conflict("Задание уже завершено")
+
+    def finish_cancel(self, job):
+        with self.running(job, finishing=True) as db:
+            stage = job["stage"]
+            # Publication may have won the race just before the worker handoff.
+            if stage in ("copy_index", "copy"):
+                dest = checked_path(self.generated, job["dataset"], job["config"])
+                marker = dest / ".runner-id"
+                if marker.is_file() and marker.read_text().strip() == job["token"]:
+                    ready = flags(dest)
+                    if stage == "copy_index" and ready[0]:
+                        stage = "infer"
+                    elif stage == "copy" and ready[1]:
+                        stage = "evaluate"
+            if not db.execute("""UPDATE jobs SET status='cancelled',stage=?,finished=? WHERE id=?
+                                 AND cancel_requested=1""", (stage, now(), job["id"])).rowcount:
+                raise JobInactive
+        self.progress.pop(job["id"], None)
+        if job["stage"] in ("copy_index", "copy"):
+            suffix = "-index" if job["stage"] == "copy_index" else ""
+            incoming = self.generated / ".runner-incoming" / (job["token"] + suffix)
+            try:
+                shutil.rmtree(incoming)
+            except FileNotFoundError:
+                pass  # The transfer either did not start or was already published.
+            except OSError:
+                logging.exception("Не удалось удалить неполную копию %s", incoming)
+        with self.log(job).open("a") as out:
+            print("\nЗапуск отменён пользователем", file=out)
 
     def force_fail(self, number, can_force):
         with self.db() as db:

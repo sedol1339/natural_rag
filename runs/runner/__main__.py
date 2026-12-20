@@ -49,7 +49,7 @@ def create_app(queue, workers, key):
 
     @app.get("/api/state")
     def state():
-        dataset = request.args.get("dataset", "bl_medium")
+        dataset = request.args.get("dataset", "bl")
         if dataset not in BENCHMARKS:
             abort(400)
         configs = catalog()

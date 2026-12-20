@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0}
 header,.top,section,.row,#pipeline{display:flex;align-items:center;gap:12px}
-header{background:#152c40;color:#fff;padding:14px 3vw;font-size:17px}
+header{flex-wrap:wrap;background:#152c40;color:#fff;padding:14px 3vw;font-size:17px}
 header span{color:#bed3e3;border-left:1px solid #627384;padding-left:14px}
 #sync{margin-left:auto;color:#bed3e3}
 main{width:95%;max-width:1700px;margin:20px auto}
@@ -20,14 +20,13 @@ button:hover,.button[href]:hover,.row:hover{background:#edf4ff}
 button:disabled,.button[aria-disabled=true]{opacity:.6;cursor:default}
 article,form,section>div{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
 form{width:min(390px,94%);margin:12vh auto;padding:30px}
-form input,#filter{width:100%;margin:12px 0}
+#login input,#filter{width:100%;margin:12px 0}
 .columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
 .columns>div{min-width:0}
 section{flex-wrap:wrap}
 section>div{flex:auto;padding:13px 18px}
 article,section{margin-bottom:16px}
 .top{justify-content:space-between}
-.runner-tools{justify-content:flex-end;margin-bottom:12px}
 small,#meta,#counts{color:#546c7e;font-size:13px}
 .scroll{overflow:auto;max-height:70vh}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -52,7 +51,11 @@ pre{height:320px;overflow:auto;background:#102433;color:#d9e7f2;border-radius:9p
 dialog{padding:0;border:0;border-radius:12px;color:inherit}
 dialog::backdrop{background:#10243380}
 dialog form{margin:0;width:min(420px,90vw);border:none;padding:22px}
-dialog label{display:block;padding:9px 0;cursor:pointer}
+dialog label{display:flex;align-items:center;gap:9px;padding:7px 0;cursor:pointer}
+dialog input[type=radio]{flex:none;margin:0;padding:0;accent-color:var(--blue)}
+#deleteWarning:empty{display:none}
+#deleteForm small{display:block;margin-top:12px}
+.cancelled,.cancelling{color:#955902}
 dialog label:has(input:disabled){opacity:.5}
 dialog .top{margin-top:18px}
 #deleteName{overflow-wrap:anywhere;font-weight:600}

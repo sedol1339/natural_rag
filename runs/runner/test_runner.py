@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 from pathlib import Path
-from subprocess import CompletedProcess, run as run_command
+from subprocess import run as run_command
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
@@ -13,8 +13,8 @@ from natural_rag_evals.dashboard.server import STATIC, create_unix_server
 from .__main__ import create_app
 from .dashboards import Dashboards
 from .queue import Conflict, JobInactive, Queue, catalog, flags, fingerprint
-from .transport import LAUNCH, POLL, Offline, Remote, clear_previous, publish
-from .worker import Workers, run
+from .transport import LAUNCH, POLL, STOP, Offline, Remote, clear_previous, publish, run_process
+from .worker import Workers, evaluate, run
 
 
 def complete(path):
@@ -98,6 +98,112 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(post(confirmed=True).status_code, 409)
         self.assertEqual(self.client.post("/api/jobs/1/cancel", headers=self.key).status_code, 200)
         self.assertTrue(all(flags(self.base)))
+
+    def test_default_dataset(self):
+        complete(self.queue.generated / "bl/bm25")
+        state = self.client.get("/api/state", headers=self.key).json
+        self.assertEqual(state["configs"]["bm25"]["flags"], [True] * 3)
+
+    def test_cancel_gpu_after_restart(self):
+        for stage in ("index", "infer"):
+            number = self.submit()
+            job = self.queue.claim("gpu", {})
+            self.queue.update(job, revision="test", stage=stage)
+            if stage == "infer":
+                (self.base / "index").mkdir(parents=True)
+                (self.base / "index/.done").touch()
+            url = f"/api/jobs/{number}/cancel"
+            self.assertEqual(self.client.post(url).status_code, 401)
+            self.assertEqual(self.client.post(url, headers=self.key).status_code, 200)
+            restarted = Queue(self.queue.state, self.queue.generated)
+            self.assertTrue(restarted.current("gpu")["cancel_requested"])
+            with self.assertRaises(Conflict):
+                self.submit()
+            with self.assertRaises(JobInactive):
+                restarted.enqueue_evaluation(job)
+            remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+            with (patch("runs.runner.worker.Remote", return_value=remote),
+                  patch.object(remote, "command") as command):
+                Workers(restarted, lambda: (set(), {})).loop("gpu")
+            command.assert_called_once_with(STOP, job["token"] + ("-index" if stage == "index" else ""))
+            self.assertEqual(restarted.history()[0]["status"], "cancelled")
+            self.assertIsNone(restarted.claim("VPS", {}))
+            self.assertEqual(self.client.post(url, headers=self.key).status_code, 409)
+        self.assertEqual(flags(self.base), [True, False, False])
+        self.queue.submit("bl_tiny", "bm25", resume=True)
+        self.assertEqual(self.queue.claim("gpu", {})["start_at"], "infer")
+
+    def test_cancel_copy_blocks_publication(self):
+        number = self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, stage="copy")
+        (self.base / "index").mkdir(parents=True)
+        (self.base / "index/.done").touch()
+        remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        def cancel(queue, job, cmd, **kwargs):
+            incoming = Path(cmd[-1])
+            complete(incoming)
+            (incoming / ".runner-id").write_text(job["token"])
+            queue.cancel(number)
+            return 0
+        with patch("runs.runner.transport.run_process", side_effect=cancel), self.assertRaises(JobInactive):
+            remote.transfer(self.queue, job, 10)
+        self.queue.finish_cancel(job)
+        self.assertFalse((self.queue.generated / ".runner-incoming" / job["token"]).exists())
+        self.assertEqual(flags(self.base), [True, False, False])
+
+    def test_cancel_after_publishing_answers_preserves_copy(self):
+        number = self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, stage="copy")
+        complete(self.base)
+        (self.base / "evals/.done").unlink()
+        (self.base / ".runner-id").write_text(job["token"])
+        self.queue.cancel(number)
+        self.queue.finish_cancel(job)
+        self.assertEqual(self.queue.history()[0]["stage"], "evaluate")
+        self.assertEqual(flags(self.base), [True, True, False])
+        self.assertIsNone(self.queue.claim("VPS", {}))
+
+    def test_cancel_silent_process_and_resume_judge(self):
+        complete(self.base)
+        (self.base / "evals/.done").unlink()
+        number = self.queue.submit("bl_tiny", "bm25", resume=True)
+        job = self.queue.claim("VPS", {})
+        def consume(stream):
+            self.assertEqual(stream.readline(), b"ready\n")
+            self.queue.cancel(number)
+        with self.assertRaises(JobInactive):
+            run_process(self.queue, job, ["bash", "-c", "echo ready; sleep 30 & wait"],
+                        stdout=-1, consume=consume, timeout=5)
+        evaluate(self.queue, self.queue.current("VPS"))
+        self.assertEqual(self.queue.history()[0]["status"], "cancelled")
+        self.assertEqual(flags(self.base), [True, True, False])
+        self.queue.submit("bl_tiny", "bm25", resume=True)
+        self.assertEqual(self.queue.claim("VPS", {})["start_at"], "evaluate")
+
+    def test_cancel_does_not_undo_completed_evaluation(self):
+        complete(self.base)
+        done = self.base / "evals/.done"
+        done.unlink()
+        number = self.queue.submit("bl_tiny", "bm25", resume=True)
+        self.queue.claim("VPS", {})
+        done.touch()
+        self.queue.cancel(number)
+        evaluate(self.queue, self.queue.current("VPS"))
+        self.assertEqual(self.queue.history()[0]["status"], "done")
+        self.assertTrue(all(flags(self.base)))
+
+    def test_stop_failure_keeps_slot_reserved(self):
+        number = self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, revision="test", stage="infer")
+        self.queue.cancel(number)
+        remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        with patch.object(remote, "command", side_effect=RuntimeError("stop failed")), self.assertRaises(Offline):
+            remote.stop(job)
+        self.assertTrue(self.queue.current("gpu")["cancel_requested"])
+        self.assertIsNone(self.queue.claim("gpu", {}))
 
     def test_dashboard_management_requires_runner_key(self):
         with patch.object(Dashboards, "start") as start:
@@ -203,12 +309,12 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(JobInactive):
             restarted.update(job, stage="infer")
         remote = Remote("removed", {"SSH_USER": "oleg", "SSH_KEY": "key"})
-        def late_copy(cmd, **kwargs):
+        def late_copy(queue, job, cmd, **kwargs):
             incoming = Path(cmd[-1])
             complete(incoming)
             (incoming / ".runner-id").write_text(job["token"])
-            return CompletedProcess(cmd, 0)
-        with patch("runs.runner.transport.sp.run", side_effect=late_copy):
+            return 0
+        with patch("runs.runner.transport.run_process", side_effect=late_copy):
             with self.assertRaises(JobInactive):
                 remote.transfer(restarted, job, 10)
         self.assertEqual(flags(self.base), [True, False, False])
@@ -512,7 +618,7 @@ class RunnerTest(unittest.TestCase):
             cmd.assert_called_once()
         complete(self.base)
         (self.base / ".runner-id").write_text(job["token"])
-        with patch("runs.runner.transport.sp.run") as rsync:
+        with patch("runs.runner.transport.run_process") as rsync:
             remote.transfer(self.queue, job, 10)
             rsync.assert_not_called()
 
@@ -539,16 +645,16 @@ class RunnerTest(unittest.TestCase):
                 return b"0 index 100\nindex finished\n"
             return b"1 infer 0\ninference failed\n"
 
-        def rsync(cmd, **kwargs):
+        def rsync(queue, job, cmd, **kwargs):
             incoming = Path(cmd[-1])
             (incoming / "index").mkdir()
             (incoming / "index/.done").touch()
             (incoming / "index/manifest.json").write_text("saved")
             (incoming / ".runner-id").write_text(token)
-            return CompletedProcess(cmd, 0)
+            return 0
 
         with (patch.object(remote, "command", side_effect=command),
-              patch("runs.runner.transport.sp.run", side_effect=rsync) as copy,
+              patch("runs.runner.transport.run_process", side_effect=rsync) as copy,
               patch("runs.runner.worker.Remote", return_value=remote), self.assertLogs()):
             Workers(self.queue, lambda: (set(), {})).loop("gpu")
         self.assertEqual(launched, [(token + "-index", "index"), (token, "continue")])
@@ -594,15 +700,15 @@ class RunnerTest(unittest.TestCase):
         restarted = Queue(self.queue.state, self.queue.generated)
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         with patch.object(remote, "command", side_effect=[b"missing\n", b"", b"0 infer 200\n"]) as ssh:
-            def rsync(cmd, **kwargs):
+            def rsync(queue, job, cmd, **kwargs):
                 incoming = Path(cmd[-1])
                 complete(incoming)
                 (incoming / "evals/.done").unlink()
                 (incoming / ".runner-id").write_text(job["token"])
-                return CompletedProcess(cmd, 0)
-            with patch("runs.runner.transport.sp.run", side_effect=rsync) as copy:
+                return 0
+            with patch("runs.runner.transport.run_process", side_effect=rsync) as copy:
                 run(restarted, remote, restarted.current("gpu"))
-            self.assertIn("--link-dest=" + str(self.base), copy.call_args.args[0])
+            self.assertIn("--link-dest=" + str(self.base), copy.call_args.args[2])
             self.assertEqual(ssh.call_args_list[1].args[-2], "continue")
             self.assertEqual(ssh.call_count, 3)
         self.assertEqual(flags(self.base), [True, True, False])
