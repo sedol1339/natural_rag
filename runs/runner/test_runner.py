@@ -70,6 +70,125 @@ class EngineLogTest(unittest.TestCase):
                 self.assertEqual(log.splitlines().count(line), 1, log)
 
 
+class BuildInputsTest(unittest.TestCase):
+    settings = "USE_INDEX=(plain:/index roc:/roc)\nREPLACE_INDEX=1\n"
+
+    def setUp(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch("runs.runner.queue.ROOT", root))
+        self.configs = root / "engines/shared/configs"
+        self.configs.mkdir(parents=True)
+        self.queue = Queue(root / "state", root / "generated")
+        self.dataset = self.queue.generated / "bl_tiny"
+        self.dest = self.dataset / "combined"
+        self.remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        self.ready = {}
+        for owner in ("plain", "roc"):
+            (self.configs / f"{owner}.sh").write_text("INDEX_ONLY=1\n")
+            directory = self.dataset / owner
+            index = directory / "index"
+            index.mkdir(parents=True)
+            (index / ".done").touch()
+            (index / "manifest.json").write_text(owner)
+            self.ready[f"bl_tiny/{owner}"] = fingerprint(directory)
+        (self.configs / "combined.sh").write_text(self.settings)
+        (self.configs / "consumer.sh").write_text("USE_INDEX=(combined:/index)\n")
+
+    def test_catalog_distinguishes_owners_and_rejects_bad_dependencies(self):
+        info = catalog()
+        self.assertIsNone(info["combined"]["base"])
+        self.assertEqual(info["combined"]["build_base"], "plain,roc")
+        self.assertEqual(info["consumer"]["base"], "combined")
+        for invalid in ("REPLACE_INDEX=1", self.settings.replace("=1", "=2"),
+                        self.settings.replace("/roc", "/output"), self.settings.replace("roc:", "consumer:")):
+            with self.subTest(script=invalid), self.assertRaises(ValueError):
+                (self.configs / "combined.sh").write_text(invalid)
+                catalog()
+        (self.configs / "combined.sh").write_text(self.settings + "INDEX_ONLY=1\n")
+        self.assertTrue(catalog()["combined"]["index_only"])
+        (self.configs / "roc.sh").write_text("USE_INDEX=(combined:/index)\nREPLACE_INDEX=1\n")
+        with self.assertRaises(ValueError):
+            catalog()
+
+    def test_inputs_required_and_locked_only_during_build(self):
+        marker = self.dataset / "roc/index/.done"
+        marker.unlink()
+        with self.assertRaisesRegex(Conflict, "roc"):
+            self.queue.submit("bl_tiny", "combined")
+        marker.touch()
+        self.queue.submit("bl_tiny", "combined")
+        with self.assertRaises(Conflict):
+            self.queue.delete("bl_tiny", "plain", "all")
+        self.assertIsNone(self.queue.claim("gpu", {"bl_tiny/plain": self.ready["bl_tiny/plain"]}))
+        self.assertIsNone(self.queue.claim("gpu", {**self.ready, "bl_tiny/roc": "outdated"}))
+        job = self.queue.claim("gpu", self.ready)
+        self.queue.update(job, revision="test")
+        with self.assertRaises(Conflict):
+            self.queue.submit("bl_tiny", "roc", confirmed=True)
+        with (patch.object(self.remote, "command", side_effect=[b"missing\n", b"", b"0 index 42\n"]) as ssh,
+              patch.object(self.remote, "transfer", side_effect=RuntimeError("disk full")),
+              self.assertRaisesRegex(RuntimeError, "disk full")):
+            run(self.queue, self.remote, job)
+        launch = ssh.call_args_list[1].args
+        self.assertEqual(launch[-5:], ("-", "plain,roc", ",".join(self.ready.values()), "index", job["token"]))
+        self.queue.update(job, status="failed")
+        self.queue.delete("bl_tiny", "roc", "all")
+        self.queue.retry_copy(job["id"])
+        self.assertIsNone(self.queue.claim("other", {}))
+        self.assertEqual(self.queue.claim("gpu", {})["stage"], "copy_index")
+
+    def test_completed_result_survives_rebuild_and_deletion_of_inputs(self):
+        complete(self.dest)
+        self.queue.submit("bl_tiny", "roc", confirmed=True)
+        with self.assertRaises(Conflict):
+            self.queue.submit("bl_tiny", "combined", confirmed=True)
+        job = self.queue.claim("gpu", {})
+        clear_previous(self.queue, job)
+        self.queue.delete("bl_tiny", "plain", "all")
+        self.assertTrue(all(flags(self.dest)))
+        self.queue.delete("bl_tiny", "combined", "evaluate")
+        self.queue.submit("bl_tiny", "combined", resume=True)
+        self.assertEqual(self.queue.claim("VPS", {})["stage"], "evaluate")
+
+    def test_publish_restart_and_resume_without_sources(self):
+        self.queue.submit("bl_tiny", "combined")
+        job = self.queue.claim("gpu", self.ready)
+        self.queue.update(job, revision="test", stage="copy_index")
+        incoming = self.queue.state / "staging"
+        incoming.mkdir()
+        (incoming / ".runner-id").write_text(job["token"])
+        (incoming / "use_index.txt").write_text("plain\nroc\n")
+        with self.assertRaises(RuntimeError):
+            publish(incoming, self.dest, job, index_only=True)
+        (incoming / "use_index.txt").unlink()
+        (incoming / "index/index").mkdir(parents=True)
+        (incoming / "index/index/manifest.json").write_text("combined")
+        (incoming / "index/.done").touch()
+        publish(incoming, self.dest, job, index_only=True)
+        self.queue.update(job, stage="infer")
+        queue = Queue(self.queue.state, self.queue.generated)
+        for owner in ("plain", "roc"):
+            queue.delete("bl_tiny", owner, "all")
+        job = queue.current("gpu")
+        with patch.object(self.remote, "command", side_effect=[b"missing\n", b"", b"1 infer 0\n"]) as ssh:
+            with self.assertRaisesRegex(RuntimeError, "infer"):
+                run(queue, self.remote, job)
+        self.assertEqual(ssh.call_args_list[1].args[-5:], ("-", "-", "-", "continue", job["token"]))
+        queue.update(job, status="failed")
+        self.assertEqual(flags(self.dest), [True, False, False])
+        queue.submit("bl_tiny", "combined", resume=True)
+        resumed = queue.claim("other", {})
+        self.assertEqual(resumed["start_at"], "infer")
+        with patch.object(self.remote, "command"), patch("runs.runner.transport.run_process", return_value=0) as copy:
+            self.remote.upload_index(queue, resumed)
+        self.assertIn(str(self.dest) + "/", copy.call_args.args[2])
+        queue.update(resumed, status="done")
+        with self.assertRaisesRegex(Conflict, "plain"):
+            queue.submit("bl_tiny", "combined", confirmed=True)
+        queue.submit("bl_tiny", "consumer")
+        self.assertIsNotNone(queue.claim("gpu", {"bl_tiny/combined": fingerprint(self.dest)}))
+
+
 class RunnerTest(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()

@@ -5,8 +5,8 @@ export RUNNER_STATE=${0%/*}
 exec >>"$RUNNER_STATE/log" 2>&1
 trap 'rc=$?; echo "Код завершения $rc"; echo "$rc" > "$RUNNER_STATE/exit.tmp"; mv "$RUNNER_STATE/exit.tmp" "$RUNNER_STATE/exit"' EXIT
 cd "$HOME/workdir/natural_rag"
-commit=$1 engine=$2 config=$3 dataset=$4 replace=$5 base=$6 manifest=$7
-phase=$8 token=$9
+commit=$1 engine=$2 config=$3 dataset=$4 confirmed=$5 base=$6 inputs=$7 manifest=$8
+phase=$9 token=${10}
 export PATH="$HOME/.local/bin:$PATH" PYTHONUNBUFFERED=1 GIT_TERMINAL_PROMPT=0
 unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
 
@@ -44,7 +44,7 @@ root=generated/$dataset
 out=$root/$config
 index_ready() {
     if [[ $base == - ]]; then
-        [[ -f $1/index/.done && ! -L $1/index ]]
+        [[ -f $1/index/.done && ! -L $1/index && ! -e $1/use_index.txt && ! -L $1/use_index.txt ]]
     else
         [[ -f $1/use_index.txt && $(paste -sd, "$1/use_index.txt") == "$base" ]]
     fi
@@ -53,8 +53,8 @@ complete() {
     index_ready "$1" && [[ -f $1/answers/.done ]]
 }
 [[ -f engines/$engine/configs/$config.sh && -f datasets/$dataset/questions.yaml ]]
-if [[ $base != - ]]; then
-    IFS=, read -ra sources <<< "$base"
+if [[ $inputs != - ]]; then
+    IFS=, read -ra sources <<< "$inputs"
     IFS=, read -ra hashes <<< "$manifest"
     for i in "${!sources[@]}"; do
         dir=$root/${sources[i]}/index
@@ -68,7 +68,7 @@ if [[ -L $out || ( -e $out && ! -d $out ) ]]; then
     echo "Небезопасный путь $out"; exit 1
 fi
 prepare_output() {
-    if [[ $replace != 1 ]] && { [[ -f $out/answers/.done ]] ||
+    if [[ $confirmed != 1 ]] && { [[ -f $out/answers/.done ]] ||
         { [[ -f $out/index/.done ]] && grep -qx INDEX_ONLY=1 "engines/$engine/configs/$config.sh"; }; }; then
         echo "На A100 уже есть готовый $config. Подтвердите перезапуск."; exit 1
     fi

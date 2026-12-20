@@ -1,6 +1,7 @@
 """Долговечная очередь. Запись выдаётся одному потоку и одному серверу."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from graphlib import TopologicalSorter
 import hashlib
 import json
 import logging
@@ -11,7 +12,8 @@ import sqlite3
 import uuid
 
 from natural_rag_evals.index_sources import manifest_path
-from .results import bases, dependencies, Conflict, checked_path, delete_results, flags, has_outputs, index_dependents, next_stage
+from .results import (Conflict, active_inputs, bases, checked_path, delete_results, dependencies,
+                      flags, has_outputs, index_dependents, next_stage)
 
 from natural_rag.benchmarks import BENCHMARKS
 
@@ -31,17 +33,30 @@ def catalog():
         match = re.search(r"^USE_INDEX=\(([^)]*)\)$", script, re.M)
         pairs = match[1].split() if match else []
         names = [pair.partition(":")[0] for pair in pairs]
+        paths = [pair.partition(":")[2] for pair in pairs]
         index_only = bool(re.search(r"^INDEX_ONLY=1$", script, re.M))
-        if (("USE_INDEX=" in script and not pairs) or len(set(names)) != len(names)
-                or (index_only and pairs) or any(not re.fullmatch(
+        replace = re.findall(r"^[ \t]*REPLACE_INDEX=(.*)$", script, re.M)
+        if replace and (replace != ["1"] or not pairs
+                        or any(p == "/output" or p.startswith("/output/") for p in paths)):
+            raise ValueError(f"Недопустимый REPLACE_INDEX в {path}")
+        if (("USE_INDEX=" in script and not pairs) or len(re.findall(r"^[ \t]*USE_INDEX=", script, re.M)) > 1
+                or len(set(names)) != len(names)
+                or len(set(paths)) != len(paths) or "/work" in paths
+                or (index_only and pairs and not replace) or any(not re.fullmatch(
                     r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*:(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+", pair)
                     for pair in pairs)):
             raise ValueError(f"Недопустимый USE_INDEX в {path}")
-        configs[name] = dict(engine=engine, base=",".join(names) or None, index_only=index_only)
+        inputs = ",".join(names) or None
+        configs[name] = dict(engine=engine, base=None if replace else inputs,
+                             build_base=inputs if replace else None, index_only=index_only)
+    graph = TopologicalSorter()
     for name, info in configs.items():
-        for owner in bases(info["base"]):
+        inputs = bases(info["base"] or info["build_base"])
+        for owner in inputs:
             if owner not in configs or configs[owner]["base"]:
                 raise ValueError(f"{name}: нет собственного индекса у {owner}")
+        graph.add(name, *inputs)
+    graph.prepare()  # Reject cycles between configs that both produce their own index.
     return configs
 
 
@@ -76,6 +91,8 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "build_base" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN build_base TEXT")
             if "index_only" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN index_only INTEGER DEFAULT 0")
             if "cancel_requested" not in columns:
@@ -113,17 +130,17 @@ class Queue:
             raise ValueError("Неизвестный датасет или конфиг")
         return checked_path(self.generated, dataset, config), configs
 
-    def _check(self, db, directory, configs, *, replacing=False, dependents=None, exclude=None):
+    def _check(self, db, directory, configs, *, replacing=False, dependents=None, exclude=None, build_base=None):
         dataset, config = directory.parent.name, directory.name
-        base = configs[config]["base"]
+        inputs = bases(configs[config]["base"] or build_base)
         linked = index_dependents(self.generated, dataset, configs).get(config, []) if replacing else []
         targets = {config, *linked}
-        for job in db.execute("""SELECT id,config,base,dependents FROM jobs
+        for job in db.execute("""SELECT id,config,base,build_base,stage,dependents FROM jobs
                                 WHERE dataset=? AND status IN ('queued','running')""", (dataset,)):
             if job["id"] == exclude:
                 continue
             reserved = {job["config"], *json.loads(job["dependents"])}
-            if targets & reserved or targets.intersection(bases(job["base"])) or reserved.intersection(bases(base)):
+            if targets & reserved or targets.intersection(bases(active_inputs(job))) or reserved.intersection(inputs):
                 raise Conflict("Конфиг или связанный с ним индекс уже занят")
         affected = [name for name in linked if has_outputs(directory.parent / name)]
         if replacing:
@@ -152,7 +169,8 @@ class Queue:
         with self.running(job) as db:
             directory, configs = self._select(job["dataset"], job["config"])
             affected = self._check(db, directory, configs, replacing=True,
-                                   dependents=json.loads(job["dependents"]), exclude=job["id"])
+                                   dependents=json.loads(job["dependents"]), exclude=job["id"],
+                                   build_base=job["build_base"])
             self._clear_dependents(db, directory, affected)
 
     def resets(self, dataset):
@@ -178,7 +196,9 @@ class Queue:
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             start = next_stage(directory, info["index_only"]) if resume else "index"
-            affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents)
+            build_base = info["build_base"] if start == "index" else None
+            affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents,
+                                   build_base=build_base)
             if affected and not confirmed:
                 raise Conflict("Подтвердите удаление зависимых результатов")
             if resume:
@@ -191,7 +211,7 @@ class Queue:
             base = info["base"]
             hashes = []
             if start != "evaluate":
-                for owner in bases(base):
+                for owner in bases(base or build_base):
                     path = checked_path(self.generated, dataset, owner)
                     if (not (path / "index/.done").is_file() or (path / "index").is_symlink()
                             or not manifest_path(path).is_file()):
@@ -199,9 +219,9 @@ class Queue:
                     hashes.append(fingerprint(path))
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host,dependents,index_only)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (uuid.uuid4().hex, dataset, config, info["engine"], base, manifest, confirmed, now(), start,
+                (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,stage,host,dependents,index_only)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (uuid.uuid4().hex, dataset, config, info["engine"], base, build_base, manifest, confirmed, now(), start,
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
                  json.dumps(affected), info["index_only"])).lastrowid
 

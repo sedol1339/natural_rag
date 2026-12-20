@@ -25,8 +25,16 @@ def bases(value):
     return value.split(",") if value else []
 
 
+def active_inputs(job):
+    # Once the engine has closed, even a retry of the transfer only needs its output.
+    if job["stage"] in ("copy_index", "infer", "copy", "evaluate"):
+        return job["base"]
+    return job["base"] or job["build_base"]
+
+
 def dependencies(job):
-    return zip(bases(job["base"]), bases(job["manifest"]), strict=True)
+    inputs = active_inputs(job)
+    return zip(bases(inputs), bases(job["manifest"]) if inputs else [], strict=True)
 
 
 def checked_path(root, dataset, config):

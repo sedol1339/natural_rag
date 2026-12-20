@@ -11,7 +11,7 @@ from threading import Thread
 import time
 
 from .queue import BENCHMARKS, HERE, STAGES, fingerprint
-from .results import bases, dependencies, checked_path, flags
+from .results import active_inputs, bases, dependencies, checked_path, flags
 from natural_rag_evals.index_sources import owners
 
 # A100 keeps only the index and answers. The judge runs on the VPS.
@@ -207,9 +207,10 @@ class Remote:
                 if phase == "infer":
                     self.upload_index(queue, job)
                 queue.check_running(job)
+                inputs = active_inputs(job)
                 self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
                              job["dataset"], job["confirmed"], job["base"] or "-",
-                             job["manifest"] or "-", phase, job["token"],
+                             inputs or "-", job["manifest"] if inputs else "-", phase, job["token"],
                              data=(HERE / "remote.sh").read_bytes())
                 offset.write_text("0")
                 continue
