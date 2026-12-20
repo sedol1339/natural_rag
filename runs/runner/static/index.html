@@ -13,6 +13,7 @@
   <button class="primary">Войти</button>
 </form>
 <main hidden>
+  <div class="top runner-tools"><button id="openDashboards" hidden>Дашборды результатов</button></div>
   <section id="hosts"></section>
   <div class="columns">
     <article>
@@ -35,6 +36,14 @@
     </div>
   </div>
 </main>
+<dialog id="dashboardsDialog" aria-labelledby="dashboardsTitle">
+  <div class="top">
+    <h2 id="dashboardsTitle">Дашборды результатов</h2>
+    <form method="dialog"><button autofocus>Закрыть</button></form>
+  </div>
+  <p id="dashboardsError" class="failed" role="alert"></p>
+  <ul id="dashboards"></ul>
+</dialog>
 <dialog id="deleteDialog">
   <form id="deleteForm">
     <h2>Удалить результаты на VPS</h2>

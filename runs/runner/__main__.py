@@ -9,6 +9,7 @@ from dotenv import dotenv_values
 from flask import Flask, abort, jsonify, request
 from waitress import serve
 
+from .dashboards import register_routes
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
 from .results import has_outputs, index_dependents, next_stage
 from .worker import Workers
@@ -65,7 +66,7 @@ def create_app(queue, workers, key):
         jobs = queue.history()
         for job in jobs:
             job["can_force"] = workers.can_force(job)
-        return jsonify(configs=configs, datasets=list(BENCHMARKS), jobs=jobs,
+        return jsonify(configs=configs, datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
                        hosts=workers.hosts.copy(), stages=STAGES)
 
     @app.errorhandler(Conflict)
@@ -130,6 +131,7 @@ def create_app(queue, workers, key):
             data = stream.read(131072)
             return jsonify(text=data.decode(errors="replace"), offset=stream.tell())
 
+    register_routes(app, key)
     return app
 
 

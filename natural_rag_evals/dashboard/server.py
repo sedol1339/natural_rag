@@ -9,6 +9,7 @@ import zlib
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import ThreadingUnixStreamServer
 from threading import Lock
 from urllib.parse import unquote
 
@@ -126,6 +127,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:
         self.respond(head=True)
 
+    def address_string(self) -> str:
+        return super().address_string() if isinstance(self.client_address, tuple) else "local"
+
     def respond(self, *, head: bool) -> None:
         name = unquote(self.path.partition("?")[0]).lstrip("/") or "index.html"
         try:
@@ -161,3 +165,14 @@ def create_server(
 ) -> ThreadingHTTPServer:
     dashboard = Dashboard(dataset, generated)
     return ThreadingHTTPServer((host, port), partial(Handler, dashboard=dashboard))
+
+
+class DashboardUnixServer(ThreadingUnixStreamServer):
+    daemon_threads = True
+
+
+def create_unix_server(
+    dataset: str, socket_path: Path, *, generated: Path = PROJECT_ROOT / "generated",
+) -> DashboardUnixServer:
+    dashboard = Dashboard(dataset, generated)
+    return DashboardUnixServer(str(socket_path), partial(Handler, dashboard=dashboard))

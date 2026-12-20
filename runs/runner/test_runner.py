@@ -1,12 +1,17 @@
 """Run with .venv/bin/python -m unittest runs.runner.test_runner."""
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
+from threading import Thread
 import unittest
 from unittest.mock import patch
 
+from natural_rag_evals.dashboard.server import STATIC, create_unix_server
+
 from .__main__ import create_app
+from .dashboards import Dashboards
 from .queue import Conflict, JobInactive, Queue, catalog, flags, fingerprint
 from .transport import LAUNCH, POLL, Offline, Remote, clear_previous, publish
 from .worker import Workers, run
@@ -47,6 +52,46 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(post(confirmed=True).status_code, 409)
         self.assertEqual(self.client.post("/api/jobs/1/cancel", headers=self.key).status_code, 200)
         self.assertTrue(all(flags(self.base)))
+
+    def test_dashboard_management_requires_runner_key(self):
+        with patch.object(Dashboards, "start") as start:
+            self.assertEqual(self.client.get("/api/dashboards").status_code, 401)
+            self.assertEqual(self.client.post("/api/dashboards/bl_tiny").status_code, 401)
+            self.assertEqual(self.client.post("/api/dashboards/unknown", headers=self.key).status_code, 404)
+            start.assert_not_called()
+            self.assertEqual(self.client.post("/api/dashboards/bl_tiny", headers=self.key).status_code, 200)
+            start.assert_called_once_with("bl_tiny")
+
+    def test_dashboard_proxy_keeps_datasets_separate_and_clears_access_on_logout(self):
+        with patch.dict("os.environ", {"XDG_RUNTIME_DIR": str(self.queue.state.parent)}):
+            dashboards = Dashboards()
+            client = create_app(self.queue, self.workers, "test-secret").test_client()
+
+        self.assertEqual(client.get("/dashboards/bl_tiny/").status_code, 401)
+        for dataset in ("bl_tiny", "bl_medium"):
+            path = dashboards.socket_path(dataset)
+            path.parent.mkdir()
+            server = create_unix_server(dataset, path, generated=self.queue.generated)
+            self.addCleanup(server.server_close)
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+            thread.start()
+            self.addCleanup(thread.join)
+            self.addCleanup(server.shutdown)
+
+        status = client.get("/api/dashboards", headers=self.key)
+        self.assertEqual(status.json, {"dashboards": {"bl_tiny": True, "bl_medium": True, "bl": False}})
+        for dataset in ("bl_tiny", "bl_medium"):
+            self.assertEqual(client.get(f"/dashboards/{dataset}/").status_code, 200)
+            summary = client.get(f"/dashboards/{dataset}/api/summary.json")
+            self.assertEqual(summary.json["dataset"], dataset)
+        self.assertEqual(client.get("/dashboards/bl/").status_code, 503)
+        asset = next((STATIC / "assets").glob("index-*.js"))
+        response = client.get(f"/dashboards/bl_tiny/assets/{asset.name}", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(response.headers["Content-Encoding"], "gzip")
+        self.assertEqual(gzip.decompress(response.data), asset.read_bytes())
+        self.assertEqual(client.get("/api/state").status_code, 401)
+        client.post("/api/dashboards/logout", headers=self.key)
+        self.assertEqual(client.get("/dashboards/bl_tiny/api/summary.json").status_code, 401)
 
     def test_host_race_restart_failure_and_next(self):
         self.submit()

@@ -12,11 +12,12 @@ h1,h2,h3{margin:0;font-size:18px}
 h3{font-size:14px}
 h1{font-size:22px;margin-bottom:20px}
 select,input,button{font:inherit;color:inherit;padding:7px 10px;border:1px solid #ccd7e0;border-radius:7px;background:white}
-button{color:var(--blue);font-weight:550;font-size:13px;cursor:pointer;padding:5px 10px;white-space:nowrap}
-button:hover,.row:hover{background:#edf4ff}
+button,.button{color:var(--blue);font-weight:550;font-size:13px;cursor:pointer;padding:5px 10px;white-space:nowrap}
+button:hover,.button[href]:hover,.row:hover{background:#edf4ff}
+.button{display:inline-block;text-decoration:none;border:1px solid #ccd7e0;border-radius:7px;background:white}
 .primary{color:white;background:var(--blue);padding:9px 16px}
 .primary:hover{background:#144698}
-button:disabled{opacity:.6;cursor:default}
+button:disabled,.button[aria-disabled=true]{opacity:.6;cursor:default}
 article,form,section>div{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
 form{width:min(390px,94%);margin:12vh auto;padding:30px}
 form input,#filter{width:100%;margin:12px 0}
@@ -26,6 +27,7 @@ section{flex-wrap:wrap}
 section>div{flex:auto;padding:13px 18px}
 article,section{margin-bottom:16px}
 .top{justify-content:space-between}
+.runner-tools{justify-content:flex-end;margin-bottom:12px}
 small,#meta,#counts{color:#546c7e;font-size:13px}
 .scroll{overflow:auto;max-height:70vh}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -54,6 +56,14 @@ dialog label{display:block;padding:9px 0;cursor:pointer}
 dialog label:has(input:disabled){opacity:.5}
 dialog .top{margin-top:18px}
 #deleteName{overflow-wrap:anywhere;font-weight:600}
+#dashboardsDialog{width:min(580px,94vw);padding:20px}
+#dashboardsDialog form{width:auto;padding:0}
+#dashboardsError:empty,#dashboards [data-error]:empty{display:none}
+#dashboards{list-style:none;padding:0;margin:12px 0 0}
+#dashboards li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
+#dashboards [data-status]{display:block}
+#dashboards [data-error]{flex-basis:100%}
+.dashboard-actions{display:flex;flex-wrap:wrap;gap:6px}
 .danger{background:#af271a;color:white}
 .danger:hover{background:#8c1f15}
 td .delete{margin-left:5px;color:#a7372c}

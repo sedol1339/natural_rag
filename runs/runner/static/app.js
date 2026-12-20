@@ -10,7 +10,8 @@ const active = job => ["queued","running"].includes(job.status);
 const stamp = date => new Date(date).toLocaleString("ru-RU");
 const badge = status => `<b class="${status}">${labels[status]}</b>`;
 
-function logout(){
+async function logout(){
+  if(state?.dashboards_available) await api("dashboards/logout",{}).catch(report);
   sessionStorage.clear();
   location.reload();
 }
@@ -25,6 +26,7 @@ async function api(url, body){
   if(resp.status===401){
     sessionStorage.clear();
     key = "";
+    $("dashboardsDialog").close();
     document.querySelector("main").hidden = $("logout").hidden = true;
     $("login").hidden = false;
     throw Error("Неверный ключ доступа");
@@ -118,6 +120,7 @@ async function refresh(){
   sessionStorage.keyValue=key;
   $("login").hidden=true;
   document.querySelector("main").hidden=$("logout").hidden=false;
+  $("openDashboards").hidden=!state.dashboards_available;
   if(!$("dataset").options.length){
     $("dataset").replaceChildren(...state.datasets.map(d=>new Option(d,d,false,d===dataset)));
   }
@@ -125,6 +128,73 @@ async function refresh(){
   render();
   await readLog();
 }
+const pendingDashboards = new Set();
+let dashboardsRequest = 0;
+function showDashboardStatus(row, running){
+  const {name} = row.dataset;
+  const open = row.querySelector("a");
+  const start = row.querySelector("button");
+  const status = row.querySelector("[data-status]");
+  const pending = pendingDashboards.has(name);
+  if(running && !pending){
+    open.href = "/dashboards/"+encodeURIComponent(name)+"/";
+    open.removeAttribute("aria-disabled");
+  }else{
+    open.removeAttribute("href");
+    open.setAttribute("aria-disabled","true");
+  }
+  start.disabled = pending;
+  start.textContent = running ? "Перезапустить" : "Запустить";
+  status.textContent = pending ? "Запускается…" : running ? "Работает" : "Остановлен";
+  status.classList.toggle("done",running && !pending);
+}
+async function refreshDashboards(){
+  const request = ++dashboardsRequest;
+  try{
+    const {dashboards} = await api("dashboards");
+    if(request!==dashboardsRequest) return;
+    for(const row of $("dashboards").children){
+      if(!pendingDashboards.has(row.dataset.name)) showDashboardStatus(row,dashboards[row.dataset.name]);
+    }
+    $("dashboardsError").textContent="";
+  }catch(err){
+    if(request===dashboardsRequest) $("dashboardsError").textContent=err.message;
+  }
+}
+$("openDashboards").onclick=()=>{
+  if(!$("dashboards").children.length){
+    $("dashboards").innerHTML=state.datasets.map(name=>`
+      <li data-name="${escapeText(name)}">
+        <div><b>${escapeText(name)}</b><small data-status aria-live="polite">Проверка…</small></div>
+        <div class="dashboard-actions">
+          <a class="button" aria-disabled="true" target="_blank" rel="noopener">Открыть дашборд</a>
+          <button type="button" disabled>Запустить</button>
+        </div>
+        <small class="failed" data-error role="alert"></small>
+      </li>`).join("");
+  }
+  $("dashboardsDialog").showModal();
+  refreshDashboards();
+};
+$("dashboards").onclick=async e=>{
+  const button=e.target.closest("button");
+  if(!button) return;
+  const row=button.closest("li"), {name}=row.dataset;
+  const error=row.querySelector("[data-error]");
+  pendingDashboards.add(name);
+  showDashboardStatus(row,row.querySelector("a").hasAttribute("href"));
+  error.textContent="";
+  try{
+    await api("dashboards/"+encodeURIComponent(name),{});
+    pendingDashboards.delete(name);
+    dashboardsRequest++;
+    showDashboardStatus(row,true);
+  }catch(err){
+    error.textContent=err.message;
+    pendingDashboards.delete(name);
+    await refreshDashboards();
+  }
+};
 let deleting;
 function sharedWarning(dependents){
   return dependents.length?"Для "+dependents.join(", ")+" на VPS также удалятся ответы, оценки и логи этих этапов.":"";
@@ -203,6 +273,7 @@ $("dataset").onchange=e=>{dataset=e.target.value;refresh().catch(report)};
 $("logout").onclick=logout;
 async function poll(){
   try{await refresh()}catch(err){report(err)}
+  if($("dashboardsDialog").open) await refreshDashboards();
   setTimeout(poll,4000);
 }
 poll();
