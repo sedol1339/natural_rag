@@ -104,6 +104,28 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(complete.call_args.args[-1], [])
 
     @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    def test_tool_result_character_limit(self, complete):
+        opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
+        calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
+                 for i in range(3)]
+        complete.side_effect = [
+            {"choices": [{"message": {"tool_calls": calls}}]},
+            {"choices": [{"message": {"content": "done"}}]},
+        ]
+        outputs = [{"text": "я" * 15000}, {"text": "a" * 14988}, ["small"]]
+        sandbox = Mock(side_effect=[{"ok": True}, *outputs])
+        result = run_agent(opts, sandbox, [{"role": "user", "content": "question"}],
+                           max_tool_result_chars=15000)
+        messages = complete.call_args.args[1]
+        contents = [m["content"] for m in messages if m["role"] == "tool"]
+        serialized = [json.dumps(output, ensure_ascii=False) for output in outputs]
+        expected = [serialized[0][:14996] + " ...", *serialized[1:]]
+        self.assertEqual(contents, expected)
+        self.assertEqual(len(contents[0]), 15000)
+        self.assertEqual(len(contents[1]), 15000)
+        self.assertEqual(result["extra"]["steps"][0]["tools"][0]["result"], contents[0])
+
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_required_first_tool(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}

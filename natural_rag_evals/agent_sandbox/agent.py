@@ -119,7 +119,8 @@ class Agents:
                          require_first_tool=require_first_tool)
 
 
-def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None):
+def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None,
+              max_tool_result_chars=None):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
@@ -176,10 +177,14 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
                     result = {"error": "invalid JSON arguments"}
                 else:
                     result = sandbox({"name": func["name"], "args": args})
+            content = json.dumps(result, ensure_ascii=False)
+            if max_tool_result_chars is not None and len(content) > max_tool_result_chars:
+                content = content[:max_tool_result_chars - 4] + " ..."
+                result = content
             record["tools"].append({
                 "tool_call_id": call["id"], "function": func, "result": result,
                 "start_seconds": tool_started - started,
                 "duration_seconds": perf_counter() - tool_started,
             })
             messages.append({"role": "tool", "tool_call_id": call["id"],
-                             "content": json.dumps(result, ensure_ascii=False)})
+                             "content": content})
