@@ -52,9 +52,11 @@ function renderConfigs(){
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
     const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
     return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
-      ${c.flags.map((f,i)=>i===0 && c.base
-        ? `<td class="shared-index" title="${sharedReady?"Все общие индексы готовы на VPS":"Не все общие индексы готовы на VPS"}">${sharedReady?"✔":"●"}</td>`
-        : f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>').join("")}
+      ${c.flags.map((f,i)=>{
+        if(i>0 && c.index_only) return "<td></td>";
+        if(i===0 && c.base) return `<td class="shared-index" title="${sharedReady?"Все общие индексы готовы на VPS":"Не все общие индексы готовы на VPS"}">${sharedReady?"✔":"●"}</td>`;
+        return f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>';
+      }).join("")}
       <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""}>${action}</button>${remove}</td></tr>`;
   }).join("");
 }
