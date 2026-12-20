@@ -28,7 +28,11 @@ class Model(BaseHTTPRequestHandler):
         messages = request["messages"]
         if "tools" not in request:
             prompt = json.loads(messages[-1]["content"])
-            assert prompt["passages"] and prompt["llms.txt"] == "Проверено"
+            assert prompt["passages"]
+            if "llms.txt" in prompt:
+                assert prompt["llms.txt"] == "Проверено"
+            else:
+                assert prompt["passages"][0]["text"] == "ROC test 20"
             msg = {"role": "assistant", "content": "Проверено"}
         elif messages[-1]["role"] == "tool":
             results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
@@ -101,11 +105,24 @@ source "$repo/runs/set_paths.sh"
 run_rest_api
 unset LLM_PROXY_URL
 name=$engine_container
-if (( ! ${#INDEX_MOUNTS[@]} )); then
+mode=$INDEX_MODE
+if [[ $mode != shared ]]; then
   python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   test -f "$INDEX_DIR/.done"
-else
-  test ! -e "$OUTPUT_DIR/index"
+fi
+if [[ $mode == replace ]]; then
+  stop_rest_api
+  test -z "$(docker ps -aq --filter name="$name")"
+  test ! -e "$OUTPUT_DIR/use_index.txt"
+  use_own_index
+  run_rest_api
+  unset LLM_PROXY_URL
+  name=$engine_container
+  mounts=$(docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' "$name")
+  [[ $mounts == *"/$CONFIG_NAME/index"* && $mounts != *"/plain/index"* && $mounts != *"/roc/index"* ]]
+fi
+if [[ $mode == shared ]]; then test ! -e "$OUTPUT_DIR/index"; fi
+if [[ $mode != own ]]; then
   python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
 fi
 if [[ $1 == roc ]]; then
@@ -126,7 +143,7 @@ if __name__ == "__main__":
         root = Path(tmp) / "generated/bl_tiny"
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
         owners = ("plain", "dense_512", "bm25", "llms", "roc")
-        for mode in (*owners, "dense_512_bm25_rerank_llms", "agent_bash_thinking", "agent_grep",
+        for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep",
                      "agent_python", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
@@ -142,6 +159,14 @@ if __name__ == "__main__":
                 assert all(t["steps"][0]["tools"] for t in traces)
             else:
                 assert all("rerank_score" in t["context"][0] for t in traces)
+            if mode == "dense_512_roc_rerank":
+                assert all(t["context"][0]["doc_id"] == "roc:autosummary_topic.txt" for t in traces)
+                assert all(any(not c["doc_id"].startswith("roc:") for c in t["context"]) for t in traces)
+                manifest = json.loads((root / mode / "index/index/manifest.json").read_bytes())
+                assert manifest["index_sources"] == {
+                    owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
+                    for owner in ("plain", "roc")
+                }
             if mode.startswith("agent_dense"):
                 assert all(len(t["context"]) == 10 for t in traces)
                 assert all(c["file"].startswith("docs/") for t in traces for c in t["context"])

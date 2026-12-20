@@ -17,19 +17,37 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     index_health,
 )
 from natural_rag_evals.rest_api_rag.passages import RERANK_CANDIDATES
-from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
+from components.corpus import read_documents
 from components.hybrid import open_bm25, hybrid_search
 from components.models import Models
-from components.sources import load_guide
+from components.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
 
 ENGINE_VERSION = "0.1.0"
 LOG = logging.getLogger(__name__)
+
+
+def load_roc_corpus(plain_dir, roc_dir, manifest):
+    plain = compatible_manifest(plain_dir, manifest)
+    roc = compatible_manifest(roc_dir, plain)
+    originals = read_documents(plain_dir)
+    if retrieval_fingerprint(originals) != manifest["corpus_fingerprint"]:
+        raise ValueError("Plain documents do not match the dataset")
+    summaries = read_documents(roc_dir)
+    if (roc.get("roc_documents") != len(summaries)
+            or any(doc["metadata"].get("generated_by") != "roc" for doc in summaries)):
+        raise ValueError("Invalid ROC summaries")
+    documents = validate_documents(originals + summaries)
+    # Keep corpus_fingerprint tied to the benchmark for health checks and index reuse.
+    manifest.update(index_sources={"plain": plain["index_id"], "roc": roc["index_id"]},
+                    roc_documents=len(summaries), indexed_corpus_fingerprint=fingerprint(documents))
+    return documents
 
 
 def answer_params(params, default_top_k):
@@ -55,6 +73,8 @@ class DenseServer(EngineServer):
         self.bm25 = None
         self.no_description = settings.no_description
         self.guide = None
+        self.plain_dir = getattr(settings, "plain_dir", None)
+        self.roc_dir = getattr(settings, "roc_dir", None)
         super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
@@ -104,12 +124,17 @@ class DenseServer(EngineServer):
         agent_description = validate_agent_description(request.get("agent_description"))
         documents = validate_documents(request.get("documents"))
         started = perf_counter()
+        manifest = create_manifest(ENGINE_VERSION, params, documents)
+        if self.roc_dir:
+            try:
+                documents = load_roc_corpus(self.plain_dir, self.roc_dir, manifest)
+            except (OSError, KeyError) as exc:
+                raise ValueError(f"Cannot read Dense build inputs: {exc}") from exc
         try:
             self.index = None
             self.guide = None
             self.close_bm25()
             reset_index_dir(self.index_dir)
-            manifest = create_manifest(ENGINE_VERSION, params, documents)
             if agent_description is not None:
                 manifest["agent_description"] = agent_description
             index = self.retriever.build(documents, manifest)
@@ -177,12 +202,21 @@ def main(argv):
                         help="Retrieval depth before reranking, raised to top_k if needed")
     parser.add_argument("--bm25-dir", type=Path)
     parser.add_argument("--guide-dir", type=Path)
+    parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
+    parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
     parser.add_argument("--no-description", action="store_true")
     args = parser.parse_args(argv)
     args.openai_base_url = args.openai_base_url.rstrip("/")
     if not args.openai_api_key:
         parser.error("set OPENAI_API_KEY")
     validate_dense_arguments(parser, args)
+    if bool(args.plain_dir) != bool(args.roc_dir):
+        parser.error("--plain-dir and --roc-dir must be used together")
+    if args.roc_dir:
+        output = args.index_dir.resolve()
+        for root in (args.plain_dir.resolve(), args.roc_dir.resolve()):
+            if output.is_relative_to(root) or root.is_relative_to(output):
+                parser.error("--index-dir must be separate from the input directories")
     if args.top_k < 1 or args.rerank_candidates < 1:
         parser.error("--top-k and --rerank-candidates must be positive")
 

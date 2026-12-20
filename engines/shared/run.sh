@@ -1,4 +1,4 @@
-unset INDEX_ONLY USE_INDEX AGENT_DATASET_ARGS DENSE_DATASET_ARGS
+unset INDEX_ONLY USE_INDEX REPLACE_INDEX AGENT_DATASET_ARGS DENSE_DATASET_ARGS
 # Конфиги выбирают модель и алгоритмы. Подготовка Docker общая для движков.
 run_agent_api() {
   local model=$1 args=()

@@ -49,6 +49,19 @@ Dense отбирает 30 кандидатов по cosine, отправляет
 В `extra.context` хранятся исходный cosine score и `rerank_score`.
 Реранкинг использует готовый dense-индекс с теми же настройками индексации.
 
+[Конфиг dense_512_roc_rerank](configs/dense_512_roc_rerank.sh) строит единый
+индекс по оригиналам из `plain` и сводкам из `roc`. При сборке передайте
+серверу вместе `--plain-dir /index --roc-dir /roc --index-dir /output`.
+Dense сверяет манифесты с датасетом и читает документы по двум `catalog.jsonl`.
+Введение `llms.txt` в индекс и промпт не попадает. Реранкер получает кандидатов
+из общего поиска. У сводок в `extra.context` сохраняются ID с префиксом `roc:`.
+
+В манифесте `index/index/manifest.json` поле `index_sources` хранит ID
+обоих входных индексов, `roc_documents` — число сводок. Поле `corpus_fingerprint`
+описывает исходный датасет, а `indexed_corpus_fingerprint` — документы вместе
+со сводками. Для инференса достаточно собственного индекса. Команды запуска
+приведены в [инструкции по общим индексам](README.md).
+
 [Конфиг dense_512_bm25_rerank](configs/dense_512_bm25_rerank.sh) включает
 `--bm25-dir /bm25`. Dense и BM25 отбирают до 30 кандидатов каждый из одних и
 тех же чанков. Сервер объединяет выдачи с помощью Reciprocal Rank Fusion
