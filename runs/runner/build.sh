@@ -4,6 +4,7 @@ set -euo pipefail
 commit=$(git rev-parse HEAD)
 shared=natural_rag_evals/rest_api_rag
 sandbox=natural_rag_evals/agent_sandbox
+graph_cli=natural_rag_evals/graph_cli
 label=org.natural-rag.build-inputs
 build_dir=
 trap 'if [[ -n $build_dir ]]; then rm -rf -- "$build_dir"; fi' EXIT
@@ -40,12 +41,13 @@ build_image() {
 
     if [[ -z $build_dir ]]; then
         build_dir=$(mktemp -d)
-        git archive "$commit" engines "$shared" "$sandbox" | tar -xf - -C "$build_dir"
+        git archive "$commit" engines "$shared" "$sandbox" "$graph_cli" | tar -xf - -C "$build_dir"
     fi
     printf 'Собираю образ %s из %s.\n' "$image" "$commit"
     docker build "${proxy_args[@]}" --label "$label=$inputs" \
         --build-context "rest_api_rag=$build_dir/$shared" \
         --build-context "agent_sandbox=$build_dir/$sandbox" \
+        --build-context "graph_cli=$build_dir/$graph_cli" \
         -t "$image" "$build_dir/$engine"
 }
 
@@ -64,8 +66,11 @@ for name in "$@"; do
     engine="engines/$name"
     dockerfile=$(git show "$commit:$engine/Dockerfile")
     inputs=("$shared")
+    if [[ $dockerfile == *--from=graph_cli* ]]; then
+        inputs+=("$graph_cli")
+    fi
     if [[ $dockerfile == *--from=agent_sandbox* ]]; then
-        if [[ $built_sandbox == false && $dockerfile == *--from=agent_sandbox*"/agent.py"* ]]; then
+        if [[ $built_sandbox == false && $name != graph_agent && $dockerfile == *--from=agent_sandbox*"/agent.py"* ]]; then
             build_image natural-rag-sandbox:latest "$sandbox"
             built_sandbox=true
         fi

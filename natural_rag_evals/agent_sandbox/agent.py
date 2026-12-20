@@ -119,11 +119,11 @@ class Agents:
                          require_first_tool=require_first_tool)
 
 
-def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False):
+def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
-    tools = [schema(name) for name in options.tools]
+    tools = [schema(name) for name in options.tools] if tool_schemas is None else tool_schemas
     trace = []
     calls = 0
     steps = options.max_steps
