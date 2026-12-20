@@ -9,7 +9,7 @@ import time
 
 from dotenv import dotenv_values
 
-from .queue import HERE, ROOT, now
+from .queue import HERE, ROOT, JobInactive, now
 from .results import checked_path, flags
 from .transport import Offline, Remote, clear_previous
 
@@ -84,6 +84,16 @@ class Workers:
         self.hosts = {}
         self.threads = {}
 
+    def can_force(self, job):
+        host = job["host"]
+        if job["status"] != "running" or not host or host == "VPS":
+            return False
+        state = self.hosts.get(host)
+        if state is not None:
+            return state["state"] == "offline"
+        # After a restart a removed IP has no supervising thread.
+        return host not in self.settings()[0]
+
     def supervise(self):
         while True:
             try:
@@ -124,9 +134,15 @@ class Workers:
                     if not job:
                         time.sleep(2)
                         continue
-                self.hosts[host] = dict(state="busy", ready=self.hosts.get(host, {}).get("ready", {}))
+                if self.hosts.get(host, {}).get("state") == "offline":
+                    # Keep the button available during a potentially slow reconnect.
+                    remote.command("true")
+                with queue.running(job):
+                    self.hosts[host] = dict(state="busy", ready=self.hosts.get(host, {}).get("ready", {}))
                 logging.info("Запуск #%s %s на %s", job["id"], job["config"], host)
                 run(queue, remote, job)
+                refresh = 0
+            except JobInactive:
                 refresh = 0
             except Offline as exc:
                 # The unit may still be running. Do not retry inference or release its slot.
@@ -139,7 +155,10 @@ class Workers:
                 if job:
                     with queue.log(job).open("a") as out:
                         print(f"\nОшибка: {exc}", file=out)
-                    queue.update(job, status="failed", error=str(exc), finished=now())
+                    try:
+                        queue.update(job, status="failed", error=str(exc), finished=now())
+                    except JobInactive:
+                        pass
                 else:
                     self.hosts[host] = dict(state="offline", error=str(exc))
                     time.sleep(15)

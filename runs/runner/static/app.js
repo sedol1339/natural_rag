@@ -71,6 +71,7 @@ function render(){
   if(job) selected=job.id;
   $("history").innerHTML=order.map(j=>{
     const button=j.status==="queued"?'<button data-op="cancel">Снять</button>':
+      j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
     const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
       h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
@@ -180,7 +181,11 @@ $("history").onclick=async e=>{
   const op=e.target.dataset.op;
   try{
     $("error").textContent="";
-    if(op) await api(`jobs/${selected}/${op}`,{});
+    if(op==="force-fail"){
+      const job=state.jobs.find(j=>j.id===selected);
+      if(!confirm(`Принудительно завершить #${job.id} · ${job.dataset}/${job.config} на ${job.host}?\n\nЗадание получит статус «Ошибка». Данные на VPS сохранятся. Очередь больше не примет результаты этого запуска с A100.\n\nПроцесс на A100 может продолжать работу и расходовать ресурсы.`)) return;
+      await api(`jobs/${job.id}/force-fail`,{confirmed:true});
+    }else if(op) await api(`jobs/${selected}/${op}`,{});
     render();
     await refresh();
   }catch(err){report(err)}

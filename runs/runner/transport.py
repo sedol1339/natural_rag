@@ -204,7 +204,10 @@ class Remote:
                 if attempt == 2:
                     raise RuntimeError(f"rsync: код {result.returncode}")
                 time.sleep(5)
-        publish(incoming, dest, job, index_only=index_only)
+        with queue.running(job):
+            previous = publish(incoming, dest, job, index_only=index_only)
+        if previous is not None:
+            shutil.rmtree(previous)
 
 
 def clear_previous(queue, job):
@@ -220,6 +223,7 @@ def clear_previous(queue, job):
 
 
 def publish(incoming, dest, job, *, index_only=False):
+    """Return the old directory for cleanup outside the queue transaction."""
     if (incoming / ".runner-id").read_text().strip() != job["token"]:
         raise RuntimeError("На A100 результаты другого запуска")
     if job["base"]:
@@ -250,4 +254,4 @@ def publish(incoming, dest, job, *, index_only=False):
     except OSError:
         previous.rename(dest)
         raise
-    shutil.rmtree(previous)
+    return previous

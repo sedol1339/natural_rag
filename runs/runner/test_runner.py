@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from .__main__ import create_app
-from .queue import Conflict, Queue, catalog, flags, fingerprint
-from .transport import LAUNCH, POLL, Remote, clear_previous, publish
+from .queue import Conflict, JobInactive, Queue, catalog, flags, fingerprint
+from .transport import LAUNCH, POLL, Offline, Remote, clear_previous, publish
 from .worker import Workers, run
 
 
@@ -61,6 +61,88 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(restarted.claim(first["host"], {})["config"], "dense_512")
         restarted.retry_copy(first["id"])
         self.assertEqual(restarted.history()[1]["stage"], "copy")
+
+    def force(self, number, confirmed=True):
+        return self.client.post(f"/api/jobs/{number}/force-fail", headers=self.key,
+                                json={"confirmed": confirmed})
+
+    def can_force(self, number):
+        jobs = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json["jobs"]
+        return next(j["can_force"] for j in jobs if j["id"] == number)
+
+    def test_force_only_disconnected_gpu_and_requires_confirmation(self):
+        self.workers.settings = lambda: ({"gpu"}, {})
+        number = self.submit()
+        self.assertEqual(self.force(number).status_code, 409)
+        job = self.queue.claim("gpu", {})
+        self.assertFalse(self.can_force(number))
+        self.workers.hosts["gpu"] = dict(state="offline")
+        self.assertTrue(self.can_force(number))
+        self.assertEqual(self.client.post(f"/api/jobs/{number}/force-fail").status_code, 401)
+        self.assertEqual(self.force(number, "true").status_code, 409)
+        self.workers.hosts["gpu"] = dict(state="busy")  # reconnected during confirmation
+        self.assertEqual(self.force(number).status_code, 409)
+        self.queue.enqueue_evaluation(job)
+        self.queue.claim("VPS", {})
+        self.assertFalse(self.can_force(number))
+        self.assertEqual(self.force(number).status_code, 409)
+        self.assertEqual(self.queue.current("VPS")["id"], number)
+
+    def test_force_orphaned_job_preserves_index_and_prevents_late_publication(self):
+        number = self.submit()
+        job = self.queue.claim("removed", {})
+        self.queue.update(job, stage="copy")
+        (self.base / "index").mkdir(parents=True)
+        (self.base / "index/.done").touch()
+        (self.base / ".runner-id").write_text(job["token"])
+        self.assertTrue(self.can_force(number))
+        self.assertEqual(self.force(number).status_code, 200)
+        self.assertEqual(self.force(number).status_code, 409)
+        restarted = Queue(self.queue.state, self.queue.generated)
+        self.assertIsNone(restarted.current("removed"))
+        failed = restarted.history()[0]
+        self.assertEqual(failed["status"], "failed")
+        self.assertTrue(failed["finished"])
+        self.assertTrue(failed["copy_invalidated"])
+        self.assertIn("Принудительно", failed["error"])
+        with self.assertRaises(Conflict):
+            restarted.retry_copy(number)
+        with self.assertRaises(JobInactive):
+            restarted.enqueue_evaluation(job)
+        with self.assertRaises(JobInactive):
+            restarted.update(job, stage="infer")
+        remote = Remote("removed", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        def late_copy(cmd, **kwargs):
+            incoming = Path(cmd[-1])
+            complete(incoming)
+            (incoming / ".runner-id").write_text(job["token"])
+            return CompletedProcess(cmd, 0)
+        with patch("runs.runner.transport.sp.run", side_effect=late_copy):
+            with self.assertRaises(JobInactive):
+                remote.transfer(restarted, job, 10)
+        self.assertEqual(flags(self.base), [True, False, False])
+        self.assertIsNone(restarted.claim("VPS", {}))
+        restarted.submit("bl_tiny", "bm25", resume=True)
+        self.assertEqual(restarted.claim("other", {})["start_at"], "infer")
+
+    def test_force_wins_during_reconnect(self):
+        number = self.submit()
+        self.queue.claim("gpu", {})
+        def reconnect(script):
+            self.assertEqual(script, "true")
+            self.assertTrue(self.can_force(number))
+            self.assertEqual(self.force(number).status_code, 200)
+        with (patch("runs.runner.worker.Remote") as remote,
+              patch("runs.runner.worker.time.sleep") as sleep,
+              patch("runs.runner.worker.run", side_effect=Offline("no SSH")) as run_job):
+            remote.return_value.command.side_effect = reconnect
+            self.workers.loop("gpu")
+            run_job.assert_called_once()
+            remote.return_value.command.assert_called_once()
+            sleep.assert_called_once_with(15)
+        self.assertIsNone(self.queue.current("gpu"))
+        self.assertEqual(self.queue.history()[0]["status"], "failed")
+        self.assertTrue(self.submit())
 
     def test_delete_actions_and_continue(self):
         for scope, remaining, start in [

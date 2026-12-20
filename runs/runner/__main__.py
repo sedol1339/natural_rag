@@ -62,7 +62,10 @@ def create_app(queue, workers, key):
             config["exists"] = directory.is_dir()
             config["resume"] = next_stage(directory) if config["flags"][0] or name in resets else None
             config["reset"] = resets.get(name)
-        return jsonify(configs=configs, datasets=list(BENCHMARKS), jobs=queue.history(),
+        jobs = queue.history()
+        for job in jobs:
+            job["can_force"] = workers.can_force(job)
+        return jsonify(configs=configs, datasets=list(BENCHMARKS), jobs=jobs,
                        hosts=workers.hosts.copy(), stages=STAGES)
 
     @app.errorhandler(Conflict)
@@ -101,6 +104,14 @@ def create_app(queue, workers, key):
     @app.post("/api/jobs/<int:number>/cancel")
     def cancel(number):
         queue.cancel(number)
+        return jsonify(ok=True)
+
+    @app.post("/api/jobs/<int:number>/force-fail")
+    def force_fail(number):
+        data = request.get_json()
+        if not isinstance(data, dict) or data.get("confirmed") is not True:
+            raise Conflict("Подтвердите принудительное завершение задания")
+        queue.force_fail(number, workers.can_force)
         return jsonify(ok=True)
 
     @app.post("/api/jobs/<int:number>/copy")

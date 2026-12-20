@@ -37,6 +37,10 @@ def fingerprint(path):
     return hashlib.sha256((path / "index/manifest.json").read_bytes()).hexdigest()
 
 
+class JobInactive(Exception):
+    """A worker no longer owns this run."""
+
+
 class Queue:
     def __init__(self, state=HERE / "state", generated=ROOT / "generated"):
         self.progress = {}
@@ -178,9 +182,18 @@ class Queue:
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
                  json.dumps(affected))).lastrowid
 
+    @contextmanager
+    def running(self, job):
+        """Serialize worker commits and reconnection with forced failure."""
+        with self.db() as db:
+            if not db.execute("""SELECT 1 FROM jobs WHERE id=? AND token=? AND host=?
+                                 AND status='running'""", (job["id"], job["token"], job["host"])).fetchone():
+                raise JobInactive
+            yield db
+
     def enqueue_evaluation(self, job):
         # Release the GPU and reserve the result for evaluation in the same transaction.
-        with self.db() as db:
+        with self.running(job) as db:
             db.execute("""UPDATE jobs SET status='queued', stage='evaluate', gpu_host=host,
                           host='VPS' WHERE id=?""", (job["id"],))
             db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
@@ -212,7 +225,7 @@ class Queue:
                 return dict(db.execute("SELECT * FROM jobs WHERE id=?", (job["id"],)).fetchone())
 
     def update(self, job, **fields):
-        with self.db() as db:
+        with self.running(job) as db:
             columns = ", ".join(f"{key}=?" for key in fields)
             db.execute(f"UPDATE jobs SET {columns} WHERE id=?", (*fields.values(), job["id"]))
         job.update(fields)
@@ -222,6 +235,17 @@ class Queue:
             if not db.execute("UPDATE jobs SET status='cancelled',finished=? WHERE id=? AND status='queued'",
                               (now(), number)).rowcount:
                 raise Conflict("Задание уже снято или запущено")
+
+    def force_fail(self, number, can_force):
+        with self.db() as db:
+            job = db.execute("""SELECT * FROM jobs WHERE id=? AND status='running'
+                                AND host!='VPS'""", (number,)).fetchone()
+            if not job or not can_force(job):
+                raise Conflict("Можно завершить только активное задание на недоступной A100")
+            db.execute("""UPDATE jobs SET status='failed',finished=?,error=?,copy_invalidated=1
+                          WHERE id=?""", (now(), "Принудительно завершено пользователем при потере связи с A100",
+                                         number))
+        self.progress.pop(number, None)
 
     def retry_copy(self, number):
         with self.db() as db:
