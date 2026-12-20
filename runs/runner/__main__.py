@@ -11,7 +11,7 @@ from waitress import serve
 
 from .dashboards import register_routes
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
-from .results import has_outputs, index_dependents, next_stage
+from .results import active_inputs, bases, has_outputs, index_dependents, input_ready, next_stage
 from .worker import Workers
 
 
@@ -55,16 +55,21 @@ def create_app(queue, workers, key):
         configs = catalog()
         resets = queue.resets(dataset)
         dependents = index_dependents(queue.generated, dataset, configs)
+        inputs = {owner for c in configs.values() for owner in bases(c["base"] or c["build_base"])}
+        missing = {owner for owner in inputs if not input_ready(queue.generated / dataset / owner)}
         for name, config in configs.items():
             directory = queue.generated / dataset / name
             config["dependents"] = [child for child in dependents.get(name, [])
                                     if has_outputs(directory.parent / child)]
-            config["flags"] = flags(directory)
+            config["missing_inputs"] = [owner for owner in bases(config["base"] or config["build_base"])
+                                        if owner in missing]
+            config["flags"] = flags(directory, own=bool(config["build_base"]))
             config["exists"] = directory.is_dir()
-            config["resume"] = next_stage(directory, config["index_only"]) if config["flags"][0] or name in resets else None
+            config["resume"] = next_stage(config["flags"], config["index_only"]) if config["flags"][0] or name in resets else None
             config["reset"] = resets.get(name)
         jobs = queue.history()
         for job in jobs:
+            job["inputs"] = active_inputs(job)
             job["can_force"] = workers.can_force(job)
         return jsonify(configs=configs, datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
                        hosts=workers.hosts.copy(), stages=STAGES)

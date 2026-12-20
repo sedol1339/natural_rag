@@ -43,21 +43,24 @@ function renderConfigs(){
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
-    const sharedReady = c.base && c.base.split(",").every(b=>state.configs[b]?.flags[0]);
-    const missing = c.resume!=="evaluate" && c.base && !sharedReady;
+    const needsInputs = c.build_base ? !c.resume || c.resume==="index" : c.resume!=="evaluate";
+    const missing = needsInputs && c.missing_inputs.length>0;
+    const why = "На VPS нет готовых индексов " + c.missing_inputs.join(", ");
+    const sources = c.build_base ? " · для сборки "+c.build_base.split(",").join(", ") : c.base ? " · индекс "+c.base : "";
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
     const action = busy ? labels[statusOf(busy)] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
     const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
-    return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
+    return `<tr><td><b>${name}</b><small>${c.engine}${sources}${hint}</small></td>
       ${c.flags.map((f,i)=>{
         if(i>0 && c.index_only) return "<td></td>";
-        if(i===0 && c.base) return `<td class="shared-index" title="${sharedReady?"Все общие индексы готовы на VPS":"Не все общие индексы готовы на VPS"}">${sharedReady?"✔":"●"}</td>`;
+        if(i===0 && c.missing_inputs.length && (c.base || !f)) return `<td class="shared-index" title="${why}">●</td>`;
+        if(i===0 && c.base) return '<td class="shared-index" title="Все общие индексы готовы на VPS">✔</td>';
         return f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>';
       }).join("")}
-      <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""}>${action}</button>${remove}</td></tr>`;
+      <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""} ${missing&&!busy?`title="${why}"`:""}>${action}</button>${remove}</td></tr>`;
   }).join("");
 }
 function render(){
@@ -80,10 +83,10 @@ function render(){
     const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Отменить</button>':"";
     const button=j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
-    const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
-      h=>j.base.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
+    const waiting=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.values(state.hosts).some(
+      h=>j.inputs.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
-      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с индексом "+j.base:""}</small></div>
+      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с "+j.inputs.split(",").join(", "):""}</small></div>
       ${badge(statusOf(j))}${cancel}${button}</div>`;
   }).join("")||"Пока нет запусков";
   $("details").hidden=!job;

@@ -94,6 +94,48 @@ class BuildInputsTest(unittest.TestCase):
         (self.configs / "combined.sh").write_text(self.settings)
         (self.configs / "consumer.sh").write_text("USE_INDEX=(combined:/index)\n")
 
+    def test_dashboard_inputs_and_resume(self):
+        workers = Workers(self.queue, lambda: (set(), {}))
+        client = create_app(self.queue, workers, "test-secret").test_client()
+
+        def state():
+            return client.get("/api/state?dataset=bl_tiny", headers={"Authorization": "Bearer test-secret"}).json
+
+        manifest = self.dataset / "roc/index/manifest.json"
+        manifest.unlink()
+        config = state()["configs"]["combined"]
+        self.assertEqual(config["missing_inputs"], ["roc"])
+        self.assertFalse(config["flags"][0])
+        manifest.write_text("roc")
+        self.queue.submit("bl_tiny", "combined")
+        snapshot = state()
+        self.assertEqual(snapshot["configs"]["combined"]["missing_inputs"], [])
+        self.assertEqual(snapshot["jobs"][0]["inputs"], "plain,roc")
+        job = self.queue.claim("gpu", self.ready)
+        self.queue.update(job, stage="copy_index")
+        self.assertIsNone(state()["jobs"][0]["inputs"])
+        self.queue.update(job, status="done")
+        complete(self.dest)
+        self.queue.delete("bl_tiny", "roc", "all")
+        self.queue.delete("bl_tiny", "combined", "infer")
+        configs = state()["configs"]
+        self.assertEqual(configs["combined"]["flags"], [True, False, False])
+        self.assertEqual(configs["combined"]["resume"], "infer")
+        self.assertEqual(configs["combined"]["missing_inputs"], ["roc"])
+        self.assertEqual(configs["consumer"]["missing_inputs"], [])
+        self.queue.delete("bl_tiny", "combined", "all")
+        self.assertEqual(state()["configs"]["combined"]["resume"], "index")
+
+    def test_old_shared_index_does_not_count_as_own(self):
+        self.dest.mkdir()
+        (self.dest / "use_index.txt").write_text("plain\n")
+        with self.assertRaises(Conflict):
+            self.queue.submit("bl_tiny", "combined", resume=True)
+        (self.dest / "use_index.txt").unlink()
+        (self.dest / "index").symlink_to("../plain/index")
+        with self.assertRaises(Conflict):
+            self.queue.submit("bl_tiny", "combined", resume=True)
+
     def test_catalog_distinguishes_owners_and_rejects_bad_dependencies(self):
         info = catalog()
         self.assertIsNone(info["combined"]["base"])

@@ -13,7 +13,7 @@ import uuid
 
 from natural_rag_evals.index_sources import manifest_path
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results, dependencies,
-                      flags, has_outputs, index_dependents, next_stage)
+                      flags, has_outputs, index_dependents, input_ready, next_stage)
 
 from natural_rag.benchmarks import BENCHMARKS
 
@@ -195,7 +195,8 @@ class Queue:
             info = configs[config]
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
-            start = next_stage(directory, info["index_only"]) if resume else "index"
+            ready = flags(directory, own=bool(info["build_base"]))
+            start = next_stage(ready, info["index_only"]) if resume else "index"
             build_base = info["build_base"] if start == "index" else None
             affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents,
                                    build_base=build_base)
@@ -205,7 +206,6 @@ class Queue:
                 if not start or (start == "index" and not reset):
                     raise Conflict("Состояние изменилось. Обновите список конфигов")
                 confirmed = confirmed or bool(reset)
-            ready = flags(directory)
             if start != "evaluate" and not confirmed and (remote_ready or (ready[0] if info["index_only"] else all(ready))):
                 raise Conflict("Подтвердите замену предыдущего результата")
             base = info["base"]
@@ -213,8 +213,7 @@ class Queue:
             if start != "evaluate":
                 for owner in bases(base or build_base):
                     path = checked_path(self.generated, dataset, owner)
-                    if (not (path / "index/.done").is_file() or (path / "index").is_symlink()
-                            or not manifest_path(path).is_file()):
+                    if not input_ready(path):
                         raise Conflict(f"Требуется готовый индекс {owner} на VPS")
                     hashes.append(fingerprint(path))
             manifest = ",".join(hashes) or None

@@ -4,20 +4,30 @@ import os
 from pathlib import Path
 import shutil
 
-from natural_rag_evals.index_sources import owners
+from natural_rag_evals.index_sources import manifest_path, owners
 
 
 class Conflict(Exception):
     pass
 
 
-def flags(path):
+def flags(path, *, own=False):
     try:
-        sources = [path.parent / name for name in owners(path)] or [path]
+        names = owners(path)
+        if own and (names or (path / "index").is_symlink()):
+            sources = []
+        else:
+            sources = [path.parent / name for name in names] or [path]
     except (OSError, ValueError):
         sources = []
     ready = bool(sources) and all((run / "index/.done").is_file() for run in sources)
     return [ready, (path / "answers/.done").is_file(), (path / "evals/.done").is_file()]
+
+
+def input_ready(path):
+    index = path / "index"
+    return (not path.is_symlink() and not index.is_symlink()
+            and (index / ".done").is_file() and manifest_path(path).is_file())
 
 
 def bases(value):
@@ -108,8 +118,8 @@ def delete_results(directory: Path, scope):
         remove(directory / "infer_ttft.json")
 
 
-def next_stage(directory, index_only=False):
-    index, answers, evaluation = flags(directory)
+def next_stage(ready, index_only=False):
+    index, answers, evaluation = ready
     if not index:
         return "index"
     if index_only:
