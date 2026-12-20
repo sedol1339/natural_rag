@@ -60,6 +60,12 @@ else
 fi
 test -f "$INDEX_DIR/.done"
 
+# В очереди сначала закрываем хранилища и передаём индекс на VPS.
+# Прокси оставляет модели загруженными для следующего запуска движка.
+if [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
+  KEEP_MODELS=1 stop_rest_api
+  exit 0
+fi
 if [[ $start_at != infer ]]; then stage infer; fi
 python -m natural_rag_evals infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"

@@ -13,7 +13,7 @@ from natural_rag.benchmarks import BENCHMARKS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-STAGES = ("deploy", "build", "clean", "index", "infer", "copy", "evaluate")
+STAGES = ("deploy", "build", "clean", "index", "copy_index", "infer", "copy", "evaluate")
 NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
 
 
@@ -154,7 +154,7 @@ class Queue:
                 key = f"{job['dataset']}/{job['base']}"
                 if host != "VPS" and job["base"] and ready.get(key) != job["manifest"]:
                     continue
-                if job["stage"] == "copy" and job["host"] != host:
+                if job["stage"] in ("copy_index", "copy") and job["host"] != host:
                     continue
                 db.execute("""UPDATE jobs SET host=?, status='running', started=coalesce(started,?),
                               stage=coalesce(stage,'deploy') WHERE id=?""", (host, now(), job["id"]))
@@ -174,7 +174,7 @@ class Queue:
 
     def retry_copy(self, number):
         with self.db() as db:
-            job = db.execute("SELECT * FROM jobs WHERE id=? AND status='failed' AND stage='copy'",
+            job = db.execute("SELECT * FROM jobs WHERE id=? AND status='failed' AND stage IN ('copy_index','copy')",
                              (number,)).fetchone()
             if not job or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
                     (config=? OR config=? OR base=?) AND (id>? OR status IN ('queued','running'))""",

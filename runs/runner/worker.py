@@ -29,12 +29,21 @@ def run(queue, remote, job):
         if job['start_at'] == 'index':
             clear_previous(queue, job)
         queue.update(job, revision=sha)
-    size = remote.follow(queue, job)
-    queue.update(job, stage="copy")
-    with queue.log(job).open("ab") as log:
-        log.write(f"\n=== copy ===\nrsync -a, {size} байт\n".encode())
-    remote.transfer(queue, job, size)
+    # SQLite stores the handoff so restarting during either copy is safe.
+    if job["start_at"] == "index" and job["stage"] not in ("infer", "copy"):
+        copy_stage(queue, remote, job, index_only=True)
+        queue.update(job, stage="infer")
+    copy_stage(queue, remote, job, index_only=False)
     queue.enqueue_evaluation(job)
+
+
+def copy_stage(queue, remote, job, *, index_only):
+    size = remote.follow(queue, job, index_only=index_only)
+    stage = "copy_index" if index_only else "copy"
+    queue.update(job, stage=stage)
+    with queue.log(job).open("a") as log:
+        print(f"\n=== {stage} ===\nrsync -a, {size} байт", file=log)
+    remote.transfer(queue, job, size, index_only=index_only)
 
 
 def evaluate(queue, job):

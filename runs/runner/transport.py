@@ -120,26 +120,28 @@ class Remote:
             print("Передаю сохранённый индекс с VPS на A100", file=log, flush=True)
             sp.run(cmd, check=True, stdout=log, stderr=sp.STDOUT)
 
-    def launch(self, job):
-        self.command(LAUNCH, job["token"], job["revision"], job["engine"],
-                     job["config"], job["dataset"], job["confirmed"], job["base"] or "-",
-                     job["manifest"] or "-", job["start_at"], data=(HERE / "remote.sh").read_bytes())
-
-    def follow(self, queue, job):
+    def follow(self, queue, job, *, index_only=False):
         log = queue.log(job)
-        # Separate byte offset for the cloud log, independent of local Git/rsync output.
-        offset = queue.state / f"{job['id']}.offset"
+        # A separate unit and log cursor for each phase, one token for the artifacts.
+        phase = "index" if index_only else ("infer" if job["start_at"] == "infer" else "continue")
+        suffix = "-index" if index_only else ""
+        unit = job["token"] + suffix
+        offset = queue.state / f"{job['id']}{suffix}.offset"
         start = int(offset.read_text()) if offset.exists() else 0
         while True:
             header, _, chunk = self.command(
-                POLL, job["token"], start + 1, job["dataset"], job["config"]
+                POLL, unit, start + 1, job["dataset"], job["config"]
             ).partition(b"\n")
             if header == b"missing":
-                if offset.exists() or job["stage"] != "deploy":
+                launch_stage = "infer" if phase == "continue" else "deploy"
+                if offset.exists() or job["stage"] != launch_stage:
                     raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
-                if job["start_at"] == "infer":
+                if phase == "infer":
                     self.upload_index(queue, job)
-                self.launch(job)
+                self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
+                             job["dataset"], job["confirmed"], job["base"] or "-",
+                             job["manifest"] or "-", phase, job["token"],
+                             data=(HERE / "remote.sh").read_bytes())
                 offset.write_text("0")
                 continue
             status, stage, size, *details = header.decode().split()
@@ -148,7 +150,9 @@ class Remote:
             queue.progress[job["id"]] = " ".join(details) if status == "running" else ""
             if stage not in STAGES[:-2]:
                 raise RuntimeError("Неизвестный этап на A100")
-            if stage != job["stage"] and job["stage"] != "copy":
+            if phase == "continue":
+                stage = "infer"
+            if stage != job["stage"] and job["stage"] not in ("copy_index", "copy"):
                 queue.update(job, stage=stage)
             if chunk:
                 with log.open("ab") as out:
@@ -167,24 +171,30 @@ class Remote:
                 raise RuntimeError(f"Этап {stage} завершился с кодом {status}")
             time.sleep(4)
 
-    def transfer(self, queue, job, size):
+    def transfer(self, queue, job, size, *, index_only=False):
         root = queue.generated
         dataset, name = job["dataset"], job["config"]
-        incoming = root / ".runner-incoming" / job["token"]
+        incoming = root / ".runner-incoming" / (job["token"] + ("-index" if index_only else ""))
         dest = checked_path(root, dataset, name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         # Crash between publication and committing "done" to SQLite.
         marker = dest / ".runner-id"
-        if marker.is_file() and marker.read_text().strip() == job["token"] and all(flags(dest)[:2]):
+        same_run = marker.is_file() and marker.read_text().strip() == job["token"]
+        index_ready, answers_ready, _ = flags(dest)
+        if same_run and index_ready and (index_only or answers_ready):
             return
         incoming.mkdir(parents=True, exist_ok=True)
         partial = sum(f.stat().st_size for f in incoming.rglob("*") if not f.is_symlink() and f.is_file())
-        resume = job["start_at"] == "infer"
-        if not resume and size - partial > shutil.disk_usage(root).free:
+        # --link-dest skips unchanged index files; the second pass also picks up
+        # any engine files updated on shutdown, e.g. SQLite journals.
+        reuse = not index_only and index_ready
+        if not reuse and size - partial > shutil.disk_usage(root).free:
             raise RuntimeError(f"Недостаточно места на VPS, требуется {size} байт")
         path = f"workdir/natural_rag/generated/{dataset}/{name}/"
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
-               *(["--link-dest=" + str(dest.resolve())] if resume else []),
+               *(["--link-dest=" + str(dest.resolve())] if reuse else []),
+               *(["--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
+                  "--exclude=/requests/evaluate"] if index_only else []),
                f"{self.target}:{path}", str(incoming) + "/"]
         with queue.log(job).open("ab") as log:
             for attempt in range(3):
@@ -194,7 +204,7 @@ class Remote:
                 if attempt == 2:
                     raise RuntimeError(f"rsync: код {result.returncode}")
                 time.sleep(5)
-        publish(incoming, dest, job)
+        publish(incoming, dest, job, index_only=index_only)
 
 
 def clear_previous(queue, job):
@@ -208,7 +218,7 @@ def clear_previous(queue, job):
     shutil.rmtree(dest)
 
 
-def publish(incoming, dest, job):
+def publish(incoming, dest, job, *, index_only=False):
     if (incoming / ".runner-id").read_text().strip() != job["token"]:
         raise RuntimeError("На A100 результаты другого запуска")
     if job["base"]:
@@ -216,15 +226,21 @@ def publish(incoming, dest, job):
         if (not all(flags(base)) or fingerprint(base) != job["manifest"]
                 or (incoming / "index").readlink() != Path("..") / job["base"] / "index"):
             raise RuntimeError("Общий индекс изменился")
-        complete = flags(incoming)[1]
-    else:
-        complete = not (incoming / "index").is_symlink() and all(flags(incoming)[:2])
-    if not complete or dest.is_symlink() or (incoming / "answers").is_symlink():
-        raise RuntimeError("Проверка каталога или флагов .done не пройдена")
+    elif (incoming / "index").is_symlink() or not flags(incoming)[0]:
+        raise RuntimeError("Не получен готовый индекс")
+    if dest.is_symlink() or (incoming / "answers").is_symlink():
+        raise RuntimeError("Небезопасный путь к результату")
+    if index_only:
+        if (incoming / "answers").exists() or (incoming / "evals").exists():
+            raise RuntimeError("В копии индекса обнаружены ответы или оценки")
+    elif not flags(incoming)[1]:
+        raise RuntimeError("Копирование ответов не подтверждено")
     if not dest.exists():
         incoming.rename(dest)
         return
-    if job["start_at"] != "infer" or flags(dest)[1]:
+    marker = dest / ".runner-id"
+    same_run = marker.is_file() and marker.read_text().strip() == job["token"]
+    if index_only or flags(dest)[1] or (job["start_at"] != "infer" and not same_run):
         raise RuntimeError("Во время прогона на VPS появился другой результат")
     previous = incoming.with_name(job["token"] + ".previous")
     dest.rename(previous)

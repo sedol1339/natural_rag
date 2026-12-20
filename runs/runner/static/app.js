@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const labels = {idle:"Свободна", busy:"Занята", offline:"Нет связи", queued:"В очереди",
   running:"В работе", done:"Готово", failed:"Ошибка", cancelled:"Снято",
   deploy:"Коммит", build:"Сборка", clean:"Очистка", index:"Индекс", infer:"Инференс",
-  evaluate:"Оценка · VPS", copy:"Копирование"};
+  evaluate:"Оценка · VPS", copy_index:"Копия индекса", copy:"Копия ответов"};
 let key = sessionStorage.keyValue || "", dataset = "bl_medium", state, selected, offset = 0;
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
@@ -46,7 +46,7 @@ function renderConfigs(){
     const repeat = !c.resume && (ready(name)||remote);
     const action = busy ? labels[busy.status] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
-    const hint = c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
+    const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
     return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
       ${c.flags.map(f=>f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>').join("")}
       <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""}>${action}</button>${remove}</td></tr>`;
@@ -70,7 +70,7 @@ function render(){
   if(job) selected=job.id;
   $("history").innerHTML=order.map(j=>{
     const button=j.status==="queued"?'<button data-op="cancel">Снять</button>':
-      j.status==="failed" && j.stage==="copy"?'<button data-op="copy">Повторить копию</button>':"";
+      j.status==="failed" && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
     const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
       h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
@@ -84,7 +84,7 @@ function render(){
     job.finished && "→ "+stamp(job.finished),job.error].filter(Boolean).join(" · ");
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
-    const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && s==="index";
+    const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && ["index","copy_index"].includes(s);
     if(skipped) return `<span class="skipped" title="Этап пропущен">${labels[s]}</span>`;
     const style=job.status==="done"||i<current?"done":i===current?job.status:"wait";
     return `<span class="${style}">${labels[s]}</span>`;
