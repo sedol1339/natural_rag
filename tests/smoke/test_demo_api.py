@@ -420,7 +420,8 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], replacement["index_id"])
 
-            async def judge_correct(answers, questions, *_):
+            async def judge_correct(answers, questions, *_, max_completion_tokens):
+                self.assertEqual(max_completion_tokens, 256)
                 for index, entry in answers.items():
                     self.assertEqual(questions[index].reference_answers, [entry.answer])
                     entry.rubric_evals = RubricsEvaluated(rubrics={
@@ -430,7 +431,7 @@ class DemoAPITest(unittest.TestCase):
             evals_dir = root / "evals"
             with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
                 self.cli("evaluate", None, dataset, output, "--out", str(evals_dir),
-                         "--base-url", "https://example.invalid/v1")
+                         "--base-url", "https://example.invalid/v1", "--max-completion-tokens", "256")
                 judge.assert_awaited_once()
             self.assertTrue((evals_dir / ".done").is_file())
             self.assertFalse((root / "evals.lock").exists())

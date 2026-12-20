@@ -167,7 +167,7 @@ class JudgeAnswersTest(unittest.TestCase):
             (requests / stage).mkdir(parents=True)
             (requests / stage / "old.json.gz").touch()
         env = {
-            "LLM_PROXY_ROOT": "", "LLM_PROXY_PORT": "0",
+            "LLM_PROXY_ROOT": "", "LLM_PROXY_PORT": "0", "LLM_PROXY_CACHE_PATH": "",
             "OPENROUTER_KEY": "", "OPENROUTER_PROXY": "",
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
