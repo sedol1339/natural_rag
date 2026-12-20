@@ -2,6 +2,7 @@
 
 import json
 import re
+from functools import cached_property
 from pathlib import Path
 
 import networkx as nx
@@ -14,7 +15,9 @@ from openai import OpenAI
 DEFAULT_TOP_N = 40
 COSINE_THRESHOLD = 0.2
 MAX_NEIGHBORS = 100
+MAX_CHUNK_CHARS = 5000
 READ_NODE_TOOL = "lightrag_read_node"
+READ_CHUNKS_TOOL = "lightrag_read_node_chunks"
 _SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
 _SEARCH_PREVIEW = "Each description contains its first sentence, followed by ` ...` if more sentences follow."
 _NEIGHBOR_LIMIT = f"Return up to {MAX_NEIGHBORS} immediate neighbors per entity, highest graph degree first."
@@ -48,6 +51,9 @@ TOOL_DESCRIPTIONS = {
     "and triples containing the neighbor name, the first sentence of the neighbor's description, "
     f"and the full relationship description. {_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph. "
     "A missing vertex has its name and an error.",
+    READ_CHUNKS_TOOL: "Read the source text chunks for one vertex by exact entity name. "
+    f"Return an array of chunk texts in index order with at most {MAX_CHUNK_CHARS} characters total. "
+    "The final returned chunk may be cut short.",
 }
 
 _SEARCH_PARAMETERS = {
@@ -73,6 +79,22 @@ _READ_NODE_PARAMETERS = {
     "required": ["entity_names"],
     "additionalProperties": False,
 }
+_READ_CHUNKS_PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "entity_name": {
+            "type": "string", "minLength": 1,
+            "description": "Exact name of an entity in the graph, as returned by the tools.",
+        },
+    },
+    "required": ["entity_name"],
+    "additionalProperties": False,
+}
+_TOOL_PARAMETERS = {
+    **dict.fromkeys(_SEARCH_NAMESPACES, _SEARCH_PARAMETERS),
+    READ_NODE_TOOL: _READ_NODE_PARAMETERS,
+    READ_CHUNKS_TOOL: _READ_CHUNKS_PARAMETERS,
+}
 
 TOOLS = [
     {
@@ -80,7 +102,7 @@ TOOLS = [
         "function": {
             "name": name,
             "description": description,
-            "parameters": _READ_NODE_PARAMETERS if name == READ_NODE_TOOL else _SEARCH_PARAMETERS,
+            "parameters": _TOOL_PARAMETERS[name],
         },
     }
     for name, description in TOOL_DESCRIPTIONS.items()
@@ -94,7 +116,7 @@ class LightRAGSearch:
         self, index_dir: Path, embedder: OpenAI | None = None, *,
         embed_model: str | None = None, embedding_dim: int | None = None,
     ):
-        index_dir = Path(index_dir)
+        index_dir = self.index_dir = Path(index_dir)
         self.graph = nx.read_graphml(index_dir / "graph_chunk_entity_relation.graphml")
         if self.graph.is_directed() or self.graph.is_multigraph():
             raise ValueError("expected an undirected LightRAG graph with one edge per pair")
@@ -121,11 +143,13 @@ class LightRAGSearch:
                 raise FileNotFoundError(f"missing LightRAG vector index: {path}")
             self.indices[name] = NanoVectorDB(dimension, storage_file=str(path))
 
-    def call_tool(self, name: str, **arguments) -> list[dict] | dict:
+    def call_tool(self, name: str, **arguments) -> list[dict] | list[str] | dict:
         if name == READ_NODE_TOOL:
             if "entity_names" in arguments:
                 return self.read_nodes(**arguments)
             return self.read_node(**arguments)
+        if name == READ_CHUNKS_TOOL:
+            return self.read_node_chunks(**arguments)
         if name not in _SEARCH_NAMESPACES:
             raise ValueError(f"unknown LightRAG tool: {name}")
         return self._search(name, **arguments)
@@ -142,10 +166,7 @@ class LightRAGSearch:
         ]
 
     def read_node(self, *, entity_name: str) -> dict:
-        if not isinstance(entity_name, str) or not entity_name.strip():
-            raise ValueError("entity_name must be a nonblank string")
-        if entity_name not in self.graph:
-            raise ValueError(f"unknown LightRAG entity: {entity_name!r}")
+        self._require_entity(entity_name)
         return {
             "name": entity_name,
             "description": self._node_description(entity_name),
@@ -158,6 +179,45 @@ class LightRAGSearch:
                 for neighbor in self._top_neighbors(entity_name)
             ],
         }
+
+    def read_node_chunks(self, *, entity_name: str) -> list[str]:
+        self._require_entity(entity_name)
+        entry = self._entity_chunks.get(entity_name)
+        if entry is None:
+            source_ids = self.graph.nodes[entity_name].get("source_id", "")
+            chunk_ids = source_ids.split("<SEP>") if source_ids else []
+        else:
+            chunk_ids = entry["chunk_ids"]
+
+        remaining = MAX_CHUNK_CHARS
+        texts = []
+        for chunk_id in chunk_ids:
+            if chunk_id not in self._text_chunks:
+                raise ValueError(f"missing LightRAG text chunk: {chunk_id!r}")
+            text = self._text_chunks[chunk_id]["content"][:remaining]
+            texts.append(text)
+            remaining -= len(text)
+            if remaining == 0:
+                break
+        return texts
+
+    @cached_property
+    def _entity_chunks(self) -> dict:
+        path = self.index_dir / "kv_store_entity_chunks.json"
+        return json.loads(path.read_bytes()) if path.is_file() else {}
+
+    @cached_property
+    def _text_chunks(self) -> dict:
+        path = self.index_dir / "kv_store_text_chunks.json"
+        if not path.is_file():
+            raise ValueError(f"missing LightRAG text chunk store: {path}")
+        return json.loads(path.read_bytes())
+
+    def _require_entity(self, name: str) -> None:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("entity_name must be a nonblank string")
+        if name not in self.graph:
+            raise ValueError(f"unknown LightRAG entity: {name!r}")
 
     def _search(
         self, name: str, *, terms: list[str], top_n: int = DEFAULT_TOP_N,
