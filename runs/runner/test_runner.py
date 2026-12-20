@@ -1,14 +1,15 @@
 """Run with .venv/bin/python -m unittest runs.runner.test_runner."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from .__main__ import create_app
 from .queue import Conflict, Queue, catalog, flags, fingerprint
-from .transport import Remote, clear_previous, publish
-from .worker import Workers
+from .transport import LAUNCH, POLL, Remote, clear_previous, publish
+from .worker import Workers, run
 
 
 def complete(path):
@@ -217,6 +218,115 @@ class RunnerTest(unittest.TestCase):
         with patch("runs.runner.transport.sp.run") as rsync:
             remote.transfer(self.queue, job, 10)
             rsync.assert_not_called()
+
+    def test_inference_failure_keeps_published_index_and_allows_resume(self):
+        self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, revision="test")
+        remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        token = job["token"]
+        launched = []
+        snapshots = []
+
+        def command(script, unit, *args, **kwargs):
+            if script == LAUNCH:
+                launched.append((unit, args[-2]))
+                if unit == token:
+                    state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
+                    snapshots.append(state["configs"]["bm25"]["flags"])
+                return b""
+            self.assertEqual(script, POLL)
+            if not any(pair[0] == unit for pair in launched):
+                return b"missing\n"
+            if unit == token + "-index":
+                return b"0 index 100\nindex finished\n"
+            return b"1 infer 0\ninference failed\n"
+
+        def rsync(cmd, **kwargs):
+            incoming = Path(cmd[-1])
+            (incoming / "index").mkdir()
+            (incoming / "index/.done").touch()
+            (incoming / "index/manifest.json").write_text("saved")
+            (incoming / ".runner-id").write_text(token)
+            return CompletedProcess(cmd, 0)
+
+        with (patch.object(remote, "command", side_effect=command),
+              patch("runs.runner.transport.sp.run", side_effect=rsync) as copy,
+              patch("runs.runner.worker.Remote", return_value=remote), self.assertLogs()):
+            Workers(self.queue, lambda: (set(), {})).loop("gpu")
+        self.assertEqual(launched, [(token + "-index", "index"), (token, "continue")])
+        self.assertEqual(snapshots, [[True, False, False]])
+        copy.assert_called_once()
+        job = self.queue.history()[0]
+        self.assertEqual((job["status"], job["stage"]), ("failed", "infer"))
+        state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
+        self.assertEqual(state["configs"]["bm25"]["flags"], [True, False, False])
+        self.assertEqual(state["configs"]["bm25"]["resume"], "infer")
+        self.assertIsNone(self.queue.claim("VPS", {}))
+        self.queue.submit("bl_tiny", "bm25", resume=True)
+        self.assertEqual(self.queue.claim("gpu2", {})["start_at"], "infer")
+        self.assertEqual((self.base / "index/manifest.json").read_text(), "saved")
+
+    def test_retry_index_copy_stays_on_original_host_and_skips_rebuild(self):
+        self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, revision="test", stage="copy_index", status="failed")
+        self.queue.retry_copy(job["id"])
+        self.assertIsNone(self.queue.claim("other", {}))
+        job = self.queue.claim("gpu", {})
+        remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        with (patch.object(remote, "command", return_value=b"0 index 42\n") as ssh,
+              patch.object(remote, "transfer", side_effect=RuntimeError("disk full")) as transfer):
+            with self.assertRaisesRegex(RuntimeError, "disk full"):
+                run(self.queue, remote, job)
+        self.assertEqual(self.queue.current("gpu")["stage"], "copy_index")
+        ssh.assert_called_once()
+        self.assertEqual(ssh.call_args.args[:2], (POLL, job["token"] + "-index"))
+        transfer.assert_called_once_with(self.queue, job, 42, index_only=True)
+        self.assertFalse(any(flags(self.base)))
+
+    def test_restart_between_copies_does_not_repeat_index(self):
+        self.submit()
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, revision="test", stage="infer")
+        complete(self.base)
+        for stage in ("answers", "evals"):
+            (self.base / stage / ".done").unlink()
+            (self.base / stage).rmdir()
+        (self.base / ".runner-id").write_text(job["token"])
+        restarted = Queue(self.queue.state, self.queue.generated)
+        remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        with patch.object(remote, "command", side_effect=[b"missing\n", b"", b"0 infer 200\n"]) as ssh:
+            def rsync(cmd, **kwargs):
+                incoming = Path(cmd[-1])
+                complete(incoming)
+                (incoming / "evals/.done").unlink()
+                (incoming / ".runner-id").write_text(job["token"])
+                return CompletedProcess(cmd, 0)
+            with patch("runs.runner.transport.sp.run", side_effect=rsync) as copy:
+                run(restarted, remote, restarted.current("gpu"))
+            self.assertIn("--link-dest=" + str(self.base), copy.call_args.args[0])
+            self.assertEqual(ssh.call_args_list[1].args[-2], "continue")
+            self.assertEqual(ssh.call_count, 3)
+        self.assertEqual(flags(self.base), [True, True, False])
+        self.assertEqual(restarted.claim("VPS", {})["id"], job["id"])
+
+    def test_checkpoint_shared_index_and_reject_wrong_token(self):
+        complete(self.base)
+        self.submit("bm25_rerank")
+        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        incoming = self.queue.state / "staging"
+        incoming.mkdir()
+        (incoming / "index").symlink_to("../bm25/index")
+        dest = self.base.parent / "bm25_rerank"
+        (incoming / ".runner-id").write_text("other")
+        with self.assertRaises(RuntimeError):
+            publish(incoming, dest, job, index_only=True)
+        self.assertFalse(dest.exists())
+        (incoming / ".runner-id").write_text(job["token"])
+        publish(incoming, dest, job, index_only=True)
+        self.assertEqual(flags(dest), [True, False, False])
+        self.assertTrue((dest / "index").is_symlink())
 
     def test_follow_running_unit_without_launch(self):
         self.submit()

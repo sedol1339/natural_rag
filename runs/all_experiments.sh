@@ -52,7 +52,7 @@ if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
 fi
 run_rest_api
 if [[ $start_at == infer ]]; then
-  echo "Использую индекс с VPS"
+  echo "Использую готовый индекс $INDEX_DIR"
 elif [[ -L $INDEX_DIR ]]; then
   echo "Готовый индекс: $(readlink "$INDEX_DIR")"
 else
