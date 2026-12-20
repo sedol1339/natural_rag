@@ -25,7 +25,7 @@ stage() {
 }
 
 source runs/common.sh
-unset USE_INDEX INDEX_ONLY
+unset USE_INDEX REPLACE_INDEX INDEX_ONLY
 source "${configs[0]}"
 [[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME не совпадает с $1" >&2; exit 2; }
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
@@ -48,13 +48,13 @@ if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
   exit 1
 fi
 # Shared runs only publish their source list during the queue checkpoint.
-if (( ${#INDEX_MOUNTS[@]} )) && [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
+if [[ $INDEX_MODE == shared && ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
   exit 0
 fi
 run_rest_api
 if [[ $start_at == infer ]]; then
   echo "Использую готовый индекс $INDEX_DIR"
-elif (( ${#INDEX_MOUNTS[@]} )); then
+elif [[ $INDEX_MODE == shared ]]; then
   cat "$OUTPUT_DIR/use_index.txt"
 else
   python -m natural_rag_evals index "${dataset_args[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
@@ -72,6 +72,11 @@ if [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
   exit 0
 fi
 if [[ $start_at != infer ]]; then stage infer; fi
+if [[ $INDEX_MODE == replace ]]; then
+  KEEP_MODELS=1 stop_rest_api
+  use_own_index
+  run_rest_api
+fi
 python -m natural_rag_evals infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"
 stop_rest_api

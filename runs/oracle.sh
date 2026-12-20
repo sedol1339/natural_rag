@@ -5,7 +5,7 @@ set -euo pipefail
 source runs/common.sh
 DATASET_NAME=${1:-${DATASET_NAME:-bl_medium}}
 CONFIG_NAME=oracle
-unset USE_INDEX
+unset USE_INDEX REPLACE_INDEX
 source runs/set_paths.sh
 
 python - "$DATASET_NAME" "$ANSWERS_DIR" "$EVAL_DIR" <<'PY'

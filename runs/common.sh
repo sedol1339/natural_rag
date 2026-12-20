@@ -99,8 +99,14 @@ stop_models() {
 start_engine() {
   local -x OPENAI_API_KEY=local EMBED_API_KEY=local
   local -a mounts=("${INDEX_MOUNTS[@]}")
-  if (( ! ${#mounts[@]} )); then
-    mounts=(--mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=/index")
+  local destination=/index
+  if [[ ${INDEX_MODE:-own} == replace ]]; then
+    # /index может занимать входной индекс. Переопределяем --index-dir из ENTRYPOINT.
+    destination=/output
+    set -- "$@" --index-dir "$destination"
+  fi
+  if [[ ${INDEX_MODE:-own} != shared ]]; then
+    mounts+=(--mount "type=bind,\"src=${index_dir//\"/\"\"}\",dst=$destination")
   fi
   server_log=$(realpath -m -- "$server_log") || return
   touch -- "$server_log" || return
