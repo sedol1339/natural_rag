@@ -43,9 +43,11 @@ TOOL_DESCRIPTIONS = {
     f"Return each entity's name, description, and neighbor names. {_SEARCH_PREVIEW} {_NEIGHBOR_LIMIT}",
     "lightrag_global": "Vector search for actions, interactions, and relationships between entities. "
     f"Return each relationship's description and both endpoints' names and descriptions. {_SEARCH_PREVIEW}",
-    READ_NODE_TOOL: "Read a vertex by its exact entity name. Return its name, full description, "
+    READ_NODE_TOOL: "Read one or more vertices by exact entity name. Return a list in the requested order. "
+    "For each vertex, return its name, full description, "
     "and triples containing the neighbor name, the first sentence of the neighbor's description, "
-    f"and the full relationship description. {_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph.",
+    f"and the full relationship description. {_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph. "
+    "A missing vertex has its name and an error.",
 }
 
 _SEARCH_PARAMETERS = {
@@ -63,12 +65,12 @@ _SEARCH_PARAMETERS = {
 _READ_NODE_PARAMETERS = {
     "type": "object",
     "properties": {
-        "entity_name": {
-            "type": "string", "minLength": 1,
-            "description": "Exact name of an entity in the graph, as returned by the tools.",
+        "entity_names": {
+            "type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1,
+            "description": "Exact names of entities in the graph, as returned by the tools.",
         },
     },
-    "required": ["entity_name"],
+    "required": ["entity_names"],
     "additionalProperties": False,
 }
 
@@ -121,10 +123,23 @@ class LightRAGSearch:
 
     def call_tool(self, name: str, **arguments) -> list[dict] | dict:
         if name == READ_NODE_TOOL:
+            if "entity_names" in arguments:
+                return self.read_nodes(**arguments)
             return self.read_node(**arguments)
         if name not in _SEARCH_NAMESPACES:
             raise ValueError(f"unknown LightRAG tool: {name}")
         return self._search(name, **arguments)
+
+    def read_nodes(self, *, entity_names: list[str]) -> list[dict]:
+        if not isinstance(entity_names, list) or not entity_names or not all(
+            isinstance(name, str) and name.strip() for name in entity_names
+        ):
+            raise ValueError("entity_names must be a nonempty list of nonblank strings")
+        return [
+            self.read_node(entity_name=name)
+            if name in self.graph else {"name": name, "error": f"unknown LightRAG entity: {name!r}"}
+            for name in entity_names
+        ]
 
     def read_node(self, *, entity_name: str) -> dict:
         if not isinstance(entity_name, str) or not entity_name.strip():

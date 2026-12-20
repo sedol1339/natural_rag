@@ -27,14 +27,18 @@ def main() -> None:
                                help=f"Maximum number of hits (default {DEFAULT_TOP_N})")
         subparser.add_argument("terms", nargs="+", help="Search terms, quote each multiword term")
     read_node = commands.add_parser("read-node", help=TOOL_DESCRIPTIONS[READ_NODE_TOOL])
-    read_node.add_argument("entity_name", help="Exact name of the entity, quote multiword names")
+    read_node.add_argument("entity_names", nargs="+", help="Exact names of entities, quote multiword names")
     args = parser.parse_args()
     if args.command != "read-node" and not args.embed_base_url:
         parser.error("set --embed-base-url or EMBED_BASE_URL")
 
     try:
         if args.command == "read-node":
-            result = LightRAGSearch(args.index_dir).call_tool(READ_NODE_TOOL, entity_name=args.entity_name)
+            search = LightRAGSearch(args.index_dir)
+            if len(args.entity_names) == 1:
+                result = search.call_tool(READ_NODE_TOOL, entity_name=args.entity_names[0])
+            else:
+                result = search.call_tool(READ_NODE_TOOL, entity_names=args.entity_names)
         else:
             with OpenAI(
                 base_url=args.embed_base_url,
