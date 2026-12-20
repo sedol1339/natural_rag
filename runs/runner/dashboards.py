@@ -1,6 +1,5 @@
 """Manage one local results dashboard per dataset and serve it through the runner."""
 
-import hmac
 from http.client import HTTPConnection, HTTPException
 import os
 from pathlib import Path
@@ -17,8 +16,6 @@ from natural_rag.benchmarks import BENCHMARKS
 
 from .queue import ROOT, Conflict
 
-COOKIE = "natural_rag_results"
-COOKIE_PATH = "/dashboards/"
 UNIT_PREFIX = "natural-rag-results-"
 
 
@@ -105,23 +102,12 @@ class Dashboards:
         return result.stdout.strip()
 
 
-def register_routes(app, key):
+def register_routes(app):
     dashboards = Dashboards()
-    access = hmac.digest(key.encode(), b"natural-rag results dashboard access", "sha256").hex()
 
     @app.get("/api/dashboards")
     def dashboard_status():
-        response = jsonify(dashboards={dataset: dashboards.running(dataset) for dataset in BENCHMARKS})
-        response.set_cookie(COOKIE, access, path=COOKIE_PATH, httponly=True,
-                            samesite="Strict", secure=request.is_secure)
-        return response
-
-    @app.post("/api/dashboards/logout")
-    def dashboard_logout():
-        response = jsonify(ok=True)
-        response.delete_cookie(COOKIE, path=COOKIE_PATH, httponly=True,
-                               samesite="Strict", secure=request.is_secure)
-        return response
+        return jsonify(dashboards={dataset: dashboards.running(dataset) for dataset in BENCHMARKS})
 
     @app.post("/api/dashboards/<dataset>")
     def start_dashboard(dataset):
@@ -136,8 +122,6 @@ def register_routes(app, key):
     @app.get("/dashboards/<dataset>/", defaults={"resource": ""})
     @app.get("/dashboards/<dataset>/<path:resource>")
     def dashboard_page(dataset, resource):
-        if not hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), access.encode()):
-            abort(401, "Откройте дашборд из интерфейса runner.")
         if dataset not in BENCHMARKS:
             abort(404)
         connection = DashboardConnection(dashboards.socket_path(dataset))

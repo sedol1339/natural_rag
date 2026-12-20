@@ -108,12 +108,13 @@ class RunnerTest(unittest.TestCase):
             self.assertEqual(self.client.post("/api/dashboards/bl_tiny", headers=self.key).status_code, 200)
             start.assert_called_once_with("bl_tiny")
 
-    def test_dashboard_proxy_keeps_datasets_separate_and_clears_access_on_logout(self):
+    def test_public_dashboard_proxy_keeps_datasets_separate(self):
         with patch.dict("os.environ", {"XDG_RUNTIME_DIR": str(self.queue.state.parent)}):
             dashboards = Dashboards()
-            client = create_app(self.queue, self.workers, "test-secret").test_client()
+            client = create_app(self.queue, self.workers, "test-secret").test_client(use_cookies=False)
 
-        self.assertEqual(client.get("/dashboards/bl_tiny/").status_code, 401)
+        self.assertEqual(client.get("/dashboards/bl_tiny/").status_code, 503)
+        self.assertEqual(client.get("/dashboards/unknown/").status_code, 404)
         for dataset in ("bl_tiny", "bl_medium"):
             path = dashboards.socket_path(dataset)
             path.parent.mkdir()
@@ -124,8 +125,6 @@ class RunnerTest(unittest.TestCase):
             self.addCleanup(thread.join)
             self.addCleanup(server.shutdown)
 
-        status = client.get("/api/dashboards", headers=self.key)
-        self.assertEqual(status.json, {"dashboards": {"bl_tiny": True, "bl_medium": True, "bl": False}})
         for dataset in ("bl_tiny", "bl_medium"):
             self.assertEqual(client.get(f"/dashboards/{dataset}/").status_code, 200)
             summary = client.get(f"/dashboards/{dataset}/api/summary.json")
@@ -136,8 +135,9 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(response.headers["Content-Encoding"], "gzip")
         self.assertEqual(gzip.decompress(response.data), asset.read_bytes())
         self.assertEqual(client.get("/api/state").status_code, 401)
-        client.post("/api/dashboards/logout", headers=self.key)
-        self.assertEqual(client.get("/dashboards/bl_tiny/api/summary.json").status_code, 401)
+        status = client.get("/api/dashboards", headers=self.key)
+        self.assertEqual(status.json, {"dashboards": {"bl_tiny": True, "bl_medium": True, "bl": False}})
+        self.assertNotIn("Set-Cookie", status.headers)
 
     def test_host_race_restart_failure_and_next(self):
         self.submit()

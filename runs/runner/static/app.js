@@ -10,8 +10,7 @@ const active = job => ["queued","running"].includes(job.status);
 const stamp = date => new Date(date).toLocaleString("ru-RU");
 const badge = status => `<b class="${status}">${labels[status]}</b>`;
 
-async function logout(){
-  if(state?.dashboards_available) await api("dashboards/logout",{}).catch(report);
+function logout(){
   sessionStorage.clear();
   location.reload();
 }

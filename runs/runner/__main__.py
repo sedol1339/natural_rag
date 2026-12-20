@@ -131,7 +131,7 @@ def create_app(queue, workers, key):
             data = stream.read(131072)
             return jsonify(text=data.decode(errors="replace"), offset=stream.tell())
 
-    register_routes(app, key)
+    register_routes(app)
     return app
 
 
