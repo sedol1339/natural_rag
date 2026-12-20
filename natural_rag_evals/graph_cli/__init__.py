@@ -67,8 +67,9 @@ TOOL_DESCRIPTIONS = {
     "The final returned chunk may be cut short.",
     TEXT_SEARCH_TOOL: "Find a literal word or phrase without regard to case. "
     "Search entity names first, then entity descriptions, edge descriptions, and original source chunks. "
-    "Return name hits with the entity name, descriptions and chunks with a matching excerpt, "
-    "and edge hits with both endpoints and the full description. Return up to top_n hits in total "
+    "Each hit has type and text. A name hit contains the entity name. A description hit includes node "
+    "and a matching excerpt. An edge hit includes source and target and the full description. "
+    "A source hit includes name and a matching excerpt. Return up to top_n hits in total "
     f"(default {DEFAULT_TEXT_TOP_N}).",
 }
 
@@ -232,17 +233,17 @@ class LightRAGSearch:
         names = sorted(self.graph)
         for name in names:
             if pattern.search(name):
-                yield {"тип": "имя", "текст": name}
+                yield {"type": "name", "text": name}
 
         for name in names:
             description = self.graph.nodes[name].get("description", "")
             if match := pattern.search(description):
-                yield {"тип": "описание", "вершина": name, "текст": _snippet(description, match)}
+                yield {"type": "description", "node": name, "text": _snippet(description, match)}
 
         for source, target in sorted(tuple(sorted(edge)) for edge in self.graph.edges):
             description = self.graph.edges[source, target].get("description", "")
             if pattern.search(description):
-                yield {"тип": "ребро", "вершина1": source, "вершина2": target, "текст": description}
+                yield {"type": "edge", "source": source, "target": target, "text": description}
 
         # A source chunk can be linked to many vertices. Search its text once per query.
         excerpts: dict[str, str | None] = {}
@@ -253,7 +254,7 @@ class LightRAGSearch:
                     match = pattern.search(text)
                     excerpts[chunk_id] = _snippet(text, match) if match else None
                 if (excerpt := excerpts[chunk_id]) is not None:
-                    yield {"тип": "исходник", "имя": name, "текст": excerpt}
+                    yield {"type": "source", "name": name, "text": excerpt}
 
     def _node_chunk_ids(self, name: str) -> list[str]:
         entry = self._entity_chunks.get(name)
