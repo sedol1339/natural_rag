@@ -11,7 +11,8 @@ RUN uv sync --locked --no-dev --no-cache \
 FROM python:3.12.14-slim
 ENV PYTHONUNBUFFERED=1 \
     OMP_NUM_THREADS=1 \
-    OPENBLAS_NUM_THREADS=1
+    OPENBLAS_NUM_THREADS=1 \
+    HF_HOME=/tmp/huggingface
 WORKDIR /app
 COPY --from=build /app/.venv .venv
 COPY serve.py ./

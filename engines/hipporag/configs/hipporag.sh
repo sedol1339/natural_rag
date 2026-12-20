@@ -11,5 +11,6 @@ run_rest_api() {
   start_engine \
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --embed-base-url "$LLM_PROXY_URL/v1" \
+    --vllm-embedding-truncation \
     --llm-model "$llm" --embed-model "$embed_alias"
 }

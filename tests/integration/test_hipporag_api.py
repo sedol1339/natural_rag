@@ -58,6 +58,12 @@ class Provider(BaseHTTPRequestHandler):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.calls.append((self.path, request))
         if self.path == "/v1/embeddings":
+            if any(len(text.split()) > 8192 for text in request["input"]) and (
+                request.get("truncate_prompt_tokens") != -1
+                or request.get("truncation_side") != "right"
+            ):
+                self.send_error(400, "Embedding input exceeds the context limit")
+                return
             vectors = [
                 [1.0, 0.1, 0.1] if any(word in text.lower() for word in ("observatory", "dusk"))
                 else [0.1, 1.0, 0.1]
@@ -110,11 +116,11 @@ def run(command, env, cwd):
     return result
 
 
-def server_command(index, port):
+def server_command(index, port, extra_args):
     image = os.environ.get("NATURAL_RAG_HIPPORAG_IMAGE")
     if not image:
         python = os.environ.get("NATURAL_RAG_HIPPORAG_PYTHON", str(ENGINE / ".venv/bin/python"))
-        return [python, str(ENGINE / "serve.py"), "--index-dir", str(index), "--port", str(port)], None
+        return [python, str(ENGINE / "serve.py"), "--index-dir", str(index), "--port", str(port), *extra_args], None
     name = f"hipporag-test-{uuid4().hex[:12]}"
     variables = ("OPENAI_BASE_URL", "EMBED_BASE_URL", "OPENAI_API_KEY", "LLM_MODEL", "EMBED_MODEL")
     env_args = [arg for variable in variables for arg in ("--env", variable)]
@@ -126,16 +132,16 @@ def server_command(index, port):
     return [
         "docker", "run", "--rm", "--name", name, "--network", "host", *user_args,
         "--mount", f"type=bind,src={index},dst=/index", *env_args, image,
-        "--host", "127.0.0.1", "--port", str(port),
+        "--host", "127.0.0.1", "--port", str(port), *extra_args,
     ], name
 
 
 @contextmanager
-def api_server(index, env, cwd):
+def api_server(index, env, cwd, extra_args=()):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    command, container = server_command(index, port)
+    command, container = server_command(index, port, extra_args)
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as logs:
         log = Path(logs) / "server.log"
@@ -161,9 +167,19 @@ def api_server(index, env, cwd):
 
 class HippoRAGAPITest(unittest.TestCase):
     def test_build_reopen_infer_and_evaluate(self):
+        self.check_build_reopen_infer()
+
+    def test_long_document_with_vllm_embedding_truncation(self):
+        self.check_build_reopen_infer(truncation=True)
+
+    def check_build_reopen_infer(self, truncation=False):
         with TemporaryDirectory(prefix="hipporag-api-") as directory, provider() as stub:
             cwd = Path(directory)
             dataset = copytree(DATASET, cwd / DATASET.name)
+            extra_args = ("--vllm-embedding-truncation",) if truncation else ()
+            if truncation:
+                path = dataset / "docs" / "observatory.txt"
+                path.write_text(path.read_text() + " word" * 8200 + " Long document end.", encoding="utf-8")
             (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             endpoint = f"http://127.0.0.1:{stub.server_port}/v1"
             env = {
@@ -183,7 +199,7 @@ class HippoRAGAPITest(unittest.TestCase):
             cli = [sys.executable, "-m", "natural_rag_evals"]
             data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
-            with api_server(index, env, cwd) as (client, url):
+            with api_server(index, env, cwd, extra_args) as (client, url):
                 self.assertEqual(client.health(), {"engine": "hipporag", "state": "empty"})
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
                     client.build([], {"bogus": 1})
@@ -198,9 +214,17 @@ class HippoRAGAPITest(unittest.TestCase):
             for path, request in stub.calls:
                 if path == "/v1/chat/completions":
                     self.assertNotIn(AGENT_DESCRIPTION, json.dumps(request["messages"]))
+                elif path == "/v1/embeddings":
+                    self.check_embedding_options(request, truncation)
+            if truncation:
+                self.assertTrue(any(
+                    len(text.split()) > 8192
+                    for path, request in stub.calls if path == "/v1/embeddings"
+                    for text in request["input"]
+                ))
             stub.calls.clear()
 
-            with api_server(index, env, cwd) as (client, url):
+            with api_server(index, env, cwd, extra_args) as (client, url):
                 self.assertEqual(client.health(), ready)
                 with self.assertRaisesRegex(EngineHTTPError, "unknown answer parameter: bogus"):
                     client.answer(ready["index_id"], next(iter(ANSWERS)), {"bogus": True})
@@ -213,10 +237,15 @@ class HippoRAGAPITest(unittest.TestCase):
                 response = client.answer(ready["index_id"], question, {"debug": True})
                 self.assertEqual(response["answer"], expected)
                 self.assertTrue(any(expected in fragment for fragment in response["extra"]["fragments"]))
+                if truncation:
+                    self.assertTrue(any("Long document end." in fragment for fragment in response["extra"]["fragments"]))
                 self.assertEqual(len(response["extra"]["scores"]), len(response["extra"]["fragments"]))
                 self.assertGreaterEqual(response["extra"]["answer_seconds"], 0)
                 run([*cli, "infer", *data, "--answers-dir", str(answers_dir), "--url", url], env, cwd)
             self.assertEqual(stub.errors, [])
+            for path, request in stub.calls:
+                if path == "/v1/embeddings":
+                    self.check_embedding_options(request, truncation)
             prompts = [
                 request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
             ]
@@ -234,7 +263,7 @@ class HippoRAGAPITest(unittest.TestCase):
             self.assertEqual(answers, list(ANSWERS.values()))
 
             stub.calls.clear()
-            with api_server(index, env, cwd) as (client, _):
+            with api_server(index, env, cwd, extra_args) as (client, _):
                 self.assertEqual(client.health(), ready)
                 self.assertEqual(stub.calls, [])
 
@@ -242,5 +271,13 @@ class HippoRAGAPITest(unittest.TestCase):
             saved = json.loads(manifest_path.read_bytes())
             saved.update(build_settings={"llm_model": "previous-model"}, files={"legacy": "checksum"})
             manifest_path.write_text(json.dumps(saved))
-            with api_server(index, env, cwd) as (client, _):
+            with api_server(index, env, cwd, extra_args) as (client, _):
                 self.assertEqual(client.health()["index_id"], saved["index_id"])
+
+    def check_embedding_options(self, request, truncation):
+        if truncation:
+            self.assertEqual(request["truncate_prompt_tokens"], -1)
+            self.assertEqual(request["truncation_side"], "right")
+        else:
+            self.assertNotIn("truncate_prompt_tokens", request)
+            self.assertNotIn("truncation_side", request)

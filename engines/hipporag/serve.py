@@ -54,6 +54,7 @@ class HippoRAGServer(EngineServer):
             "embed_model": settings.embed_model,
             "retrieval_top_k": settings.retrieval_top_k,
             "qa_top_k": settings.qa_top_k,
+            "vllm_embedding_truncation": settings.vllm_embedding_truncation,
         }
         self.settings = settings
         self.manifest = None
@@ -90,6 +91,10 @@ class HippoRAGServer(EngineServer):
             embedding_base_url=self.settings.embed_base_url or self.settings.openai_base_url,
             retrieval_top_k=self.settings.retrieval_top_k,
             qa_top_k=self.settings.qa_top_k,
+            embedding_extra_body=(
+                {"truncate_prompt_tokens": -1, "truncation_side": "right"}
+                if self.settings.vllm_embedding_truncation else None
+            ),
             agent_description=agent_description,
         )
 
@@ -168,6 +173,8 @@ def main():
     parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
     parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "gpt-4o-mini"))
     parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "text-embedding-3-small"))
+    parser.add_argument("--vllm-embedding-truncation", action="store_true",
+                        help="Truncate embedding inputs to the vLLM model's context limit")
     parser.add_argument("--retrieval-top-k", type=int, default=200)
     parser.add_argument("--qa-top-k", type=int, default=5)
     args = parser.parse_args()

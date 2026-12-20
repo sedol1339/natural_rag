@@ -36,6 +36,20 @@ def main() -> None:
             (gritlm_class + "\n", ""),
             (gritlm_branch, gritlm_branch + f"        {gritlm_class}\n"),
         ],
+        "utils/config_utils.py": [
+            ("    embedding_batch_size: int = field(\n",
+             "    embedding_extra_body: Optional[dict] = None\n"
+             "    embedding_batch_size: int = field(\n"),
+        ],
+        "embedding_model/OpenAI.py": [
+            ("self.client.embeddings.create(input=texts, model=self.embedding_model_name)",
+             "self.client.embeddings.create(\n"
+             "            input=texts, model=self.embedding_model_name,\n"
+             "            extra_body=self.global_config.embedding_extra_body,\n"
+             "        )"),
+            ("                except:\n                    import ipdb; ipdb.set_trace()\n",
+             "                except Exception:\n                    pbar.close()\n                    raise\n"),
+        ],
         "information_extraction/openie_openai.py": [
             ("import json\n", "import ast\nimport json\n"),
             ('return eval(match.group())["named_entities"]', ner_result),
