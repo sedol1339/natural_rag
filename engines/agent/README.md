@@ -33,7 +33,7 @@ stop_rest_api
 ```
 
 Для готового индекса пропустите index. Для полной оценки уберите --limit-questions.
-Полный прогон с оценкой запускается командой `runs/all_experiments.sh agent_bash_thinking`.
+Индексация и инференс запускаются командой `runs/all_experiments.sh agent_bash_thinking`.
 При ручной работе вызывайте stop_rest_api и после ошибки клиента.
 
 | Конфиг | Инструменты модели |

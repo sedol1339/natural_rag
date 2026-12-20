@@ -31,7 +31,7 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 ```
 
-Для прогона с оценкой выполните `runs/all_experiments.sh bm25`.
+Для индексации и инференса выполните `runs/all_experiments.sh bm25`.
 
 ## Реранкинг
 
