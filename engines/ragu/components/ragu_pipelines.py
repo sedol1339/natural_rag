@@ -17,6 +17,7 @@ from ragu import (
     QueryPlanEngine,
     TwoStageArtifactsExtractorLLM,
 )
+from ragu.chunker.types import Chunk
 from ragu.common.logger import logger as ragu_logger
 from ragu.common.prompts.default_models import RewriteQuery
 from ragu.common.prompts.messages import ChatMessages, SystemMessage, UserMessage
@@ -25,6 +26,41 @@ from ragu.models.embedder import Embedder
 from ragu.models.llm import LLM
 from ragu.search_engine.local_search import LocalSearchEngine
 from ragu.search_engine.naive_search import NaiveSearchEngine
+
+
+class BoundedSimpleChunker(SimpleChunker):
+    """Enforce the character limit even when a sentence exceeds it."""
+
+    def __init__(self, max_chunk_size: int, overlap: int = 0) -> None:
+        if not 0 <= overlap < max_chunk_size:
+            raise ValueError("chunk overlap must be non-negative and smaller than chunk size")
+        super().__init__(max_chunk_size, overlap)
+
+    def split(self, documents: str | list[str]) -> list[Chunk]:
+        chunks = []
+        order = 0
+        for chunk in super().split(documents):
+            if chunk.chunk_order_idx == 0:
+                order = 0
+
+            start = 0
+            while len(chunk.content) - start > self.max_chunk_size:
+                end = start + self.max_chunk_size
+                # Prefer whole Markdown rows and leave enough room to advance past the overlap.
+                newline = chunk.content.rfind("\n", start + self.overlap, end)
+                if newline >= 0:
+                    end = newline + 1
+                chunks.append(Chunk(chunk.content[start:end], order, chunk.doc_id))
+                order += 1
+                start = end - self.overlap
+
+            if start:
+                chunk = Chunk(chunk.content[start:], order, chunk.doc_id)
+            else:
+                chunk.chunk_order_idx = order
+            chunks.append(chunk)
+            order += 1
+        return chunks
 
 
 OPTIONAL_ANSWER_PROMPT = """
@@ -342,7 +378,7 @@ class RAGUPipeline:
         Settings.language = self.language
 
         if chunker_name == "simple":
-            self.chunker = SimpleChunker(
+            self.chunker = BoundedSimpleChunker(
                 max_chunk_size=simple_chunk_size,
                 overlap=simple_chunk_overlap,
             )

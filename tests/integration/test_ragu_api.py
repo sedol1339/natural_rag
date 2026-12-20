@@ -329,6 +329,20 @@ class RAGUAPITest(unittest.TestCase):
             manifest_path.write_text(json.dumps(saved))
             with api_server(index, env, cwd) as (client, _):
                 self.assertEqual(client.health()["index_id"], saved["index_id"])
+                rows = ["| Name | ID |", "| --- | --- |"] + [
+                    f"| Table entry {i} | example_item_{i} |" for i in range(100)
+                ]
+                calls_before_build = len(stub.calls)
+                client.build([{"id": "table", "title": "Items", "text": "\n".join(rows), "metadata": {}}], {})
+                table_chunks = [
+                    text for path, request in stub.calls[calls_before_build:]
+                    if path == "/v1/embeddings"
+                    for text in request["input"] if text.startswith("|")
+                ]
+                self.assertGreater(len(table_chunks), 1)
+                self.assertTrue(all(len(text) <= 2048 for text in table_chunks))
+                self.assertTrue(all(text.endswith("\n") for text in table_chunks[:-1]))
+                self.assertEqual("".join(table_chunks).splitlines(), rows)
 
 
 if __name__ == "__main__":
