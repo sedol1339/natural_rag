@@ -1,0 +1,49 @@
+"""Search a saved LightRAG graph and print a JSON array to stdout."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+from xml.etree.ElementTree import ParseError
+
+import networkx as nx
+from openai import OpenAI, OpenAIError
+
+from natural_rag_evals.graph_cli import DEFAULT_TOP_N, LightRAGSearch, TOOL_DESCRIPTIONS
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--index-dir", type=Path, required=True)
+    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"),
+                        help="OpenAI-compatible embedding URL including /v1 (or EMBED_BASE_URL)")
+    parser.add_argument("--embed-model", help="Embedding model, defaults to the index manifest")
+    parser.add_argument("--embedding-dim", type=int,
+                        help="Vector dimension, defaults to the index manifest")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command in ("local", "global"):
+        subparser = commands.add_parser(command, help=TOOL_DESCRIPTIONS[f"lightrag_{command}"])
+        subparser.add_argument("--top-n", type=int, default=DEFAULT_TOP_N,
+                               help=f"Maximum number of hits (default {DEFAULT_TOP_N})")
+        subparser.add_argument("terms", nargs="+", help="Search terms, quote each multiword term")
+    args = parser.parse_args()
+    if not args.embed_base_url:
+        parser.error("set --embed-base-url or EMBED_BASE_URL")
+
+    try:
+        with OpenAI(
+            base_url=args.embed_base_url,
+            api_key=os.environ.get("EMBED_API_KEY") or "local",
+            timeout=30,
+        ) as embedder:
+            search = LightRAGSearch(
+                args.index_dir, embedder, embed_model=args.embed_model, embedding_dim=args.embedding_dim,
+            )
+            result = search.call_tool(f"lightrag_{args.command}", terms=args.terms, top_n=args.top_n)
+    except (OSError, ValueError, KeyError, AssertionError, OpenAIError, ParseError, nx.NetworkXException) as exc:
+        parser.exit(1, f"{parser.prog}: {exc}\n")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
