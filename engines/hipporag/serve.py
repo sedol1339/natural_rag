@@ -91,6 +91,7 @@ class HippoRAGServer(EngineServer):
             embedding_base_url=self.settings.embed_base_url or self.settings.openai_base_url,
             retrieval_top_k=self.settings.retrieval_top_k,
             qa_top_k=self.settings.qa_top_k,
+            qa_prompt_tokens=self.settings.qa_prompt_tokens,
             embedding_extra_body=(
                 {"truncate_prompt_tokens": -1, "truncation_side": "right"}
                 if self.settings.vllm_embedding_truncation else None
@@ -177,11 +178,15 @@ def main():
                         help="Truncate embedding inputs to the vLLM model's context limit")
     parser.add_argument("--retrieval-top-k", type=int, default=200)
     parser.add_argument("--qa-top-k", type=int, default=5)
+    parser.add_argument("--qa-prompt-tokens", type=int,
+                        help="Approximate token budget for the QA prompt (o200k_base)")
     args = parser.parse_args()
     if not os.environ.get("OPENAI_API_KEY"):
         parser.error("OPENAI_API_KEY is required")
     if min(args.retrieval_top_k, args.qa_top_k) <= 0:
         parser.error("retrieval-top-k and qa-top-k must be positive")
+    if args.qa_prompt_tokens is not None and args.qa_prompt_tokens <= 0:
+        parser.error("qa-prompt-tokens must be positive")
 
     try:
         run_server(

@@ -12,5 +12,6 @@ run_rest_api() {
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --embed-base-url "$LLM_PROXY_URL/v1" \
     --vllm-embedding-truncation \
+    --qa-prompt-tokens 24000 \
     --llm-model "$llm" --embed-model "$embed_alias"
 }

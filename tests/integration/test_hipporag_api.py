@@ -176,7 +176,7 @@ class HippoRAGAPITest(unittest.TestCase):
         with TemporaryDirectory(prefix="hipporag-api-") as directory, provider() as stub:
             cwd = Path(directory)
             dataset = copytree(DATASET, cwd / DATASET.name)
-            extra_args = ("--vllm-embedding-truncation",) if truncation else ()
+            extra_args = ("--vllm-embedding-truncation", "--qa-prompt-tokens", "4000") if truncation else ()
             if truncation:
                 path = dataset / "docs" / "observatory.txt"
                 path.write_text(path.read_text() + " word" * 8200 + " Long document end.", encoding="utf-8")
@@ -255,6 +255,11 @@ class HippoRAGAPITest(unittest.TestCase):
                 for messages in matching:
                     self.assertEqual(messages[0]["role"], "system")
                     self.assertTrue(messages[0]["content"].startswith(AGENT_DESCRIPTION + "\n\n"))
+                    if truncation and prefix == "Wikipedia Title:":
+                        prompt = messages[-1]["content"]
+                        self.assertNotIn("Long document end.", prompt)
+                        self.assertLess(len(prompt.split()), 4000)
+                        self.assertTrue(any(f"Question: {question}\nThought: " in prompt for question in ANSWERS))
             self.assertEqual((index / "manifest.json").read_bytes(), manifest)
             answers = [
                 json.loads((run_dir / "answers" / f"{i}.json").read_text())["answer"]
