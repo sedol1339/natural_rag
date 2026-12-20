@@ -1,6 +1,7 @@
 """Read-only LightRAG retrieval and OpenAI-compatible tool definitions."""
 
 import json
+import re
 from pathlib import Path
 
 import networkx as nx
@@ -12,12 +13,61 @@ from openai import OpenAI
 # Match the LightRAG 1.5.7 retrieval defaults.
 DEFAULT_TOP_N = 40
 COSINE_THRESHOLD = 0.2
+READ_NODE_TOOL = "lightrag_read_node"
+_SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
+_SEARCH_PREVIEW = "Each description contains its first sentence, followed by ` ...` if more sentences follow."
+
+_SENTENCE_END = re.compile(r"""(?:[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？]+["'”’»)\]]*)""")
+_ABBREVIATION_END = re.compile(r"\b(?:e\.g|i\.e|vs|mr|mrs|ms|dr|prof)\.$", re.IGNORECASE)
+
+
+def _first_sentence(description: str, *, ellipsis: bool = False) -> str:
+    # LightRAG joins descriptions from different sources with <SEP>.
+    sections = [text.strip() for text in description.split("<SEP>") if text.strip()]
+    if not sections:
+        return ""
+    first = sections[0]
+    end = len(first)
+    for boundary in _SENTENCE_END.finditer(first):
+        if not _ABBREVIATION_END.search(first, 0, boundary.end()):
+            end = boundary.end()
+            break
+    suffix = " ..." if ellipsis and (end < len(first) or len(sections) > 1) else ""
+    return first[:end] + suffix
+
 
 TOOL_DESCRIPTIONS = {
-    "lightrag_local": "Search LightRAG for entities matching specific terms. "
-    "Return entity descriptions and the names of their immediate neighbors.",
-    "lightrag_global": "Search LightRAG for relationships matching topics or concepts. "
-    "Return each relationship description and the names and descriptions of both endpoints.",
+    "lightrag_local": "Vector search for entities such as named items, places, characters, or concepts. "
+    f"Return each entity's name and description plus the names of its immediate neighbors. {_SEARCH_PREVIEW}",
+    "lightrag_global": "Vector search for actions, interactions, and relationships between entities. "
+    f"Return each relationship's description and both endpoints' names and descriptions. {_SEARCH_PREVIEW}",
+    READ_NODE_TOOL: "Read a vertex by its exact entity name. Return its name, full description, "
+    "and triples containing the neighbor name, the first sentence of the neighbor's description, "
+    "and the full relationship description. Follow neighbor names to traverse the graph.",
+}
+
+_SEARCH_PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "terms": {
+            "type": "array", "items": {"type": "string"}, "minItems": 1,
+            "description": "Terms to combine into one vector search query.",
+        },
+        "top_n": {"type": "integer", "minimum": 1, "default": DEFAULT_TOP_N},
+    },
+    "required": ["terms"],
+    "additionalProperties": False,
+}
+_READ_NODE_PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "entity_name": {
+            "type": "string", "minLength": 1,
+            "description": "Exact name of an entity in the graph, as returned by the tools.",
+        },
+    },
+    "required": ["entity_name"],
+    "additionalProperties": False,
 }
 
 TOOLS = [
@@ -26,18 +76,7 @@ TOOLS = [
         "function": {
             "name": name,
             "description": description,
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "terms": {
-                        "type": "array", "items": {"type": "string"}, "minItems": 1,
-                        "description": "Terms to combine into one vector search query.",
-                    },
-                    "top_n": {"type": "integer", "minimum": 1, "default": DEFAULT_TOP_N},
-                },
-                "required": ["terms"],
-                "additionalProperties": False,
-            },
+            "parameters": _READ_NODE_PARAMETERS if name == READ_NODE_TOOL else _SEARCH_PARAMETERS,
         },
     }
     for name, description in TOOL_DESCRIPTIONS.items()
@@ -48,10 +87,20 @@ class LightRAGSearch:
     """Load a completed index once and use call_tool to dispatch agent requests."""
 
     def __init__(
-        self, index_dir: Path, embedder: OpenAI, *,
+        self, index_dir: Path, embedder: OpenAI | None = None, *,
         embed_model: str | None = None, embedding_dim: int | None = None,
     ):
         index_dir = Path(index_dir)
+        self.graph = nx.read_graphml(index_dir / "graph_chunk_entity_relation.graphml")
+        if self.graph.is_directed() or self.graph.is_multigraph():
+            raise ValueError("expected an undirected LightRAG graph with one edge per pair")
+
+        self.embedder = embedder
+        self.embed_model = embed_model
+        self.indices = {}
+        if embedder is None:
+            return
+
         manifest_path = index_dir / "manifest.json"
         settings = {}
         if manifest_path.is_file():
@@ -62,23 +111,42 @@ class LightRAGSearch:
             raise ValueError("specify an embedding model when the index manifest has none")
         if type(dimension) is not int or dimension <= 0:
             raise ValueError("specify a positive embedding dimension when the index manifest has none")
-        self.embedder = embedder
-        self.graph = nx.read_graphml(index_dir / "graph_chunk_entity_relation.graphml")
-        if self.graph.is_directed() or self.graph.is_multigraph():
-            raise ValueError("expected an undirected LightRAG graph with one edge per pair")
-
-        self.indices = {}
-        for name, namespace in (("lightrag_local", "entities"), ("lightrag_global", "relationships")):
+        for name, namespace in _SEARCH_NAMESPACES.items():
             path = index_dir / f"vdb_{namespace}.json"
             if not path.is_file():
                 raise FileNotFoundError(f"missing LightRAG vector index: {path}")
             self.indices[name] = NanoVectorDB(dimension, storage_file=str(path))
 
-    def call_tool(
+    def call_tool(self, name: str, **arguments) -> list[dict] | dict:
+        if name == READ_NODE_TOOL:
+            return self.read_node(**arguments)
+        if name not in _SEARCH_NAMESPACES:
+            raise ValueError(f"unknown LightRAG tool: {name}")
+        return self._search(name, **arguments)
+
+    def read_node(self, *, entity_name: str) -> dict:
+        if not isinstance(entity_name, str) or not entity_name.strip():
+            raise ValueError("entity_name must be a nonblank string")
+        if entity_name not in self.graph:
+            raise ValueError(f"unknown LightRAG entity: {entity_name!r}")
+        return {
+            "name": entity_name,
+            "description": self._node_description(entity_name),
+            "neighbors": [
+                (
+                    neighbor,
+                    _first_sentence(self._node_description(neighbor)),
+                    self._edge_description(entity_name, neighbor),
+                )
+                for neighbor in sorted(self.graph.neighbors(entity_name))
+            ],
+        }
+
+    def _search(
         self, name: str, *, terms: list[str], top_n: int = DEFAULT_TOP_N,
     ) -> list[dict]:
-        if name not in self.indices:
-            raise ValueError(f"unknown LightRAG tool: {name}")
+        if self.embedder is None:
+            raise ValueError("an embedding client is required for vector search")
         if not isinstance(terms, list) or not terms or not all(
             isinstance(term, str) and term.strip() for term in terms
         ):
@@ -102,23 +170,27 @@ class LightRAGSearch:
         if name == "lightrag_local":
             return [
                 {
-                    **self._entity(match["entity_name"]),
+                    **self._entity_preview(match["entity_name"]),
                     "neighbors": sorted(self.graph.neighbors(match["entity_name"])),
-                    "score": float(match["__metrics__"]),
                 }
                 for match in matches
             ]
         return [
             {
-                "source": self._entity(match["src_id"]),
-                "target": self._entity(match["tgt_id"]),
-                "description": self.graph.edges[match["src_id"], match["tgt_id"]].get(
-                    "description", "UNKNOWN",
+                "source": self._entity_preview(match["src_id"]),
+                "target": self._entity_preview(match["tgt_id"]),
+                "description": _first_sentence(
+                    self._edge_description(match["src_id"], match["tgt_id"]), ellipsis=True,
                 ),
-                "score": float(match["__metrics__"]),
             }
             for match in matches
         ]
 
-    def _entity(self, name: str) -> dict[str, str]:
-        return {"name": name, "description": self.graph.nodes[name].get("description", "UNKNOWN")}
+    def _entity_preview(self, name: str) -> dict[str, str]:
+        return {"name": name, "description": _first_sentence(self._node_description(name), ellipsis=True)}
+
+    def _node_description(self, name: str) -> str:
+        return self.graph.nodes[name].get("description", "UNKNOWN")
+
+    def _edge_description(self, source: str, target: str) -> str:
+        return self.graph.edges[source, target].get("description", "UNKNOWN")
