@@ -2,7 +2,9 @@
 
 import json
 import re
+from collections.abc import Iterator
 from functools import cached_property
+from itertools import islice
 from pathlib import Path
 
 import networkx as nx
@@ -16,8 +18,11 @@ DEFAULT_TOP_N = 40
 COSINE_THRESHOLD = 0.2
 MAX_NEIGHBORS = 100
 MAX_CHUNK_CHARS = 5000
+DEFAULT_TEXT_TOP_N = 20
+_SNIPPET_CONTEXT = 100
 READ_NODE_TOOL = "lightrag_read_node"
 READ_CHUNKS_TOOL = "lightrag_read_node_chunks"
+TEXT_SEARCH_TOOL = "lightrag_text_search"
 _SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
 _SEARCH_PREVIEW = "Each description contains its first sentence, followed by ` ...` if more sentences follow."
 _NEIGHBOR_LIMIT = f"Return up to {MAX_NEIGHBORS} immediate neighbors per entity, highest graph degree first."
@@ -41,6 +46,12 @@ def _first_sentence(description: str, *, ellipsis: bool = False) -> str:
     return first[:end] + suffix
 
 
+def _snippet(text: str, match: re.Match[str]) -> str:
+    start = max(0, match.start() - _SNIPPET_CONTEXT)
+    end = min(len(text), match.end() + _SNIPPET_CONTEXT)
+    return ("… " if start else "") + text[start:end] + (" …" if end < len(text) else "")
+
+
 TOOL_DESCRIPTIONS = {
     "lightrag_local": "Vector search for entities such as named items, places, characters, or concepts. "
     f"Return each entity's name, description, and neighbor names. {_SEARCH_PREVIEW} {_NEIGHBOR_LIMIT}",
@@ -54,6 +65,11 @@ TOOL_DESCRIPTIONS = {
     READ_CHUNKS_TOOL: "Read the source text chunks for one vertex by exact entity name. "
     f"Return an array of chunk texts in index order with at most {MAX_CHUNK_CHARS} characters total. "
     "The final returned chunk may be cut short.",
+    TEXT_SEARCH_TOOL: "Find a literal word or phrase without regard to case. "
+    "Search entity names first, then entity descriptions, edge descriptions, and original source chunks. "
+    "Return name hits with the entity name, descriptions and chunks with a matching excerpt, "
+    "and edge hits with both endpoints and the full description. Return up to top_n hits in total "
+    f"(default {DEFAULT_TEXT_TOP_N}).",
 }
 
 _SEARCH_PARAMETERS = {
@@ -90,10 +106,20 @@ _READ_CHUNKS_PARAMETERS = {
     "required": ["entity_name"],
     "additionalProperties": False,
 }
+_TEXT_SEARCH_PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "query": {"type": "string", "minLength": 1, "description": "Literal text to find."},
+        "top_n": {"type": "integer", "minimum": 1, "default": DEFAULT_TEXT_TOP_N},
+    },
+    "required": ["query"],
+    "additionalProperties": False,
+}
 _TOOL_PARAMETERS = {
     **dict.fromkeys(_SEARCH_NAMESPACES, _SEARCH_PARAMETERS),
     READ_NODE_TOOL: _READ_NODE_PARAMETERS,
     READ_CHUNKS_TOOL: _READ_CHUNKS_PARAMETERS,
+    TEXT_SEARCH_TOOL: _TEXT_SEARCH_PARAMETERS,
 }
 
 TOOLS = [
@@ -150,6 +176,8 @@ class LightRAGSearch:
             return self.read_node(**arguments)
         if name == READ_CHUNKS_TOOL:
             return self.read_node_chunks(**arguments)
+        if name == TEXT_SEARCH_TOOL:
+            return self.text_search(**arguments)
         if name not in _SEARCH_NAMESPACES:
             raise ValueError(f"unknown LightRAG tool: {name}")
         return self._search(name, **arguments)
@@ -182,24 +210,62 @@ class LightRAGSearch:
 
     def read_node_chunks(self, *, entity_name: str) -> list[str]:
         self._require_entity(entity_name)
-        entry = self._entity_chunks.get(entity_name)
-        if entry is None:
-            source_ids = self.graph.nodes[entity_name].get("source_id", "")
-            chunk_ids = source_ids.split("<SEP>") if source_ids else []
-        else:
-            chunk_ids = entry["chunk_ids"]
-
         remaining = MAX_CHUNK_CHARS
         texts = []
-        for chunk_id in chunk_ids:
-            if chunk_id not in self._text_chunks:
-                raise ValueError(f"missing LightRAG text chunk: {chunk_id!r}")
-            text = self._text_chunks[chunk_id]["content"][:remaining]
+        for chunk_id in self._node_chunk_ids(entity_name):
+            text = self._chunk_text(chunk_id)[:remaining]
             texts.append(text)
             remaining -= len(text)
             if remaining == 0:
                 break
         return texts
+
+    def text_search(self, *, query: str, top_n: int = DEFAULT_TEXT_TOP_N) -> list[dict[str, str]]:
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a nonblank string")
+        if type(top_n) is not int or top_n <= 0:
+            raise ValueError("top_n must be a positive integer")
+        pattern = re.compile(r"\s+".join(re.escape(word) for word in query.split()), re.IGNORECASE)
+        return list(islice(self._text_matches(pattern), top_n))
+
+    def _text_matches(self, pattern: re.Pattern[str]) -> Iterator[dict[str, str]]:
+        names = sorted(self.graph)
+        for name in names:
+            if pattern.search(name):
+                yield {"тип": "имя", "текст": name}
+
+        for name in names:
+            description = self.graph.nodes[name].get("description", "")
+            if match := pattern.search(description):
+                yield {"тип": "описание", "вершина": name, "текст": _snippet(description, match)}
+
+        for source, target in sorted(tuple(sorted(edge)) for edge in self.graph.edges):
+            description = self.graph.edges[source, target].get("description", "")
+            if pattern.search(description):
+                yield {"тип": "ребро", "вершина1": source, "вершина2": target, "текст": description}
+
+        # A source chunk can be linked to many vertices. Search its text once per query.
+        excerpts: dict[str, str | None] = {}
+        for name in names:
+            for chunk_id in self._node_chunk_ids(name):
+                if chunk_id not in excerpts:
+                    text = self._chunk_text(chunk_id)
+                    match = pattern.search(text)
+                    excerpts[chunk_id] = _snippet(text, match) if match else None
+                if (excerpt := excerpts[chunk_id]) is not None:
+                    yield {"тип": "исходник", "имя": name, "текст": excerpt}
+
+    def _node_chunk_ids(self, name: str) -> list[str]:
+        entry = self._entity_chunks.get(name)
+        if entry is not None:
+            return entry["chunk_ids"]
+        source_ids = self.graph.nodes[name].get("source_id", "")
+        return source_ids.split("<SEP>") if source_ids else []
+
+    def _chunk_text(self, chunk_id: str) -> str:
+        if chunk_id not in self._text_chunks:
+            raise ValueError(f"missing LightRAG text chunk: {chunk_id!r}")
+        return self._text_chunks[chunk_id]["content"]
 
     @cached_property
     def _entity_chunks(self) -> dict:
