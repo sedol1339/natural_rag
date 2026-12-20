@@ -3,7 +3,7 @@ CONFIG_NAME=ragu_local_30k
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base
   prepare_rest_api "${RAGU_IMAGE:-natural-rag-ragu}" || return
-  serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
+  LLM_CONTEXT_SIZE=${LLM_CONTEXT_SIZE:-40960} serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
   serve_models vllm gte-multilingual-base-FP16 || return
 
   start_engine \
