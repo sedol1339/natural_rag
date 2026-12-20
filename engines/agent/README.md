@@ -13,7 +13,10 @@ thinking mode и поддержкой `tool_choice=auto`.
 Из корня репозитория в Linux с Docker и активированным окружением проекта:
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-agent engines/agent
+docker build -t natural-rag-sandbox natural_rag_evals/agent_sandbox
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+  --build-context agent_sandbox=./natural_rag_evals/agent_sandbox \
+  -t natural-rag-agent engines/agent
 # Проверка с локальной заглушкой, без запросов к провайдерам
 python engines/agent/smoke.py
 ```
@@ -69,11 +72,14 @@ stop_rest_api
 Настройки OpenRouter такие же, как для Qwen. В варианте с
 введением его по умолчанию пишет Kimi K3.
 
-Для своего варианта создайте конфиг с уникальным CONFIG_NAME по примеру
-`agent_bash_thinking.sh`: вызовите `prepare_rest_api`, зарегистрируйте модель через
-`serve_models` и передайте в `run_agent_api` имена инструментов через запятую
-и имя модели для движка. Баш может вызывать Python
-из общего образа. Для строго ограниченного поиска используйте agent_grep.
+Для нового варианта создайте файл в `configs/` по образцу
+[agent_dense_bash_tools_roc.sh](configs/agent_dense_bash_tools_roc.sh).
+Первый аргумент `run_agent_api` выбирает локальный пресет Qwen (`thinking`
+или `tools`) либо содержит полный ID модели OpenRouter. По умолчанию доступен
+Bash. Флаг `--tools` принимает список инструментов через запятую.
+`--dense-top-k N` подключает эмбеддер, `--guide` включает введение,
+`--guide --roc` добавляет генерацию сводок. Прочие флаги передаются серверу.
+Регистрацией моделей и выбором контейнеров занимается [run.sh](run.sh).
 
 ## Введение в предметную область
 
@@ -115,22 +121,41 @@ AGENT_GUIDE_STEPS для ограничения числа шагов (по ум
 В манифесте `roc_documents` хранит число сводок. При каждом вопросе агент получает
 введение из `index/llms.txt` и подсказку искать сводки и проверять их по источникам.
 
-### Подключение ROC к другому движку
+### Использование агентов в других движках
 
-1. Добавьте в Dockerfile копирование `/corpus_agent/` из контекста
-   `rest_api_rag`, как в [Dockerfile агента](Dockerfile). Модули используют
-   стандартную библиотеку и общий HTTP-пакет.
-2. Подключите [runs/corpus_agent.sh](../../runs/corpus_agent.sh) и вызовите
-   `start_roc_sandbox` между `prepare_rest_api` и `start_engine`. Для Bash
-   используется образ `AGENT_IMAGE`. Конфиг для инференса по готовому индексу
-   может обойтись без этого контейнера, если движок не использует Bash в ответах.
-3. На сервере откройте `Sandbox("/roc-ipc/agent.sock")` из `corpus_agent.agent`
-   и закройте его при остановке. Для готового введения вызовите
-   [build_roc](../../natural_rag_evals/rest_api_rag/corpus_agent/roc.py)
-   с каталогом исходных текстов и их ID. В `options` нужны `openai_base_url`,
-   `model_timeout`, `guide_model`, `guide_steps` и `roc_iterations`.
-   Функция возвращает список дополнительных документов в формате API.
-   Передайте его вместе с оригиналами своему индексатору.
+Общий [agent_sandbox](../../natural_rag_evals/agent_sandbox) выполняет команды
+и ведёт диалог с моделью. Задания, подготовка данных и проверка результатов
+для [введения](components/guide.py) и [ROC](components/roc.py) находятся в движке.
+
+1. Добавьте в Dockerfile строку `COPY --from=agent_sandbox` из [Dockerfile](Dockerfile)
+   вместе с обычным HTTP-сервером. Скрипт `bash runs/runner/build.sh agent`
+   собирает из HEAD оба образа. Для другого движка укажите его имя.
+2. Между `prepare_rest_api` и `start_engine` задайте в функции запуска
+   `local SANDBOXES=read`, `write` или `read,write`. Выбор определяет доступные
+   каталоги на протяжении жизни сервера. По умолчанию оба контейнера разрешают
+   Bash. Списки инструментов можно изменить через `SANDBOX_TOOLS` для чтения
+   и `SANDBOX_WRITE_TOOLS` для записи. Передайте модели соответствующий список
+   в `options.tools` (по умолчанию `["bash"]`).
+3. Создайте `Agents(options)` при запуске сервера, передав настройки
+   `openai_base_url` и `llm_model`. Зарегистрируйте `agents.close` для очистки
+   при остановке, как в [serve.py](serve.py). Вызывайте сессии последовательно.
+
+```python
+from natural_rag_evals.agent_sandbox import Agents
+
+agents = Agents(options)
+try:
+    result = agents.run(sandbox="read", system=system_prompt, prompt=question,
+                        max_steps=16, max_calls=24)
+finally:
+    agents.close()
+```
+
+Один вызов `run` начинает новый диалог и очищает `/tmp`. Можно переопределить
+модель аргументом `model`. Ответ возвращается в `result["answer"]`, трасса по
+умолчанию в `result["extra"]`. Для `sandbox="write"` сервер готовит входные
+файлы в `agents.workspace` и сам проверяет результаты перед импортом в индекс.
+Рабочие файлы сохраняются между сессиями до остановки контейнеров.
 
 ## Индекс и ответы
 
@@ -152,13 +177,15 @@ POST /v1/answer поддерживает params.max_steps (минимум 2) и 
 
 ## Изоляция
 
-Из образа AGENT_IMAGE (по умолчанию natural-rag-agent) запускаются сервер
-и sandbox для чтения. Конфиг ROC также запускает sandbox для записи.
-Сервер получает /index с записью, /work и ключ модели. Он создаёт Unix-сокет
-в отдельном временном каталоге. Sandbox подключается к сокету, видит каталог
-сокета и тот же индекс в /corpus только для чтения. Корпус доступен сразу после
-index. Сеть sandbox отключена, ключи и Docker socket туда не передаются.
+Сервер использует `AGENT_IMAGE` (по умолчанию `natural-rag-agent`).
+Он видит `/work` и `/index` с записью, кроме случая общего индекса по симлинку.
+[Скрипт запуска](../../runs/sandbox.sh) создаёт отдельные контейнеры из
+`SANDBOX_IMAGE` (по умолчанию `natural-rag-sandbox`). В каждом есть Unix-сокет
+для связи с сервером и каталог `/corpus`. Для `read` это индекс только для
+чтения, для `write` — временный каталог, который сервер видит как `/workspace`.
+Генерация введения и ответы используют `read`, ROC использует `write`.
+Сеть sandbox отключена, ключи и Docker socket туда не передаются.
 Для scratch-файлов выделен tmpfs 64 МиБ. Docker запускается с лимитами 512 МиБ,
 64 процесса и квотой одного CPU при поддержке CFS. Дополнительно задаётся
-привязка к одному ядру. При потере sandbox перезапустите пару через
+привязка к одному ядру. При потере sandbox перезапустите контейнеры через
 stop_rest_api и run_rest_api.

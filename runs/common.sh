@@ -1,5 +1,6 @@
 # Общие функции запуска из корня репозитория в Bash.
 source natural_rag_evals/bash_scripts/engine_server.sh
+source "${BASH_SOURCE[0]%/*}/sandbox.sh"
 
 ENGINE_PORT=8080
 work_dir_override=${WORK_DIR:-}
@@ -103,6 +104,9 @@ start_engine() {
   fi
   server_log=$(realpath -m -- "$server_log") || return
   touch -- "$server_log" || return
+  if [[ -n ${SANDBOXES:-} ]]; then
+    start_sandboxes || { stop_rest_api 1; return 1; }
+  fi
   # Сеть хоста даёт контейнеру доступ к локальным API моделей.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
     "${engine_docker_args[@]}" \

@@ -8,9 +8,9 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from natural_rag_evals.rest_api_rag.corpus_agent.agent import complete
-from natural_rag_evals.rest_api_rag.corpus_agent.guide import guide_options
-from natural_rag_evals.rest_api_rag.corpus_agent.roc import build_roc, check_roc_paths
+from natural_rag_evals.agent_sandbox.agent import complete
+from components.guide import guide_options
+from components.roc import build_roc, check_roc_paths
 from natural_rag_evals.rest_api_rag.protocol import validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError
 
@@ -30,16 +30,16 @@ class RocTest(unittest.TestCase):
                                  model_timeout=120, roc_iterations=1)
 
     def build(self, action):
-        def session(model, sandbox, prompt, description, params, **kwargs):
-            self.assertEqual(model.llm_model, "kimi")
+        def session(*, options, sandbox, **kwargs):
+            self.assertEqual(sandbox, "write")
+            self.assertEqual(options.llm_model, "kimi")
             self.assertEqual((self.docs / "_llms.txt").read_text(), "guide")
             action()
             return {"extra": {"steps": [{"tools": [{"result": {"exit_code": 0}}]}]}}
 
-        with patch("natural_rag_evals.rest_api_rag.corpus_agent.roc.run_agent", session):
-            return build_roc(self.options, None, "scope", "guide", source_dir=self.source,
-                             source_ids=["roc:autosummary_topic.txt"], workspace=self.workspace,
-                             trace_dir=self.workspace.parent / "traces")
+        agents = Namespace(run=session, workspace=self.workspace)
+        return build_roc(self.options, agents, "scope", "guide", source_dir=self.source,
+                         source_ids=["roc:autosummary_topic.txt"], trace_dir=self.workspace.parent / "traces")
 
     def test_only_generated_text_is_exported(self):
         def edit():
@@ -73,8 +73,8 @@ class RocTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "reserved"):
                 check_roc_paths([name])
 
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.sleep")
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.urlopen")
+    @patch("natural_rag_evals.agent_sandbox.agent.sleep")
+    @patch("natural_rag_evals.agent_sandbox.agent.urlopen")
     def test_retry_only_in_flight_budget_error(self, urlopen, sleep):
         self.options.openai_base_url = "http://localhost/v1"
         model = guide_options(self.options)

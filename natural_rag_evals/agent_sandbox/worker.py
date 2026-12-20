@@ -11,7 +11,7 @@ import socket
 import subprocess
 from time import monotonic, sleep
 
-from natural_rag_evals.rest_api_rag.corpus_agent.tools import command, tool_names
+from natural_rag_evals.agent_sandbox.tools import command, tool_names
 
 
 def reap_children():

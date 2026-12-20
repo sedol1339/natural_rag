@@ -3,9 +3,8 @@
 from pathlib import Path
 import shutil
 
-from natural_rag_evals.rest_api_rag.corpus_agent.agent import run_agent
-from natural_rag_evals.rest_api_rag.corpus_agent.guide import guide_options
-from natural_rag_evals.rest_api_rag.corpus_agent.tools import valid_path
+from components.guide import guide_options
+from natural_rag_evals.agent_sandbox.tools import valid_path
 from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
 from natural_rag_evals.rest_api_rag.server import APIError
 
@@ -66,12 +65,12 @@ def read_summaries(docs, source_ids):
     return result
 
 
-def build_roc(options, sandbox, description, guide, *, source_dir, source_ids,
-              workspace=Path("/roc"), trace_dir=Path("/work/roc")):
+def build_roc(options, agents, description, guide, *, source_dir, source_ids,
+              trace_dir=Path("/work/roc")):
     """Return additional API documents. The sandbox mounts workspace as /corpus."""
     check_roc_paths(path.name for path in source_dir.iterdir())
     model = guide_options(options)
-    docs = workspace / "docs"
+    docs = agents.workspace / "docs"
     trace_dir.mkdir(parents=True, exist_ok=True)
     docs.mkdir()
     try:
@@ -80,8 +79,8 @@ def build_roc(options, sandbox, description, guide, *, source_dir, source_ids,
         for i in range(1, options.roc_iterations + 1):
             print(f"ROC session {i}/{options.roc_iterations}", flush=True)
             prompt = PROMPT.format(iteration=i, total=options.roc_iterations)
-            result = run_agent(model, sandbox, prompt, description, {}, system=SYSTEM,
-                               require_first_tool=True)
+            result = agents.run(sandbox="write", options=model, prompt=prompt,
+                                system=SYSTEM + "\n" + (description or ""), require_first_tool=True)
             trace = result["extra"]
             write_staging_json(trace_dir / f"{i:02}.json", trace)
             if not any(tool["result"].get("exit_code") == 0

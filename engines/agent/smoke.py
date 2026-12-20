@@ -99,7 +99,7 @@ fi
 if [[ $1 == agent_dense_bash_tools_roc ]]; then
   test ! -e "$INDEX_DIR/docs/_llms.txt"
   test ! -e "$INDEX_DIR/docs/autosummary_todo.txt"
-  test ! -e "$runtime_dir/roc/docs"
+  test ! -e "$runtime_dir/workspace/docs"
   test -f "$WORK_DIR/roc/20.json"
   grep -q 'docs/autosummary_topic.txt' "$INDEX_DIR/catalog.jsonl"
   stop_rest_api

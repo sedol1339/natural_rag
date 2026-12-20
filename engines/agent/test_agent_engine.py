@@ -5,15 +5,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from natural_rag_evals.rest_api_rag.corpus_agent.agent import run_agent
-from natural_rag_evals.rest_api_rag.corpus_agent.guide import build_guide
-from natural_rag_evals.rest_api_rag.corpus_agent.tools import command
+from natural_rag_evals.agent_sandbox import Agents
+from natural_rag_evals.agent_sandbox.agent import run_agent
+from components.guide import build_guide
+from natural_rag_evals.agent_sandbox.tools import command
 from natural_rag_evals.rest_api_rag.server import APIError
 from serve import AgentServer
 
 
 class AgentTest(unittest.TestCase):
-    @patch("serve.Sandbox")
+    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
     def test_index(self, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -29,6 +30,23 @@ class AgentTest(unittest.TestCase):
             with AgentServer(opts) as server:
                 self.assertEqual(server.health()["index_id"], result["index_id"])
 
+    @patch.dict("os.environ", SANDBOXES="read,write")
+    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    def test_sessions(self, complete, connect):
+        read, write = [Mock(return_value={"ok": True}) for _ in range(2)]
+        connect.side_effect = [read, write]
+        complete.return_value = {"choices": [{"message": {"content": "ok"}}]}
+        agents = Agents(Namespace(llm_model="default"))
+        agents.run(sandbox="write", system="build", prompt="one", model="index", max_steps=2)
+        agents.run(sandbox="read", system="answer", prompt="two")
+        agents.close()
+        for worker in (read, write):
+            worker.assert_called_once_with({"reset": True})
+            worker.close.assert_called_once()
+        self.assertEqual([call.args[0].llm_model for call in complete.call_args_list], ["index", "default"])
+        self.assertEqual([m["content"] for m in complete.call_args.args[1]], ["answer", "two"])
+
     def test_restricted_tools(self):
         allowed = ["grep", "read_file"]
         with self.assertRaises(ValueError):
@@ -37,7 +55,7 @@ class AgentTest(unittest.TestCase):
             command("read_file", dict(path="../x", start=1, end=2), allowed)
         self.assertIn("--", command("grep", {"pattern": "-v"}, allowed))
 
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_guide_uses_restricted_tools(self, complete):
         opts = Namespace(tools=["grep", "read_file", "list_files"], guide_model="kimi",
                          guide_steps=2, model_timeout=120)
@@ -47,7 +65,10 @@ class AgentTest(unittest.TestCase):
             {"choices": [{"message": {"content": "overview"}}]},
         ]
         sandbox = Mock(side_effect=[{"ok": True}, {"exit_code": 0, "output": "source"}])
-        guide, trace = build_guide(opts, sandbox, "scope")
+        with patch("natural_rag_evals.agent_sandbox.agent.Sandbox", return_value=sandbox):
+            agents = Agents(opts)
+            self.addCleanup(agents.close)
+            guide, trace = build_guide(opts, agents, "scope")
         self.assertEqual(guide, "overview")
         self.assertEqual(trace["tools"], opts.tools)
         self.assertEqual(trace["steps"][0]["tools"][0]["function"]["name"], "grep")
@@ -56,17 +77,17 @@ class AgentTest(unittest.TestCase):
         self.assertIn("grep, read_file and list_files", messages[0]["content"])
         self.assertEqual([tool["function"]["name"] for tool in tools], opts.tools)
 
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_empty_completion_is_final(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         for content in (None, "", " \n"):
             complete.reset_mock()
             complete.return_value = {"choices": [{"message": {"content": content}, "finish_reason": "length"}]}
-            result = run_agent(opts, Mock(return_value={"ok": True}), "question", None, {"debug": False})
+            result = run_agent(opts, Mock(return_value={"ok": True}), [{"role": "user", "content": "question"}], debug=False)
             self.assertEqual(result, {"answer": "", "extra": {"empty_completion": "length"}})
             complete.assert_called_once()
 
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_budget(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -76,12 +97,12 @@ class AgentTest(unittest.TestCase):
             {"choices": [{"message": {"content": "done"}}]},
         ]
         sandbox = Mock(side_effect=[{"ok": True}, {"output": "docs"}])
-        result = run_agent(opts, sandbox, "question", None, {})
+        result = run_agent(opts, sandbox, [{"role": "user", "content": "question"}])
         self.assertEqual(result["answer"], "done")
         self.assertEqual(sandbox.call_count, 2)
         self.assertEqual(complete.call_args.args[-1], [])
 
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_required_first_tool(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -90,18 +111,18 @@ class AgentTest(unittest.TestCase):
             {"choices": [{"message": {"tool_calls": [call]}}]},
             {"choices": [{"message": {"content": "done"}}]},
         ]
-        result = run_agent(opts, sandbox, "question", None, {}, require_first_tool=True)
+        result = run_agent(opts, sandbox, [{"role": "user", "content": "question"}], require_first_tool=True)
         self.assertEqual(result["answer"], "done")
         self.assertEqual([c.kwargs["tool_choice"] for c in complete.call_args_list],
                          ["required", "auto"])
         complete.side_effect = None
         complete.return_value = {"choices": [{"message": {"content": "done"}}]}
         with self.assertRaisesRegex(APIError, "required tool"):
-            run_agent(opts, Mock(return_value={"ok": True}), "question", None, {},
+            run_agent(opts, Mock(return_value={"ok": True}), [{"role": "user", "content": "question"}],
                       require_first_tool=True)
 
-    @patch("serve.Sandbox")
-    @patch("natural_rag_evals.rest_api_rag.corpus_agent.agent.complete")
+    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_guide_restart(self, answer, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

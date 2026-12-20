@@ -2,7 +2,7 @@
 
 from copy import copy
 
-from natural_rag_evals.rest_api_rag.corpus_agent.agent import complete, run_agent
+from natural_rag_evals.agent_sandbox.agent import complete
 from natural_rag_evals.rest_api_rag.server import APIError
 
 MAX_CHARS = 9000
@@ -35,13 +35,14 @@ def guide_options(options):
     return model
 
 
-def build_guide(options, sandbox, description):
+def build_guide(options, agents, description):
     model = guide_options(options)
     system = BASH_SYSTEM
     if "bash" not in options.tools:
         model.tools = list(GREP_TOOLS)
         system = GREP_SYSTEM
-    result = run_agent(model, sandbox, PROMPT, description, {}, system=system)
+    result = agents.run(sandbox="read", options=model, prompt=PROMPT,
+                        system=system + "\n" + (description or ""))
     trace = result["extra"]
     if not any(tool["result"].get("exit_code") == 0 and tool["result"].get("output")
                for step in trace["steps"] for tool in step["tools"]):
