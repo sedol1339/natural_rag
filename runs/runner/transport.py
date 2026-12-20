@@ -28,12 +28,11 @@ umask 077
 cd "$HOME/workdir/natural_rag"
 d="$HOME/.local/state/natural-rag-runner/$1"
 unit="natural-rag-$1"
-hours=$2
-shift 2
+shift
 mkdir -p "${d%/*}"
 if mkdir "$d" 2>/dev/null; then
     cat > "$d/run.sh"
-    systemd-run --user --quiet --collect --unit="$unit" -p "RuntimeMaxSec=${hours}h" \
+    systemd-run --user --quiet --collect --unit="$unit" \
         -p TimeoutStopSec=90 -p KillMode=control-group \
         /usr/bin/flock -n -o "$PWD/.git/ya.lock" /bin/bash "$d/run.sh" "$@"
 fi
@@ -81,9 +80,6 @@ class Remote:
         self.ssh = ["ssh", "-i", str(Path(settings["SSH_KEY"]).expanduser()),
                     "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oConnectTimeout=8",
                     "-oServerAliveInterval=10", "-oServerAliveCountMax=3"]
-        self.hours = settings.get("MAX_HOURS", "24")
-        if not self.hours.isdecimal() or not 1 <= int(self.hours) <= 168:
-            raise ValueError("MAX_HOURS должен быть от 1 до 168")
 
     def command(self, script, *args, data=b""):
         cmd = shlex.join(["bash", "-c", script, "--", *map(str, args)])
@@ -106,7 +102,7 @@ class Remote:
         return json.loads(self.command(probe, INVENTORY))
 
     def launch(self, job):
-        self.command(LAUNCH, job["token"], self.hours, job["revision"], job["engine"],
+        self.command(LAUNCH, job["token"], job["revision"], job["engine"],
                      job["config"], job["dataset"], job["confirmed"], job["base"] or "-",
                      job["manifest"] or "-", data=(HERE / "remote.sh").read_bytes())
 
@@ -145,7 +141,7 @@ class Remote:
             if status == "0":
                 return int(size)
             if status == "lost":
-                raise RuntimeError("Служба A100 остановилась без кода выхода. Проверьте блокировку и таймаут")
+                raise RuntimeError("Служба A100 остановилась без кода выхода. Проверьте блокировку и журнал systemd")
             if status != "running":
                 raise RuntimeError(f"Этап {stage} завершился с кодом {status}")
             time.sleep(4)
