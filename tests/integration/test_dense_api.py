@@ -153,6 +153,35 @@ class DenseAPITest(unittest.TestCase):
                     result["extra"],
                 )
 
+    def test_hybrid_reranks_100_and_sends_top_30_to_generator(self):
+        from serve import DenseServer
+
+        models = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        models.requests = []
+        docs = [{"id": str(i), "title": "", "text": f"Candidate {i}", "metadata": {}}
+                for i in range(101)]
+        with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            settings = SimpleNamespace(
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
+                rerank_candidates=100, top_k=30,
+            )
+            with serve(DenseServer(("127.0.0.1", 0), Path(temp_dir), settings, bm25_rrf=True)) as url:
+                client = EngineClient(url)
+                index_id = client.build(docs, {})["index_id"]
+                result = client.answer(index_id, "Candidate", {})
+                batches = [req["documents"] for path, req, _ in models.requests if path == "/chat/v1/rerank"]
+                self.assertEqual([len(batch) for batch in batches], [4] * 25)
+                prompt = json.loads(models.requests[-1][1]["messages"][1]["content"])
+                expected = [str(i) for i in range(99, 69, -1)]
+                self.assertEqual([item["doc_id"] for item in prompt["passages"]], expected)
+                self.assertTrue(all("bm25_score" in item and "dense_score" in item
+                                    for item in result["extra"]["context"]))
+                override = client.answer(index_id, "Candidate", {"top_k": 2})
+                self.assertEqual(override["extra"]["context"], result["extra"]["context"][:2])
+
     def test_rerank_merges_microbatches_before_selecting_context(self):
         from serve import DenseServer
 

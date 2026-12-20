@@ -60,6 +60,12 @@ BM25 строится в памяти по чанкам dense-индекса п�
 поэтому при подключении готового dense-индекса повторный эмбеддинг не нужен.
 Для индексации и инференса выполните `runs/all_experiments.sh dense_512_bm25_rerank`.
 
+[Конфиг dense_512_bm25_rerank_top30](configs/dense_512_bm25_rerank_top30.sh)
+задаёт `--rerank-candidates 100 --top-k 30`. Dense и BM25 возвращают до 100
+чанков каждый. После RRF реранкер оценивает до 100 лучших чанков и передаёт
+30 лучших в LLM. Явный `top_k` в запросе имеет приоритет над `--top-k`.
+Запуск — `runs/all_experiments.sh dense_512_bm25_rerank_top30`.
+
 [Конфиг dense_512_bm25_rerank_llms](configs/dense_512_bm25_rerank_llms.sh)
 при индексации запускает Kimi K3 (`moonshotai/kimi-k3` через OpenRouter) с Bash
 в read-only sandbox. Агент исследует исходные документы и сохраняет введение

@@ -39,10 +39,10 @@ ENGINE_VERSION = "0.1.0"
 LOG = logging.getLogger(__name__)
 
 
-def answer_params(params):
+def answer_params(params, default_top_k):
     if not isinstance(params, dict) or params.keys() - {"top_k", "debug"}:
         raise ValueError("answer params must be an object with optional top_k and debug")
-    top_k, debug = params.get("top_k", 10), params.get("debug", False)
+    top_k, debug = params.get("top_k", default_top_k), params.get("debug", False)
     if type(top_k) is not int or top_k < 1:
         raise ValueError("top_k must be a positive integer")
     if type(debug) is not bool:
@@ -57,6 +57,8 @@ class DenseServer(EngineServer):
         self.staging_path = index_dir / "index.tmp"
         self.resources = ExitStack()
         self.index = None
+        self.default_top_k = getattr(settings, "top_k", 10)
+        self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
         self.bm25_rrf = bm25_rrf
         self.bm25 = None
         self.guide_model = getattr(settings, "guide_model", None)
@@ -158,7 +160,7 @@ class DenseServer(EngineServer):
         }
 
     def answer(self, request):
-        top_k, debug = answer_params(request.get("params"))
+        top_k, debug = answer_params(request.get("params"), self.default_top_k)
         if self.index is None:
             raise APIError(409, "no ready Dense index")
         if request.get("index_id") != self.index.manifest["index_id"]:
@@ -169,7 +171,7 @@ class DenseServer(EngineServer):
         started = perf_counter()
         try:
             rerank = self.models.settings.rerank_model is not None
-            candidate_count = max(RERANK_CANDIDATES, top_k) if rerank else top_k
+            candidate_count = max(self.rerank_candidates, top_k) if rerank else top_k
             if self.bm25 is not None:
                 matches = hybrid_search(self.bm25, self.retriever, self.index, question, candidate_count)
             else:
@@ -197,6 +199,9 @@ def main():
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
     parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
+    parser.add_argument("--top-k", type=int, default=10, help="Default number of passages for the answer")
+    parser.add_argument("--rerank-candidates", type=int, default=RERANK_CANDIDATES,
+                        help="Retrieval depth before reranking, raised to top_k if needed")
     parser.add_argument("--bm25-rrf", action="store_true", help="Fuse dense and BM25 candidates using RRF")
     parser.add_argument("--guide-model", help="Generate llms.txt with a Bash agent at index time")
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
@@ -207,6 +212,8 @@ def main():
     if not args.openai_api_key:
         parser.error("set OPENAI_API_KEY")
     validate_dense_arguments(parser, args)
+    if args.top_k < 1 or args.rerank_candidates < 1:
+        parser.error("--top-k and --rerank-candidates must be positive")
     if args.guide_model and args.guide_steps < 2:
         parser.error("guide generation requires >= 2 guide steps")
 
