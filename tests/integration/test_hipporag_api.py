@@ -249,6 +249,10 @@ class HippoRAGAPITest(unittest.TestCase):
             prompts = [
                 request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
             ]
+            qa_prompts = [messages for messages in prompts if messages[-1]["content"].startswith("Wikipedia Title:")]
+            # The first question was answered directly and again by infer.
+            self.assertEqual(len(qa_prompts), len(ANSWERS) + 1)
+            self.assertEqual(qa_prompts[0], qa_prompts[1])
             for prefix in ("[[ ## question ## ]]", "Wikipedia Title:"):
                 matching = [messages for messages in prompts if messages[-1]["content"].startswith(prefix)]
                 self.assertTrue(matching, prefix)
@@ -271,6 +275,11 @@ class HippoRAGAPITest(unittest.TestCase):
             with api_server(index, env, cwd, extra_args) as (client, _):
                 self.assertEqual(client.health(), ready)
                 self.assertEqual(stub.calls, [])
+                self.assertEqual(client.answer(ready["index_id"], question, {})["answer"], expected)
+                self.assertTrue(any(
+                    path == "/v1/chat/completions" and request["messages"] == qa_prompts[0]
+                    for path, request in stub.calls
+                ))
 
             manifest_path = index / "manifest.json"
             saved = json.loads(manifest_path.read_bytes())

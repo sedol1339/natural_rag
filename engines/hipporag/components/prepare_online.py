@@ -57,6 +57,13 @@ def main() -> None:
             ('return eval(match.group())["triples"]',
              'return ast.literal_eval(match.group())["triples"]'),
         ],
+        # Route every LLM request through the shared proxy cache and recorder.
+        # Preserve the three-value result expected by HippoRAG's callers.
+        "llm/openai_gpt.py": [
+            ("    @cache_response\n", ""),
+            ("    ) -> Tuple[List[TextChatMessage], dict]:\n", "    ) -> Tuple[str, dict, bool]:\n"),
+            ("        return response_message, metadata\n", "        return response_message, metadata, False\n"),
+        ],
         "rerank.py": [(".index(eval(closest_matched_fact))", ".index(ast.literal_eval(closest_matched_fact))")],
     }
     for relative_path, replacements in edits.items():
