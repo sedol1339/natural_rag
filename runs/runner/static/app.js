@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const labels = {idle:"Свободна", busy:"Занята", offline:"Нет связи", queued:"В очереди",
   running:"В работе", done:"Готово", failed:"Ошибка", cancelled:"Снято",
   deploy:"Коммит", build:"Сборка", clean:"Очистка", index:"Индекс", infer:"Инференс",
-  evaluate:"Оценка", copy:"Копирование"};
+  evaluate:"Оценка · VPS", copy:"Копирование"};
 let key = sessionStorage.keyValue || "", dataset = "bl_medium", state, selected, offset = 0;
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
@@ -41,12 +41,15 @@ function renderConfigs(){
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
-    const missing = c.base && !ready(c.base);
+    const missing = c.resume!=="evaluate" && c.base && !ready(c.base);
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
-    const action = busy ? labels[busy.status] : missing ? "Нет базы" : ready(name)||remote ? "Повторить" : "Запустить";
-    return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${remote&&!ready(name)?" · есть на A100":""}</small></td>
+    const repeat = !c.resume && (ready(name)||remote);
+    const action = busy ? labels[busy.status] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
+    const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
+    const hint = c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
+    return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
       ${c.flags.map(f=>f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>').join("")}
-      <td><button data-name="${name}" data-repeat="${ready(name)||remote}" ${busy||missing?"disabled":""}>${action}</button></td></tr>`;
+      <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""}>${action}</button>${remove}</td></tr>`;
   }).join("");
 }
 function render(){
@@ -55,6 +58,9 @@ function render(){
     const job=jobs.find(j=>j.host===ip && j.status==="running");
     return `<div><b>A100 · ${ip}</b>　${badge(h.state)} <small>${job?"#"+job.id+" "+job.config+" · "+labels[job.stage]+" "+escapeText(job.progress||""):""} ${escapeText(h.error||"")}</small></div>`;
   }).join("") || "Ожидание серверов A100";
+  const judging=jobs.find(j=>j.host==="VPS" && j.status==="running");
+  const waitingJudge=jobs.filter(j=>j.host==="VPS" && j.status==="queued").length;
+  $("hosts").insertAdjacentHTML("beforeend",`<div><b>VPS · Оценка</b>　${badge(judging?"busy":"idle")} <small>${judging?"#"+judging.id+" "+judging.config+" "+(judging.progress||""):""} · в очереди ${waitingJudge}</small></div>`);
   renderConfigs();
   const running=jobs.filter(j=>j.status==="running");
   const pending=jobs.filter(j=>j.status==="queued").reverse();
@@ -65,7 +71,7 @@ function render(){
   $("history").innerHTML=order.map(j=>{
     const button=j.status==="queued"?'<button data-op="cancel">Снять</button>':
       j.status==="failed" && j.stage==="copy"?'<button data-op="copy">Повторить копию</button>':"";
-    const waiting=j.status==="queued" && j.base && !Object.values(state.hosts).some(
+    const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
       h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
       <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с индексом "+j.base:""}</small></div>
@@ -74,10 +80,12 @@ function render(){
   $("details").hidden=!job;
   if(!job) return;
   $("job").textContent=`#${job.id} · ${job.config}`;
-  $("meta").textContent=[job.dataset,job.host,job.progress,job.revision?.slice(0,10),stamp(job.started||job.created),
+  $("meta").textContent=[job.dataset,job.gpu_host,job.host,job.progress,job.revision?.slice(0,10),stamp(job.started||job.created),
     job.finished && "→ "+stamp(job.finished),job.error].filter(Boolean).join(" · ");
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
+    const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && s==="index";
+    if(skipped) return `<span class="skipped" title="Этап пропущен">${labels[s]}</span>`;
     const style=job.status==="done"||i<current?"done":i===current?job.status:"wait";
     return `<span class="${style}">${labels[s]}</span>`;
   }).join("");
@@ -115,17 +123,53 @@ async function refresh(){
   render();
   await readLog();
 }
+let deleting;
+function sharedWarning(config){
+  const links=Object.entries(state.configs).filter(([,c])=>c.base===config && c.flags[0]).map(([n])=>n);
+  return links.length?"Индекс используется в "+links.join(", ")+". После пересборки старые ответы могут устареть.":"";
+}
+function changeScope(){
+  $("deleteWarning").textContent=$("deleteForm").elements.scope.value==="all"?deleting.warning:"";
+}
+$("deleteForm").onchange=changeScope;
+$("cancelDelete").onclick=()=>$("deleteDialog").close();
+$("deleteForm").onsubmit=async e=>{
+  e.preventDefault();
+  const scope=e.target.elements.scope.value;
+  $("confirmDelete").disabled=true;
+  try{
+    $("error").textContent="";
+    await api("results/delete",{dataset:deleting.dataset,config:deleting.config,scope,confirmed:true});
+    $("deleteDialog").close();
+    await refresh();
+  }catch(err){$("deleteDialog").close();report(err)}
+  finally{$("confirmDelete").disabled=false}
+};
 $("configs").onclick=async e=>{
   const btn=e.target.closest("button");
   if(!btn) return;
-  const config=btn.dataset.name, confirmed=btn.dataset.repeat==="true";
-  const links=Object.entries(state.configs).filter(([,c])=>c.base===config && c.flags[0]).map(([n])=>n);
-  const warning=links.length?"\nОбщий индекс изменится и для "+links.join(", ")+". Старые ответы могут устареть.":"";
-  if(confirmed && !confirm(`Удалить результаты ${dataset}/${config} на VPS и выбранной A100 и запустить заново?${warning}`)) return;
+  const config=btn.dataset.name, c=state.configs[config];
+  if(btn.classList.contains("delete")){
+    deleting={config,dataset,warning:sharedWarning(config)};
+    $("deleteName").textContent=dataset+" / "+config;
+    const options=$("deleteForm").elements.scope;
+    options[0].disabled=!c.flags[1];
+    options[1].disabled=!c.flags[0];
+    options.value=c.flags[1]?"evaluate":c.flags[0]?"infer":"all";
+    changeScope();
+    $("deleteDialog").showModal();
+    return;
+  }
+  const replace=btn.dataset.repeat==="true";
+  const overwriteRemote=c.resume==="infer" && !c.reset &&
+    Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+config]!=null);
+  const confirmed=replace||overwriteRemote;
+  if(overwriteRemote && !confirm("Передать сохранённый индекс с VPS и заменить прежний результат на выбранной A100?")) return;
+  if(replace && !confirm(`Удалить результаты ${dataset}/${config} на VPS и выбранной A100 и запустить заново?\n${sharedWarning(config)}`)) return;
   btn.disabled=true;
   try{
     $("error").textContent="";
-    select((await api("jobs",{config,dataset,confirmed})).id);
+    select((await api("jobs",{config,dataset,confirmed,resume:Boolean(c.resume)})).id);
     await refresh();
   }catch(err){report(err);btn.disabled=false}
 };

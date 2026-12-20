@@ -6,16 +6,17 @@ import shutil
 import subprocess as sp
 import time
 
-from .queue import BENCHMARKS, HERE, STAGES, flags, fingerprint
+from .queue import BENCHMARKS, HERE, STAGES, fingerprint
+from .results import checked_path, flags
 
-# Only completed runs are candidates for shared indexes.
+# A100 keeps only the index and answers. The judge runs on the VPS.
 INVENTORY = """
 from pathlib import Path
 import hashlib, json
 ready = {}
-for path in Path('generated').glob('*/*/evals/.done'):
+for path in Path('generated').glob('*/*/answers/.done'):
     run = path.parents[1]
-    if (run/'answers/.done').is_file() and (run/'index/.done').is_file():
+    if (run/'index/.done').is_file():
         manifest = run/'index/manifest.json'
         ready[run.parent.name+'/'+run.name] = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else ''
 print(json.dumps(ready))
@@ -52,10 +53,8 @@ stage=$(cat stage 2>/dev/null || echo deploy)
 root="$HOME/workdir/natural_rag/generated"
 progress=
 shopt -s nullglob
-if [[ $stage == infer || $stage == evaluate ]]; then
-    sub=answers
-    if [[ $stage == evaluate ]]; then sub=evals; fi
-    files=("$root/$3/$4/$sub"/[0-9]*.json)
+if [[ $stage == infer ]]; then
+    files=("$root/$3/$4/answers"/[0-9]*.json)
     progress=${#files[@]}
 elif [[ $stage == index ]]; then
     for f in "$root"/vllm-*.log; do
@@ -101,10 +100,30 @@ class Remote:
         """
         return json.loads(self.command(probe, INVENTORY))
 
+    def upload_index(self, queue, job):
+        source = checked_path(queue.generated, job["dataset"], job["config"])
+        index = source / "index"
+        if not (index / ".done").is_file() or (source / "requests").is_symlink():
+            raise RuntimeError("Индекс с VPS недоступен")
+        if job["base"]:
+            if index.readlink() != Path("..") / job["base"] / "index":
+                raise RuntimeError("Неверная ссылка на общий индекс")
+        elif index.is_symlink():
+            raise RuntimeError("Неизвестный общий индекс")
+        staging = f"workdir/natural_rag/generated/{job['dataset']}/.runner-incoming/{job['token']}"
+        self.command('mkdir -p -- "$1"', staging)
+        cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
+               "--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
+               "--exclude=/requests/evaluate", "--exclude=/.runner-id", "--exclude=/infer_ttft.json",
+               str(source) + "/", f"{self.target}:{staging}/"]
+        with queue.log(job).open("a") as log:
+            print("Передаю сохранённый индекс с VPS на A100", file=log, flush=True)
+            sp.run(cmd, check=True, stdout=log, stderr=sp.STDOUT)
+
     def launch(self, job):
         self.command(LAUNCH, job["token"], job["revision"], job["engine"],
                      job["config"], job["dataset"], job["confirmed"], job["base"] or "-",
-                     job["manifest"] or "-", data=(HERE / "remote.sh").read_bytes())
+                     job["manifest"] or "-", job["start_at"], data=(HERE / "remote.sh").read_bytes())
 
     def follow(self, queue, job):
         log = queue.log(job)
@@ -118,14 +137,16 @@ class Remote:
             if header == b"missing":
                 if offset.exists() or job["stage"] != "deploy":
                     raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
+                if job["start_at"] == "infer":
+                    self.upload_index(queue, job)
                 self.launch(job)
                 offset.write_text("0")
                 continue
             status, stage, size, *details = header.decode().split()
-            if details and stage in ("infer", "evaluate"):
+            if details and stage == "infer":
                 details = [f"{details[0]}/{BENCHMARKS[job['dataset']].questions}"]
             queue.progress[job["id"]] = " ".join(details) if status == "running" else ""
-            if stage not in STAGES[:-1]:
+            if stage not in STAGES[:-2]:
                 raise RuntimeError("Неизвестный этап на A100")
             if stage != job["stage"] and job["stage"] != "copy":
                 queue.update(job, stage=stage)
@@ -150,18 +171,20 @@ class Remote:
         root = queue.generated
         dataset, name = job["dataset"], job["config"]
         incoming = root / ".runner-incoming" / job["token"]
-        dest = root / dataset / name
+        dest = checked_path(root, dataset, name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         # Crash between publication and committing "done" to SQLite.
         marker = dest / ".runner-id"
-        if marker.is_file() and marker.read_text().strip() == job["token"] and all(flags(dest)):
+        if marker.is_file() and marker.read_text().strip() == job["token"] and all(flags(dest)[:2]):
             return
         incoming.mkdir(parents=True, exist_ok=True)
         partial = sum(f.stat().st_size for f in incoming.rglob("*") if not f.is_symlink() and f.is_file())
-        if size - partial > shutil.disk_usage(root).free:
+        resume = job["start_at"] == "infer"
+        if not resume and size - partial > shutil.disk_usage(root).free:
             raise RuntimeError(f"Недостаточно места на VPS, требуется {size} байт")
         path = f"workdir/natural_rag/generated/{dataset}/{name}/"
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
+               *(["--link-dest=" + str(dest.resolve())] if resume else []),
                f"{self.target}:{path}", str(incoming) + "/"]
         with queue.log(job).open("ab") as log:
             for attempt in range(3):
@@ -175,9 +198,7 @@ class Remote:
 
 
 def clear_previous(queue, job):
-    dest = queue.generated / job["dataset"] / job["config"]
-    if dest.is_symlink() or (dest.exists() and not dest.is_dir()):
-        raise RuntimeError("Небезопасный путь на VPS")
+    dest = checked_path(queue.generated, job["dataset"], job["config"])
     if not dest.exists():
         return
     if all(flags(dest)) and not job["confirmed"]:
@@ -195,11 +216,21 @@ def publish(incoming, dest, job):
         if (not all(flags(base)) or fingerprint(base) != job["manifest"]
                 or (incoming / "index").readlink() != Path("..") / job["base"] / "index"):
             raise RuntimeError("Общий индекс изменился")
-        complete = all(flags(incoming)[1:])
+        complete = flags(incoming)[1]
     else:
-        complete = not (incoming / "index").is_symlink() and all(flags(incoming))
-    if not complete or dest.is_symlink():
+        complete = not (incoming / "index").is_symlink() and all(flags(incoming)[:2])
+    if not complete or dest.is_symlink() or (incoming / "answers").is_symlink():
         raise RuntimeError("Проверка каталога или флагов .done не пройдена")
-    if dest.exists():
+    if not dest.exists():
+        incoming.rename(dest)
+        return
+    if job["start_at"] != "infer" or flags(dest)[1]:
         raise RuntimeError("Во время прогона на VPS появился другой результат")
-    incoming.rename(dest)
+    previous = incoming.with_name(job["token"] + ".previous")
+    dest.rename(previous)
+    try:
+        incoming.rename(dest)
+    except OSError:
+        previous.rename(dest)
+        raise
+    shutil.rmtree(previous)

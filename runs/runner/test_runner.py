@@ -61,6 +61,83 @@ class RunnerTest(unittest.TestCase):
         restarted.retry_copy(first["id"])
         self.assertEqual(restarted.history()[1]["stage"], "copy")
 
+    def test_delete_actions_and_continue(self):
+        for scope, remaining, start in [
+            ("evaluate", [True, True, False], "evaluate"),
+            ("infer", [True, False, False], "infer"),
+            ("all", [False, False, False], "index"),
+        ]:
+            with self.subTest(scope=scope):
+                complete(self.base)
+                for stage in ("index", "infer", "evaluate"):
+                    (self.base / "requests" / stage).mkdir(parents=True, exist_ok=True)
+                payload = dict(dataset="bl_tiny", config="bm25")
+                def delete(**kw):
+                    return self.client.post("/api/results/delete", headers=self.key,
+                                            json={**payload, "scope": scope, **kw})
+                self.assertEqual(delete().status_code, 409)
+                self.assertEqual(delete(config="../bm25", confirmed=True).status_code, 400)
+                self.assertEqual(delete(confirmed=True).status_code, 200)
+                self.assertEqual(flags(self.base), remaining)
+                self.assertEqual([(self.base/"requests"/part).exists() for part in
+                                  ("index", "infer", "evaluate")], remaining)
+                state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
+                self.assertEqual(state["configs"]["bm25"]["resume"], start)
+                response = self.client.post("/api/jobs", headers=self.key, json={**payload, "resume": True})
+                self.assertEqual(response.status_code, 201)
+                self.assertEqual(self.queue.history()[0]["start_at"], start)
+                self.assertEqual(delete(confirmed=True).status_code, 409)
+                self.queue.cancel(response.json["id"])
+
+    def test_judge_runs_independently_and_can_retry(self):
+        self.submit()
+        self.submit("dense_512")
+        first = self.queue.claim("gpu", {})
+        complete(self.base)
+        (self.base / "evals/.done").unlink()
+        self.queue.enqueue_evaluation(first)
+        self.assertIsNone(self.queue.current("gpu"))
+        self.assertEqual(self.queue.claim("gpu", {})["config"], "dense_512")
+        judge = self.queue.claim("VPS", {})
+        self.assertEqual(judge["gpu_host"], "gpu")
+        self.assertEqual(judge["id"], first["id"])
+        self.assertEqual(Queue(self.queue.state, self.queue.generated).current("VPS"), judge)
+        self.queue.update(judge, status="failed", error="402")
+        self.queue.submit("bl_tiny", "bm25", resume=True, remote_ready=True)
+        self.assertIsNone(self.queue.claim("gpu2", {}))
+        self.assertEqual(self.queue.claim("VPS", {})["start_at"], "evaluate")
+        self.assertEqual(flags(self.base), [True, True, False])
+
+    def test_inference_resume_preserves_index_until_verified_copy(self):
+        complete(self.base)
+        self.queue.delete("bl_tiny", "bm25", "infer")
+        self.queue.submit("bl_tiny", "bm25", resume=True, remote_ready=True)
+        job = self.queue.claim("gpu", {})
+        self.assertEqual(job["start_at"], "infer")
+        incoming = self.queue.state / "staging"
+        complete(incoming)
+        (incoming / ".runner-id").write_text(job["token"])
+        (incoming / "evals/.done").unlink()
+        (incoming / "answers/.done").unlink()
+        with self.assertRaises(RuntimeError):
+            publish(incoming, self.base, job)
+        self.assertEqual(flags(self.base), [True, False, False])
+        (incoming / "answers/.done").touch()
+        publish(incoming, self.base, job)
+        self.assertEqual(flags(self.base), [True, True, False])
+
+    def test_shared_delete_never_follows_links(self):
+        complete(self.base)
+        linked = self.base.parent / "bm25_rerank"
+        linked.mkdir()
+        (linked / "index").symlink_to("../bm25/index")
+        (linked / "requests").symlink_to("../bm25")
+        with self.assertRaises(Conflict):
+            self.queue.delete("bl_tiny", linked.name, "infer")
+        self.queue.delete("bl_tiny", linked.name, "all")
+        self.assertTrue(all(flags(self.base)))
+        self.assertFalse(linked.exists())
+
     def test_worker_continues_after_failure(self):
         self.submit("dense_512")
         self.submit("bm25")
@@ -111,7 +188,7 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             publish(incoming, self.base, job)
         (incoming / ".runner-id").write_text(job["token"])
-        (incoming / "evals/.done").unlink()
+        (incoming / "answers/.done").unlink()
         with self.assertRaises(RuntimeError):
             publish(incoming, self.base, job)
         self.assertTrue(all(flags(self.base)))
@@ -145,8 +222,8 @@ class RunnerTest(unittest.TestCase):
         self.submit()
         job = self.queue.claim("a", {})
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
-        with patch.object(remote, "command", return_value=b"0 evaluate 30\nsuccess") as cmd:
+        with patch.object(remote, "command", return_value=b"0 infer 30\nsuccess") as cmd:
             self.assertEqual(remote.follow(self.queue, job), 30)
             cmd.assert_called_once()
-        self.assertEqual(job["stage"], "evaluate")
+        self.assertEqual(job["stage"], "infer")
         self.assertEqual(self.queue.log(job).read_text(), "success")

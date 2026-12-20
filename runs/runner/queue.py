@@ -7,11 +7,13 @@ import re
 import sqlite3
 import uuid
 
+from .results import Conflict, checked_path, delete_results, flags, next_stage
+
 from natural_rag.benchmarks import BENCHMARKS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-STAGES = ("deploy", "build", "clean", "index", "infer", "evaluate", "copy")
+STAGES = ("deploy", "build", "clean", "index", "infer", "copy", "evaluate")
 NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
 
 
@@ -30,16 +32,8 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def flags(path):
-    return [(path / sub / ".done").is_file() for sub in ("index", "answers", "evals")]
-
-
 def fingerprint(path):
     return hashlib.sha256((path / "index/manifest.json").read_bytes()).hexdigest()
-
-
-class Conflict(Exception):
-    pass
 
 
 class Queue:
@@ -49,6 +43,8 @@ class Queue:
         state.mkdir(mode=0o700, exist_ok=True)
         with self.db() as db:
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS resets (
+                    dataset TEXT, config TEXT, scope TEXT, PRIMARY KEY(dataset,config));
                 CREATE TABLE IF NOT EXISTS jobs (
                     id INTEGER PRIMARY KEY, token TEXT UNIQUE, dataset TEXT, config TEXT,
                     engine TEXT, base TEXT, manifest TEXT, confirmed INTEGER,
@@ -58,6 +54,11 @@ class Queue:
                     WHERE status IN ('queued','running');
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "start_at" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN start_at TEXT DEFAULT 'index'")
+            if "gpu_host" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN gpu_host TEXT")
 
     @contextmanager
     def db(self):
@@ -77,26 +78,66 @@ class Queue:
                     OR id IN (SELECT id FROM jobs ORDER BY id DESC LIMIT 100)
                 ORDER BY id DESC""")]
 
-    def submit(self, dataset, config, confirmed):
+    def _check(self, db, dataset, config):
         configs = catalog()
         if dataset not in BENCHMARKS or config not in configs:
             raise ValueError("Неизвестный датасет или конфиг")
         base = configs[config]["base"]
-        folder = self.generated / dataset
+        if db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND status IN ('queued','running')
+                         AND (config=? OR config=? OR base=?)""",
+                      (dataset, config, base, config)).fetchone():
+            raise Conflict("Конфиг или связанный с ним индекс уже занят")
+        return checked_path(self.generated, dataset, config), configs[config]
+
+    def resets(self, dataset):
         with self.db() as db:
-            if db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND status IN ('queued','running')
-                             AND (config=? OR config=? OR base=?)""",
-                          (dataset, config, base, config)).fetchone():
-                raise Conflict("Конфиг или связанный с ним индекс уже занят")
-            if all(flags(folder / config)) and not confirmed:
-                raise Conflict("Подтвердите удаление готового результата")
-            if base and (base not in configs or not all(flags(folder / base))
-                         or not (folder / base / "index/manifest.json").is_file()):
-                raise Conflict(f"Требуется готовый прогон {base} на VPS")
+            return dict(db.execute("SELECT config,scope FROM resets WHERE dataset=?", (dataset,)))
+
+    def delete(self, dataset, config, scope):
+        if scope not in ("evaluate", "infer", "all"):
+            raise ValueError("Неверная область удаления")
+        with self.db() as db:
+            directory, _ = self._check(db, dataset, config)
+            delete_results(directory, scope)
+            db.execute("INSERT OR REPLACE INTO resets VALUES (?,?,?)", (dataset, config, scope))
+
+    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False):
+        with self.db() as db:
+            directory, info = self._check(db, dataset, config)
+            reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
+                               (dataset, config)).fetchone()
+            start = next_stage(directory) if resume else "index"
+            if resume:
+                if not start or (start == "index" and not reset):
+                    raise Conflict("Состояние изменилось. Обновите список конфигов")
+                confirmed = confirmed or bool(reset)
+            if start != "evaluate" and not confirmed and (remote_ready or all(flags(directory))):
+                raise Conflict("Подтвердите замену предыдущего результата")
+            base = info["base"]
+            if base and start != "evaluate":
+                path = directory.parent / base
+                if not all(flags(path)) or not (path / "index/manifest.json").is_file():
+                    raise Conflict(f"Требуется готовый прогон {base} на VPS")
+                manifest = fingerprint(path)
+            else:
+                manifest = None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,manifest,confirmed,created) VALUES (?,?,?,?,?,?,?,?)""",
-                (uuid.uuid4().hex, dataset, config, configs[config]["engine"], base,
-                 fingerprint(folder / base) if base else None, confirmed, now())).lastrowid
+                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (uuid.uuid4().hex, dataset, config, info["engine"], base, manifest, confirmed, now(), start,
+                 "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None)).lastrowid
+
+    def enqueue_evaluation(self, job):
+        # Release the GPU and reserve the result for evaluation in the same transaction.
+        with self.db() as db:
+            db.execute("""UPDATE jobs SET status='queued', stage='evaluate', gpu_host=host,
+                          host='VPS' WHERE id=?""", (job["id"],))
+            db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
+
+    def evaluated(self, job):
+        with self.db() as db:
+            db.execute("UPDATE jobs SET status='done',finished=? WHERE id=?", (now(), job["id"]))
+            db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
 
     def current(self, host):
         with self.db() as db:
@@ -108,12 +149,14 @@ class Queue:
             if db.execute("SELECT 1 FROM jobs WHERE host=? AND status='running'", (host,)).fetchone():
                 return None
             for job in db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id"):
+                if (host == "VPS") != (job["stage"] == "evaluate"):
+                    continue
                 key = f"{job['dataset']}/{job['base']}"
-                if job["base"] and ready.get(key) != job["manifest"]:
+                if host != "VPS" and job["base"] and ready.get(key) != job["manifest"]:
                     continue
                 if job["stage"] == "copy" and job["host"] != host:
                     continue
-                db.execute("""UPDATE jobs SET host=?, status='running', started=?,
+                db.execute("""UPDATE jobs SET host=?, status='running', started=coalesce(started,?),
                               stage=coalesce(stage,'deploy') WHERE id=?""", (host, now(), job["id"]))
                 return dict(db.execute("SELECT * FROM jobs WHERE id=?", (job["id"],)).fetchone())
 

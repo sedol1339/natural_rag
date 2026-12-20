@@ -35,32 +35,32 @@ case ${configs[0]} in
   engines/nocorpus/*) infer_args=(--answer-timeout 300) ;;
 esac
 
-stage index
+start_at=${RUNNER_START_AT:-index}
+[[ $start_at == index || $start_at == infer ]] || exit 2
+stage "$start_at"
 if [[ -n ${USE_INDEX:-} ]]; then
   base=generated/$DATASET_NAME/$USE_INDEX
-  if [[ ! -f $base/answers/.done || ! -f $base/evals/.done ]]; then
+  if [[ ! -f $base/answers/.done ]]; then
     echo "Требуется готовый прогон $USE_INDEX" >&2
     exit 1
   fi
 fi
 source runs/set_paths.sh
+if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
+  echo "Нет сохранённого индекса $INDEX_DIR" >&2
+  exit 1
+fi
 run_rest_api
-if [[ -L $INDEX_DIR ]]; then
+if [[ $start_at == infer ]]; then
+  echo "Использую индекс с VPS"
+elif [[ -L $INDEX_DIR ]]; then
   echo "Готовый индекс: $(readlink "$INDEX_DIR")"
 else
   python -m natural_rag_evals index "${dataset_args[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 fi
 test -f "$INDEX_DIR/.done"
 
-stage infer
+if [[ $start_at != infer ]]; then stage infer; fi
 python -m natural_rag_evals infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"
 stop_rest_api
-
-stage evaluate
-trap 'stop_models' EXIT
-source runs/serve_judge.sh
-python -m natural_rag_evals evaluate "${dataset_args[@]}" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
-test -f "$EVAL_DIR/.done"
-trap - EXIT
-stop_models

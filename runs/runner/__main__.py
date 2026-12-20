@@ -10,6 +10,7 @@ from flask import Flask, abort, jsonify, request
 from waitress import serve
 
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
+from .results import next_stage
 from .worker import Workers
 
 
@@ -51,8 +52,13 @@ def create_app(queue, workers, key):
         if dataset not in BENCHMARKS:
             abort(400)
         configs = catalog()
+        resets = queue.resets(dataset)
         for name, config in configs.items():
-            config["flags"] = flags(queue.generated / dataset / name)
+            directory = queue.generated / dataset / name
+            config["flags"] = flags(directory)
+            config["exists"] = directory.is_dir()
+            config["resume"] = next_stage(directory) if config["flags"][0] or name in resets else None
+            config["reset"] = resets.get(name)
         return jsonify(configs=configs, datasets=list(BENCHMARKS), jobs=queue.history(),
                        hosts=workers.hosts.copy(), stages=STAGES)
 
@@ -67,13 +73,27 @@ def create_app(queue, workers, key):
             abort(400)
         dataset, config = data["dataset"], data["config"]
         confirmed = data.get("confirmed") is True
-        if not confirmed and any(f"{dataset}/{config}" in host.get("ready", {})
-                                 for host in workers.hosts.copy().values()):
-            raise Conflict("На A100 уже есть готовый результат. Подтвердите удаление")
+        remote_ready = any(f"{dataset}/{config}" in host.get("ready", {})
+                           for host in workers.hosts.copy().values())
         try:
-            return jsonify(id=queue.submit(dataset, config, confirmed)), 201
+            number = queue.submit(dataset, config, confirmed, resume=data.get("resume") is True,
+                                  remote_ready=remote_ready)
+            return jsonify(id=number), 201
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
+
+    @app.post("/api/results/delete")
+    def delete():
+        data = request.get_json()
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "config", "scope")):
+            abort(400)
+        if data.get("confirmed") is not True:
+            raise Conflict("Подтвердите удаление результатов")
+        try:
+            queue.delete(data["dataset"], data["config"], data["scope"])
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(ok=True)
 
     @app.post("/api/jobs/<int:number>/cancel")
     def cancel(number):

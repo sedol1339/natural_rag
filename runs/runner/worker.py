@@ -1,10 +1,16 @@
 import logging
 import os
+from pathlib import Path
+import re
 import subprocess as sp
+import sys
 from threading import Thread
 import time
 
-from .queue import ROOT, now
+from dotenv import dotenv_values
+
+from .queue import HERE, ROOT, now
+from .results import checked_path, flags
 from .transport import Offline, Remote, clear_previous
 
 
@@ -20,14 +26,46 @@ def run(queue, remote, job):
             sp.run(["git", "push", "origin", f"{sha}:refs/heads/oleg"], cwd=ROOT, check=True,
                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=120,
                    stdout=log, stderr=sp.STDOUT)
-        clear_previous(queue, job)
+        if job['start_at'] == 'index':
+            clear_previous(queue, job)
         queue.update(job, revision=sha)
     size = remote.follow(queue, job)
     queue.update(job, stage="copy")
     with queue.log(job).open("ab") as log:
         log.write(f"\n=== copy ===\nrsync -a, {size} байт\n".encode())
     remote.transfer(queue, job, size)
-    queue.update(job, status="done", finished=now())
+    queue.enqueue_evaluation(job)
+
+
+def evaluate(queue, job):
+    directory = checked_path(queue.generated, job["dataset"], job["config"])
+    if not all(flags(directory)[:2]):
+        raise RuntimeError("На VPS нет готового индекса или ответов")
+    if (directory / "evals/.done").is_file():
+        queue.evaluated(job)  # Restart after the CLI committed its results.
+        return
+    if any((directory / item).is_symlink() for item in ("evals", "answers", "requests", "requests/evaluate")):
+        raise RuntimeError("Небезопасный путь к файлам оценки")
+    settings = dotenv_values(Path.home() / ".config/natural-rag/openrouter.env", interpolate=False)
+    if not settings.get("OPENROUTER_KEY"):
+        raise RuntimeError("Задайте OPENROUTER_KEY в ~/.config/natural-rag/openrouter.env на VPS")
+    env = dict(os.environ, PATH=f"{Path(sys.executable).parent}:{os.environ['PATH']}",
+               OPENROUTER_KEY=settings["OPENROUTER_KEY"], PYTHONUNBUFFERED="1")
+    if settings.get("OPENROUTER_PROXY"):
+        env["OPENROUTER_PROXY"] = settings["OPENROUTER_PROXY"]
+    with queue.log(job).open("a") as log:
+        print("\n=== evaluate · VPS ===", file=log, flush=True)
+        cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory)]
+        with sp.Popen(cmd, cwd=ROOT, env=env, stdout=sp.PIPE, stderr=sp.STDOUT,
+                      text=True, errors="replace") as proc:
+            for line in proc.stdout:
+                log.write(line.replace(settings["OPENROUTER_KEY"], "[redacted]"))
+                log.flush()
+                if match := re.search(r"Judge (\d+/\d+)", line):
+                    queue.progress[job["id"]] = match[1]
+    if proc.returncode or not all(flags(directory)):
+        raise RuntimeError("Не удалось завершить оценку на VPS. Ответы сохранены")
+    queue.evaluated(job)
 
 
 class Workers:
@@ -40,7 +78,7 @@ class Workers:
     def supervise(self):
         while True:
             try:
-                for host in self.settings()[0]:
+                for host in self.settings()[0] | {"VPS"}:
                     if host not in self.threads or not self.threads[host].is_alive():
                         worker = Thread(target=self.loop, args=(host,), daemon=True)
                         self.threads[host] = worker
@@ -55,8 +93,15 @@ class Workers:
         while True:
             job = None
             try:
-                hosts, settings = self.settings()
                 job = queue.current(host)
+                if host == "VPS":
+                    job = job or queue.claim(host, {})
+                    if job:
+                        evaluate(queue, job)
+                    else:
+                        time.sleep(2)
+                    continue
+                hosts, settings = self.settings()
                 if host not in hosts and not job:
                     self.hosts.pop(host, None)
                     return
