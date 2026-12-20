@@ -1,0 +1,111 @@
+"""One Waitress process with a persistent queue and one worker per A100."""
+import fcntl
+import hmac
+from ipaddress import IPv4Address
+import logging
+from threading import Thread
+
+from dotenv import dotenv_values
+from flask import Flask, abort, jsonify, request
+from waitress import serve
+
+from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
+from .worker import Workers
+
+
+def settings():
+    env = dotenv_values(HERE / ".env", interpolate=False)
+    hosts = {str(IPv4Address(item.strip())) for item in env["A100_IPS"].split(",") if item.strip()}
+    if not env.get("DASHBOARD_KEY") or len(env["DASHBOARD_KEY"]) < 24:
+        raise ValueError("Задайте случайный DASHBOARD_KEY длиной от 24 символов")
+    return hosts, env
+
+
+def create_app(queue, workers, key):
+    app = Flask(__name__, static_folder="static")
+    app.config["MAX_CONTENT_LENGTH"] = 2048
+
+    @app.before_request
+    def authorize():
+        if request.path.startswith("/api/"):
+            token = request.headers.get("Authorization", "")
+            if not hmac.compare_digest(token.encode(), ("Bearer " + key).encode()):
+                abort(401)
+
+    @app.after_request
+    def protect(response):
+        response.headers.update({
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+        })
+        return response
+
+    @app.get("/")
+    def index():
+        return app.send_static_file("index.html")
+
+    @app.get("/api/state")
+    def state():
+        dataset = request.args.get("dataset", "bl_medium")
+        if dataset not in BENCHMARKS:
+            abort(400)
+        configs = catalog()
+        for name, config in configs.items():
+            config["flags"] = flags(queue.generated / dataset / name)
+        return jsonify(configs=configs, datasets=list(BENCHMARKS), jobs=queue.history(),
+                       hosts=workers.hosts.copy(), stages=STAGES)
+
+    @app.errorhandler(Conflict)
+    def conflict(exc):
+        return jsonify(error=str(exc)), 409
+
+    @app.post("/api/jobs")
+    def submit():
+        data = request.get_json()
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "config")):
+            abort(400)
+        dataset, config = data["dataset"], data["config"]
+        confirmed = data.get("confirmed") is True
+        if not confirmed and any(f"{dataset}/{config}" in host.get("ready", {})
+                                 for host in workers.hosts.copy().values()):
+            raise Conflict("На A100 уже есть готовый результат. Подтвердите удаление")
+        try:
+            return jsonify(id=queue.submit(dataset, config, confirmed)), 201
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+
+    @app.post("/api/jobs/<int:number>/cancel")
+    def cancel(number):
+        queue.cancel(number)
+        return jsonify(ok=True)
+
+    @app.post("/api/jobs/<int:number>/copy")
+    def retry(number):
+        queue.retry_copy(number)
+        return jsonify(ok=True)
+
+    @app.get("/api/jobs/<int:number>/log")
+    def log(number):
+        path = queue.state / f"{number}.log"
+        if not path.exists():
+            return jsonify(text="", offset=0)
+        start = max(0, request.args.get("offset", 0, type=int))
+        with path.open("rb") as stream:
+            stream.seek(min(start, path.stat().st_size))
+            data = stream.read(131072)
+            return jsonify(text=data.decode(errors="replace"), offset=stream.tell())
+
+    return app
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    _, env = settings()
+    queue = Queue()
+    lock = (queue.state / "lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    workers = Workers(queue, settings)
+    Thread(target=workers.supervise, daemon=True).start()
+    serve(create_app(queue, workers, env["DASHBOARD_KEY"]), host="0.0.0.0",
+          port=int(env.get("PORT", "8052")), max_request_body_size=2048, channel_timeout=30)

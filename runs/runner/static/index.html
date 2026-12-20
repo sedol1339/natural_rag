@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural RAG · Запуски</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+<header><b>Natural RAG</b> <span>Запуски</span><small id="sync"></small><button id="logout" hidden>Выйти</button></header>
+<p id="error" role="alert"></p>
+<form id="login">
+  <h1>Управление запусками</h1>
+  <label>Ключ доступа<input type="password" id="key" autocomplete="current-password" required></label>
+  <button class="primary">Войти</button>
+</form>
+<main hidden>
+  <section id="hosts"></section>
+  <div class="columns">
+    <article>
+      <div class="top"><h2>Конфиги</h2><select id="dataset" aria-label="Датасет"></select></div>
+      <input type="search" placeholder="Поиск по движку или конфигу" id="filter">
+      <div id="counts"></div>
+      <div class="scroll"><table><thead><tr><th>Конфиг</th><th>Индекс</th><th>Ответы</th><th>Оценка</th><th></th></tr></thead><tbody id="configs"></tbody></table></div>
+    </article>
+    <div>
+      <article>
+        <div class="top"><h2>Очередь и история</h2><small id="pending"></small></div>
+        <div class="scroll" id="history"></div>
+      </article>
+      <article id="details" hidden>
+        <h2 id="job"></h2>
+        <p id="meta"></p><div id="pipeline"></div>
+        <div class="top"><h3>Лог запуска</h3><label><input id="follow" type="checkbox" checked> Следить</label></div>
+        <pre id="log" tabindex="0"></pre>
+      </article>
+    </div>
+  </div>
+</main>
+</html>

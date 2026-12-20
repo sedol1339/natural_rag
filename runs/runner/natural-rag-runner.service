@@ -1,0 +1,14 @@
+[Unit]
+Description=Natural RAG runner
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/workdir/natural_rag
+ExecStart=%h/workdir/natural_rag/.venv/bin/python -u -m runs.runner
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

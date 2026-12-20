@@ -239,3 +239,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 .mimosa/
+
+# Очередь и логи дашборда
+/runs/runner/state/
