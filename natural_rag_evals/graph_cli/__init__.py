@@ -13,9 +13,11 @@ from openai import OpenAI
 # Match the LightRAG 1.5.7 retrieval defaults.
 DEFAULT_TOP_N = 40
 COSINE_THRESHOLD = 0.2
+MAX_NEIGHBORS = 100
 READ_NODE_TOOL = "lightrag_read_node"
 _SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
 _SEARCH_PREVIEW = "Each description contains its first sentence, followed by ` ...` if more sentences follow."
+_NEIGHBOR_LIMIT = f"Return up to {MAX_NEIGHBORS} immediate neighbors per entity, highest graph degree first."
 
 _SENTENCE_END = re.compile(r"""(?:[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？]+["'”’»)\]]*)""")
 _ABBREVIATION_END = re.compile(r"\b(?:e\.g|i\.e|vs|mr|mrs|ms|dr|prof)\.$", re.IGNORECASE)
@@ -38,12 +40,12 @@ def _first_sentence(description: str, *, ellipsis: bool = False) -> str:
 
 TOOL_DESCRIPTIONS = {
     "lightrag_local": "Vector search for entities such as named items, places, characters, or concepts. "
-    f"Return each entity's name and description plus the names of its immediate neighbors. {_SEARCH_PREVIEW}",
+    f"Return each entity's name, description, and neighbor names. {_SEARCH_PREVIEW} {_NEIGHBOR_LIMIT}",
     "lightrag_global": "Vector search for actions, interactions, and relationships between entities. "
     f"Return each relationship's description and both endpoints' names and descriptions. {_SEARCH_PREVIEW}",
     READ_NODE_TOOL: "Read a vertex by its exact entity name. Return its name, full description, "
     "and triples containing the neighbor name, the first sentence of the neighbor's description, "
-    "and the full relationship description. Follow neighbor names to traverse the graph.",
+    f"and the full relationship description. {_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph.",
 }
 
 _SEARCH_PARAMETERS = {
@@ -138,7 +140,7 @@ class LightRAGSearch:
                     _first_sentence(self._node_description(neighbor)),
                     self._edge_description(entity_name, neighbor),
                 )
-                for neighbor in sorted(self.graph.neighbors(entity_name))
+                for neighbor in self._top_neighbors(entity_name)
             ],
         }
 
@@ -171,7 +173,7 @@ class LightRAGSearch:
             return [
                 {
                     **self._entity_preview(match["entity_name"]),
-                    "neighbors": sorted(self.graph.neighbors(match["entity_name"])),
+                    "neighbors": self._top_neighbors(match["entity_name"]),
                 }
                 for match in matches
             ]
@@ -191,6 +193,10 @@ class LightRAGSearch:
 
     def _node_description(self, name: str) -> str:
         return self.graph.nodes[name].get("description", "UNKNOWN")
+
+    def _top_neighbors(self, name: str) -> list[str]:
+        degree = self.graph.degree
+        return sorted(self.graph.neighbors(name), key=lambda neighbor: (-degree[neighbor], neighbor))[:MAX_NEIGHBORS]
 
     def _edge_description(self, source: str, target: str) -> str:
         return self.graph.edges[source, target].get("description", "UNKNOWN")
