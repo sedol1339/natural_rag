@@ -15,6 +15,7 @@ init_engine_runtime() {
   server_log=$runtime_dir/server.log
   port_file=$runtime_dir/port
   server_pid=
+  server_log_pid=
   trap 'cleanup_engine_runtime "$?"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -26,7 +27,9 @@ cleanup_engine_runtime() {
     kill "$server_pid" 2>/dev/null || true
     wait "$server_pid" 2>/dev/null || true
   fi
-  if (( status != 0 )) && [[ -f $server_log ]]; then
+  if [[ -n $server_log_pid ]]; then
+    wait "$server_log_pid" || true
+  elif (( status != 0 )) && [[ -f $server_log ]]; then
     tail -n "$engine_error_log_lines" "$server_log" >&2 || true
   fi
   if [[ -z $engine_log_dir ]]; then

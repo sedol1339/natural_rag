@@ -115,8 +115,16 @@ start_engine() {
       stop_rest_api 1
       return 1
     }
-  docker start -a "$engine_container" >>"$server_log" 2> >(tee -a -- "$server_log" >&2) &
-  server_pid=$!
+  if [[ -n ${RUNNER_STATE:-} ]]; then
+    docker start -a "$engine_container" >>"$server_log" 2>&1 &
+    server_pid=$!
+    # The HTTP server writes directly to this file, bypassing Docker logs.
+    tail -n +1 -s 0.2 --pid="$server_pid" -f -- "$server_log" >&2 &
+    server_log_pid=$!
+  else
+    docker start -a "$engine_container" >>"$server_log" 2> >(tee -a -- "$server_log" >&2) &
+    server_pid=$!
+  fi
   export NATURAL_RAG_SERVER_LOG="$server_log"
   printf 'Лог движка: tail -f %q\n' "$server_log" >&2
   local deadline=$((SECONDS + 60))

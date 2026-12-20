@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import CompletedProcess, run as run_command
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
@@ -22,6 +22,52 @@ def complete(path):
         (path / sub).mkdir(parents=True, exist_ok=True)
         (path / sub / ".done").touch()
     (path / "index/manifest.json").write_text("{}")
+
+
+class EngineLogTest(unittest.TestCase):
+    def test_engine_output_reaches_runner_during_indexing(self):
+        with TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            result = run_command(["bash", "-euo", "pipefail", "-c", r'''
+                export RUNNER_STATE=$1
+                exec >>"$RUNNER_STATE/log" 2>&1
+                source runs/common.sh
+                init_engine_runtime 40
+                engine_container=test-engine
+                engine_image=test-image
+                engine_docker_args=() docker_user_args=() aux_containers=()
+                INDEX_DIR=$RUNNER_STATE/index index_dir=$RUNNER_STATE/index
+                work_dir=$RUNNER_STATE/work
+                docker() {
+                    case $1 in
+                        start)
+                            echo 'Docker startup'
+                            echo 'Docker stderr' >&2
+                            echo 'Engine indexing' >>"$server_log"
+                            until [[ -f $RUNNER_STATE/stop ]]; do sleep 0.05; done
+                            echo 'Engine shutdown' >>"$server_log"
+                            ;;
+                        stop)
+                            touch "$RUNNER_STATE/stop"
+                            wait "$server_pid"
+                            ;;
+                    esac
+                }
+                curl() { return 0; }
+                stop_models() { return 0; }
+                start_engine
+                for attempt in {1..100}; do
+                    if grep -q 'Engine indexing' "$RUNNER_STATE/log"; then break; fi
+                    sleep 0.05
+                done
+                grep -q 'Engine indexing' "$RUNNER_STATE/log"
+                stop_rest_api
+                test ! -e "$server_log"
+            ''', "test", tmp], capture_output=True, timeout=15)
+            log = (state / "log").read_text()
+            self.assertEqual(result.returncode, 0, log)
+            for line in ("Docker startup", "Docker stderr", "Engine indexing", "Engine shutdown"):
+                self.assertEqual(log.splitlines().count(line), 1, log)
 
 
 class RunnerTest(unittest.TestCase):
