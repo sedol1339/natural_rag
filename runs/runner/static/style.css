@@ -36,6 +36,7 @@ td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere;min-width:1
 td:last-child{text-align:right}
 td small,.row small{display:block;font-size:12px}
 .done,.idle{color:var(--green)}
+.shared-index{color:var(--blue)}
 .failed,.offline{color:#b83323}
 .running,.busy{color:var(--blue)}
 .queued{color:#955902}

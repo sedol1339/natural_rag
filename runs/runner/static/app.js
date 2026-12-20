@@ -43,7 +43,8 @@ function renderConfigs(){
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
-    const missing = c.resume!=="evaluate" && c.base && c.base.split(",").some(b=>!state.configs[b]?.flags[0]);
+    const sharedReady = c.base && c.base.split(",").every(b=>state.configs[b]?.flags[0]);
+    const missing = c.resume!=="evaluate" && c.base && !sharedReady;
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
@@ -51,7 +52,9 @@ function renderConfigs(){
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
     const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
     return `<tr><td><b>${name}</b><small>${c.engine}${c.base?" · индекс "+c.base:""}${hint}</small></td>
-      ${c.flags.map(f=>f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>').join("")}
+      ${c.flags.map((f,i)=>i===0 && c.base
+        ? `<td class="shared-index" title="${sharedReady?"Все общие индексы готовы на VPS":"Не все общие индексы готовы на VPS"}">${sharedReady?"✔":"●"}</td>`
+        : f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>').join("")}
       <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""}>${action}</button>${remove}</td></tr>`;
   }).join("");
 }
