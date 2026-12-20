@@ -139,6 +139,130 @@ class RunnerTest(unittest.TestCase):
         self.assertTrue(all(flags(self.base)))
         self.assertFalse(linked.exists())
 
+    def shared_run(self, name="bm25_rerank", base="bm25", dataset="bl_tiny"):
+        directory = self.queue.generated / dataset / name
+        directory.mkdir(parents=True)
+        (directory / "index").symlink_to(f"../{base}/index")
+        for stage in ("answers", "evals"):
+            (directory / stage).mkdir()
+            (directory / stage / ".done").touch()
+        for stage in ("infer", "evaluate"):
+            (directory / "requests" / stage).mkdir(parents=True)
+        (directory / "requests/index").symlink_to(f"../../{base}/requests/index")
+        (directory / "infer_ttft.json").touch()
+        return directory
+
+    def test_cascade_discovery_confirmation_and_rebuild(self):
+        complete(self.base)
+        shared = self.shared_run()
+        old = self.shared_run("old_config")
+        chained = self.shared_run("chained", base="old_config")
+        other = self.shared_run(dataset="bl_medium")
+        unrelated = self.base.parent / "dense_512"
+        complete(unrelated)
+        def state():
+            return self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json["configs"]
+        def delete(**kw):
+            payload = dict(dataset="bl_tiny", config="bm25", confirmed=True, scope="all", **kw)
+            return self.client.post("/api/results/delete", headers=self.key, json=payload)
+        names = state()["bm25"]["dependents"]
+        self.assertEqual(names, ["bm25_rerank", "chained", "old_config"])
+        self.assertEqual(delete().status_code, 409)
+        self.assertEqual(delete(dependents=names[:-1]).status_code, 409)
+        self.assertTrue(all(flags(shared)))
+        self.assertEqual(delete(dependents=names).status_code, 200)
+        self.assertFalse(self.base.exists())
+        for path in (shared, old, chained):
+            self.assertTrue((path / "index").is_symlink())
+            self.assertTrue((path / "requests/index").is_symlink())
+            for name in ("answers", "evals", "requests/infer", "requests/evaluate", "infer_ttft.json"):
+                self.assertFalse((path / name).exists())
+        self.assertTrue(all(flags(unrelated)))
+        self.assertTrue((other / "answers/.done").is_file())
+        complete(self.base)
+        self.assertEqual(flags(shared), [True, False, False])
+        self.assertEqual(state()[shared.name]["resume"], "infer")
+        self.assertEqual(state()["bm25"]["dependents"], [])
+
+    def test_cascade_uses_config_if_link_missing_and_ignores_partial_delete(self):
+        complete(self.base)
+        linked = self.shared_run()
+        (linked / "index").unlink()
+        for scope in ("evaluate", "infer"):
+            self.queue.delete("bl_tiny", "bm25", scope)
+            self.assertTrue(all(flags(linked)[1:]))
+        self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
+        self.assertFalse(any(flags(linked)))
+
+    def test_busy_actual_link_blocks_delete_and_repeat_in_both_directions(self):
+        complete(self.base)
+        linked = self.shared_run("dense_512")  # no USE_INDEX in the current config
+        self.submit(linked.name, confirmed=True)
+        for status in ("queued", "running"):
+            if status == "running":
+                self.queue.claim("gpu", {})
+            with self.assertRaises(Conflict):
+                self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
+            with self.assertRaises(Conflict):
+                self.queue.submit("bl_tiny", "bm25", True, dependents=[linked.name])
+        self.queue.update(self.queue.current("gpu"), status="failed", stage="copy")
+        self.queue.submit("bl_tiny", "bm25", True, dependents=[linked.name])
+        with self.assertRaises(Conflict):
+            self.submit(linked.name, confirmed=True)
+        with self.assertRaises(Conflict):
+            self.queue.delete("bl_tiny", linked.name, "infer")
+        self.assertTrue(all(flags(linked)))
+
+    def test_repeat_rechecks_approved_list_after_restart(self):
+        complete(self.base)
+        linked = self.shared_run()
+        def repeat(names):
+            payload = dict(dataset="bl_tiny", config="bm25", confirmed=True, dependents=names)
+            return self.client.post("/api/jobs", headers=self.key, json=payload)
+        self.assertEqual(repeat([]).status_code, 409)
+        self.assertEqual(repeat([linked.name]).status_code, 201)
+        self.assertTrue(all(flags(linked)))
+        restarted = Queue(self.queue.state, self.queue.generated)
+        job = restarted.claim("gpu", {})
+        extra = self.shared_run("old_config")
+        with self.assertRaises(Conflict):
+            clear_previous(restarted, job)
+        self.assertTrue(all(flags(extra)))
+        self.assertTrue(all(flags(linked)))
+        (extra / "index").unlink()
+        clear_previous(restarted, job)
+        self.assertFalse(self.base.exists())
+        self.assertFalse(any(flags(linked)))
+        self.assertTrue(all(flags(extra)[1:]))
+
+    def test_cascade_failure_keeps_base(self):
+        complete(self.base)
+        linked = self.shared_run()
+        with patch("runs.runner.results.shutil.rmtree", side_effect=OSError("disk error")) as remove:
+            with self.assertRaises(OSError):
+                self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
+        remove.assert_called_once_with(linked / "evals")
+        self.assertTrue(all(flags(self.base)))
+
+    def test_cascade_invalidates_copy_retry(self):
+        complete(self.base)
+        self.submit("bm25_rerank")
+        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        linked = self.shared_run()
+        self.queue.update(job, status="failed", stage="copy")
+        self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
+        with self.assertRaises(Conflict):
+            self.queue.retry_copy(job["id"])
+
+    def test_cascade_invalidates_remote_only_copy(self):
+        complete(self.base)
+        self.submit("bm25_rerank")
+        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        self.queue.update(job, status="failed", stage="copy_index")
+        self.queue.delete("bl_tiny", "bm25", "all")
+        with self.assertRaises(Conflict):
+            self.queue.retry_copy(job["id"])
+
     def test_worker_continues_after_failure(self):
         self.submit("dense_512")
         self.submit("bm25")

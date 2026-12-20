@@ -43,7 +43,8 @@ function renderConfigs(){
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
     const missing = c.resume!=="evaluate" && c.base && !ready(c.base);
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
-    const repeat = !c.resume && (ready(name)||remote);
+    const repeat = (!c.resume && (ready(name)||remote)) ||
+      ((!c.resume || c.resume==="index") && c.dependents.length>0);
     const action = busy ? labels[busy.status] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
     const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
     const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
@@ -70,7 +71,7 @@ function render(){
   if(job) selected=job.id;
   $("history").innerHTML=order.map(j=>{
     const button=j.status==="queued"?'<button data-op="cancel">Снять</button>':
-      j.status==="failed" && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
+      j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
     const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
       h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
@@ -124,12 +125,11 @@ async function refresh(){
   await readLog();
 }
 let deleting;
-function sharedWarning(config){
-  const links=Object.entries(state.configs).filter(([,c])=>c.base===config && c.flags[0]).map(([n])=>n);
-  return links.length?"Индекс используется в "+links.join(", ")+". После пересборки старые ответы могут устареть.":"";
+function sharedWarning(dependents){
+  return dependents.length?"Для "+dependents.join(", ")+" на VPS также удалятся ответы, оценки и логи этих этапов.":"";
 }
 function changeScope(){
-  $("deleteWarning").textContent=$("deleteForm").elements.scope.value==="all"?deleting.warning:"";
+  $("deleteWarning").textContent=$("deleteForm").elements.scope.value==="all"?sharedWarning(deleting.dependents):"";
 }
 $("deleteForm").onchange=changeScope;
 $("cancelDelete").onclick=()=>$("deleteDialog").close();
@@ -139,7 +139,7 @@ $("deleteForm").onsubmit=async e=>{
   $("confirmDelete").disabled=true;
   try{
     $("error").textContent="";
-    await api("results/delete",{dataset:deleting.dataset,config:deleting.config,scope,confirmed:true});
+    await api("results/delete",{...deleting,scope,confirmed:true});
     $("deleteDialog").close();
     await refresh();
   }catch(err){$("deleteDialog").close();report(err)}
@@ -150,7 +150,7 @@ $("configs").onclick=async e=>{
   if(!btn) return;
   const config=btn.dataset.name, c=state.configs[config];
   if(btn.classList.contains("delete")){
-    deleting={config,dataset,warning:sharedWarning(config)};
+    deleting={config,dataset,dependents:c.dependents};
     $("deleteName").textContent=dataset+" / "+config;
     const options=$("deleteForm").elements.scope;
     options[0].disabled=!c.flags[1];
@@ -165,11 +165,11 @@ $("configs").onclick=async e=>{
     Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+config]!=null);
   const confirmed=replace||overwriteRemote;
   if(overwriteRemote && !confirm("Передать сохранённый индекс с VPS и заменить прежний результат на выбранной A100?")) return;
-  if(replace && !confirm(`Удалить результаты ${dataset}/${config} на VPS и выбранной A100 и запустить заново?\n${sharedWarning(config)}`)) return;
+  if(replace && !confirm(`Удалить результаты ${dataset}/${config} на VPS и выбранной A100 и запустить заново?\n${sharedWarning(c.dependents)}`)) return;
   btn.disabled=true;
   try{
     $("error").textContent="";
-    select((await api("jobs",{config,dataset,confirmed,resume:Boolean(c.resume)})).id);
+    select((await api("jobs",{config,dataset,confirmed,resume:Boolean(c.resume),dependents:replace?c.dependents:[]})).id);
     await refresh();
   }catch(err){report(err);btn.disabled=false}
 };

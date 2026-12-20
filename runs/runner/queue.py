@@ -2,12 +2,13 @@
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
+import json
 from pathlib import Path
 import re
 import sqlite3
 import uuid
 
-from .results import Conflict, checked_path, delete_results, flags, next_stage
+from .results import Conflict, checked_path, delete_results, flags, has_outputs, index_dependents, next_stage
 
 from natural_rag.benchmarks import BENCHMARKS
 
@@ -59,6 +60,10 @@ class Queue:
                 db.execute("ALTER TABLE jobs ADD COLUMN start_at TEXT DEFAULT 'index'")
             if "gpu_host" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN gpu_host TEXT")
+            if "dependents" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN dependents TEXT DEFAULT '[]'")
+            if "copy_invalidated" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN copy_invalidated INTEGER DEFAULT 0")
 
     @contextmanager
     def db(self):
@@ -78,35 +83,80 @@ class Queue:
                     OR id IN (SELECT id FROM jobs ORDER BY id DESC LIMIT 100)
                 ORDER BY id DESC""")]
 
-    def _check(self, db, dataset, config):
+    def _select(self, dataset, config):
         configs = catalog()
         if dataset not in BENCHMARKS or config not in configs:
             raise ValueError("Неизвестный датасет или конфиг")
+        return checked_path(self.generated, dataset, config), configs
+
+    def _check(self, db, directory, configs, *, replacing=False, dependents=None, exclude=None):
+        dataset, config = directory.parent.name, directory.name
         base = configs[config]["base"]
-        if db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND status IN ('queued','running')
-                         AND (config=? OR config=? OR base=?)""",
-                      (dataset, config, base, config)).fetchone():
-            raise Conflict("Конфиг или связанный с ним индекс уже занят")
-        return checked_path(self.generated, dataset, config), configs[config]
+        linked = index_dependents(self.generated, dataset, configs).get(config, []) if replacing else []
+        targets = {config, *linked}
+        for job in db.execute("""SELECT id,config,base,dependents FROM jobs
+                                WHERE dataset=? AND status IN ('queued','running')""", (dataset,)):
+            if job["id"] == exclude:
+                continue
+            reserved = {job["config"], *json.loads(job["dependents"])}
+            if targets & reserved or job["base"] in targets or base in reserved:
+                raise Conflict("Конфиг или связанный с ним индекс уже занят")
+        affected = [name for name in linked if has_outputs(directory.parent / name)]
+        if replacing:
+            approved = [] if dependents is None else dependents
+            # A restart during cleanup can leave a subset of the approved results.
+            if affected != approved and (exclude is None or not set(affected).issubset(approved)):
+                raise Conflict("Список зависимых результатов изменился. Обновите страницу и подтвердите заново")
+        return affected
+
+    def _delete(self, db, dataset, config, scope):
+        delete_results(checked_path(self.generated, dataset, config), scope)
+        db.execute("INSERT OR REPLACE INTO resets VALUES (?,?,?)", (dataset, config, scope))
+        if scope != "evaluate":
+            db.execute("""UPDATE jobs SET copy_invalidated=1 WHERE dataset=? AND config=?
+                          AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, config))
+
+    def _clear_dependents(self, db, directory, affected):
+        dataset = directory.parent.name
+        for name in affected:
+            self._delete(db, dataset, name, "infer")
+        # A failed transfer can leave all answers on the A100 and only a link on the VPS.
+        db.execute("""UPDATE jobs SET copy_invalidated=1 WHERE dataset=? AND base=?
+                      AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, directory.name))
+
+    def clear_dependents(self, job):
+        with self.db() as db:
+            directory, configs = self._select(job["dataset"], job["config"])
+            affected = self._check(db, directory, configs, replacing=True,
+                                   dependents=json.loads(job["dependents"]), exclude=job["id"])
+            self._clear_dependents(db, directory, affected)
 
     def resets(self, dataset):
         with self.db() as db:
             return dict(db.execute("SELECT config,scope FROM resets WHERE dataset=?", (dataset,)))
 
-    def delete(self, dataset, config, scope):
+    def delete(self, dataset, config, scope, *, dependents=None):
         if scope not in ("evaluate", "infer", "all"):
             raise ValueError("Неверная область удаления")
         with self.db() as db:
-            directory, _ = self._check(db, dataset, config)
-            delete_results(directory, scope)
-            db.execute("INSERT OR REPLACE INTO resets VALUES (?,?,?)", (dataset, config, scope))
+            directory, configs = self._select(dataset, config)
+            affected = self._check(db, directory, configs, replacing=scope == "all", dependents=dependents)
+            if not directory.is_dir():
+                raise Conflict("На VPS нет результата для удаления")
+            if scope == "all":
+                self._clear_dependents(db, directory, affected)
+            self._delete(db, dataset, config, scope)
 
-    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False):
+    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False, dependents=None):
         with self.db() as db:
-            directory, info = self._check(db, dataset, config)
+            directory, configs = self._select(dataset, config)
+            info = configs[config]
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             start = next_stage(directory) if resume else "index"
+            affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents)
+            if affected and not confirmed:
+                raise Conflict("Подтвердите удаление зависимых результатов")
             if resume:
                 if not start or (start == "index" and not reset):
                     raise Conflict("Состояние изменилось. Обновите список конфигов")
@@ -122,10 +172,11 @@ class Queue:
             else:
                 manifest = None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host,dependents)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, manifest, confirmed, now(), start,
-                 "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None)).lastrowid
+                 "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
+                 json.dumps(affected))).lastrowid
 
     def enqueue_evaluation(self, job):
         # Release the GPU and reserve the result for evaluation in the same transaction.
@@ -176,10 +227,11 @@ class Queue:
         with self.db() as db:
             job = db.execute("SELECT * FROM jobs WHERE id=? AND status='failed' AND stage IN ('copy_index','copy')",
                              (number,)).fetchone()
-            if not job or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
+            if not job or job["copy_invalidated"] or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
                     (config=? OR config=? OR base=?) AND (id>? OR status IN ('queued','running'))""",
                     (job["dataset"], job["config"], job["base"], job["config"], number)).fetchone():
                 raise Conflict("Копирование недоступно или уже есть более новый запуск")
+            self._check(db, *self._select(job["dataset"], job["config"]))
             db.execute("UPDATE jobs SET status='queued',finished=NULL,error=NULL WHERE id=?", (number,))
 
     def log(self, job):

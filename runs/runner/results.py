@@ -1,4 +1,6 @@
 """Operations on the canonical result directory on the VPS."""
+from collections import defaultdict
+import os
 from pathlib import Path
 import shutil
 
@@ -16,6 +18,45 @@ def checked_path(root, dataset, config):
     if directory.parent.is_symlink() or directory.is_symlink() or (directory.exists() and not directory.is_dir()):
         raise Conflict("Небезопасный путь к результату")
     return directory
+
+
+def index_dependents(root, dataset, configs):
+    """Include old runs even if their configs changed or disappeared."""
+    parent = (root / dataset).absolute()
+    children = defaultdict(set)
+    if not parent.is_dir() or parent.is_symlink():
+        return {}
+    for run in parent.iterdir():
+        if run.is_symlink() or not run.is_dir() or run.name.startswith("."):
+            continue
+        base = configs.get(run.name, {}).get("base")
+        if base:
+            children[base].add(run.name)
+        index = run / "index"
+        if index.is_symlink():
+            # Keep the immediate target, including dangling links and chains.
+            try:
+                target = Path(os.path.abspath(run / index.readlink()))
+            except FileNotFoundError:
+                continue  # Concurrent removal while rendering the dashboard.
+            if target.parent.parent == parent and target.name == "index":
+                children[target.parent.name].add(run.name)
+    result = {}
+    for base in children:
+        seen = {base}
+        pending = list(children[base])
+        while pending:
+            name = pending.pop()
+            if name not in seen:
+                seen.add(name)
+                pending.extend(children.get(name, ()))
+        result[base] = sorted(seen - {base})
+    return result
+
+
+def has_outputs(directory):
+    return any((directory / name).exists() or (directory / name).is_symlink()
+               for name in ("answers", "evals", "requests/infer", "requests/evaluate", "infer_ttft.json"))
 
 
 def remove(path):

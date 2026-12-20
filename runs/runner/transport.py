@@ -209,10 +209,11 @@ class Remote:
 
 def clear_previous(queue, job):
     dest = checked_path(queue.generated, job["dataset"], job["config"])
-    if not dest.exists():
-        return
     if all(flags(dest)) and not job["confirmed"]:
         raise RuntimeError("На VPS уже есть готовый результат")
+    queue.clear_dependents(job)
+    if not dest.exists():
+        return
     with queue.log(job).open("a") as out:
         print(f"Удаляю прежний результат на VPS: {dest}", file=out)
     shutil.rmtree(dest)

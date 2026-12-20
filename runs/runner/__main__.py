@@ -10,7 +10,7 @@ from flask import Flask, abort, jsonify, request
 from waitress import serve
 
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
-from .results import next_stage
+from .results import has_outputs, index_dependents, next_stage
 from .worker import Workers
 
 
@@ -53,8 +53,11 @@ def create_app(queue, workers, key):
             abort(400)
         configs = catalog()
         resets = queue.resets(dataset)
+        dependents = index_dependents(queue.generated, dataset, configs)
         for name, config in configs.items():
             directory = queue.generated / dataset / name
+            config["dependents"] = [child for child in dependents.get(name, [])
+                                    if has_outputs(directory.parent / child)]
             config["flags"] = flags(directory)
             config["exists"] = directory.is_dir()
             config["resume"] = next_stage(directory) if config["flags"][0] or name in resets else None
@@ -77,7 +80,7 @@ def create_app(queue, workers, key):
                            for host in workers.hosts.copy().values())
         try:
             number = queue.submit(dataset, config, confirmed, resume=data.get("resume") is True,
-                                  remote_ready=remote_ready)
+                                  remote_ready=remote_ready, dependents=data.get("dependents"))
             return jsonify(id=number), 201
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
@@ -90,7 +93,7 @@ def create_app(queue, workers, key):
         if data.get("confirmed") is not True:
             raise Conflict("Подтвердите удаление результатов")
         try:
-            queue.delete(data["dataset"], data["config"], data["scope"])
+            queue.delete(data["dataset"], data["config"], data["scope"], dependents=data.get("dependents"))
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         return jsonify(ok=True)
