@@ -60,8 +60,8 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
 Для существующего внешнего Qdrant задайте `WIKONTIC_QDRANT_URL` и, при
 необходимости, `WIKONTIC_QDRANT_API_KEY`. Если от старого прогона остался
 только манифест и прежняя база утеряна, переместите старый `index/` и
-запустите `index` заново. Полный эксперимент включается через
-`RUN_WIKONTIC=1` в `runs/all_experiments.sh`.
+запустите `index` заново. Полный эксперимент запускается командой
+`runs/all_experiments.sh wikontic`.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models

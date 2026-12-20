@@ -36,6 +36,13 @@ case ${configs[0]} in
 esac
 
 stage index
+if [[ -n ${USE_INDEX:-} ]]; then
+  base=generated/$DATASET_NAME/$USE_INDEX
+  if [[ ! -f $base/answers/.done || ! -f $base/evals/.done ]]; then
+    echo "Требуется готовый прогон $USE_INDEX" >&2
+    exit 1
+  fi
+fi
 source runs/set_paths.sh
 run_rest_api
 if [[ -L $INDEX_DIR ]]; then

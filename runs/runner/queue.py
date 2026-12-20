@@ -44,6 +44,7 @@ class Conflict(Exception):
 
 class Queue:
     def __init__(self, state=HERE / "state", generated=ROOT / "generated"):
+        self.progress = {}
         self.state, self.generated = state, generated
         state.mkdir(mode=0o700, exist_ok=True)
         with self.db() as db:
@@ -71,7 +72,7 @@ class Queue:
 
     def history(self):
         with self.db() as db:
-            return [dict(row) for row in db.execute("""
+            return [dict(row, progress=self.progress.get(row["id"])) for row in db.execute("""
                 SELECT * FROM jobs WHERE status IN ('queued','running')
                     OR id IN (SELECT id FROM jobs ORDER BY id DESC LIMIT 100)
                 ORDER BY id DESC""")]
@@ -104,6 +105,8 @@ class Queue:
 
     def claim(self, host, ready):
         with self.db() as db:
+            if db.execute("SELECT 1 FROM jobs WHERE host=? AND status='running'", (host,)).fetchone():
+                return None
             for job in db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id"):
                 key = f"{job['dataset']}/{job['base']}"
                 if job["base"] and ready.get(key) != job["manifest"]:

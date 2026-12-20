@@ -1,0 +1,152 @@
+"""Run with .venv/bin/python -m unittest runs.runner.test_runner."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from .__main__ import create_app
+from .queue import Conflict, Queue, catalog, flags, fingerprint
+from .transport import Remote, clear_previous, publish
+from .worker import Workers
+
+
+def complete(path):
+    for sub in ("index", "answers", "evals"):
+        (path / sub).mkdir(parents=True, exist_ok=True)
+        (path / sub / ".done").touch()
+    (path / "index/manifest.json").write_text("{}")
+
+
+class RunnerTest(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.queue = Queue(root / "state", root / "generated")
+        self.base = root / "generated/bl_tiny/bm25"
+        self.key = {"Authorization": "Bearer test-secret"}
+        self.workers = Workers(self.queue, lambda: (set(), {}))
+        self.client = create_app(self.queue, self.workers, "test-secret").test_client()
+
+    def submit(self, name="bm25", confirmed=False):
+        return self.queue.submit("bl_tiny", name, confirmed)
+
+    def test_auth_validation_and_repeat_confirmation(self):
+        complete(self.base)
+        payload = dict(dataset="bl_tiny", config="bm25")
+        self.assertEqual(self.client.get("/api/state").status_code, 401)
+        self.assertEqual(self.client.get("/api/jobs/1/log").status_code, 401)
+        self.assertEqual(self.client.post("/api/jobs", json=payload).status_code, 401)
+        post = lambda **kw: self.client.post("/api/jobs", headers=self.key, json={**payload, **kw})
+        self.assertEqual(post(config="../../foo").status_code, 400)
+        self.assertEqual(post(dataset="../foo").status_code, 400)
+        self.assertEqual(post(confirmed="false").status_code, 409)
+        self.assertEqual(post(confirmed=True).status_code, 201)
+        self.assertEqual(post(confirmed=True).status_code, 409)
+        self.assertEqual(self.client.post("/api/jobs/1/cancel", headers=self.key).status_code, 200)
+        self.assertTrue(all(flags(self.base)))
+
+    def test_host_race_restart_failure_and_next(self):
+        self.submit()
+        with ThreadPoolExecutor(2) as pool:
+            jobs = list(pool.map(lambda h: self.queue.claim(h, {}), ("a", "b")))
+        self.assertEqual(jobs.count(None), 1)
+        first = next(filter(None, jobs))
+        self.submit("dense_512")
+        restarted = Queue(self.queue.state, self.queue.generated)
+        self.assertEqual(restarted.current(first["host"]), first)
+        restarted.update(first, status="failed", stage="copy")
+        self.assertEqual(restarted.claim(first["host"], {})["config"], "dense_512")
+        restarted.retry_copy(first["id"])
+        self.assertEqual(restarted.history()[1]["stage"], "copy")
+
+    def test_worker_continues_after_failure(self):
+        self.submit("dense_512")
+        self.submit("bm25")
+        calls = []
+
+        def run(queue, remote, job):
+            calls.append(job["config"])
+            if len(calls) == 1:
+                raise RuntimeError("index failed")
+            queue.update(job, status="done")
+
+        workers = Workers(self.queue, lambda: ({"a"} if len(calls) < 2 else set(), {}))
+        with patch("runs.runner.worker.Remote") as remote, patch("runs.runner.worker.run", run), self.assertLogs():
+            remote.return_value.inventory.return_value = {}
+            workers.loop("a")
+        self.assertEqual(calls, ["dense_512", "bm25"])
+        self.assertEqual([j["status"] for j in self.queue.history()], ["done", "failed"])
+
+    def test_shared_index_and_fifo(self):
+        self.assertEqual(catalog()["bm25_rerank"]["base"], "bm25")
+        with self.assertRaises(Conflict):
+            self.submit("bm25_rerank")
+        complete(self.base)
+        self.submit("bm25_rerank")
+        with self.assertRaises(Conflict):
+            self.submit(confirmed=True)
+        self.submit("dense_512")
+        self.assertEqual(self.queue.claim("a", {"bl_tiny/bm25": "other"})["config"], "dense_512")
+        job = self.queue.claim("b", {"bl_tiny/bm25": fingerprint(self.base)})
+        self.assertEqual(job["config"], "bm25_rerank")
+        incoming = self.queue.state / "staging"
+        complete(incoming)
+        (incoming / ".runner-id").write_text(job["token"])
+        (incoming / "index").rename(incoming / "unused")
+        (incoming / "index").symlink_to("../bm25/index")
+        dest = self.base.parent / "bm25_rerank"
+        publish(incoming, dest, job)
+        self.assertTrue((dest / "index").is_symlink())
+        self.assertTrue(all(flags(dest)))
+
+    def test_incomplete_or_wrong_copy_never_published(self):
+        complete(self.base)
+        self.submit(confirmed=True)
+        job = self.queue.claim("a", {})
+        incoming = self.queue.state / "staging"
+        complete(incoming)
+        (incoming / ".runner-id").write_text("wrong")
+        with self.assertRaises(RuntimeError):
+            publish(incoming, self.base, job)
+        (incoming / ".runner-id").write_text(job["token"])
+        (incoming / "evals/.done").unlink()
+        with self.assertRaises(RuntimeError):
+            publish(incoming, self.base, job)
+        self.assertTrue(all(flags(self.base)))
+
+    def test_clear_requires_confirmation_even_after_enqueue(self):
+        self.submit()
+        job = self.queue.claim("a", {})
+        complete(self.base)
+        with self.assertRaises(RuntimeError):
+            clear_previous(self.queue, job)
+        self.assertTrue(all(flags(self.base)))
+        clear_previous(self.queue, dict(job, confirmed=1))
+        self.assertFalse(self.base.exists())
+
+    def test_copy_retry_does_not_launch_or_overwrite(self):
+        self.submit()
+        job = self.queue.claim("a", {})
+        self.queue.update(job, stage="copy")
+        remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        with patch.object(remote, "command", return_value=b"missing\n") as cmd:
+            with self.assertRaises(RuntimeError):
+                remote.follow(self.queue, job)
+            cmd.assert_called_once()
+        complete(self.base)
+        (self.base / ".runner-id").write_text(job["token"])
+        with patch("runs.runner.transport.sp.run") as rsync:
+            remote.transfer(self.queue, job, 10)
+            rsync.assert_not_called()
+
+    def test_follow_running_unit_without_launch(self):
+        self.submit()
+        job = self.queue.claim("a", {})
+        remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        with patch.object(remote, "command", return_value=b"0 evaluate 30\nsuccess") as cmd:
+            self.assertEqual(remote.follow(self.queue, job), 30)
+            cmd.assert_called_once()
+        self.assertEqual(job["stage"], "evaluate")
+        self.assertEqual(self.queue.log(job).read_text(), "success")

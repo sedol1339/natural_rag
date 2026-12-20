@@ -5,7 +5,7 @@ from threading import Thread
 import time
 
 from .queue import ROOT, now
-from .transport import Offline, Remote
+from .transport import Offline, Remote, clear_previous
 
 
 def run(queue, remote, job):
@@ -20,6 +20,7 @@ def run(queue, remote, job):
             sp.run(["git", "push", "origin", f"{sha}:refs/heads/oleg"], cwd=ROOT, check=True,
                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=120,
                    stdout=log, stderr=sp.STDOUT)
+        clear_previous(queue, job)
         queue.update(job, revision=sha)
     size = remote.follow(queue, job)
     queue.update(job, stage="copy")

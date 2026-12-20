@@ -33,7 +33,7 @@ stop_rest_api
 ```
 
 Для готового индекса пропустите index. Для полной оценки уберите --limit-questions.
-В runs/all_experiments.sh блок agent_bash_thinking включается через RUN_AGENT=1.
+Полный прогон с оценкой запускается командой `runs/all_experiments.sh agent_bash_thinking`.
 При ручной работе вызывайте stop_rest_api и после ошибки клиента.
 
 | Конфиг | Инструменты модели |
@@ -50,26 +50,23 @@ stop_rest_api
 Конфиг `agent_bash_tools` использует пресет `Qwen3.6-35B-A3B-BF16-tools`.
 Флаг движка `--require-first-tool` задаёт `tool_choice=required` на первом
 шаге каждого вопроса, последующие шаги используют `auto`.
-Блок эксперимента включается через RUN_AGENT_TOOLS=1.
 
 Конфиг [agent_dense_bash_tools](configs/agent_dense_bash_tools.sh) требует
 веса `$MODELS_DIR/gte-multilingual-base`. Индексация сохраняет исходные файлы
 и строит Dense-индекс в том же каталоге (512 токенов, перекрытие 64).
 Для каждого вопроса `--dense-top-k 10` добавляет в промпт до десяти чанков
 с путями к файлам. Они сохраняются в `extra.context`. После перезапуска
-движок загружает готовые векторы. Блок включается через RUN_DENSE_AGENT_TOOLS=1.
+движок загружает готовые векторы.
 
 Для Qwen3.5-9B через OpenRouter подключите `engines/agent/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте
 `OPENROUTER_PROXY` перед `run_rest_api` для HTTPS-запросов движка.
 Для модели судьи настройка считывается при подключении `runs/serve_judge.sh`.
 Используйте `--answer-timeout 2400` в `infer`.
-Блок эксперимента в runs/all_experiments.sh включается через RUN_AGENT_QWEN=1.
 
 Для DeepSeek V4.1 Flash 1017 используйте конфиги
 `agent_deepseek_v4_1_flash_1017_bash` и `agent_deepseek_4.1_bash_llms`.
-Блоки включаются через RUN_AGENT_DEEPSEEK=1 и RUN_AGENT_DEEPSEEK_LLMS=1
-соответственно. Настройки OpenRouter такие же, как для Qwen. В варианте с
+Настройки OpenRouter такие же, как для Qwen. В варианте с
 введением его по умолчанию пишет Kimi K3.
 
 Для своего варианта создайте конфиг с уникальным CONFIG_NAME по примеру
@@ -80,8 +77,7 @@ stop_rest_api
 
 ## Введение в предметную область
 
-Для сравнения с обычным Qwen подключите конфиг `agent_qwen3_5_9b_bash_llms`
-(блок RUN_AGENT_QWEN_LLMS=1). При каждой индексации после записи документов
+Для сравнения с обычным Qwen подключите конфиг `agent_qwen3_5_9b_bash_llms`. При каждой индексации после записи документов
 `moonshotai/kimi-k3` через OpenRouter получает задание, agent_description.txt,
 путь /corpus/docs и Bash. Модель сама выбирает файлы для чтения. Размер корпуса
 не меняет этот процесс. Задайте AGENT_GUIDE_MODEL для смены модели и
@@ -94,7 +90,7 @@ AGENT_GUIDE_STEPS для ограничения числа шагов (по ум
 ## Reasoning over Corpus (ROC)
 
 Конфиг [agent_dense_bash_tools_roc](configs/agent_dense_bash_tools_roc.sh)
-включается в `runs/all_experiments.sh` через `RUN_DENSE_AGENT_TOOLS_ROC=1`.
+запускается командой `runs/all_experiments.sh agent_dense_bash_tools_roc`.
 Для ручного запуска подключите его вместо `agent_bash_thinking.sh` в примере выше.
 Понадобятся `OPENROUTER_KEY` и те же локальные модели, что у `agent_dense_bash_tools`.
 

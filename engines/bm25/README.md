@@ -31,8 +31,7 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 ```
 
-Для прогона с оценкой используйте блок `RUN_BM25` из
-[сценария экспериментов](../../runs/all_experiments.sh).
+Для прогона с оценкой выполните `runs/all_experiments.sh bm25`.
 
 ## Реранкинг
 
@@ -43,7 +42,7 @@ stop_rest_api
 пул кандидатов расширяется до `top_k`. В `extra.context` сохраняются
 исходный BM25 score и `rerank_score`.
 
-Блок `RUN_BM25_RERANK` в сценарии экспериментов использует готовый индекс
+Команда `runs/all_experiments.sh bm25_rerank` использует готовый индекс
 `bm25` выбранного датасета через `USE_INDEX=bm25`. При прямом запуске
 сервера флаг `--rerank-model` указывает модель на том же прокси, что и
 генератор.

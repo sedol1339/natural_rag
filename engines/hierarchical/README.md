@@ -6,8 +6,8 @@
 
 Конфиг [`hierarchical`](configs/hierarchical.sh) запускает локальную
 `Qwen3.6-35B-A3B` через vLLM для построения дерева и генерации ответов.
-Эмбеддинги рассчитывает `gte-multilingual-base` через vLLM (как в dense). Команды эксперимента находятся
-в [`runs/all_experiments.sh`](../../runs/all_experiments.sh) (`RUN_HIERARCHICAL=1`).
+Эмбеддинги рассчитывает `gte-multilingual-base` через vLLM (как в dense). Для запуска выполните
+`runs/all_experiments.sh hierarchical`.
 
 ## HTTP-сервер
 

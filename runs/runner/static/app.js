@@ -53,7 +53,7 @@ function render(){
   const jobs = state.jobs;
   $("hosts").innerHTML = Object.entries(state.hosts).sort().map(([ip,h])=>{
     const job=jobs.find(j=>j.host===ip && j.status==="running");
-    return `<div><b>A100 · ${ip}</b>　${badge(h.state)} <small>${job?"#"+job.id+" "+job.config+" · "+labels[job.stage]:""} ${escapeText(h.error||"")}</small></div>`;
+    return `<div><b>A100 · ${ip}</b>　${badge(h.state)} <small>${job?"#"+job.id+" "+job.config+" · "+labels[job.stage]+" "+escapeText(job.progress||""):""} ${escapeText(h.error||"")}</small></div>`;
   }).join("") || "Ожидание серверов A100";
   renderConfigs();
   const running=jobs.filter(j=>j.status==="running");
@@ -74,7 +74,7 @@ function render(){
   $("details").hidden=!job;
   if(!job) return;
   $("job").textContent=`#${job.id} · ${job.config}`;
-  $("meta").textContent=[job.dataset,job.host,job.revision?.slice(0,10),stamp(job.started||job.created),
+  $("meta").textContent=[job.dataset,job.host,job.progress,job.revision?.slice(0,10),stamp(job.started||job.created),
     job.finished && "→ "+stamp(job.finished),job.error].filter(Boolean).join(" · ");
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
@@ -108,7 +108,9 @@ async function refresh(){
   sessionStorage.keyValue=key;
   $("login").hidden=true;
   document.querySelector("main").hidden=$("logout").hidden=false;
-  $("dataset").replaceChildren(...state.datasets.map(d=>new Option(d,d,false,d===dataset)));
+  if(!$("dataset").options.length){
+    $("dataset").replaceChildren(...state.datasets.map(d=>new Option(d,d,false,d===dataset)));
+  }
   $("sync").textContent="Обновлено "+new Date().toLocaleTimeString("ru-RU");
   render();
   await readLog();

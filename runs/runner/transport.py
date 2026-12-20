@@ -6,7 +6,7 @@ import shutil
 import subprocess as sp
 import time
 
-from .queue import HERE, ROOT, STAGES, flags, fingerprint
+from .queue import BENCHMARKS, HERE, STAGES, flags, fingerprint
 
 # Only completed runs are candidates for shared indexes.
 INVENTORY = """
@@ -49,7 +49,24 @@ if [[ -f exit ]]; then status=$(cat exit)
 elif ! systemctl --user is-active --quiet "natural-rag-$1"; then
     if [[ -f exit ]]; then status=$(cat exit); else status=lost; fi
 fi
-echo "$status $(cat stage 2>/dev/null || echo deploy) $(cat bytes 2>/dev/null || echo 0)"
+stage=$(cat stage 2>/dev/null || echo deploy)
+root="$HOME/workdir/natural_rag/generated"
+progress=
+shopt -s nullglob
+if [[ $stage == infer || $stage == evaluate ]]; then
+    sub=answers
+    if [[ $stage == evaluate ]]; then sub=evals; fi
+    files=("$root/$3/$4/$sub"/[0-9]*.json)
+    progress=${#files[@]}
+elif [[ $stage == index ]]; then
+    for f in "$root"/vllm-*.log; do
+        if [[ $f -nt stage ]]; then
+            part=$(tail -c 8192 "$f" | grep -oE '[0-9]+/[0-9]+ \[.*it/s|[0-9]+/[0-9]+ \[.*s/it' | tail -1 | cut -d' ' -f1)
+            if [[ -n $part ]]; then progress="$progress ${f##*/} $part"; fi
+        fi
+    done
+fi
+echo "$status $stage $(cat bytes 2>/dev/null || echo 0) $progress"
 if [[ -f log ]]; then tail -c "+$2" log | head -c 262144; fi
 """
 
@@ -80,7 +97,13 @@ class Remote:
         return proc.stdout
 
     def inventory(self):
-        return json.loads(self.command('cd "$HOME/workdir/natural_rag" && python3 -c "$1"', INVENTORY))
+        probe = """
+            set -e
+            cd "$HOME/workdir/natural_rag"
+            flock -n .git/ya.lock true || { echo "Сервер занят другим запуском или ya" >&2; exit 1; }
+            python3 -c "$1"
+        """
+        return json.loads(self.command(probe, INVENTORY))
 
     def launch(self, job):
         self.command(LAUNCH, job["token"], self.hours, job["revision"], job["engine"],
@@ -93,14 +116,22 @@ class Remote:
         offset = queue.state / f"{job['id']}.offset"
         start = int(offset.read_text()) if offset.exists() else 0
         while True:
-            header, _, chunk = self.command(POLL, job["token"], start + 1).partition(b"\n")
+            header, _, chunk = self.command(
+                POLL, job["token"], start + 1, job["dataset"], job["config"]
+            ).partition(b"\n")
             if header == b"missing":
+                if offset.exists() or job["stage"] != "deploy":
+                    raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
                 self.launch(job)
+                offset.write_text("0")
                 continue
-            status, stage, size = header.decode().split()
+            status, stage, size, *details = header.decode().split()
+            if details and stage in ("infer", "evaluate"):
+                details = [f"{details[0]}/{BENCHMARKS[job['dataset']].questions}"]
+            queue.progress[job["id"]] = " ".join(details) if status == "running" else ""
             if stage not in STAGES[:-1]:
                 raise RuntimeError("Неизвестный этап на A100")
-            if stage != job["stage"]:
+            if stage != job["stage"] and job["stage"] != "copy":
                 queue.update(job, stage=stage)
             if chunk:
                 with log.open("ab") as out:
@@ -125,8 +156,13 @@ class Remote:
         incoming = root / ".runner-incoming" / job["token"]
         dest = root / dataset / name
         dest.parent.mkdir(parents=True, exist_ok=True)
+        # Crash between publication and committing "done" to SQLite.
+        marker = dest / ".runner-id"
+        if marker.is_file() and marker.read_text().strip() == job["token"] and all(flags(dest)):
+            return
         incoming.mkdir(parents=True, exist_ok=True)
-        if size > shutil.disk_usage(root).free:
+        partial = sum(f.stat().st_size for f in incoming.rglob("*") if not f.is_symlink() and f.is_file())
+        if size - partial > shutil.disk_usage(root).free:
             raise RuntimeError(f"Недостаточно места на VPS, требуется {size} байт")
         path = f"workdir/natural_rag/generated/{dataset}/{name}/"
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
@@ -140,6 +176,19 @@ class Remote:
                     raise RuntimeError(f"rsync: код {result.returncode}")
                 time.sleep(5)
         publish(incoming, dest, job)
+
+
+def clear_previous(queue, job):
+    dest = queue.generated / job["dataset"] / job["config"]
+    if dest.is_symlink() or (dest.exists() and not dest.is_dir()):
+        raise RuntimeError("Небезопасный путь на VPS")
+    if not dest.exists():
+        return
+    if all(flags(dest)) and not job["confirmed"]:
+        raise RuntimeError("На VPS уже есть готовый результат")
+    with queue.log(job).open("a") as out:
+        print(f"Удаляю прежний результат на VPS: {dest}", file=out)
+    shutil.rmtree(dest)
 
 
 def publish(incoming, dest, job):
@@ -156,7 +205,5 @@ def publish(incoming, dest, job):
     if not complete or dest.is_symlink():
         raise RuntimeError("Проверка каталога или флагов .done не пройдена")
     if dest.exists():
-        if all(flags(dest)) and not job["confirmed"]:
-            raise RuntimeError("На VPS уже есть готовый результат")
-        shutil.rmtree(dest)
+        raise RuntimeError("Во время прогона на VPS появился другой результат")
     incoming.rename(dest)

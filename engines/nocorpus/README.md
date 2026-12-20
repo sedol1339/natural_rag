@@ -35,5 +35,4 @@ python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_
 stop_rest_api
 ```
 
-Для полного прогона используйте блок `RUN_NOCORPUS` в
-[runs/all_experiments.sh](../../runs/all_experiments.sh).
+Для полного прогона выполните `runs/all_experiments.sh nocorpus_gpt_6_2_sol`.
