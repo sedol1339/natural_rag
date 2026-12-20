@@ -67,7 +67,7 @@ stop_rest_api
 Используйте `--answer-timeout 2400` в `infer`.
 
 Для DeepSeek V4.1 Flash 1017 используйте конфиги
-`agent_deepseek_v4_1_flash_1017_bash` и `agent_deepseek_4.1_bash_llms`.
+`agent_deepseek_4.1_bash` и `agent_deepseek_4.1_bash_llms`.
 Настройки OpenRouter такие же, как для Qwen. В варианте с
 введением его по умолчанию пишет Kimi K3.
 

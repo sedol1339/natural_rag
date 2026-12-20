@@ -1,5 +1,5 @@
 source engines/shared/run.sh || return
-CONFIG_NAME=agent_deepseek_v4_1_flash_1017_bash
+CONFIG_NAME=agent_deepseek_4.1_bash
 USE_INDEX=(plain:/index)
 
 run_rest_api() {
