@@ -42,28 +42,39 @@ if [[ $phase != continue ]]; then
 fi
 root=generated/$dataset
 out=$root/$config
+index_ready() {
+    if [[ $base == - ]]; then
+        [[ -f $1/index/.done && ! -L $1/index ]]
+    else
+        [[ -f $1/use_index.txt && $(paste -sd, "$1/use_index.txt") == "$base" ]]
+    fi
+}
 complete() {
-    [[ -f $1/index/.done && -f $1/answers/.done ]]
+    index_ready "$1" && [[ -f $1/answers/.done ]]
 }
 [[ -f engines/$engine/configs/$config.sh && -f datasets/$dataset/questions.yaml ]]
 if [[ $base != - ]]; then
-    complete "$root/$base" || { echo "Нет готового $base"; exit 1; }
-    echo "$manifest  $root/$base/index/manifest.json" | sha256sum -c -
+    IFS=, read -ra sources <<< "$base"
+    IFS=, read -ra hashes <<< "$manifest"
+    for i in "${!sources[@]}"; do
+        dir=$root/${sources[i]}/index
+        [[ -f $dir/.done && ! -L $dir ]] || { echo "Нет готового $dir"; exit 1; }
+        file=$dir/manifest.json
+        if [[ ! -f $file ]]; then file=$dir/index/manifest.json; fi
+        echo "${hashes[i]}  $file" | sha256sum -c -
+    done
 fi
 if [[ -L $out || ( -e $out && ! -d $out ) ]]; then
     echo "Небезопасный путь $out"; exit 1
 fi
 prepare_output() {
-    if complete "$out" && [[ $replace != 1 ]]; then
+    if [[ $replace != 1 ]] && { [[ -f $out/answers/.done ]] ||
+        { [[ -f $out/index/.done ]] && grep -qx INDEX_ONLY=1 "engines/$engine/configs/$config.sh"; }; }; then
         echo "На A100 уже есть готовый $config. Подтвердите перезапуск."; exit 1
     fi
     saved=$root/.runner-incoming/$token
     if [[ $phase == infer ]]; then
-        if [[ $base == - ]]; then
-            [[ -f $saved/index/.done && ! -L $saved/index ]] || { echo "Не получен индекс с VPS"; exit 1; }
-        else
-            [[ $(readlink "$saved/index") == "../$base/index" ]] || { echo "Ошибка ссылки на индекс"; exit 1; }
-        fi
+        index_ready "$saved" || { echo "Не получен индекс с VPS"; exit 1; }
     fi
     if [[ -d $out ]]; then
         echo "Удаляю $out"
@@ -79,7 +90,7 @@ prepare_output() {
 
 if [[ $phase == continue ]]; then
     # Вторая служба использует тот же индекс на A100, без очистки и загрузки.
-    [[ $(cat "$out/.runner-id") == "$token" && -f $out/index/.done ]] || {
+    [[ $(cat "$out/.runner-id") == "$token" ]] && index_ready "$out" || {
         echo "Не найден индекс текущего запуска"; exit 1
     }
 else
@@ -87,7 +98,7 @@ else
 fi
 if [[ $phase == index ]]; then
     RUNNER_INDEX_ONLY=1 bash runs/all_experiments.sh "$config" "$dataset"
-    test -f "$out/index/.done"
+    index_ready "$out"
 else
     RUNNER_START_AT=infer bash runs/all_experiments.sh "$config" "$dataset"
     complete "$out"

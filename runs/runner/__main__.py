@@ -61,7 +61,7 @@ def create_app(queue, workers, key):
                                     if has_outputs(directory.parent / child)]
             config["flags"] = flags(directory)
             config["exists"] = directory.is_dir()
-            config["resume"] = next_stage(directory) if config["flags"][0] or name in resets else None
+            config["resume"] = next_stage(directory, config["index_only"]) if config["flags"][0] or name in resets else None
             config["reset"] = resets.get(name)
         jobs = queue.history()
         for job in jobs:

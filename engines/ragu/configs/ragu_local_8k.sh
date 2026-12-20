@@ -1,5 +1,5 @@
 CONFIG_NAME=ragu_local_8k
-USE_INDEX=ragu_local_30k
+USE_INDEX=(ragu_local_30k:/index)
 
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base

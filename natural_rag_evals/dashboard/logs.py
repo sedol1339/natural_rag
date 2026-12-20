@@ -7,12 +7,14 @@ import math
 import zlib
 from pathlib import Path
 
-from natural_rag_evals.dashboard.discovery import index_artifact, local_file
+from natural_rag_evals.dashboard.discovery import index_artifact, index_runs, local_file
 from natural_rag_evals.dashboard.timings import elapsed_ms, timestamp_ms
 from natural_rag_evals.utils import atomic_write
 
 
-def archives(directory: Path) -> list[Path]:
+def archives(directory: Path | list[Path]) -> list[Path]:
+    if isinstance(directory, list):
+        return [file for path in directory for file in archives(path)]
     raw = directory / "raw"
     if raw.resolve() != raw:
         return []
@@ -37,7 +39,7 @@ def message_fields(message: dict) -> dict:
     return public
 
 
-def attempt(directory: Path, number: int) -> dict:
+def attempt(directory: Path | list[Path], number: int) -> dict:
     files = archives(directory)
     if not 1 <= number <= len(files) or not local_file(files[number - 1]):
         raise FileNotFoundError
@@ -149,7 +151,7 @@ INDEX_PAGE_SIZE = 1000
 
 
 def request_list(
-    directory: Path, *, include_previews: bool = False, offset: int | None = None,
+    directory: Path | list[Path], *, include_previews: bool = False, offset: int | None = None,
 ) -> dict:
     """Keep the original attempt numbers even if individual archives are broken."""
     files = archives(directory)
@@ -225,6 +227,20 @@ def load_index_ttft(path: Path, source: list[list[str | int]]) -> dict | None:
 
 
 def index_waterfall(run: Path) -> dict:
+    requests = []
+    skipped = offset = 0
+    elapsed = 0.0
+    for source in index_runs(run):
+        part = source_waterfall(source)
+        requests.extend(dict(row, number=row["number"] + offset, start_ms=row["start_ms"] + elapsed)
+                        for row in part["requests"])
+        skipped += part["skipped"]
+        offset += len(part["requests"]) + part["skipped"]
+        elapsed += max((row["start_ms"] + row["duration_ms"] for row in part["requests"]), default=0)
+    return {"requests": requests, "skipped": skipped}
+
+
+def source_waterfall(run: Path) -> dict:
     directory = index_artifact(run, "requests/index")
     files = archives(directory)
     if not files:

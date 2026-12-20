@@ -5,14 +5,15 @@
 - [`engines/`](engines/) — RAG-движки с единым REST API.
 - [`natural_rag_evals/`](natural_rag_evals/) — вспомогательный код для запуска движков и оценки их ответов по рубрикам.
 - [`examples/`](examples/) — примеры прогонов.
+- [Общие индексы и комбинированный поиск](engines/shared/README.md)
 - [`runs/all_experiments.sh`](runs/all_experiments.sh) — запуск экспериментов с локальными моделями и Docker.
 - [`tests/`](tests/) — тесты проекта.
 
 Natural RAG сравнивает качество ответов RAG-движков на датасетах из общего
 [реестра](natural_rag/benchmarks.py). Обёртки для GraphRAG-движков и
-[древовидный](engines/hierarchical/README.md), [векторный](engines/dense/README.md),
-[лексический BM25](engines/bm25/README.md),
-[агентский](engines/agent/README.md) бейзлайны и [бейзлайн без корпуса](engines/nocorpus/README.md) предоставляют
+[древовидный](engines/hierarchical/README.md), [векторный](engines/shared/dense.md),
+[лексический BM25](engines/shared/bm25.md),
+[агентский](engines/shared/agent.md) бейзлайны и [бейзлайн без корпуса](engines/nocorpus/README.md) предоставляют
 один REST API для индексации документов и ответов на вопросы. LLM-судья
 оценивает ответы по рубрикам датасета.
 

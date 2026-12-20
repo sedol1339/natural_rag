@@ -225,6 +225,41 @@ class DashboardServerTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.dashboard.lookup(base + "/0.json")
 
+    def test_multiple_index_owners(self):
+        for i, name in enumerate(("dense_512", "bm25", "llms"), 1):
+            owner = self.run.with_name(name)
+            (owner / "index").mkdir(parents=True)
+            (owner / "index/.done").touch()
+            start = f"2026-01-0{i}T00:00:00+00:00"
+            (owner / "index_timing.json").write_text(json.dumps({
+                "started_at": start, "finished_at": f"2026-01-0{i}T00:00:0{i}+00:00",
+            }))
+            (owner / "index.log").write_text(f"built {name}")
+            raw = owner / "requests/index/raw"
+            raw.mkdir(parents=True)
+            with gzip.open(raw / "1-same.json.gz", "wt") as stream:
+                json.dump({"model": name, "started_at": start, "timing_ms": {"finished": 100}}, stream)
+        shared = self.run.with_name("combined")
+        shared.mkdir()
+        (shared / "use_index.txt").write_text("dense_512\nbm25\nllms\n")
+        runs = {run["config"]: run for run in self.start()["runs"]}
+        self.assertTrue(runs["combined"]["index_done"])
+        self.assertEqual(runs["combined"]["index"]["duration_ms"], 6000)
+        self.assertEqual(runs["combined"]["index"]["requests"], 3)
+        lookup = self.dashboard.lookup
+        prefix = "api/runs/combined/index"
+        self.assertIn("built bm25", lookup(prefix + ".txt"))
+        self.assertEqual(lookup(prefix + "/3.json")["model"], "llms")
+        self.assertEqual(lookup(prefix + "/pages/1.json")["requests"][0]["model"], "bm25")
+        rows = lookup(prefix + "/waterfall.json")["requests"]
+        self.assertEqual([r["number"] for r in rows], [1, 2, 3])
+        self.assertEqual([r["start_ms"] for r in rows], [0, 100, 200])
+        (owner / "index/.done").unlink()
+        (owner / "index_timing.json").unlink()
+        runs = {run["config"]: run for run in lookup("api/summary.json")["runs"]}
+        self.assertFalse(runs["combined"]["index_done"])
+        self.assertIsNone(runs["combined"]["index"]["duration_ms"])
+
     def test_shared_index_artifacts(self):
         (self.run / "index_timing.json").write_text(json.dumps({
             "started_at": "2026-01-01T00:00:00+00:00",

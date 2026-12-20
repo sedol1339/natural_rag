@@ -4,13 +4,29 @@ import os
 from pathlib import Path
 import shutil
 
+from natural_rag_evals.index_sources import owners
+
 
 class Conflict(Exception):
     pass
 
 
 def flags(path):
-    return [(path / sub / ".done").is_file() for sub in ("index", "answers", "evals")]
+    try:
+        sources = [path.parent / name for name in owners(path)] or [path]
+    except (OSError, ValueError):
+        sources = []
+    ready = bool(sources) and all((run / "index/.done").is_file() for run in sources)
+    return [ready, (path / "answers/.done").is_file(), (path / "evals/.done").is_file()]
+
+
+def bases(value):
+    # Commas cannot occur in config names or SHA-256 digests. Old singletons still work.
+    return value.split(",") if value else []
+
+
+def dependencies(job):
+    return zip(bases(job["base"]), bases(job["manifest"]), strict=True)
 
 
 def checked_path(root, dataset, config):
@@ -29,8 +45,10 @@ def index_dependents(root, dataset, configs):
     for run in parent.iterdir():
         if run.is_symlink() or not run.is_dir() or run.name.startswith("."):
             continue
-        base = configs.get(run.name, {}).get("base")
-        if base:
+        names = owners(run)
+        if not names and not (run / "index").exists():
+            names = bases(configs.get(run.name, {}).get("base"))
+        for base in names:
             children[base].add(run.name)
         index = run / "index"
         if index.is_symlink():
@@ -82,10 +100,12 @@ def delete_results(directory: Path, scope):
         remove(directory / "infer_ttft.json")
 
 
-def next_stage(directory):
+def next_stage(directory, index_only=False):
     index, answers, evaluation = flags(directory)
     if not index:
         return "index"
+    if index_only:
+        return None
     if not answers:
         return "infer"
     return None if evaluation else "evaluate"

@@ -1,9 +1,0 @@
-*
-!Dockerfile
-!pyproject.toml
-!uv.lock
-!serve.py
-!components/
-components/*
-!components/hybrid.py
-!components/models.py

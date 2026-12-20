@@ -25,36 +25,37 @@ stage() {
 }
 
 source runs/common.sh
-unset USE_INDEX
+unset USE_INDEX INDEX_ONLY
 source "${configs[0]}"
 [[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME не совпадает с $1" >&2; exit 2; }
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
 infer_args=()
 case ${configs[0]} in
-  engines/agent/*) infer_args=(--answer-timeout 2400) ;;
+  engines/shared/configs/agent_*) infer_args=(--answer-timeout 2400) ;;
   engines/nocorpus/*) infer_args=(--answer-timeout 300) ;;
 esac
 
 start_at=${RUNNER_START_AT:-index}
 [[ $start_at == index || $start_at == infer ]] || exit 2
 stage "$start_at"
-if [[ -n ${USE_INDEX:-} ]]; then
-  base=generated/$DATASET_NAME/$USE_INDEX
-  if [[ ! -f $base/answers/.done ]]; then
-    echo "Требуется готовый прогон $USE_INDEX" >&2
-    exit 1
-  fi
+if [[ ${INDEX_ONLY:-0} == 1 && $start_at == infer ]]; then
+  echo "У $CONFIG_NAME нет инференса" >&2
+  exit 2
 fi
 source runs/set_paths.sh
 if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
   echo "Нет сохранённого индекса $INDEX_DIR" >&2
   exit 1
 fi
+# Shared runs only publish their source list during the queue checkpoint.
+if (( ${#INDEX_MOUNTS[@]} )) && [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
+  exit 0
+fi
 run_rest_api
 if [[ $start_at == infer ]]; then
   echo "Использую готовый индекс $INDEX_DIR"
-elif [[ -L $INDEX_DIR ]]; then
-  echo "Готовый индекс: $(readlink "$INDEX_DIR")"
+elif (( ${#INDEX_MOUNTS[@]} )); then
+  cat "$OUTPUT_DIR/use_index.txt"
 else
   python -m natural_rag_evals index "${dataset_args[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 fi
@@ -62,6 +63,10 @@ test -f "$INDEX_DIR/.done"
 
 # В очереди сначала закрываем хранилища и передаём индекс на VPS.
 # Прокси оставляет модели загруженными для следующего запуска движка.
+if [[ ${INDEX_ONLY:-0} == 1 ]]; then
+  stop_rest_api
+  exit 0
+fi
 if [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
   KEEP_MODELS=1 stop_rest_api
   exit 0

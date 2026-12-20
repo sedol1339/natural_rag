@@ -1,0 +1,189 @@
+# Агент над исходным корпусом
+
+Движок `engines/shared/serve.py` реализует Chat Completions с function calling.
+Конфиги `agent_bash_thinking`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
+через vLLM с пресетом `Qwen3.6-35B-A3B-BF16-thinking`, MTP, включённым
+thinking mode и поддержкой `tool_choice=auto`.
+Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
+Каталог весов Qwen можно переопределить через `LLM_MODEL_PATH`, порт — через
+`LLM_PORT` (по умолчанию 8000).
+
+## Сборка и запуск
+
+Из корня репозитория в Linux с Docker и активированным окружением проекта:
+
+```bash
+docker build -t natural-rag-sandbox natural_rag_evals/agent_sandbox
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+  --build-context agent_sandbox=./natural_rag_evals/agent_sandbox \
+  -t natural-rag-shared engines/shared
+# Проверка с локальной заглушкой, без запросов к провайдерам
+python engines/shared/smoke.py
+```
+
+Пример запуска с локальной Qwen3.6-35B-A3B:
+
+```bash
+export MODELS_DIR=/mnt/rag-data/models
+runs/all_experiments.sh plain bl_tiny
+source runs/common.sh
+DATASET_NAME=bl_tiny
+source engines/shared/configs/agent_bash_thinking.sh
+source runs/set_paths.sh
+run_rest_api
+python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --limit-questions 2
+stop_rest_api
+```
+
+Для полной оценки уберите --limit-questions.
+Инференс запускается командой `runs/all_experiments.sh agent_bash_thinking`.
+При ручной работе вызывайте stop_rest_api и после ошибки клиента.
+
+| Конфиг | Инструменты модели |
+|---|---|
+| agent_grep | grep (регулярные выражения rg), read_file, list_files |
+| agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
+| agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
+| agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
+| agent_dense_bash_tools_llms | как agent_dense_bash_tools, с введением llms.txt |
+| agent_dense_bash_tools_roc | как agent_dense_bash_tools_llms, с тематическими сводками в roc/ |
+| agent_python | bash и отдельный вызов python |
+| agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
+
+Конфиг `agent_bash_tools` использует пресет `Qwen3.6-35B-A3B-BF16-tools`.
+Флаг движка `--require-first-tool` задаёт `tool_choice=required` на первом
+шаге каждого вопроса, последующие шаги используют `auto`.
+
+Конфиг [agent_dense_bash_tools](configs/agent_dense_bash_tools.sh) требует
+веса `$MODELS_DIR/gte-multilingual-base`. Заранее постройте `plain` и `dense_512` (512 токенов, перекрытие 64).
+Для каждого вопроса `--dense-top-k 10` добавляет в промпт до десяти чанков
+с путями к файлам. Они сохраняются в `extra.context`. После перезапуска
+движок загружает готовые векторы.
+
+Для Qwen3.5-9B через OpenRouter подключите `engines/shared/configs/agent_qwen3_5_9b_bash.sh` и задайте
+`OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте
+`OPENROUTER_PROXY` перед `run_rest_api` для HTTPS-запросов движка.
+Для модели судьи настройка считывается при подключении `runs/serve_judge.sh`.
+Используйте `--answer-timeout 2400` в `infer`.
+
+Для DeepSeek V4.1 Flash 1017 используйте конфиги
+`agent_deepseek_v4_1_flash_1017_bash` и `agent_deepseek_4.1_bash_llms`.
+Настройки OpenRouter такие же, как для Qwen. В варианте с
+введением его по умолчанию пишет Kimi K3.
+
+Для нового варианта создайте файл в `configs/` по образцу
+[agent_dense_bash_tools_roc.sh](configs/agent_dense_bash_tools_roc.sh).
+Первый аргумент `run_agent_api` выбирает локальный пресет Qwen (`thinking`
+или `tools`) либо содержит полный ID модели OpenRouter. По умолчанию доступен
+Bash. Флаг `--tools` принимает список инструментов через запятую.
+`--dense-top-k N` подключает эмбеддер, `--guide-dir /llms` подключает введение,
+`--guide-dir /roc --roc` добавляет введение и сводки. Прочие флаги передаются серверу.
+Регистрацией моделей и выбором контейнеров занимается [run.sh](run.sh).
+
+## Введение в предметную область
+
+Для сравнения с обычным Qwen подключите конфиг `agent_qwen3_5_9b_bash_llms`. При сборке `llms` после записи документов
+`moonshotai/kimi-k3` через OpenRouter получает задание, agent_description.txt,
+путь /corpus/docs и Bash. Модель сама выбирает файлы для чтения. Размер корпуса
+не меняет этот процесс. Задайте AGENT_GUIDE_MODEL для смены модели и
+AGENT_GUIDE_STEPS для ограничения числа шагов (по умолчанию 32, до 96 команд).
+Команды и usage сохраняются в work/llms.debug.json. Если черновик длиннее
+9000 знаков с пробелами, модель один раз сокращает его. При повторном превышении
+индексация завершается ошибкой. Qwen получает index/llms.txt с каждым вопросом,
+в том числе после перезапуска. В обычном конфиге вызовов LLM при индексации нет.
+
+## Reasoning over Corpus (ROC)
+
+Конфиг [agent_dense_bash_tools_roc](configs/agent_dense_bash_tools_roc.sh)
+запускается командой `runs/all_experiments.sh agent_dense_bash_tools_roc`.
+Сначала подготовьте `plain`, `dense_512` и `roc`. Для сборки `roc` нужен `OPENROUTER_KEY`.
+
+После подготовки введения та же модель (`AGENT_GUIDE_MODEL`, по умолчанию
+`moonshotai/kimi-k3`) выполняет 20 последовательных Bash-сессий.
+`AGENT_ROC_ITERATIONS` задаёт число сессий, `AGENT_GUIDE_STEPS` ограничивает число
+шагов в каждой. Один шаг может включать несколько команд. Каждая сессия начинает
+новый диалог и получает задание сопоставить источники по вопросам, на которые
+трудно ответить с помощью лексического или векторного поиска.
+
+Отдельный контейнер без сети получает рабочую копию `docs/` с правом записи.
+Модель читает `docs/_llms.txt`, ведёт заметки в `docs/autosummary_todo.txt` и
+создаёт или редактирует `docs/autosummary_*.txt`. Эти имена в корне исходного
+корпуса зарезервированы. Трассы с командами и usage лежат в `work/roc/01.json`
+и далее по номеру сессии.
+
+После последней сессии движок удаляет оба служебных файла, переносит только
+готовые сводки в `index/docs/` и `catalog.jsonl` и очищает рабочую копию.
+Если сводок нет, индексация завершается ошибкой. Сводки получают
+`metadata.generated_by=roc`. Векторы строятся по оригиналам. Для чтения сводок агент использует Bash в `/corpus/roc`.
+Число документов в ответе API и отпечаток корпуса относятся к исходному датасету.
+В манифесте `roc_documents` хранит число сводок. При каждом вопросе агент получает
+введение из `index/llms.txt` и подсказку искать сводки и проверять их по источникам.
+
+### Использование агентов в других движках
+
+Общий [agent_sandbox](../../natural_rag_evals/agent_sandbox) выполняет команды
+и ведёт диалог с моделью. Задания, подготовка данных и проверка результатов
+для [введения](components/guide.py) и [ROC](components/roc.py) находятся в движке.
+
+1. Добавьте в Dockerfile строку `COPY --from=agent_sandbox` из [Dockerfile](Dockerfile)
+   вместе с обычным HTTP-сервером. Скрипт `bash runs/runner/build.sh shared`
+   собирает из HEAD оба образа. Для другого движка укажите его имя.
+2. Между `prepare_rest_api` и `start_engine` задайте в функции запуска
+   `local SANDBOXES=read`, `write` или `read,write`. Выбор определяет доступные
+   каталоги на протяжении жизни сервера. По умолчанию оба контейнера разрешают
+   Bash. Списки инструментов можно изменить через `SANDBOX_TOOLS` для чтения
+   и `SANDBOX_WRITE_TOOLS` для записи. Передайте модели соответствующий список
+   в `options.tools` (по умолчанию `["bash"]`).
+3. Создайте `Agents(options)` при запуске сервера, передав настройки
+   `openai_base_url` и `llm_model`. Зарегистрируйте `agents.close` для очистки
+   при остановке, как в [serve.py](serve.py). Вызывайте сессии последовательно.
+
+```python
+from natural_rag_evals.agent_sandbox import Agents
+
+agents = Agents(options)
+try:
+    result = agents.run(sandbox="read", system=system_prompt, prompt=question,
+                        max_steps=16, max_calls=24)
+finally:
+    agents.close()
+```
+
+Один вызов `run` начинает новый диалог и очищает `/tmp`. Можно переопределить
+модель аргументом `model`. Ответ возвращается в `result["answer"]`, трасса по
+умолчанию в `result["extra"]`. Для `sandbox="write"` сервер готовит входные
+файлы в `agents.workspace` и сам проверяет результаты перед импортом в индекс.
+Рабочие файлы сохраняются между сессиями до остановки контейнеров.
+
+## Индекс и ответы
+
+POST /v1/index принимает пустой объект params. По флагу accepts_text_path в health
+CLI передаёт исходный путь относительно docs/ в metadata.text_path с расширением
+и суффиксом ревизии. Для клиентов без пути сохраняется числовое имя.
+Движок записывает полученный text как UTF-8 без изменений.
+catalog.jsonl хранит file, id, title и metadata. Агенты открывают готовый индекс `plain`.
+Введение и векторы подключаются отдельными каталогами.
+
+POST /v1/answer поддерживает params.max_steps (минимум 2) и params.debug
+(по умолчанию true). В поле `extra` файла `answers/<i>.json` сохраняются вызовы, результаты,
+время, модель и usage, если его вернул провайдер. Лимиты AGENT_MAX_STEPS=16
+и AGENT_MAX_CALLS=24 задаются перед run_rest_api. Последний шаг отведён
+под финальный ответ. Учитывайте размер контекста модели при выборе лимитов.
+Для одной команды отведены 10 секунд и 16 КиБ объединённого stdout/stderr.
+При превышении лимита команда останавливается. У каждого вызова новая оболочка.
+Файлы в /tmp сохраняются между шагами одного вопроса.
+
+## Изоляция
+
+Сервер использует `SHARED_IMAGE` (по умолчанию `natural-rag-shared`).
+Он видит `/work` с записью и общие индексы только для чтения.
+[Скрипт запуска](../../runs/sandbox.sh) создаёт отдельные контейнеры из
+`SANDBOX_IMAGE` (по умолчанию `natural-rag-sandbox`). В каждом есть Unix-сокет
+для связи с сервером и каталог `/corpus`. Для `read` это индекс только для
+чтения, для `write` — временный каталог, который сервер видит как `/workspace`.
+Генерация введения и ответы используют `read`, ROC использует `write`.
+Сеть sandbox отключена, ключи и Docker socket туда не передаются.
+Для scratch-файлов выделен tmpfs 64 МиБ. Docker запускается с лимитами 512 МиБ,
+64 процесса и квотой одного CPU при поддержке CFS. Дополнительно задаётся
+привязка к одному ядру. При потере sandbox перезапустите контейнеры через
+stop_rest_api и run_rest_api.

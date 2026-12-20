@@ -1,0 +1,63 @@
+unset INDEX_ONLY USE_INDEX AGENT_DATASET_ARGS DENSE_DATASET_ARGS
+# Конфиги выбирают модель и алгоритмы. Подготовка Docker общая для движков.
+run_agent_api() {
+  local model=$1 args=()
+  local SANDBOXES=read SANDBOX_TOOLS=bash
+  shift
+  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
+  case $model in
+    thinking|tools)
+      serve_models vllm "Qwen3.6-35B-A3B-BF16-$model" || return
+      model=Qwen3.6-35B-A3B ;;
+    *) serve_models openrouter "$model" || return ;;
+  esac
+  while (( $# )); do
+    case $1 in
+      --tools) SANDBOX_TOOLS=$2; shift ;;
+      --dense-top-k)
+        serve_models vllm gte-multilingual-base-FP16 || return
+        args+=(--dense-dir /dense --dense-top-k "$2" --embed-base-url "$LLM_PROXY_URL/v1" --embed-model gte-multilingual-base)
+        shift ;;
+      *) args+=("$1") ;;
+    esac
+    shift
+  done
+  start_engine --adapter agent --tools "$SANDBOX_TOOLS" --llm-model "$model" \
+    --openai-base-url "$LLM_PROXY_URL/v1" \
+    --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}" "${args[@]}"
+}
+
+run_corpus_index() {
+  local mode=$1 guide=${AGENT_GUIDE_MODEL:-moonshotai/kimi-k3}
+  local SANDBOXES= SANDBOX_TOOLS=bash args=()
+  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
+  if [[ $mode != plain ]]; then
+    serve_models openrouter "$guide" || return
+    SANDBOXES=read
+    args+=(--guide-model "$guide" --guide-steps "${AGENT_GUIDE_STEPS:-32}")
+    if [[ $mode == roc ]]; then
+      SANDBOXES=read,write
+      args+=(--roc-iterations "${AGENT_ROC_ITERATIONS:-20}")
+    fi
+  fi
+  start_engine --adapter agent --mode "$mode" --tools bash --openai-base-url "$LLM_PROXY_URL/v1" "${args[@]}"
+}
+
+run_retrieval() {
+  local adapter=$1 size=$2 args=() prev= arg
+  shift 2
+  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
+  serve_models vllm Qwen3.6-35B-A3B-BF16 || return
+  if [[ $adapter == dense ]]; then
+    serve_models vllm gte-multilingual-base-FP16 || return
+    args+=(--embed-base-url "$LLM_PROXY_URL/v1" --embed-model gte-multilingual-base)
+  fi
+  for arg in "$@"; do
+    if [[ $prev == --rerank-model ]]; then
+      serve_models vllm "$arg-BF16" || return
+    fi
+    prev=$arg
+  done
+  start_engine --adapter "$adapter" --openai-base-url "$LLM_PROXY_URL/v1" \
+    --answer-model Qwen3.6-35B-A3B --chunk-size "$size" "${args[@]}" "$@"
+}

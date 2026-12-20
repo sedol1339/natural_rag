@@ -1,6 +1,9 @@
 """Read a single dataset and its runs, keeping stage completion independent."""
 
 import json
+import logging
+
+from natural_rag_evals.index_sources import owners
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,6 +32,30 @@ def index_artifact(run: Path, name: str) -> Path:
         if relative.parts[1:] == Path(name).parts:
             return resolved
     return path
+
+
+def index_runs(run: Path) -> list[Path]:
+    try:
+        names = owners(run)
+    except (OSError, ValueError) as exc:
+        logging.warning("Invalid index sources: %s", exc)
+        return []
+    return [run.parent / name for name in names] or [run]
+
+
+def index_artifacts(run: Path, name: str) -> list[Path]:
+    return [index_artifact(source, name) for source in index_runs(run)]
+
+
+def combined_timing(paths: list[Path]) -> IndexTiming:
+    timings = [load_index_timing(p.parent) if local_file(p) else IndexTiming() for p in paths]
+    if len(timings) == 1:
+        return timings[0]
+    if not timings or any(t.duration_ms is None for t in timings):
+        return IndexTiming()
+    statuses = {t.status for t in timings}
+    return IndexTiming(status=statuses.pop() if len(statuses) == 1 else "mixed",
+                       duration_ms=sum(t.duration_ms for t in timings))
 
 
 @dataclass(frozen=True)
@@ -75,13 +102,13 @@ def load_run(directory: Path, dataset: RAGDataset) -> Run:
         if verdict.rubrics.keys() != rules.rubrics.keys():
             raise ValueError(f"Rubric IDs in {path} do not match the dataset")
         scores[index] = calculate_score(rules, verdict)
-    timing_path = index_artifact(directory, "index_timing.json")
+    markers = index_artifacts(directory, "index/.done")
     return Run(
         directory=directory,
-        index_done=local_file(index_artifact(directory, "index/.done")),
+        index_done=bool(markers) and all(map(local_file, markers)),
         answers_done=answers_done,
         evals_done=evals_done,
-        index_timing=load_index_timing(timing_path.parent) if local_file(timing_path) else IndexTiming(),
+        index_timing=combined_timing(index_artifacts(directory, "index_timing.json")),
         answers=answers,
         scores=scores,
         mean=mean_score(scores.values()),
@@ -107,7 +134,7 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
             if directory.is_symlink() or not directory.is_dir():
                 continue
             if any((directory / item).exists() for item in (
-                "index", "answers", "evals", "index.log", "index_timing.json", "requests",
+                "use_index.txt", "index", "answers", "evals", "index.log", "index_timing.json", "requests",
             )):
                 runs[directory.name] = load_run(directory, dataset)
     return Results(name, dataset, runs)

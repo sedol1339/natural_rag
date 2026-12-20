@@ -8,7 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
-from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifact, local_file
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifacts, local_file
 from natural_rag_evals.dashboard.graph_stats import graph_stats
 from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing, timestamp_ms
@@ -21,6 +21,16 @@ def read_log(path: Path) -> str:
         raise FileNotFoundError
     text = path.read_text(encoding="utf-8", errors="replace")
     return re.sub(r"(?im)\b((?:proxy-)?authorization[\x22']?\s*[:=]).*", r"\1 [redacted]", text)
+
+
+def index_log(directory: Path) -> str:
+    paths = index_artifacts(directory, "index.log")
+    if len(paths) == 1:
+        return read_log(paths[0])
+    logs = [f"=== {p.parent.name} ===\n{read_log(p)}" for p in paths if local_file(p)]
+    if not logs:
+        raise FileNotFoundError
+    return "\n".join(logs)
 
 
 def question_card(question: Question) -> dict:
@@ -95,8 +105,8 @@ def run_summary(run: Run) -> dict:
         "index": {
             **asdict(run.index_timing),
             "graph": graph_stats(run),
-            "has_log": local_file(index_artifact(run.directory, "index.log")),
-            "requests": len(archives(index_artifact(run.directory, "requests/index"))),
+            "has_log": any(map(local_file, index_artifacts(run.directory, "index.log"))),
+            "requests": len(archives(index_artifacts(run.directory, "requests/index"))),
         },
         "mean": run.mean,
         "cells": cells,

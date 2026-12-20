@@ -11,18 +11,24 @@ from threading import Thread
 import time
 
 from .queue import BENCHMARKS, HERE, STAGES, fingerprint
-from .results import checked_path, flags
+from .results import bases, dependencies, checked_path, flags
+from natural_rag_evals.index_sources import owners
 
 # A100 keeps only the index and answers. The judge runs on the VPS.
 INVENTORY = """
 from pathlib import Path
 import hashlib, json
 ready = {}
+for path in Path('generated').glob('*/*/index/.done'):
+    run = path.parents[1]
+    if not (run/'index').is_symlink():
+        manifest = run/'index/manifest.json'
+        if not manifest.is_file():
+            manifest = run/'index/index/manifest.json'
+        ready[run.parent.name+'/'+run.name] = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else ''
 for path in Path('generated').glob('*/*/answers/.done'):
     run = path.parents[1]
-    if (run/'index/.done').is_file():
-        manifest = run/'index/manifest.json'
-        ready[run.parent.name+'/'+run.name] = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else ''
+    ready.setdefault(run.parent.name+'/'+run.name, '')
 print(json.dumps(ready))
 """
 
@@ -160,14 +166,17 @@ class Remote:
     def upload_index(self, queue, job):
         source = checked_path(queue.generated, job["dataset"], job["config"])
         index = source / "index"
-        if not (index / ".done").is_file() or (source / "requests").is_symlink():
+        if not flags(source)[0] or (source / "requests").is_symlink():
             raise RuntimeError("Индекс с VPS недоступен")
-        if job["base"]:
-            if index.readlink() != Path("..") / job["base"] / "index":
-                raise RuntimeError("Неверная ссылка на общий индекс")
-        elif index.is_symlink():
-            raise RuntimeError("Неизвестный общий индекс")
         staging = f"workdir/natural_rag/generated/{job['dataset']}/.runner-incoming/{job['token']}"
+        if job["base"]:
+            # The worker already has all verified owners. Resume old link-based runs
+            # with the current dependency list, without uploading their old indexes.
+            self.command('set -e; mkdir -p -- "$1"; dir=$1; shift; printf "%s\\n" "$@" > "$dir/use_index.txt"',
+                         staging, *bases(job["base"]))
+            return
+        if index.is_symlink() or owners(source):
+            raise RuntimeError("Неизвестный общий индекс")
         self.command('mkdir -p -- "$1"', staging)
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                "--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
@@ -272,7 +281,7 @@ class Remote:
 
 def clear_previous(queue, job):
     dest = checked_path(queue.generated, job["dataset"], job["config"])
-    if all(flags(dest)) and not job["confirmed"]:
+    if (flags(dest)[0] if job["index_only"] else all(flags(dest))) and not job["confirmed"]:
         raise RuntimeError("На VPS уже есть готовый результат")
     queue.clear_dependents(job)
     if not dest.exists():
@@ -287,11 +296,15 @@ def publish(incoming, dest, job, *, index_only=False):
     if (incoming / ".runner-id").read_text().strip() != job["token"]:
         raise RuntimeError("На A100 результаты другого запуска")
     if job["base"]:
-        base = dest.parent / job["base"]
-        if (not all(flags(base)) or fingerprint(base) != job["manifest"]
-                or (incoming / "index").readlink() != Path("..") / job["base"] / "index"):
-            raise RuntimeError("Общий индекс изменился")
-    elif (incoming / "index").is_symlink() or not flags(incoming)[0]:
+        if (owners(incoming) != bases(job["base"]) or (incoming / "index").exists()
+                or (incoming / "index").is_symlink()):
+            raise RuntimeError("Неверный список общих индексов")
+        for name, digest in dependencies(job):
+            base = dest.parent / name
+            if (not (base / "index/.done").is_file() or (base / "index").is_symlink()
+                    or fingerprint(base) != digest):
+                raise RuntimeError(f"Общий индекс {name} изменился")
+    elif owners(incoming) or (incoming / "index").is_symlink() or not flags(incoming)[0]:
         raise RuntimeError("Не получен готовый индекс")
     if dest.is_symlink() or (incoming / "answers").is_symlink():
         raise RuntimeError("Небезопасный путь к результату")

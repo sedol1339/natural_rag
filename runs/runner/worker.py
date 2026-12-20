@@ -33,6 +33,9 @@ def run(queue, remote, job):
     # SQLite stores the handoff so restarting during either copy is safe.
     if job["start_at"] == "index" and job["stage"] not in ("infer", "copy"):
         copy_stage(queue, remote, job, index_only=True)
+        if job["index_only"]:
+            queue.evaluated(job)
+            return
         queue.update(job, stage="infer")
     copy_stage(queue, remote, job, index_only=False)
     queue.enqueue_evaluation(job)

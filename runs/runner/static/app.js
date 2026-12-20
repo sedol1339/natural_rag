@@ -37,13 +37,13 @@ async function api(url, body){
 }
 function renderConfigs(){
   const entries = Object.entries(state.configs);
-  const ready = name => state.configs[name]?.flags.every(Boolean);
+  const ready = name => state.configs[name]?.index_only ? state.configs[name].flags[0] : state.configs[name]?.flags.every(Boolean);
   $("counts").textContent = `На VPS готовы ${entries.filter(([name])=>ready(name)).length} из ${entries.length}`;
   $("configs").innerHTML = entries.filter(([name,c]) =>
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
-    const missing = c.resume!=="evaluate" && c.base && !ready(c.base);
+    const missing = c.resume!=="evaluate" && c.base && c.base.split(",").some(b=>!state.configs[b]?.flags[0]);
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
@@ -76,7 +76,7 @@ function render(){
     const button=j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
     const waiting=j.status==="queued" && j.host!=="VPS" && j.base && !Object.values(state.hosts).some(
-      h=>h.ready?.[j.dataset+"/"+j.base]===j.manifest);
+      h=>j.base.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
       <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с индексом "+j.base:""}</small></div>
       ${badge(statusOf(j))}${cancel}${button}</div>`;
@@ -225,8 +225,8 @@ $("configs").onclick=async e=>{
     $("deleteName").textContent=dataset+" / "+config;
     const options=$("deleteForm").elements.scope;
     options[0].disabled=!c.flags[1];
-    options[1].disabled=!c.flags[0];
-    options.value=c.flags[1]?"evaluate":c.flags[0]?"infer":"all";
+    options[1].disabled=c.index_only||!c.flags[0];
+    options.value=c.index_only?"all":c.flags[1]?"evaluate":c.flags[0]?"infer":"all";
     changeScope();
     $("deleteDialog").showModal();
     return;

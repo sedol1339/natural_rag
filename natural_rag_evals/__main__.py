@@ -15,6 +15,7 @@ from typing import Any
 from natural_rag_evals.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag_evals.serve_models.client import logged_first_token, recording, set_directory
 from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient
+from natural_rag_evals.index_sources import owners, manifest_path
 from natural_rag_evals.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag_evals.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag_evals.utils import atomic_write, lock_output
@@ -132,7 +133,7 @@ def run_http_command(args: argparse.Namespace) -> None:
                     raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
                 doc["metadata"]["text_path"] = path
     if args.command == "index":
-        if args.run_dir is not None and (args.run_dir / "index").is_symlink():
+        if args.run_dir is not None and ((args.run_dir / "index").is_symlink() or owners(args.run_dir)):
             raise ValueError("Cannot rebuild a shared index. Run infer directly.")
         with recording("index"):
             set_directory("index/raw")
@@ -150,11 +151,22 @@ def run_http_command(args: argparse.Namespace) -> None:
     corpus_fingerprint = fingerprint(documents)
 
     index_id = health["index_id"]
-    shared_index = args.answers_dir.parent / "index"
-    if shared_index.is_symlink():
-        source = json.loads((shared_index / "manifest.json").read_text(encoding="utf-8"))
-        if source["index_id"] != index_id or source["corpus_fingerprint"] != corpus_fingerprint:
-            raise ValueError(f"Shared index {shared_index} does not match the engine or dataset")
+    run = args.answers_dir.parent
+    sources = [run.parent / name for name in owners(run)]
+    if not sources and (run / "index").is_symlink():
+        sources = [run]
+    if sources:
+        ids = {}
+        manifests = {source: json.loads(manifest_path(source).read_bytes()) for source in sources}
+        primary = next((data for data in manifests.values() if data["index_id"] == index_id), None)
+        if (not primary or primary["corpus_fingerprint"] != corpus_fingerprint
+                or health["corpus_fingerprint"] != corpus_fingerprint):
+            raise ValueError("Shared index does not match the engine or dataset")
+        retrieval = primary.get("retrieval_fingerprint", corpus_fingerprint)
+        for source, data in manifests.items():
+            if data.get("retrieval_fingerprint", data["corpus_fingerprint"]) != retrieval:
+                raise ValueError(f"Shared index {source} does not match the dataset")
+            ids[source.name] = data["index_id"]
     validate_public_params(health["params"])
     manifest = {
         "engine": health["engine"],
@@ -187,6 +199,8 @@ def run_http_command(args: argparse.Namespace) -> None:
                 or question_params.keys() - {str(i) for i in range(len(dataset.questions))}):
             raise ValueError("--question-params must map original question indices to parameter objects")
         validate_public_params(question_params)
+    if sources:
+        manifest["index_sources"] = ids
     manifest["question_params_fingerprint"] = fingerprint(question_params)
 
     answers_dir = args.answers_dir

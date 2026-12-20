@@ -5,42 +5,53 @@ ANSWERS_DIR=$OUTPUT_DIR/answers
 EVAL_DIR=$OUTPUT_DIR/evals
 
 prepare_index_path() {
-  local source_config=${USE_INDEX:-}
-  # Следующий конфиг в том же сеансе может использовать собственный индекс.
-  unset USE_INDEX INDEX_DIR
-  if [[ -n $source_config ]]; then
-    if [[ $source_config == */* || $source_config == . || $source_config == .. || $source_config == "$CONFIG_NAME" ]]; then
-      printf 'Некорректный USE_INDEX: %s\n' "$source_config" >&2
-      return 1
-    fi
-    local source_dir=generated/$DATASET_NAME/$source_config
-    if [[ ! -f $source_dir/index/.done || ! -f $source_dir/index/manifest.json ]]; then
-      printf 'Нет готового индекса в %s/index\n' "$source_dir" >&2
-      return 1
-    fi
-    local artifact target
-    local -a artifacts=(index)
-    # У старых прогонов часть логов может отсутствовать.
-    for artifact in requests/index index_timing.json index.log; do
-      if [[ -e $source_dir/$artifact ]]; then
-        artifacts+=("$artifact")
-      fi
-    done
-    for artifact in "${artifacts[@]}"; do
-      target=$OUTPUT_DIR/$artifact
-      if [[ -e $target || -L $target ]] && [[ ! -L $target || ! $target -ef $source_dir/$artifact ]]; then
-        printf '%s уже существует и не является ссылкой на %s/%s\n' "$target" "$source_dir" "$artifact" >&2
-        return 1
-      fi
-    done
-    for artifact in "${artifacts[@]}"; do
-      target=$OUTPUT_DIR/$artifact
-      [[ -L $target ]] && continue
-      mkdir -p -- "${target%/*}" || return
-      ln -srT -- "$source_dir/$artifact" "$target" || [[ -L $target && $target -ef $source_dir/$artifact ]] || return 1
-    done
-  fi
+  local pair name dst dir tmp
+  local -a pairs=("${USE_INDEX[@]}") names=()
+  unset USE_INDEX
   INDEX_DIR=$OUTPUT_DIR/index
+  INDEX_MOUNTS=()
+  declare -gA INDEX_SOURCES=()
+  if (( ! ${#pairs[@]} )); then
+    if [[ -L $INDEX_DIR || -e $OUTPUT_DIR/use_index.txt ]]; then
+      echo "Индекс $OUTPUT_DIR принадлежит другому конфигу" >&2
+      return 1
+    fi
+    return 0
+  fi
+  for pair in "${pairs[@]}"; do
+    name=${pair%%:*}
+    dst=${pair#*:}
+    if [[ ! $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || $name == "$CONFIG_NAME" ||
+          ! $dst =~ ^(/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+$ || $dst == /work ||
+          -n ${INDEX_SOURCES[$dst]:-} || " ${names[*]} " == *" $name "* ]]; then
+      echo "Некорректный USE_INDEX: $pair" >&2
+      return 1
+    fi
+    dir=generated/$DATASET_NAME/$name/index
+    if [[ -L $dir || -L ${dir%/*} || ! -f $dir/.done ||
+          ( ! -f $dir/manifest.json && ! -f $dir/index/manifest.json ) ]]; then
+      echo "Нет готового индекса $dir" >&2
+      return 1
+    fi
+    dir=$(realpath -- "$dir") || return
+    names+=("$name")
+    INDEX_SOURCES[$dst]=$dir
+    INDEX_MOUNTS+=(--mount "type=bind,\"src=${dir//\"/\"\"}\",dst=$dst,readonly")
+  done
+  INDEX_DIR=${INDEX_SOURCES[/index]:-${INDEX_SOURCES[${pairs[0]#*:}]}}
+  mkdir -p -- "$OUTPUT_DIR" || return
+  if [[ -e $OUTPUT_DIR/index && ! -L $OUTPUT_DIR/index ]]; then
+    echo "В $OUTPUT_DIR уже есть собственный индекс" >&2
+    return 1
+  fi
+  tmp=$(mktemp "$OUTPUT_DIR/.sources.XXXXXX") || return
+  printf '%s\n' "${names[@]}" > "$tmp" || return
+  mv -T -- "$tmp" "$OUTPUT_DIR/use_index.txt" || return
+  for name in index requests/index index_timing.json index.log; do
+    if [[ -L $OUTPUT_DIR/$name && ! -L $OUTPUT_DIR/requests ]]; then
+      unlink "$OUTPUT_DIR/$name" || return
+    fi
+  done
 }
 
 prepare_index_path

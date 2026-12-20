@@ -10,7 +10,8 @@ import shutil
 import sqlite3
 import uuid
 
-from .results import Conflict, checked_path, delete_results, flags, has_outputs, index_dependents, next_stage
+from natural_rag_evals.index_sources import manifest_path
+from .results import bases, dependencies, Conflict, checked_path, delete_results, flags, has_outputs, index_dependents, next_stage
 
 from natural_rag.benchmarks import BENCHMARKS
 
@@ -26,8 +27,21 @@ def catalog():
         name, engine = path.stem, path.parents[1].name
         if not NAME.fullmatch(name) or not NAME.fullmatch(engine) or name in configs:
             raise ValueError(f"Недопустимый или повторяющийся конфиг {path}")
-        match = re.search(r"^USE_INDEX=([\w.-]+)$", path.read_text(), re.M)
-        configs[name] = dict(engine=engine, base=match[1] if match else None)
+        script = path.read_text()
+        match = re.search(r"^USE_INDEX=\(([^)]*)\)$", script, re.M)
+        pairs = match[1].split() if match else []
+        names = [pair.partition(":")[0] for pair in pairs]
+        index_only = bool(re.search(r"^INDEX_ONLY=1$", script, re.M))
+        if (("USE_INDEX=" in script and not pairs) or len(set(names)) != len(names)
+                or (index_only and pairs) or any(not re.fullmatch(
+                    r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*:(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+", pair)
+                    for pair in pairs)):
+            raise ValueError(f"Недопустимый USE_INDEX в {path}")
+        configs[name] = dict(engine=engine, base=",".join(names) or None, index_only=index_only)
+    for name, info in configs.items():
+        for owner in bases(info["base"]):
+            if owner not in configs or configs[owner]["base"]:
+                raise ValueError(f"{name}: нет собственного индекса у {owner}")
     return configs
 
 
@@ -36,7 +50,7 @@ def now():
 
 
 def fingerprint(path):
-    return hashlib.sha256((path / "index/manifest.json").read_bytes()).hexdigest()
+    return hashlib.sha256(manifest_path(path).read_bytes()).hexdigest()
 
 
 class JobInactive(Exception):
@@ -62,6 +76,8 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "index_only" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN index_only INTEGER DEFAULT 0")
             if "cancel_requested" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN cancel_requested INTEGER DEFAULT 0")
             if "start_at" not in columns:
@@ -107,7 +123,7 @@ class Queue:
             if job["id"] == exclude:
                 continue
             reserved = {job["config"], *json.loads(job["dependents"])}
-            if targets & reserved or job["base"] in targets or base in reserved:
+            if targets & reserved or targets.intersection(bases(job["base"])) or reserved.intersection(bases(base)):
                 raise Conflict("Конфиг или связанный с ним индекс уже занят")
         affected = [name for name in linked if has_outputs(directory.parent / name)]
         if replacing:
@@ -129,7 +145,7 @@ class Queue:
         for name in affected:
             self._delete(db, dataset, name, "infer")
         # A failed transfer can leave all answers on the A100 and only a link on the VPS.
-        db.execute("""UPDATE jobs SET copy_invalidated=1 WHERE dataset=? AND base=?
+        db.execute("""UPDATE jobs SET copy_invalidated=1 WHERE dataset=? AND instr(','||base||',', ','||?||',')>0
                       AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, directory.name))
 
     def clear_dependents(self, job):
@@ -161,7 +177,7 @@ class Queue:
             info = configs[config]
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
-            start = next_stage(directory) if resume else "index"
+            start = next_stage(directory, info["index_only"]) if resume else "index"
             affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents)
             if affected and not confirmed:
                 raise Conflict("Подтвердите удаление зависимых результатов")
@@ -169,22 +185,25 @@ class Queue:
                 if not start or (start == "index" and not reset):
                     raise Conflict("Состояние изменилось. Обновите список конфигов")
                 confirmed = confirmed or bool(reset)
-            if start != "evaluate" and not confirmed and (remote_ready or all(flags(directory))):
+            ready = flags(directory)
+            if start != "evaluate" and not confirmed and (remote_ready or (ready[0] if info["index_only"] else all(ready))):
                 raise Conflict("Подтвердите замену предыдущего результата")
             base = info["base"]
-            if base and start != "evaluate":
-                path = directory.parent / base
-                if not all(flags(path)) or not (path / "index/manifest.json").is_file():
-                    raise Conflict(f"Требуется готовый прогон {base} на VPS")
-                manifest = fingerprint(path)
-            else:
-                manifest = None
+            hashes = []
+            if start != "evaluate":
+                for owner in bases(base):
+                    path = checked_path(self.generated, dataset, owner)
+                    if (not (path / "index/.done").is_file() or (path / "index").is_symlink()
+                            or not manifest_path(path).is_file()):
+                        raise Conflict(f"Требуется готовый индекс {owner} на VPS")
+                    hashes.append(fingerprint(path))
+            manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host,dependents)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (token,dataset,config,engine,base,manifest,confirmed,created,start_at,stage,host,dependents,index_only)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, manifest, confirmed, now(), start,
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
-                 json.dumps(affected))).lastrowid
+                 json.dumps(affected), info["index_only"])).lastrowid
 
     @contextmanager
     def running(self, job, *, finishing=False):
@@ -224,8 +243,8 @@ class Queue:
             for job in db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id"):
                 if (host == "VPS") != (job["stage"] == "evaluate"):
                     continue
-                key = f"{job['dataset']}/{job['base']}"
-                if host != "VPS" and job["base"] and ready.get(key) != job["manifest"]:
+                if host != "VPS" and any(ready.get(f"{job['dataset']}/{name}") != digest
+                                         for name, digest in dependencies(job)):
                     continue
                 if job["stage"] in ("copy_index", "copy") and job["host"] != host:
                     continue
@@ -293,7 +312,8 @@ class Queue:
             job = db.execute("SELECT * FROM jobs WHERE id=? AND status='failed' AND stage IN ('copy_index','copy')",
                              (number,)).fetchone()
             if not job or job["copy_invalidated"] or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
-                    (config=? OR config=? OR base=?) AND (id>? OR status IN ('queued','running'))""",
+                    (config=? OR instr(','||?||',', ','||config||',')>0
+                    OR instr(','||base||',', ','||?||',')>0) AND (id>? OR status IN ('queued','running'))""",
                     (job["dataset"], job["config"], job["base"], job["config"], number)).fetchone():
                 raise Conflict("Копирование недоступно или уже есть более новый запуск")
             self._check(db, *self._select(job["dataset"], job["config"]))

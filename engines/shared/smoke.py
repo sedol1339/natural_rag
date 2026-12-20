@@ -1,0 +1,150 @@
+"""Offline integration test with Docker and a fake Chat Completions server."""
+
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import threading
+
+
+class Model(BaseHTTPRequestHandler):
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/v1/embeddings":
+            data = [{"index": i, "embedding": [1.0, float(text.startswith("ROC test"))]}
+                    for i, text in enumerate(request["input"])]
+            if len(data) == 1:
+                data[0]["embedding"] = [1.0, 1.0]
+            self.respond({"data": data})
+            return
+        if self.path == "/v1/rerank":
+            self.respond({"results": [{"index": i, "relevance_score": 1 / (1 + i)}
+                                      for i in range(len(request["documents"]))]})
+            return
+        assert self.path == "/v1/chat/completions"
+        messages = request["messages"]
+        if "tools" not in request:
+            prompt = json.loads(messages[-1]["content"])
+            assert prompt["passages"] and prompt["llms.txt"] == "Проверено"
+            msg = {"role": "assistant", "content": "Проверено"}
+        elif messages[-1]["role"] == "tool":
+            results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+            assert all(r["exit_code"] == 0 and r["output"] for r in results), results
+            msg = {"role": "assistant", "content": "Проверено"}
+        else:
+            tools = {tool["function"]["name"] for tool in request["tools"]}
+            args = {
+                "bash": {"command": "test ! -e /tmp/old && touch /tmp/old && "
+                         "test -z \"$OPENAI_API_KEY\" && ! touch /ipc/test && ! touch /corpus/test && "
+                         "rg --files docs | head -100"},
+                "grep": {"pattern": "docs/Basic Guide"},
+                "read_file": {"path": "docs/Basic Guide to Survival.md", "start": 1, "end": 5},
+                "list_files": {},
+                "python": {"code": "print(2+2)"},
+            }
+            if match := re.match(r"Reason over the corpus, session (\d+) of 20", messages[-1]["content"]):
+                i = int(match[1])
+                assert request["model"] == "moonshotai/kimi-k3"
+                assert len(messages) == 2 and tools == {"bash"}
+                assert "sed -i" in request["tools"][0]["function"]["description"]
+                args["bash"]["command"] = f"""set -e
+cd docs
+grep -Fx Проверено _llms.txt
+if [ {i} = 1 ]; then
+    test ! -e autosummary_todo.txt
+    cat > autosummary_topic.txt <<'EOF'
+ROC test 0
+EOF
+else
+    grep -Fx {i - 1} autosummary_todo.txt
+fi
+grep -Fx 'ROC test {i - 1}' autosummary_topic.txt
+sed -i 's/test {i - 1}/test {i}/' autosummary_topic.txt
+echo {i} | tee autosummary_todo.txt
+"""
+            elif "autosummary_*.txt" in messages[0]["content"]:
+                assert "Проверено" in messages[1]["content"]
+                assert "ROC test 20" not in messages[2]["content"]
+                args["bash"]["command"] += (" && grep -Fx 'ROC test 20' roc/autosummary_topic.txt"
+                                           " && ! touch roc/autosummary_topic.txt")
+            msg = {"role": "assistant", "content": None, "tool_calls": [
+                {"id": name, "type": "function",
+                 "function": {"name": name, "arguments": json.dumps(args[name])}}
+                for name in sorted(tools)
+            ]}
+        self.respond({"choices": [{"message": msg}]})
+
+    def respond(self, payload):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode())
+
+
+SCRIPT = """
+set -euo pipefail
+source runs/common.sh
+ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1", 0)).getsockname()[1])')
+url=http://127.0.0.1:$ENGINE_PORT
+DATASET_NAME=bl_tiny
+source engines/shared/configs/$1.sh
+# Substitute the test HTTP server for the local model launcher.
+configure_llm_proxy() { :; }
+serve_models() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
+stop_models() { :; }
+repo=$PWD
+cd "$TEST_DIR"
+source "$repo/runs/set_paths.sh"
+run_rest_api
+unset LLM_PROXY_URL
+name=$engine_container
+if (( ! ${#INDEX_MOUNTS[@]} )); then
+  python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  test -f "$INDEX_DIR/.done"
+else
+  test ! -e "$OUTPUT_DIR/index"
+  python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
+fi
+if [[ $1 == roc ]]; then
+  test ! -e "$INDEX_DIR/docs/_llms.txt"
+  test ! -e "$INDEX_DIR/docs/autosummary_todo.txt"
+  test ! -e "$runtime_dir/workspace/docs"
+  test -f "$WORK_DIR/roc/20.json"
+  grep -q 'docs/autosummary_topic.txt' "$INDEX_DIR/catalog.jsonl"
+fi
+test ! -f "$INDEX_DIR/test"
+stop_rest_api
+test -z "$(docker ps -aq --filter name="$name")"
+"""
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Model) as model:
+        threading.Thread(target=model.serve_forever, daemon=True).start()
+        root = Path(tmp) / "generated/bl_tiny"
+        (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
+        owners = ("plain", "dense_512", "bm25", "llms", "roc")
+        for mode in (*owners, "dense_512_bm25_rerank_llms", "agent_bash_thinking", "agent_grep",
+                     "agent_python", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
+            env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
+                       OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
+            subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
+            if mode in owners:
+                assert not (root / mode / "answers").exists()
+                continue
+            answers = root / mode / "answers"
+            assert (answers / ".done").exists()
+            traces = [json.loads(p.read_bytes())["extra"] for p in answers.glob("[0-9]*.json")]
+            assert len(traces) == 2
+            if mode.startswith("agent"):
+                assert all(t["steps"][0]["tools"] for t in traces)
+            else:
+                assert all("rerank_score" in t["context"][0] for t in traces)
+            if mode.startswith("agent_dense"):
+                assert all(len(t["context"]) == 10 for t in traces)
+                assert all(c["file"].startswith("docs/") for t in traces for c in t["context"])
+        assert not (root / "bm25/index/docs").exists()
+        assert not (root / "llms/index/docs").exists()
+        model.shutdown()

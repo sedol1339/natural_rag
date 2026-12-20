@@ -560,6 +560,57 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(calls, ["dense_512", "bm25"])
         self.assertEqual([j["status"] for j in self.queue.history()], ["done", "failed"])
 
+    def test_multi_index_requires_all_owners_but_no_answers(self):
+        name = "dense_512_bm25_rerank_llms"
+        ready = {}
+        for owner in ("dense_512", "bm25", "llms"):
+            with self.assertRaises(Conflict):
+                self.submit(name)
+            directory = self.base.parent / owner
+            index = directory / "index"
+            manifest = index / "index" if owner == "dense_512" else index
+            manifest.mkdir(parents=True)
+            (index / ".done").touch()
+            (manifest / "manifest.json").write_text(owner)
+            ready["bl_tiny/" + owner] = fingerprint(directory)
+        self.submit(name)
+        self.assertIsNone(self.queue.claim("gpu", dict(ready, **{"bl_tiny/bm25": "other"})))
+        self.assertIsNone(self.queue.claim("gpu", dict(list(ready.items())[:2])))
+        job = self.queue.claim("gpu", ready)
+        self.assertEqual(job["config"], name)
+        for owner in ("dense_512", "bm25", "llms"):
+            with self.assertRaises(Conflict):
+                self.submit(owner, confirmed=True)
+        incoming = self.queue.state / "staging"
+        incoming.mkdir()
+        (incoming / ".runner-id").write_text(job["token"])
+        (incoming / "use_index.txt").write_text("dense_512\nbm25\nllms\n")
+        dest = self.base.parent / name
+        publish(incoming, dest, job, index_only=True)
+        self.assertEqual(flags(dest), [True, False, False])
+        (dest / "answers").mkdir()
+        self.queue.update(job, status="done")
+        with self.assertRaises(Conflict):
+            self.queue.delete("bl_tiny", "llms", "all")
+        self.queue.delete("bl_tiny", "llms", "all", dependents=[name])
+        self.assertFalse(flags(dest)[0])
+        self.assertFalse((dest / "answers").exists())
+
+    def test_index_only_job_finishes_after_checkpoint(self):
+        self.submit("plain")
+        job = self.queue.claim("gpu", {})
+        self.queue.update(job, revision="test")
+        with patch("runs.runner.worker.copy_stage") as copy:
+            run(self.queue, None, job)
+        copy.assert_called_once_with(self.queue, None, job, index_only=True)
+        self.assertEqual(self.queue.history()[0]["status"], "done")
+        self.assertIsNone(self.queue.claim("VPS", {}))
+        directory = self.base.parent / "plain/index"
+        directory.mkdir(parents=True)
+        (directory / ".done").touch()
+        with self.assertRaises(Conflict):
+            self.queue.submit("bl_tiny", "plain", resume=True)
+
     def test_shared_index_and_fifo(self):
         self.assertEqual(catalog()["bm25_rerank"]["base"], "bm25")
         with self.assertRaises(Conflict):
@@ -576,10 +627,10 @@ class RunnerTest(unittest.TestCase):
         complete(incoming)
         (incoming / ".runner-id").write_text(job["token"])
         (incoming / "index").rename(incoming / "unused")
-        (incoming / "index").symlink_to("../bm25/index")
+        (incoming / "use_index.txt").write_text("bm25\n")
         dest = self.base.parent / "bm25_rerank"
         publish(incoming, dest, job)
-        self.assertTrue((dest / "index").is_symlink())
+        self.assertFalse((dest / "index").exists())
         self.assertTrue(all(flags(dest)))
 
     def test_incomplete_or_wrong_copy_never_published(self):
@@ -720,7 +771,7 @@ class RunnerTest(unittest.TestCase):
         job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
         incoming = self.queue.state / "staging"
         incoming.mkdir()
-        (incoming / "index").symlink_to("../bm25/index")
+        (incoming / "use_index.txt").write_text("bm25\n")
         dest = self.base.parent / "bm25_rerank"
         (incoming / ".runner-id").write_text("other")
         with self.assertRaises(RuntimeError):
@@ -729,7 +780,7 @@ class RunnerTest(unittest.TestCase):
         (incoming / ".runner-id").write_text(job["token"])
         publish(incoming, dest, job, index_only=True)
         self.assertEqual(flags(dest), [True, False, False])
-        self.assertTrue((dest / "index").is_symlink())
+        self.assertFalse((dest / "index").exists())
 
     def test_follow_running_unit_without_launch(self):
         self.submit()

@@ -12,7 +12,7 @@ import zlib
 from pathlib import Path
 from xml.etree import ElementTree
 
-from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Run, index_artifact, local_file
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Run, index_artifacts, local_file
 from natural_rag_evals.utils import atomic_write
 
 
@@ -98,9 +98,11 @@ def graph_stats(run: Run) -> dict[str, int] | None:
         return None
     cache = run.directory / "graph_stats.json"
     try:
-        index = index_artifact(run.directory, "index")
-        path = _source(index)
-        if path is None:
+        for index in index_artifacts(run.directory, "index"):
+            path = _source(index)
+            if path is not None:
+                break
+        else:
             return None
         stat = path.stat()
         source = [str(path.relative_to(run.directory.parent)), stat.st_size, stat.st_mtime_ns,
