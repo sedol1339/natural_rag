@@ -16,6 +16,7 @@ thinking mode и поддержкой `tool_choice=auto`.
 docker build -t natural-rag-sandbox natural_rag_evals/agent_sandbox
 docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
   --build-context agent_sandbox=./natural_rag_evals/agent_sandbox \
+  --build-context bm25_components=./engines/bm25/components \
   -t natural-rag-agent engines/agent
 # Проверка с локальной заглушкой, без запросов к провайдерам
 python engines/agent/smoke.py
@@ -163,7 +164,10 @@ POST /v1/index принимает пустой объект params. По фла�
 CLI передаёт исходный путь относительно docs/ в metadata.text_path с расширением
 и суффиксом ревизии. Для клиентов без пути сохраняется числовое имя.
 Движок записывает полученный text как UTF-8 без изменений.
-catalog.jsonl хранит file, id, title и metadata. При открытии движок использует
+catalog.jsonl хранит file, id, title и metadata. Также создаётся `passages.sqlite3`
+с BM25 (512 токенов, перекрытие 64) в том же формате, что и у
+[BM25](../bm25/README.md). Конфиги агентов самостоятельно строят индекс.
+При открытии движок использует
 сохранённые документы и загружает `llms.txt`, если он был создан при индексации.
 
 POST /v1/answer поддерживает params.max_steps (минимум 2) и params.debug

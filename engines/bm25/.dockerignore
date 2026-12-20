@@ -6,3 +6,4 @@
 !components/
 components/*
 !components/index.py
+!components/corpus.py

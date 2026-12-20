@@ -31,7 +31,7 @@ from natural_rag_evals.agent_sandbox import Agents
 # The image includes agent/components alongside serve.py. In the source
 # checkout they live in the sibling agent engine.
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from agent.components.corpus import filename, write_documents
+from bm25.components.corpus import document_paths, write_documents
 from agent.components.guide import build_guide
 
 
@@ -116,9 +116,7 @@ class DenseServer(EngineServer):
         agent_description = validate_agent_description(request.get("agent_description"))
         documents = validate_documents(request.get("documents"))
         if self.guide_model:
-            paths = [filename(i, doc) for i, doc in enumerate(documents, 1)]
-            if len(set(paths)) != len(paths):
-                raise ValueError("duplicate document path")
+            paths = document_paths(documents)
         started = perf_counter()
         guide = None
         try:

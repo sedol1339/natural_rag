@@ -14,8 +14,9 @@ from serve import AgentServer
 
 
 class AgentTest(unittest.TestCase):
+    @patch("serve.build_index", return_value={"chunk_size": 512, "chunk_overlap": 64, "tokenizer": "cl100k_base"})
     @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
-    def test_index(self, sandbox):
+    def test_index(self, sandbox, build_index):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             opts = Namespace(guide_model=None, index_dir=root, sandbox_socket="", host="127.0.0.1", port=0)
@@ -23,6 +24,7 @@ class AgentTest(unittest.TestCase):
             with AgentServer(opts) as server:
                 result = server.build(dict(documents=[doc], params={}))
                 self.assertEqual((root / "docs/000001.txt").read_bytes(), doc["text"].encode())
+                build_index.assert_called_once_with(root / "passages.sqlite3", [doc], 512, 64)
                 self.assertEqual(json.loads((root / "catalog.jsonl").read_bytes())["id"], doc["id"])
             with AgentServer(opts) as server:
                 self.assertEqual(server.health()["index_id"], result["index_id"])
@@ -121,9 +123,10 @@ class AgentTest(unittest.TestCase):
             run_agent(opts, Mock(return_value={"ok": True}), [{"role": "user", "content": "question"}],
                       require_first_tool=True)
 
+    @patch("serve.build_index", return_value={"chunk_size": 512, "chunk_overlap": 64, "tokenizer": "cl100k_base"})
     @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
     @patch("natural_rag_evals.agent_sandbox.agent.complete")
-    def test_guide_restart(self, answer, sandbox):
+    def test_guide_restart(self, answer, sandbox, build_index):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             opts = Namespace(guide_steps=8, guide_trace=root / "trace.json", guide_model="kimi", llm_model="qwen", model_timeout=120,

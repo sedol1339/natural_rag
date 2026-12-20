@@ -1,4 +1,4 @@
-"""Materialize source documents and their catalog for the read sandbox."""
+"""Materialize source documents and their catalog."""
 
 import json
 
@@ -13,6 +13,13 @@ def filename(i, doc):
         return f"docs/{path}"
     # Older API clients may supply arbitrary IDs with no source filename.
     return f"docs/{i:06d}.txt"
+
+
+def document_paths(documents):
+    paths = [filename(i, doc) for i, doc in enumerate(documents, 1)]
+    if len(set(paths)) != len(paths):
+        raise ValueError("duplicate document path")
+    return paths
 
 
 def write_documents(root, documents, paths, *, mode):

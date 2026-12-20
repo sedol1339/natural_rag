@@ -20,14 +20,16 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
 )
 from natural_rag_evals.rest_api_rag.passages import (
     RERANK_CANDIDATES,
-    TOKENIZER,
     answer_from_passages,
     rerank_passages,
 )
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
-from components.index import build_index, search
+from components.corpus import document_paths, write_documents
+from components.index import (
+    DEFAULT_CHUNK_SIZE, DEFAULT_CHUNK_OVERLAP, build_index, search,
+)
 
 
 ENGINE_VERSION = "0.1.0"
@@ -71,22 +73,16 @@ class BM25Server(EngineServer):
             self.resources.close()
 
     def health(self):
-        return index_health("bm25", self.manifest)
+        return dict(index_health("bm25", self.manifest), accepts_text_path=True)
 
     def build(self, request):
         if request.get("params") != {}:
             raise ValueError("index params must be an empty object")
         description = validate_agent_description(request.get("agent_description"))
         documents = validate_documents(request.get("documents"))
+        paths = document_paths(documents)
         started = perf_counter()
-        build_settings = {
-            "tokenizer": TOKENIZER,
-            "chunk_size": self.options.chunk_size,
-            "chunk_overlap": self.options.chunk_overlap,
-        }
-        manifest = create_manifest(ENGINE_VERSION, {}, documents, build_settings=build_settings)
-        if description is not None:
-            manifest["agent_description"] = description
+        manifest = create_manifest(ENGINE_VERSION, {}, documents, agent_description=description)
         self.manifest = None
         try:
             reset_index_dir(self.root)
@@ -94,11 +90,16 @@ class BM25Server(EngineServer):
                 staging = Path(directory)
                 database_path = staging / self.database_path.name
                 manifest_path = staging / self.manifest_path.name
-                build_index(
+                (staging / "docs").mkdir()
+                write_documents(staging, documents, paths, mode="x")
+                settings = build_index(
                     database_path, documents,
                     self.options.chunk_size, self.options.chunk_overlap,
                 )
+                manifest.update(build_settings=settings, bm25_build_settings=settings)
                 write_staging_json(manifest_path, manifest, mode="xb")
+                (staging / "docs").replace(self.root / "docs")
+                (staging / "catalog.jsonl").replace(self.root / "catalog.jsonl")
                 database_path.replace(self.database_path)
                 manifest_path.replace(self.manifest_path)
             self.done.touch(exist_ok=False)
@@ -151,8 +152,8 @@ def main():
     parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
     parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
-    parser.add_argument("--chunk-size", type=int, default=512)
-    parser.add_argument("--chunk-overlap", type=int, default=64)
+    parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE)
+    parser.add_argument("--chunk-overlap", type=int, default=DEFAULT_CHUNK_OVERLAP)
     parser.add_argument("--top-k", type=int, default=10)
     args = parser.parse_args()
     if not args.openai_api_key:
