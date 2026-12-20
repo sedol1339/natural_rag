@@ -21,6 +21,7 @@ MAX_CHUNK_CHARS = 5000
 DEFAULT_TEXT_TOP_N = 20
 _SNIPPET_CONTEXT = 100
 READ_NODE_TOOL = "lightrag_read_node"
+READ_EDGE_TOOL = "lightrag_read_edge"
 READ_CHUNKS_TOOL = "lightrag_read_node_chunks"
 TEXT_SEARCH_TOOL = "lightrag_text_search"
 _SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
@@ -59,9 +60,13 @@ TOOL_DESCRIPTIONS = {
     f"Return each relationship's description and both endpoints' names and descriptions. {_SEARCH_PREVIEW}",
     READ_NODE_TOOL: "Read one or more vertices by exact entity name. Return a list in the requested order. "
     "For each vertex, return its name, full description, "
-    "and triples containing the neighbor name, the first sentence of the neighbor's description, "
-    f"and the full relationship description. {_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph. "
+    "and pairs containing the neighbor name and the first sentence of the relationship description, "
+    "followed by ` ...` if more sentences follow. "
+    f"{_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph. "
+    "Use lightrag_read_edge to read a complete relationship description. "
     "A missing vertex has its name and an error.",
+    READ_EDGE_TOOL: "Read the full description of an edge between two exact entity names. "
+    "Return the source and target names and the full relationship description. Either endpoint order is valid.",
     READ_CHUNKS_TOOL: "Read the source text chunks for one vertex by exact entity name. "
     f"Return an array of chunk texts in index order with at most {MAX_CHUNK_CHARS} characters total. "
     "The final returned chunk may be cut short.",
@@ -96,6 +101,15 @@ _READ_NODE_PARAMETERS = {
     "required": ["entity_names"],
     "additionalProperties": False,
 }
+_READ_EDGE_PARAMETERS = {
+    "type": "object",
+    "properties": {
+        "source": {"type": "string", "minLength": 1, "description": "Exact name of one endpoint."},
+        "target": {"type": "string", "minLength": 1, "description": "Exact name of the other endpoint."},
+    },
+    "required": ["source", "target"],
+    "additionalProperties": False,
+}
 _READ_CHUNKS_PARAMETERS = {
     "type": "object",
     "properties": {
@@ -119,6 +133,7 @@ _TEXT_SEARCH_PARAMETERS = {
 _TOOL_PARAMETERS = {
     **dict.fromkeys(_SEARCH_NAMESPACES, _SEARCH_PARAMETERS),
     READ_NODE_TOOL: _READ_NODE_PARAMETERS,
+    READ_EDGE_TOOL: _READ_EDGE_PARAMETERS,
     READ_CHUNKS_TOOL: _READ_CHUNKS_PARAMETERS,
     TEXT_SEARCH_TOOL: _TEXT_SEARCH_PARAMETERS,
 }
@@ -175,6 +190,8 @@ class LightRAGSearch:
             if "entity_names" in arguments:
                 return self.read_nodes(**arguments)
             return self.read_node(**arguments)
+        if name == READ_EDGE_TOOL:
+            return self.read_edge(**arguments)
         if name == READ_CHUNKS_TOOL:
             return self.read_node_chunks(**arguments)
         if name == TEXT_SEARCH_TOOL:
@@ -202,12 +219,18 @@ class LightRAGSearch:
             "neighbors": [
                 (
                     neighbor,
-                    _first_sentence(self._node_description(neighbor)),
-                    self._edge_description(entity_name, neighbor),
+                    _first_sentence(self._edge_description(entity_name, neighbor), ellipsis=True),
                 )
                 for neighbor in self._top_neighbors(entity_name)
             ],
         }
+
+    def read_edge(self, *, source: str, target: str) -> dict[str, str]:
+        self._require_entity(source)
+        self._require_entity(target)
+        if not self.graph.has_edge(source, target):
+            raise ValueError(f"no LightRAG edge between {source!r} and {target!r}")
+        return {"source": source, "target": target, "description": self._edge_description(source, target)}
 
     def read_node_chunks(self, *, entity_name: str) -> list[str]:
         self._require_entity(entity_name)

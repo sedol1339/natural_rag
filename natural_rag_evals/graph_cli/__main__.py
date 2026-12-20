@@ -10,7 +10,7 @@ import networkx as nx
 from openai import OpenAI, OpenAIError
 
 from natural_rag_evals.graph_cli import (
-    DEFAULT_TEXT_TOP_N, DEFAULT_TOP_N, READ_CHUNKS_TOOL, READ_NODE_TOOL, TEXT_SEARCH_TOOL,
+    DEFAULT_TEXT_TOP_N, DEFAULT_TOP_N, READ_CHUNKS_TOOL, READ_EDGE_TOOL, READ_NODE_TOOL, TEXT_SEARCH_TOOL,
     LightRAGSearch, TOOL_DESCRIPTIONS,
 )
 
@@ -31,6 +31,9 @@ def main() -> None:
         subparser.add_argument("terms", nargs="+", help="Search terms, quote each multiword term")
     read_node = commands.add_parser("read-node", help=TOOL_DESCRIPTIONS[READ_NODE_TOOL])
     read_node.add_argument("entity_names", nargs="+", help="Exact names of entities, quote multiword names")
+    read_edge = commands.add_parser("read-edge", help=TOOL_DESCRIPTIONS[READ_EDGE_TOOL])
+    read_edge.add_argument("source", help="Exact name of one endpoint")
+    read_edge.add_argument("target", help="Exact name of the other endpoint")
     read_chunks = commands.add_parser("read-node-chunks", help=TOOL_DESCRIPTIONS[READ_CHUNKS_TOOL])
     read_chunks.add_argument("entity_name", help="Exact name of the entity, quote multiword names")
     text_search = commands.add_parser("text-search", help=TOOL_DESCRIPTIONS[TEXT_SEARCH_TOOL])
@@ -48,6 +51,8 @@ def main() -> None:
             )
         elif args.command == "read-node-chunks":
             result = LightRAGSearch(args.index_dir).call_tool(READ_CHUNKS_TOOL, entity_name=args.entity_name)
+        elif args.command == "read-edge":
+            result = LightRAGSearch(args.index_dir).call_tool(READ_EDGE_TOOL, source=args.source, target=args.target)
         elif args.command == "read-node":
             search = LightRAGSearch(args.index_dir)
             if len(args.entity_names) == 1:
