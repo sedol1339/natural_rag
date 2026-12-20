@@ -4,6 +4,7 @@ set -euo pipefail
 commit=$(git rev-parse HEAD)
 shared=natural_rag_evals/rest_api_rag
 sandbox=natural_rag_evals/agent_sandbox
+agent_components=engines/agent/components
 label=org.natural-rag.build-inputs
 build_dir=
 trap 'if [[ -n $build_dir ]]; then rm -rf -- "$build_dir"; fi' EXIT
@@ -46,6 +47,7 @@ build_image() {
     docker build "${proxy_args[@]}" --label "$label=$inputs" \
         --build-context "rest_api_rag=$build_dir/$shared" \
         --build-context "agent_sandbox=$build_dir/$sandbox" \
+        --build-context "agent_components=$build_dir/$agent_components" \
         -t "$image" "$build_dir/$engine"
 }
 
@@ -64,6 +66,9 @@ for name in "$@"; do
     engine="engines/$name"
     dockerfile=$(git show "$commit:$engine/Dockerfile")
     inputs=("$shared")
+    if [[ $dockerfile == *--from=agent_components* ]]; then
+        inputs+=("$agent_components/guide.py" "$agent_components/corpus.py")
+    fi
     if [[ $dockerfile == *--from=agent_sandbox* ]]; then
         if [[ $built_sandbox == false ]]; then
             build_image natural-rag-sandbox:latest "$sandbox"

@@ -8,9 +8,10 @@ from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.agent_sandbox import Agents
+from components.corpus import filename, write_documents
 from components.guide import GREP_TOOLS, build_guide
 from components.roc import ANSWER_HINT, build_roc, check_roc_paths
-from natural_rag_evals.agent_sandbox.tools import tool_names, valid_path
+from natural_rag_evals.agent_sandbox.tools import tool_names
 from natural_rag_evals.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
     write_staging_json,
@@ -27,27 +28,6 @@ If evidence is insufficient, say so. Return the final answer as plain text."""
 
 
 VERSION = "2"
-
-
-def filename(i, doc):
-    if "text_path" in doc["metadata"]:
-        path = doc["metadata"]["text_path"]
-        if not valid_path(path):
-            raise ValueError("invalid metadata.text_path")
-        return f"docs/{path}"
-    # Older API clients may supply arbitrary IDs with no source filename.
-    return f"docs/{i:06d}.txt"
-
-
-def write_documents(root, documents, paths, *, mode):
-    with (root / "catalog.jsonl").open(mode, encoding="utf-8") as catalog:
-        for path, doc in zip(paths, documents, strict=True):
-            target = root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with target.open("xb") as file:
-                file.write(doc["text"].encode())
-            entry = {k: v for k, v in doc.items() if k != "text"}
-            print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
 
 
 class AgentServer(EngineServer):

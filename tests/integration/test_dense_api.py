@@ -8,6 +8,7 @@ import tempfile
 from threading import Thread
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
 
@@ -55,6 +56,52 @@ class ModelHandler(BaseHTTPRequestHandler):
 
 
 class DenseAPITest(unittest.TestCase):
+    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):
+        from serve import DenseServer
+
+        models = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        models.requests = []
+        docs = [{"id": "1", "title": "", "text": "obsidian 1",
+                 "metadata": {"text_path": "sub/source.txt"}}]
+        call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"cat docs/sub/source.txt"}'}}
+        complete.side_effect = [
+            {"choices": [{"message": {"tool_calls": [call]}}]},
+            {"choices": [{"message": {"content": "Corpus overview"}}]},
+        ]
+        sandbox.return_value.side_effect = [{"ok": True}, {"exit_code": 0, "output": "obsidian 1"}]
+        with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            index_dir = Path(temp_dir) / "index"
+            settings = SimpleNamespace(
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
+                guide_model="moonshotai/kimi-k3", guide_steps=2, tools=["bash"],
+                model_timeout=120, guide_trace=Path(temp_dir) / "llms.debug.json",
+            )
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings, bm25_rrf=True)) as url:
+                client = EngineClient(url)
+                self.assertTrue(client.health()["accepts_text_path"])
+                build = client.build(docs, {}, agent_description="scope")
+                self.assertEqual((index_dir / "docs/sub/source.txt").read_text(), "obsidian 1")
+                self.assertEqual((index_dir / "llms.txt").read_text(), "Corpus overview")
+                self.assertEqual(complete.call_args_list[0].args[0].llm_model, settings.guide_model)
+                self.assertIn("scope", complete.call_args_list[0].args[1][0]["content"])
+
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings, bm25_rrf=True)) as url:
+                client = EngineClient(url)
+                result = client.answer(build["index_id"], "obsidian", {})
+                self.assertEqual(result["extra"]["context"][0]["doc_id"], "1")
+                request = models.requests[-1][1]
+                self.assertEqual(request["model"], "generator")
+                prompt = json.loads(request["messages"][1]["content"])
+                self.assertEqual(list(prompt), ["question", "llms.txt", "passages"])
+                self.assertEqual(prompt["llms.txt"], "Corpus overview")
+                self.assertEqual(prompt["passages"][0]["text"], "obsidian 1")
+                self.assertEqual(complete.call_count, 2)
+
     def test_bm25_rrf_fuses_rankings_before_reranking(self):
         from serve import DenseServer
 

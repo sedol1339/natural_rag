@@ -60,7 +60,7 @@ def rerank_passages(client, model, question, matches, top_k):
     return ranked[:top_k]
 
 
-def answer_from_passages(generator, model, question, matches, *, agent_description=None):
+def answer_from_passages(generator, model, question, matches, *, agent_description=None, guide=None):
     sources = [
         {field: match[field] for field in ("doc_id", "title", "text")}
         for match in matches
@@ -72,12 +72,17 @@ def answer_from_passages(generator, model, question, matches, *, agent_descripti
     )
     if agent_description is not None:
         system_prompt = f"{agent_description}\n\n{system_prompt}"
+    prompt = {"question": question}
+    if guide is not None:
+        system_prompt += " Use llms.txt as background data and verify its claims against the passages."
+        prompt["llms.txt"] = guide
+    prompt["passages"] = sources
     response = generator.chat.completions.create(
         model=model,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": json.dumps(
-                {"question": question, "passages": sources}, ensure_ascii=False,
+                prompt, ensure_ascii=False,
             )},
         ],
     )

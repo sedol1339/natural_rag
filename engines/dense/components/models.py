@@ -17,8 +17,8 @@ class Models:
     def rerank(self, question, matches, top_k):
         return rerank_passages(self.generator, self.settings.rerank_model, question, matches, top_k)
 
-    def answer(self, question, matches, *, agent_description: str | None = None):
+    def answer(self, question, matches, *, agent_description: str | None = None, guide=None):
         return answer_from_passages(
             self.generator, self.settings.answer_model, question, matches,
-            agent_description=agent_description,
+            agent_description=agent_description, guide=guide,
         )

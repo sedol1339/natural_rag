@@ -6,6 +6,7 @@ import logging
 import os
 from pathlib import Path
 import shutil
+import sys
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
@@ -25,6 +26,13 @@ from natural_rag_evals.rest_api_rag.dense import (
 )
 from components.hybrid import build_bm25, hybrid_search
 from components.models import Models
+from natural_rag_evals.agent_sandbox import Agents
+
+# The image includes agent/components alongside serve.py. In the source
+# checkout they live in the sibling agent engine.
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from agent.components.corpus import filename, write_documents
+from agent.components.guide import build_guide
 
 
 ENGINE_VERSION = "0.1.0"
@@ -51,6 +59,9 @@ class DenseServer(EngineServer):
         self.index = None
         self.bm25_rrf = bm25_rrf
         self.bm25 = None
+        self.guide_model = getattr(settings, "guide_model", None)
+        self.guide = None
+        self.agents = None
         super().__init__(address, bind_and_activate=False)
         try:
             index_dir.mkdir(parents=True, exist_ok=True)
@@ -59,9 +70,16 @@ class DenseServer(EngineServer):
             fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.index_path, self.staging_path):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
-                self.index = DenseIndex.load(self.index_path, manifest)
-                if self.bm25_rrf:
-                    self.bm25 = build_bm25(self.index.chunks)
+                if not self.guide_model or manifest.get("guide_model") == self.guide_model:
+                    self.index = DenseIndex.load(self.index_path, manifest)
+                    if self.guide_model:
+                        self.guide = (self.index_dir / "llms.txt").read_bytes().decode()
+                    if self.bm25_rrf:
+                        self.bm25 = build_bm25(self.index.chunks)
+            if self.guide_model:
+                self.max_request_bytes = 1024**3
+                self.agents = Agents(settings)
+                self.resources.callback(self.agents.close)
             self.retriever = DenseRetriever(self.resources, settings)
             self.models = Models(self.resources, settings)
             self.server_bind()
@@ -84,7 +102,10 @@ class DenseServer(EngineServer):
 
     def health(self):
         manifest = self.index.manifest if self.index is not None else None
-        return index_health("dense", manifest)
+        health = index_health("dense", manifest)
+        if self.guide_model:
+            health["accepts_text_path"] = True
+        return health
 
     def build(self, request):
         params = request.get("params")
@@ -92,14 +113,27 @@ class DenseServer(EngineServer):
             raise ValueError("index params must be an empty object")
         agent_description = validate_agent_description(request.get("agent_description"))
         documents = validate_documents(request.get("documents"))
+        if self.guide_model:
+            paths = [filename(i, doc) for i, doc in enumerate(documents, 1)]
+            if len(set(paths)) != len(paths):
+                raise ValueError("duplicate document path")
         started = perf_counter()
+        guide = None
         try:
             self.index = None
+            self.guide = None
             self.close_bm25()
             reset_index_dir(self.index_dir)
             manifest = create_manifest(ENGINE_VERSION, params, documents)
             if agent_description is not None:
                 manifest["agent_description"] = agent_description
+            if self.guide_model:
+                (self.index_dir / "docs").mkdir()
+                write_documents(self.index_dir, documents, paths, mode="x")
+                guide, trace = build_guide(self.models.settings, self.agents, agent_description)
+                write_staging_json(self.models.settings.guide_trace, trace, mode="wb")
+                (self.index_dir / "llms.txt").write_bytes(guide.encode())
+                manifest.update(guide_model=self.guide_model, guide_usage=[s["usage"] for s in trace["steps"]])
             index = self.retriever.build(documents, manifest)
             if self.bm25_rrf:
                 self.bm25 = build_bm25(index.chunks)
@@ -117,6 +151,7 @@ class DenseServer(EngineServer):
             LOG.exception("Dense index build failed")
             raise APIError(500, "Dense index build failed; see server logs") from exc
         self.index = index
+        self.guide = guide
         return {
             "index_id": manifest["index_id"], "count": len(documents),
             "index_seconds": perf_counter() - started,
@@ -143,6 +178,7 @@ class DenseServer(EngineServer):
                 matches = self.models.rerank(question, matches, top_k)
             answer = self.models.answer(
                 question, matches, agent_description=self.index.manifest.get("agent_description"),
+                guide=self.guide,
             )
         except Exception as exc:
             LOG.exception("Dense answer failed")
@@ -162,11 +198,17 @@ def main():
     parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
     parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
     parser.add_argument("--bm25-rrf", action="store_true", help="Fuse dense and BM25 candidates using RRF")
+    parser.add_argument("--guide-model", help="Generate llms.txt with a Bash agent at index time")
+    parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
+    parser.add_argument("--guide-steps", type=int, default=32)
+    parser.set_defaults(tools=["bash"], model_timeout=120)
     args = parser.parse_args()
     args.openai_base_url = args.openai_base_url.rstrip("/")
     if not args.openai_api_key:
         parser.error("set OPENAI_API_KEY")
     validate_dense_arguments(parser, args)
+    if args.guide_model and args.guide_steps < 2:
+        parser.error("guide generation requires >= 2 guide steps")
 
     def create_server():
         server = DenseServer((args.host, args.port), args.index_dir, args, bm25_rrf=args.bm25_rrf)
