@@ -111,7 +111,7 @@ class BuildInputsTest(unittest.TestCase):
         snapshot = state()
         self.assertEqual(snapshot["configs"]["combined"]["missing_inputs"], [])
         self.assertEqual(snapshot["jobs"][0]["inputs"], "plain,roc")
-        job = self.queue.claim("gpu", self.ready)
+        job = self.queue.claim("gpu")
         self.queue.update(job, stage="copy_index")
         self.assertIsNone(state()["jobs"][0]["inputs"])
         self.queue.update(job, status="done")
@@ -161,13 +161,12 @@ class BuildInputsTest(unittest.TestCase):
         self.queue.submit("bl_tiny", "combined")
         with self.assertRaises(Conflict):
             self.queue.delete("bl_tiny", "plain", "all")
-        self.assertIsNone(self.queue.claim("gpu", {"bl_tiny/plain": self.ready["bl_tiny/plain"]}))
-        self.assertIsNone(self.queue.claim("gpu", {**self.ready, "bl_tiny/roc": "outdated"}))
-        job = self.queue.claim("gpu", self.ready)
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test")
         with self.assertRaises(Conflict):
             self.queue.submit("bl_tiny", "roc", confirmed=True)
-        with (patch.object(self.remote, "command", side_effect=[b"missing\n", b"", b"0 index 42\n"]) as ssh,
+        with (patch.object(self.remote, "inventory", return_value=self.ready),
+              patch.object(self.remote, "command", side_effect=[b"missing\n", b"", b"0 index 42\n"]) as ssh,
               patch.object(self.remote, "transfer", side_effect=RuntimeError("disk full")),
               self.assertRaisesRegex(RuntimeError, "disk full")):
             run(self.queue, self.remote, job)
@@ -176,25 +175,25 @@ class BuildInputsTest(unittest.TestCase):
         self.queue.update(job, status="failed")
         self.queue.delete("bl_tiny", "roc", "all")
         self.queue.retry_copy(job["id"])
-        self.assertIsNone(self.queue.claim("other", {}))
-        self.assertEqual(self.queue.claim("gpu", {})["stage"], "copy_index")
+        self.assertIsNone(self.queue.claim("other"))
+        self.assertEqual(self.queue.claim("gpu")["stage"], "copy_index")
 
     def test_completed_result_survives_rebuild_and_deletion_of_inputs(self):
         complete(self.dest)
         self.queue.submit("bl_tiny", "roc", confirmed=True)
         with self.assertRaises(Conflict):
             self.queue.submit("bl_tiny", "combined", confirmed=True)
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         clear_previous(self.queue, job)
         self.queue.delete("bl_tiny", "plain", "all")
         self.assertTrue(all(flags(self.dest)))
         self.queue.delete("bl_tiny", "combined", "evaluate")
         self.queue.submit("bl_tiny", "combined", resume=True)
-        self.assertEqual(self.queue.claim("VPS", {})["stage"], "evaluate")
+        self.assertEqual(self.queue.claim("VPS")["stage"], "evaluate")
 
     def test_publish_restart_and_resume_without_sources(self):
         self.queue.submit("bl_tiny", "combined")
-        job = self.queue.claim("gpu", self.ready)
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test", stage="copy_index")
         incoming = self.queue.state / "staging"
         incoming.mkdir()
@@ -219,7 +218,7 @@ class BuildInputsTest(unittest.TestCase):
         queue.update(job, status="failed")
         self.assertEqual(flags(self.dest), [True, False, False])
         queue.submit("bl_tiny", "combined", resume=True)
-        resumed = queue.claim("other", {})
+        resumed = queue.claim("other")
         self.assertEqual(resumed["start_at"], "infer")
         with patch.object(self.remote, "command"), patch("runs.runner.transport.run_process", return_value=0) as copy:
             self.remote.upload_index(queue, resumed)
@@ -228,7 +227,7 @@ class BuildInputsTest(unittest.TestCase):
         with self.assertRaisesRegex(Conflict, "plain"):
             queue.submit("bl_tiny", "combined", confirmed=True)
         queue.submit("bl_tiny", "consumer")
-        self.assertIsNotNone(queue.claim("gpu", {"bl_tiny/combined": fingerprint(self.dest)}))
+        self.assertIsNotNone(queue.claim("gpu"))
 
 
 class RunnerTest(unittest.TestCase):
@@ -268,7 +267,7 @@ class RunnerTest(unittest.TestCase):
     def test_cancel_gpu_after_restart(self):
         for stage in ("index", "infer"):
             number = self.submit()
-            job = self.queue.claim("gpu", {})
+            job = self.queue.claim("gpu")
             self.queue.update(job, revision="test", stage=stage)
             if stage == "infer":
                 (self.base / "index").mkdir(parents=True)
@@ -288,15 +287,15 @@ class RunnerTest(unittest.TestCase):
                 Workers(restarted, lambda: (set(), {})).loop("gpu")
             command.assert_called_once_with(STOP, job["token"] + ("-index" if stage == "index" else ""))
             self.assertEqual(restarted.history()[0]["status"], "cancelled")
-            self.assertIsNone(restarted.claim("VPS", {}))
+            self.assertIsNone(restarted.claim("VPS"))
             self.assertEqual(self.client.post(url, headers=self.key).status_code, 409)
         self.assertEqual(flags(self.base), [True, False, False])
         self.queue.submit("bl_tiny", "bm25", resume=True)
-        self.assertEqual(self.queue.claim("gpu", {})["start_at"], "infer")
+        self.assertEqual(self.queue.claim("gpu")["start_at"], "infer")
 
     def test_cancel_copy_blocks_publication(self):
         number = self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, stage="copy")
         (self.base / "index").mkdir(parents=True)
         (self.base / "index/.done").touch()
@@ -315,7 +314,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_cancel_after_publishing_answers_preserves_copy(self):
         number = self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, stage="copy")
         complete(self.base)
         (self.base / "evals/.done").unlink()
@@ -324,13 +323,13 @@ class RunnerTest(unittest.TestCase):
         self.queue.finish_cancel(job)
         self.assertEqual(self.queue.history()[0]["stage"], "evaluate")
         self.assertEqual(flags(self.base), [True, True, False])
-        self.assertIsNone(self.queue.claim("VPS", {}))
+        self.assertIsNone(self.queue.claim("VPS"))
 
     def test_cancel_silent_process_and_resume_judge(self):
         complete(self.base)
         (self.base / "evals/.done").unlink()
         number = self.queue.submit("bl_tiny", "bm25", resume=True)
-        job = self.queue.claim("VPS", {})
+        job = self.queue.claim("VPS")
         def consume(stream):
             self.assertEqual(stream.readline(), b"ready\n")
             self.queue.cancel(number)
@@ -341,14 +340,14 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(self.queue.history()[0]["status"], "cancelled")
         self.assertEqual(flags(self.base), [True, True, False])
         self.queue.submit("bl_tiny", "bm25", resume=True)
-        self.assertEqual(self.queue.claim("VPS", {})["start_at"], "evaluate")
+        self.assertEqual(self.queue.claim("VPS")["start_at"], "evaluate")
 
     def test_cancel_does_not_undo_completed_evaluation(self):
         complete(self.base)
         done = self.base / "evals/.done"
         done.unlink()
         number = self.queue.submit("bl_tiny", "bm25", resume=True)
-        self.queue.claim("VPS", {})
+        self.queue.claim("VPS")
         done.touch()
         self.queue.cancel(number)
         evaluate(self.queue, self.queue.current("VPS"))
@@ -357,14 +356,14 @@ class RunnerTest(unittest.TestCase):
 
     def test_stop_failure_keeps_slot_reserved(self):
         number = self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test", stage="infer")
         self.queue.cancel(number)
         remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         with patch.object(remote, "command", side_effect=RuntimeError("stop failed")), self.assertRaises(Offline):
             remote.stop(job)
         self.assertTrue(self.queue.current("gpu")["cancel_requested"])
-        self.assertIsNone(self.queue.claim("gpu", {}))
+        self.assertIsNone(self.queue.claim("gpu"))
 
     def test_dashboard_management_requires_runner_key(self):
         with patch.object(Dashboards, "start") as start:
@@ -409,14 +408,14 @@ class RunnerTest(unittest.TestCase):
     def test_host_race_restart_failure_and_next(self):
         self.submit()
         with ThreadPoolExecutor(2) as pool:
-            jobs = list(pool.map(lambda h: self.queue.claim(h, {}), ("a", "b")))
+            jobs = list(pool.map(lambda h: self.queue.claim(h), ("a", "b")))
         self.assertEqual(jobs.count(None), 1)
         first = next(filter(None, jobs))
         self.submit("dense_512")
         restarted = Queue(self.queue.state, self.queue.generated)
         self.assertEqual(restarted.current(first["host"]), first)
         restarted.update(first, status="failed", stage="copy")
-        self.assertEqual(restarted.claim(first["host"], {})["config"], "dense_512")
+        self.assertEqual(restarted.claim(first["host"])["config"], "dense_512")
         restarted.retry_copy(first["id"])
         self.assertEqual(restarted.history()[1]["stage"], "copy")
 
@@ -432,7 +431,7 @@ class RunnerTest(unittest.TestCase):
         self.workers.settings = lambda: ({"gpu"}, {})
         number = self.submit()
         self.assertEqual(self.force(number).status_code, 409)
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.assertFalse(self.can_force(number))
         self.workers.hosts["gpu"] = dict(state="offline")
         self.assertTrue(self.can_force(number))
@@ -441,14 +440,14 @@ class RunnerTest(unittest.TestCase):
         self.workers.hosts["gpu"] = dict(state="busy")  # reconnected during confirmation
         self.assertEqual(self.force(number).status_code, 409)
         self.queue.enqueue_evaluation(job)
-        self.queue.claim("VPS", {})
+        self.queue.claim("VPS")
         self.assertFalse(self.can_force(number))
         self.assertEqual(self.force(number).status_code, 409)
         self.assertEqual(self.queue.current("VPS")["id"], number)
 
     def test_force_orphaned_job_preserves_index_and_prevents_late_publication(self):
         number = self.submit()
-        job = self.queue.claim("removed", {})
+        job = self.queue.claim("removed")
         self.queue.update(job, stage="copy")
         (self.base / "index").mkdir(parents=True)
         (self.base / "index/.done").touch()
@@ -479,13 +478,13 @@ class RunnerTest(unittest.TestCase):
             with self.assertRaises(JobInactive):
                 remote.transfer(restarted, job, 10)
         self.assertEqual(flags(self.base), [True, False, False])
-        self.assertIsNone(restarted.claim("VPS", {}))
+        self.assertIsNone(restarted.claim("VPS"))
         restarted.submit("bl_tiny", "bm25", resume=True)
-        self.assertEqual(restarted.claim("other", {})["start_at"], "infer")
+        self.assertEqual(restarted.claim("other")["start_at"], "infer")
 
     def test_force_wins_during_reconnect(self):
         number = self.submit()
-        self.queue.claim("gpu", {})
+        self.queue.claim("gpu")
         def reconnect(script):
             self.assertEqual(script, "true")
             self.assertTrue(self.can_force(number))
@@ -533,27 +532,27 @@ class RunnerTest(unittest.TestCase):
     def test_judge_runs_independently_and_can_retry(self):
         self.submit()
         self.submit("dense_512")
-        first = self.queue.claim("gpu", {})
+        first = self.queue.claim("gpu")
         complete(self.base)
         (self.base / "evals/.done").unlink()
         self.queue.enqueue_evaluation(first)
         self.assertIsNone(self.queue.current("gpu"))
-        self.assertEqual(self.queue.claim("gpu", {})["config"], "dense_512")
-        judge = self.queue.claim("VPS", {})
+        self.assertEqual(self.queue.claim("gpu")["config"], "dense_512")
+        judge = self.queue.claim("VPS")
         self.assertEqual(judge["gpu_host"], "gpu")
         self.assertEqual(judge["id"], first["id"])
         self.assertEqual(Queue(self.queue.state, self.queue.generated).current("VPS"), judge)
         self.queue.update(judge, status="failed", error="402")
         self.queue.submit("bl_tiny", "bm25", resume=True, remote_ready=True)
-        self.assertIsNone(self.queue.claim("gpu2", {}))
-        self.assertEqual(self.queue.claim("VPS", {})["start_at"], "evaluate")
+        self.assertIsNone(self.queue.claim("gpu2"))
+        self.assertEqual(self.queue.claim("VPS")["start_at"], "evaluate")
         self.assertEqual(flags(self.base), [True, True, False])
 
     def test_inference_resume_preserves_index_until_verified_copy(self):
         complete(self.base)
         self.queue.delete("bl_tiny", "bm25", "infer")
         self.queue.submit("bl_tiny", "bm25", resume=True, remote_ready=True)
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.assertEqual(job["start_at"], "infer")
         incoming = self.queue.state / "staging"
         complete(incoming)
@@ -640,7 +639,7 @@ class RunnerTest(unittest.TestCase):
         self.submit(linked.name, confirmed=True)
         for status in ("queued", "running"):
             if status == "running":
-                self.queue.claim("gpu", {})
+                self.queue.claim("gpu")
             with self.assertRaises(Conflict):
                 self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
             with self.assertRaises(Conflict):
@@ -663,7 +662,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(repeat([linked.name]).status_code, 201)
         self.assertTrue(all(flags(linked)))
         restarted = Queue(self.queue.state, self.queue.generated)
-        job = restarted.claim("gpu", {})
+        job = restarted.claim("gpu")
         extra = self.shared_run("old_config")
         with self.assertRaises(Conflict):
             clear_previous(restarted, job)
@@ -687,7 +686,7 @@ class RunnerTest(unittest.TestCase):
     def test_cascade_invalidates_copy_retry(self):
         complete(self.base)
         self.submit("bm25_rerank")
-        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        job = self.queue.claim("gpu")
         linked = self.shared_run()
         self.queue.update(job, status="failed", stage="copy")
         self.queue.delete("bl_tiny", "bm25", "all", dependents=[linked.name])
@@ -697,7 +696,7 @@ class RunnerTest(unittest.TestCase):
     def test_cascade_invalidates_remote_only_copy(self):
         complete(self.base)
         self.submit("bm25_rerank")
-        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        job = self.queue.claim("gpu")
         self.queue.update(job, status="failed", stage="copy_index")
         self.queue.delete("bl_tiny", "bm25", "all")
         with self.assertRaises(Conflict):
@@ -735,9 +734,20 @@ class RunnerTest(unittest.TestCase):
             (manifest / "manifest.json").write_text(owner)
             ready["bl_tiny/" + owner] = fingerprint(directory)
         self.submit(name)
-        self.assertIsNone(self.queue.claim("gpu", dict(ready, **{"bl_tiny/bm25": "other"})))
-        self.assertIsNone(self.queue.claim("gpu", dict(list(ready.items())[:2])))
-        job = self.queue.claim("gpu", ready)
+        job = self.queue.claim("gpu")
+        remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
+        inventory = {"bl_tiny/dense_512": ready["bl_tiny/dense_512"], "bl_tiny/bm25": "old"}
+        with (patch.object(remote, "inventory", return_value=inventory),
+              patch.object(remote, "command"),
+              patch("runs.runner.transport.run_process", return_value=0) as transfer):
+            remote.upload_inputs(self.queue, job)
+            cmd = transfer.call_args.args[2]
+            self.assertEqual(cmd[-3:-1], [f"{self.base.parent}/./{owner}/index" for owner in ("bm25", "llms")])
+            (self.base / "index/manifest.json").write_text("changed")
+            with self.assertRaisesRegex(RuntimeError, "bm25"):
+                remote.upload_inputs(self.queue, job)
+            transfer.assert_called_once()
+            (self.base / "index/manifest.json").write_text("bm25")
         self.assertEqual(job["config"], name)
         for owner in ("dense_512", "bm25", "llms"):
             with self.assertRaises(Conflict):
@@ -759,13 +769,13 @@ class RunnerTest(unittest.TestCase):
 
     def test_index_only_job_finishes_after_checkpoint(self):
         self.submit("plain")
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test")
         with patch("runs.runner.worker.copy_stage") as copy:
             run(self.queue, None, job)
         copy.assert_called_once_with(self.queue, None, job, index_only=True)
         self.assertEqual(self.queue.history()[0]["status"], "done")
-        self.assertIsNone(self.queue.claim("VPS", {}))
+        self.assertIsNone(self.queue.claim("VPS"))
         directory = self.base.parent / "plain/index"
         directory.mkdir(parents=True)
         (directory / ".done").touch()
@@ -781,8 +791,8 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.submit(confirmed=True)
         self.submit("dense_512")
-        self.assertEqual(self.queue.claim("a", {"bl_tiny/bm25": "other"})["config"], "dense_512")
-        job = self.queue.claim("b", {"bl_tiny/bm25": fingerprint(self.base)})
+        job = self.queue.claim("a")
+        self.assertEqual(self.queue.claim("b")["config"], "dense_512")
         self.assertEqual(job["config"], "bm25_rerank")
         incoming = self.queue.state / "staging"
         complete(incoming)
@@ -797,7 +807,7 @@ class RunnerTest(unittest.TestCase):
     def test_incomplete_or_wrong_copy_never_published(self):
         complete(self.base)
         self.submit(confirmed=True)
-        job = self.queue.claim("a", {})
+        job = self.queue.claim("a")
         incoming = self.queue.state / "staging"
         complete(incoming)
         (incoming / ".runner-id").write_text("wrong")
@@ -811,7 +821,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_clear_requires_confirmation_even_after_enqueue(self):
         self.submit()
-        job = self.queue.claim("a", {})
+        job = self.queue.claim("a")
         complete(self.base)
         with self.assertRaises(RuntimeError):
             clear_previous(self.queue, job)
@@ -821,7 +831,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_copy_retry_does_not_launch_or_overwrite(self):
         self.submit()
-        job = self.queue.claim("a", {})
+        job = self.queue.claim("a")
         self.queue.update(job, stage="copy")
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         with patch.object(remote, "command", return_value=b"missing\n") as cmd:
@@ -836,7 +846,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_inference_failure_keeps_published_index_and_allows_resume(self):
         self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test")
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         token = job["token"]
@@ -877,18 +887,18 @@ class RunnerTest(unittest.TestCase):
         state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
         self.assertEqual(state["configs"]["bm25"]["flags"], [True, False, False])
         self.assertEqual(state["configs"]["bm25"]["resume"], "infer")
-        self.assertIsNone(self.queue.claim("VPS", {}))
+        self.assertIsNone(self.queue.claim("VPS"))
         self.queue.submit("bl_tiny", "bm25", resume=True)
-        self.assertEqual(self.queue.claim("gpu2", {})["start_at"], "infer")
+        self.assertEqual(self.queue.claim("gpu2")["start_at"], "infer")
         self.assertEqual((self.base / "index/manifest.json").read_text(), "saved")
 
     def test_retry_index_copy_stays_on_original_host_and_skips_rebuild(self):
         self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test", stage="copy_index", status="failed")
         self.queue.retry_copy(job["id"])
-        self.assertIsNone(self.queue.claim("other", {}))
-        job = self.queue.claim("gpu", {})
+        self.assertIsNone(self.queue.claim("other"))
+        job = self.queue.claim("gpu")
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         with (patch.object(remote, "command", return_value=b"0 index 42\n") as ssh,
               patch.object(remote, "transfer", side_effect=RuntimeError("disk full")) as transfer):
@@ -902,7 +912,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_restart_between_copies_does_not_repeat_index(self):
         self.submit()
-        job = self.queue.claim("gpu", {})
+        job = self.queue.claim("gpu")
         self.queue.update(job, revision="test", stage="infer")
         complete(self.base)
         for stage in ("answers", "evals"):
@@ -924,12 +934,12 @@ class RunnerTest(unittest.TestCase):
             self.assertEqual(ssh.call_args_list[1].args[-2], "continue")
             self.assertEqual(ssh.call_count, 3)
         self.assertEqual(flags(self.base), [True, True, False])
-        self.assertEqual(restarted.claim("VPS", {})["id"], job["id"])
+        self.assertEqual(restarted.claim("VPS")["id"], job["id"])
 
     def test_checkpoint_shared_index_and_reject_wrong_token(self):
         complete(self.base)
         self.submit("bm25_rerank")
-        job = self.queue.claim("gpu", {"bl_tiny/bm25": fingerprint(self.base)})
+        job = self.queue.claim("gpu")
         incoming = self.queue.state / "staging"
         incoming.mkdir()
         (incoming / "use_index.txt").write_text("bm25\n")
@@ -945,7 +955,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_follow_running_unit_without_launch(self):
         self.submit()
-        job = self.queue.claim("a", {})
+        job = self.queue.claim("a")
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         with patch.object(remote, "command", return_value=b"0 infer 30\nsuccess") as cmd:
             self.assertEqual(remote.follow(self.queue, job), 30)

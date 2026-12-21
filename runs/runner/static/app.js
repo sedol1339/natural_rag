@@ -83,10 +83,10 @@ function render(){
     const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Отменить</button>':"";
     const button=j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
-    const waiting=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.values(state.hosts).some(
+    const needsUpload=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.values(state.hosts).some(
       h=>j.inputs.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
-      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${waiting?" · ждёт A100 с "+j.inputs.split(",").join(", "):""}</small></div>
+      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${needsUpload?" · потребуется копирование с VPS":""}</small></div>
       ${badge(statusOf(j))}${cancel}${button}</div>`;
   }).join("")||"Пока нет запусков";
   $("details").hidden=!job;

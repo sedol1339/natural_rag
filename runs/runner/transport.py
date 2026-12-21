@@ -11,7 +11,7 @@ from threading import Thread
 import time
 
 from .queue import BENCHMARKS, HERE, STAGES, fingerprint
-from .results import active_inputs, bases, dependencies, checked_path, flags
+from .results import active_inputs, bases, dependencies, checked_path, flags, input_ready
 from natural_rag_evals.index_sources import owners
 
 # A100 keeps only the index and answers. The judge runs on the VPS.
@@ -163,6 +163,28 @@ class Remote:
         """
         return json.loads(self.command(probe, INVENTORY))
 
+    def upload_inputs(self, queue, job):
+        ready = self.inventory()
+        dataset = job["dataset"]
+        sources = []
+        for name, digest in dependencies(job):
+            source = checked_path(queue.generated, dataset, name)
+            if not input_ready(source) or fingerprint(source) != digest:
+                raise RuntimeError(f"Входной индекс {name} на VPS изменился")
+            if ready.get(f"{dataset}/{name}") != digest:
+                # rsync -R preserves only the path following /./
+                sources.append(f"{source.parent}/./{name}/index")
+        if not sources:
+            return
+        staging = f"workdir/natural_rag/generated/{dataset}/.runner-incoming/{job['token']}-inputs"
+        self.command('mkdir -p -- "$1"', staging)
+        cmd = ["rsync", "-aR", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
+               *sources, f"{self.target}:{staging}/"]
+        with queue.log(job).open("a") as log:
+            print("Передаю входные индексы с VPS на A100:", *sources, file=log, flush=True)
+            if code := run_process(queue, job, cmd, stdout=log, stderr=log):
+                raise RuntimeError(f"Передача входных индексов: rsync, код {code}")
+
     def upload_index(self, queue, job):
         source = checked_path(queue.generated, job["dataset"], job["config"])
         index = source / "index"
@@ -204,10 +226,12 @@ class Remote:
                 launch_stage = "infer" if phase == "continue" else "deploy"
                 if offset.exists() or job["stage"] != launch_stage:
                     raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
+                inputs = active_inputs(job)
+                if inputs and phase != "continue":
+                    self.upload_inputs(queue, job)
                 if phase == "infer":
                     self.upload_index(queue, job)
                 queue.check_running(job)
-                inputs = active_inputs(job)
                 self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
                              job["dataset"], job["confirmed"], job["base"] or "-",
                              inputs or "-", job["manifest"] if inputs else "-", phase, job["token"],

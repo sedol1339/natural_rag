@@ -124,7 +124,7 @@ class Workers:
             try:
                 job = queue.current(host)
                 if host == "VPS":
-                    job = job or queue.claim(host, {})
+                    job = job or queue.claim(host)
                     if job:
                         evaluate(queue, job)
                     else:
@@ -140,7 +140,7 @@ class Workers:
                         ready = remote.inventory()
                         self.hosts[host] = dict(state="idle", ready=ready)
                         refresh = time.monotonic() + 30
-                    job = queue.claim(host, ready)
+                    job = queue.claim(host)
                     if not job:
                         time.sleep(2)
                         continue

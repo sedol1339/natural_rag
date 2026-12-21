@@ -47,12 +47,12 @@ test("build inputs gate indexing while saved indexes remain usable", t=>{
   assert.deepEqual(show({build_base:null,base:"plain"}).index, ["shared-index","✔"]);
 });
 
-test("waiting for both inputs on one GPU only before the build", t=>{
+test("show required input transfer before the build", t=>{
   const show = dashboard(t);
   const job = {id:1,config:"sample",dataset:"bl",status:"queued",inputs:"plain,roc",manifest:"a,b"};
   const first = {ready:{"bl/plain":"a"}}, second = {ready:{"bl/roc":"b"}};
-  assert.match(show({},[job],{first,second}).history, /ждёт A100 с plain, roc/);
+  assert.match(show({},[job],{first,second}).history, /копирование с VPS/);
   first.ready["bl/roc"] = "b";
-  assert.doesNotMatch(show({},[job],{first}).history, /ждёт A100/);
-  assert.doesNotMatch(show({},[{...job,stage:"copy_index",inputs:null}]).history, /ждёт A100/);
+  assert.doesNotMatch(show({},[job],{first}).history, /копирование с VPS/);
+  assert.doesNotMatch(show({},[{...job,stage:"copy_index",inputs:null}]).history, /копирование с VPS/);
 });

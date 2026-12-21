@@ -53,16 +53,38 @@ complete() {
     index_ready "$1" && [[ -f $1/answers/.done ]]
 }
 [[ -f engines/$engine/configs/$config.sh && -f datasets/$dataset/questions.yaml ]]
+verify_input() {
+    local dir=$1 file=$1/manifest.json
+    [[ -f $dir/.done && ! -L $dir ]] || { echo "Нет готового $dir"; exit 1; }
+    if [[ ! -f $file ]]; then file=$dir/index/manifest.json; fi
+    echo "$2  $file" | sha256sum -c -
+}
 if [[ $inputs != - ]]; then
     IFS=, read -ra sources <<< "$inputs"
     IFS=, read -ra hashes <<< "$manifest"
+    incoming=$root/.runner-incoming/$token-inputs
     for i in "${!sources[@]}"; do
-        dir=$root/${sources[i]}/index
-        [[ -f $dir/.done && ! -L $dir ]] || { echo "Нет готового $dir"; exit 1; }
-        file=$dir/manifest.json
-        if [[ ! -f $file ]]; then file=$dir/index/manifest.json; fi
-        echo "${hashes[i]}  $file" | sha256sum -c -
+        owner=$root/${sources[i]}
+        staged=$incoming/${sources[i]}/index
+        [[ ! -L $owner ]] || { echo "Небезопасный путь $owner"; exit 1; }
+        if [[ $phase != continue && -d $staged ]]; then
+            verify_input "$staged" "${hashes[i]}"
+            mkdir -p "$owner"
+            # Publish under ya.lock, preserving the owner's other artifacts.
+            previous=$staged.previous
+            if [[ -e $owner/index || -L $owner/index ]]; then
+                mv -T -- "$owner/index" "$previous"
+            fi
+            if ! mv -T -- "$staged" "$owner/index"; then
+                if [[ -e $previous || -L $previous ]]; then mv -T -- "$previous" "$owner/index"; fi
+                exit 1
+            fi
+            rm -rf -- "$previous"
+            rmdir "${staged%/*}"
+        fi
+        verify_input "$owner/index" "${hashes[i]}"
     done
+    if [[ -d $incoming ]]; then rmdir "$incoming"; fi
 fi
 if [[ -L $out || ( -e $out && ! -d $out ) ]]; then
     echo "Небезопасный путь $out"; exit 1

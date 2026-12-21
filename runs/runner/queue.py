@@ -12,7 +12,7 @@ import sqlite3
 import uuid
 
 from natural_rag_evals.index_sources import manifest_path
-from .results import (Conflict, active_inputs, bases, checked_path, delete_results, dependencies,
+from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage)
 
 from natural_rag.benchmarks import BENCHMARKS
@@ -255,15 +255,12 @@ class Queue:
             row = db.execute("SELECT * FROM jobs WHERE status='running' AND host=?", (host,)).fetchone()
             return dict(row) if row else None
 
-    def claim(self, host, ready):
+    def claim(self, host):
         with self.db() as db:
             if db.execute("SELECT 1 FROM jobs WHERE host=? AND status='running'", (host,)).fetchone():
                 return None
             for job in db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id"):
                 if (host == "VPS") != (job["stage"] == "evaluate"):
-                    continue
-                if host != "VPS" and any(ready.get(f"{job['dataset']}/{name}") != digest
-                                         for name, digest in dependencies(job)):
                     continue
                 if job["stage"] in ("copy_index", "copy") and job["host"] != host:
                     continue
