@@ -1,5 +1,5 @@
 CONFIG_NAME=graph_agent_lightrag
-USE_INDEX=(lightrag:/index)
+USE_INDEX=(lightrag_hybrid:/index)
 
 run_rest_api() {
   local SANDBOXES=

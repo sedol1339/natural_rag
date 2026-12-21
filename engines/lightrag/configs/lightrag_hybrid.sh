@@ -1,5 +1,4 @@
-CONFIG_NAME=lightrag_llms
-USE_INDEX=(lightrag:/index llms:/llms)
+CONFIG_NAME=lightrag_hybrid
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base
@@ -12,6 +11,5 @@ run_rest_api() {
     --embed-base-url "$LLM_PROXY_URL/v1" \
     --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768 \
     --query-mode hybrid --structured-extraction \
-    --extraction-timeout "${LIGHTRAG_EXTRACTION_TIMEOUT:-900}" \
-    --guide-dir /llms --no-llm-cache
+    --extraction-timeout "${LIGHTRAG_EXTRACTION_TIMEOUT:-900}"
 }

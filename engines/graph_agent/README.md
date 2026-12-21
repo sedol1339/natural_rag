@@ -1,6 +1,6 @@
 # Graph agent
 
-Конфиг `graph_agent_lightrag` использует готовый индекс `lightrag` для датасета.
+Конфиг `graph_agent_lightrag` использует готовый индекс `lightrag_hybrid` для датасета.
 Конфиг `graph_agent_lightrag_llms` дополнительно подключает индекс `llms`
 через `--guide-dir` и передаёт агенту `llms.txt` перед вопросом.
 Оба конфига используют инструменты LightRAG для поиска вершин и рёбер, чтения вершин

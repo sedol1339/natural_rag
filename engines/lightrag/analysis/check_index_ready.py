@@ -8,10 +8,10 @@ embedder and LLM.
 Examples
 --------
     PYTHONPATH=. python engines/lightrag/analysis/check_index_ready.py \
-        --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index
+        --dataset-path datasets/bl_tiny --index-dir generated/bl_tiny/lightrag_hybrid/index
 
     PYTHONPATH=. python engines/lightrag/analysis/check_index_ready.py \
-        --dataset-path datasets/bl_tiny --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
+        --dataset-path datasets/bl_tiny --index-dir generated/bl_tiny/lightrag_hybrid/index \
         --probe
 """
 from __future__ import annotations

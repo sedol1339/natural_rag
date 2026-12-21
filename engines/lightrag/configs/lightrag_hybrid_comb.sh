@@ -1,5 +1,5 @@
-CONFIG_NAME=lightrag_comb
-USE_INDEX=(lightrag:/index plain:/plain dense_512:/dense bm25:/bm25)
+CONFIG_NAME=lightrag_hybrid_comb
+USE_INDEX=(lightrag_hybrid:/index plain:/plain dense_512:/dense bm25:/bm25)
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base

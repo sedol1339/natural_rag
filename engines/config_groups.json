@@ -19,9 +19,9 @@
   "Graph (Qwen 3.6 35B)": [
     "fast_graphrag",
     "hipporag",
-    "lightrag",
-    "lightrag_llms",
-    "lightrag_roc",
+    "lightrag_hybrid",
+    "lightrag_hybrid_llms",
+    "lightrag_hybrid_roc",
     "nano_graphrag",
     "ragu_local_12k",
     "ragu_local_30k",
@@ -44,7 +44,7 @@
     "graph_agent_lightrag_llms"
   ],
   "Graph + Dense/BM25 (Qwen 3.6 35B)": [
-    "lightrag_comb"
+    "lightrag_hybrid_comb"
   ],
   "Agent + Dense/BM25 (Qwen 3.6 35B)": [
     "agent_dense_bash_thinking_llms",

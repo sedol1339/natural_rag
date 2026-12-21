@@ -1,4 +1,4 @@
-CONFIG_NAME=lightrag_roc
+CONFIG_NAME=lightrag_hybrid_roc
 USE_INDEX=(llms:/llms roc:/roc)
 REPLACE_INDEX=1
 

@@ -1,5 +1,5 @@
 CONFIG_NAME=graph_agent_lightrag_llms
-USE_INDEX=(lightrag:/index llms:/llms)
+USE_INDEX=(lightrag_hybrid:/index llms:/llms)
 
 run_rest_api() {
   local SANDBOXES=

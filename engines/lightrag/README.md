@@ -57,19 +57,19 @@ NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
 
 ## Инференс с llms.txt
 
-Конфиг `lightrag_llms` использует готовые индексы `lightrag` и `llms`
+Конфиг `lightrag_hybrid_llms` использует готовые индексы `lightrag_hybrid` и `llms`
 одного датасета. Флаг `--guide-dir /llms` добавляет содержимое `llms.txt`
 к описанию корпуса в промпте генерации ответа. Внутренний LLM-кэш отключён
 для работы с индексом в режиме read-only.
 
 ```bash
-runs/all_experiments.sh lightrag_llms bl_medium
+runs/all_experiments.sh lightrag_hybrid_llms bl_medium
 ```
 
 ## Инференс с комбинированным ретривом
 
-Конфиг `lightrag_comb` использует четыре готовых индекса одного датасета
-(`plain`, `dense_512`, `bm25`, `lightrag`). Для исходного вопроса выполняется
+Конфиг `lightrag_hybrid_comb` использует четыре готовых индекса одного датасета
+(`plain`, `dense_512`, `bm25`, `lightrag_hybrid`). Для исходного вопроса выполняется
 dense и BM25-поиск с RRF, затем Qwen3-Reranker-0.6B ранжирует до 30 кандидатов.
 Лучшие 10 пассажей с путями файлов из plain-индекса добавляются в
 `QueryParam.user_prompt` вместе с описанием корпуса. LightRAG выполняет
@@ -77,19 +77,19 @@ dense и BM25-поиск с RRF, затем Qwen3-Reranker-0.6B ранжируе
 в `extra.context` ответа.
 
 ```bash
-runs/all_experiments.sh lightrag_comb bl_medium
+runs/all_experiments.sh lightrag_hybrid_comb bl_medium
 ```
 
 ## Индексация с ROC
 
-Конфиг `lightrag_roc` использует готовые индексы `llms` и `roc` того же
+Конфиг `lightrag_hybrid_roc` использует готовые индексы `llms` и `roc` того же
 датасета. При `POST /v1/index` флаг `--roc-dir /roc` добавляет к переданным
 документам все саммари из каталога ROC. Файл `llms.txt` из `/llms`
 сохраняется в новом индексе и используется при генерации ответа.
 После сборки собственный индекс содержит всё необходимое для инференса.
 
 ```bash
-runs/all_experiments.sh lightrag_roc bl_medium
+runs/all_experiments.sh lightrag_hybrid_roc bl_medium
 ```
 
 ## Проверка перенесённого индекса
@@ -97,13 +97,13 @@ runs/all_experiments.sh lightrag_roc bl_medium
 ```bash
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
+  --index-dir generated/bl_tiny/lightrag_hybrid/index \
   --make-dirs
 
 # Полный probe требует живой embedder и LLM
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --index-dir generated/lightrag_bl_tiny/bl_tiny/index \
+  --index-dir generated/bl_tiny/lightrag_hybrid/index \
   --probe
 ```
 
@@ -122,7 +122,7 @@ Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_en
 ```bash
 sudo apt-get install graphviz
 engines/lightrag/.venv/bin/python engines/lightrag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/lightrag/index
+  --index-dir generated/bl_medium/lightrag_hybrid/index
 ```
 
 Результат сохраняется в `graph.svg` рядом с `index/`. Параметр `--output`
