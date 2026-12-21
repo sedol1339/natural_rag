@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, watchPostEffect } from 'vue'
+import { computed, ref, watch, watchPostEffect } from 'vue'
 import type { Attempt } from '../../types'
-import { dialogue } from './steps'
+import { dialogue, prettyJson } from './steps'
 
 const props = defineProps<{ detail: Attempt; number: number }>()
 defineEmits<{ select: [number: number] }>()
 const steps = computed(() => dialogue(props.detail))
 const list = ref<HTMLElement>()
 const selected = computed(() => steps.value[props.number - 1])
+const showPretty = ref(false)
+const formatted = computed(() => {
+  const step = selected.value
+  if (step?.role !== 'assistant') return null
+  const text = step.text.trim()
+  const fenced = /^`{3}(?:json)?([\s\S]*)`{3}$/i.exec(text)
+  const json = fenced?.[1].trim() ?? text
+  return json.startsWith('{') || json.startsWith('[') ? prettyJson(json) : null
+})
+watch(selected, () => { showPretty.value = false })
+
 watchPostEffect(() => {
   if (!selected.value || !list.value) return
   const box = list.value
@@ -32,9 +43,14 @@ watchPostEffect(() => {
       </button>
     </div>
     <article v-if="selected" :key="number">
-      <h3>{{ number }} · {{ selected.role }} {{ selected.name }} {{ selected.reply ? '· Reply' : '' }}</h3>
+      <div class="step-heading">
+        <h3>{{ number }} · {{ selected.role }} {{ selected.name }} {{ selected.reply ? '· Reply' : '' }}</h3>
+        <button v-if="formatted !== null" type="button" @click="showPretty = !showPretty">
+          {{ showPretty ? 'Original' : 'Pretty JSON' }}
+        </button>
+      </div>
       <p v-if="selected.id" class="muted">Tool call ID · {{ selected.id }}</p>
-      <pre v-if="selected.text">{{ selected.text }}</pre>
+      <pre v-if="selected.text">{{ showPretty ? formatted : selected.text }}</pre>
       <p v-else class="muted">Empty message</p>
     </article>
     <article v-else role="alert">Message {{ number }} is unavailable. Choose a step from 1 to {{ steps.length }}.</article>
@@ -55,6 +71,8 @@ watchPostEffect(() => {
 [data-role=tools], [data-role=tool], [data-role="tool call"] { background: #ffebc5; color: #804300 }
 .preview { display: block; margin-top: 5px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted) }
 article { padding: 16px }
+.step-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px }
+.step-heading h3 { margin: 0 }
 article pre { max-height: none; overflow: visible; background: transparent; padding: 0; font: 14px/1.6 monospace }
 @media (max-width: 650px) {
   .conversation { grid-template-columns: 100%; grid-template-rows: 35% 65%; min-height: 270px }

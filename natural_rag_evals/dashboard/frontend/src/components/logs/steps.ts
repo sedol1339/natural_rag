@@ -12,13 +12,16 @@ function format(value: unknown) {
   return typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value, null, 2)
 }
 
-function formatArguments(value: unknown) {
-  if (typeof value !== 'string') return format(value)
+export function prettyJson(text: string): string | null {
   try {
-    return JSON.stringify(JSON.parse(value), null, 2)
+    return JSON.stringify(JSON.parse(text), null, 2)
   } catch {
-    return value
+    return null
   }
+}
+
+function formatArguments(value: unknown) {
+  return typeof value === 'string' ? prettyJson(value) ?? value : format(value)
 }
 
 export function dialogue(attempt: Attempt) {

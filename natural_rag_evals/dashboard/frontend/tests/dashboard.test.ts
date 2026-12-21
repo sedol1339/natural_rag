@@ -195,6 +195,48 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   window.close()
 })
 
+test('JSON replies toggle between original text and indented JSON', async () => {
+  const hash = link('indexing', run) + '&logs=index&request=1&message=4'
+  const snapshot = { ...data, runs: [{ ...run, index: { requests: 1 } }] }
+  const raw = '{"items":[1,2]}'
+  const fenced = '```json\n[1,2]\n```'
+  const { window, find } = mount('../static', hash, file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file.endsWith('/index/pages/0.json')) return { requests: [{}] }
+    if (file.endsWith('/index/1.json')) return {
+      messages: [{ role: 'user', content: raw }, { role: 'assistant', content: '{invalid}' },
+        { role: 'assistant', content: fenced }],
+      choices: 1, reply: { role: 'assistant', content: raw },
+    }
+    throw new Error(file)
+  })
+  await wait(20)
+  const button = () => find('article button')
+  assert.equal(find('article pre').textContent, raw)
+  assert.equal(button().textContent, 'Pretty JSON')
+  button().click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, JSON.stringify({ items: [1, 2] }, null, 2))
+  assert.equal(button().textContent, 'Original')
+  button().click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, raw)
+  button().click()
+  await wait(0)
+  find('.steps button:nth-child(3)').click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, fenced)
+  button().click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, JSON.stringify([1, 2], null, 2))
+  for (const step of [1, 2]) {
+    find('.steps button:nth-child(' + step + ')').click()
+    await wait(0)
+    assert.equal(button(), null)
+  }
+  window.close()
+})
+
 test('index-only runs, missing times and recorded requests', async () => {
   const snapshot = { ...data, questions: [], runs: [
     { ...run, cells: {}, index: { requests: 0, graph: { nodes: 42, edges: 0 } } },
