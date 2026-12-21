@@ -10,5 +10,6 @@ run_rest_api() {
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --embed-base-url "$LLM_PROXY_URL/v1" \
     --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768 \
+    --vllm-embedding-truncation \
     --structured-community-reports
 }

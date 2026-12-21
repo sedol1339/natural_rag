@@ -65,6 +65,10 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         "--structured-community-reports", action="store_true",
         help="Constrain community reports to a JSON schema on a compatible model server.",
     )
+    parser.add_argument(
+        "--vllm-embedding-truncation", action="store_true",
+        help="Truncate embedding inputs to the vLLM model's context limit.",
+    )
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,7 @@ class ModelSettings:
     embed_model: str
     embedding_dim: int
     structured_community_reports: bool = False
+    vllm_embedding_truncation: bool = False
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> "ModelSettings":
@@ -86,6 +91,7 @@ class ModelSettings:
         return cls(
             args.openai_api_key, args.openai_base_url, args.embed_base_url or args.openai_base_url,
             args.llm_model, args.embed_model, args.embedding_dim, args.structured_community_reports,
+            args.vllm_embedding_truncation,
         )
 
 
@@ -222,7 +228,13 @@ def open_pipeline(
                     return response.choices[0].message.content or ""
 
                 async def embed(texts):
-                    response = await embedder.embeddings.create(input=texts, model=settings.embed_model)
+                    extra_body = (
+                        {"truncate_prompt_tokens": -1, "truncation_side": "right"}
+                        if settings.vllm_embedding_truncation else None
+                    )
+                    response = await embedder.embeddings.create(
+                        input=texts, model=settings.embed_model, extra_body=extra_body,
+                    )
                     vectors = np.array([item.embedding for item in sorted(response.data, key=lambda x: x.index)])
                     if vectors.shape != (len(texts), settings.embedding_dim) or not np.isfinite(vectors).all():
                         raise ValueError("embedding response has invalid dimensions or non-finite values")

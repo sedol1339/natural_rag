@@ -60,6 +60,7 @@ class NanoGraphRAGServer(EngineServer):
             "llm_model": settings.llm_model,
             "embed_model": settings.embed_model,
             "embedding_dim": settings.embedding_dim,
+            "vllm_embedding_truncation": settings.vllm_embedding_truncation,
         }
         self.settings = settings
         self.pipeline_context = ExitStack()

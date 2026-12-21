@@ -136,11 +136,13 @@ def run(command, env, cwd):
     return result
 
 
-def server_command(index, port):
+def server_command(index, port, *, truncate_embeddings=False):
+    embedding_args = ["--vllm-embedding-truncation"] if truncate_embeddings else []
     image = os.environ.get("NATURAL_RAG_NANO_GRAPHRAG_IMAGE")
     if not image:
         return [
             ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index), "--port", str(port),
+            *embedding_args,
         ], None
     name = f"nano-graphrag-test-{uuid4().hex[:12]}"
     variables = (
@@ -156,16 +158,16 @@ def server_command(index, port):
     return [
         "docker", "run", "--rm", "--name", name, "--network", "host", *user_args,
         "--mount", f"type=bind,src={index},dst=/index", *env_args, image,
-        "--host", "127.0.0.1", "--port", str(port),
+        "--host", "127.0.0.1", "--port", str(port), *embedding_args,
     ], name
 
 
 @contextmanager
-def api_server(index, env, cwd):
+def api_server(index, env, cwd, *, truncate_embeddings=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    command, container = server_command(index, port)
+    command, container = server_command(index, port, truncate_embeddings=truncate_embeddings)
     url = f"http://127.0.0.1:{port}"
     with TemporaryDirectory() as logs:
         log = Path(logs) / "server.log"
@@ -212,7 +214,7 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             cli = [sys.executable, "-m", "natural_rag_evals"]
             data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
-            with api_server(index, env, cwd) as (client, url):
+            with api_server(index, env, cwd, truncate_embeddings=True) as (client, url):
                 self.assertEqual(client.health(), {"engine": "nano_graphrag", "state": "empty"})
                 with self.assertRaisesRegex(EngineHTTPError, "unknown index parameter: bogus"):
                     client.build([], {"bogus": 1})
@@ -226,6 +228,12 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             self.assertEqual(stored["document_ids"], ["observatory", "garden"])
             self.assertEqual(stored["agent_description"], AGENT_DESCRIPTION)
             self.assertTrue(stub.calls)
+            self.assertTrue(stored["build_settings"]["vllm_embedding_truncation"])
+            embedding_requests = [request for path, request in stub.calls if path == "/v1/embeddings"]
+            self.assertTrue(embedding_requests)
+            for request in embedding_requests:
+                self.assertEqual(request["truncate_prompt_tokens"], -1)
+                self.assertEqual(request["truncation_side"], "right")
             for path, request in stub.calls:
                 if path == "/v1/chat/completions":
                     self.assertNotIn(AGENT_DESCRIPTION, json.dumps(request["messages"]))
@@ -260,6 +268,10 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                     client.answer(ready["index_id"], question, {})
                 self.assertEqual(client.answer(ready["index_id"], question, {})["answer"], expected)
             self.assertEqual(stub.errors, [])
+            for path, request in stub.calls:
+                if path == "/v1/embeddings":
+                    self.assertNotIn("truncate_prompt_tokens", request)
+                    self.assertNotIn("truncation_side", request)
             prompts = [
                 request["messages"] for path, request in stub.calls if path == "/v1/chat/completions"
             ]
