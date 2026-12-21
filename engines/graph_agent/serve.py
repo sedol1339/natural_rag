@@ -15,6 +15,7 @@ from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_se
 
 
 MAX_TOOL_RESULT_CHARS = 15_000
+TOOL_SCHEMAS = {tool["function"]["name"]: tool for tool in TOOLS}
 
 SYSTEM = """Answer the user's question in their language using evidence from the graph.
 Search for relevant entities or relationships. Read vertices to get full descriptions
@@ -86,7 +87,8 @@ class GraphAgentServer(EngineServer):
             options.max_steps = params["max_steps"]
         try:
             return run_agent(options, self.graph_tool, messages, debug=params.get("debug", True),
-                             require_first_tool=True, tool_schemas=TOOLS,
+                             require_first_tool=True,
+                             tool_schemas=[TOOL_SCHEMAS[name] for name in options.tools],
                              max_tool_result_chars=MAX_TOOL_RESULT_CHARS)
         except APIError:
             raise
@@ -100,13 +102,17 @@ def main():
     parser.add_argument("--openai-base-url", required=True)
     parser.add_argument("--embed-base-url", required=True)
     parser.add_argument("--llm-model", required=True)
+    parser.add_argument("--tools", default=",".join(TOOL_SCHEMAS),
+                        help="Comma-separated tool names (default: all; available: %(default)s)")
     parser.add_argument("--max-steps", type=int, default=16)
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--model-timeout", type=int, default=120)
     options = parser.parse_args()
     if options.max_steps < 2 or options.max_calls < 1 or options.model_timeout < 1:
         parser.error("expected max-steps >= 2 and positive limits")
-    options.tools = [tool["function"]["name"] for tool in TOOLS]
+    options.tools = options.tools.split(",")
+    if len(set(options.tools)) != len(options.tools) or not set(options.tools) <= TOOL_SCHEMAS.keys():
+        parser.error(f"expected unique tools from {', '.join(TOOL_SCHEMAS)}")
     with OpenAI(base_url=options.embed_base_url, api_key=os.getenv("EMBED_API_KEY") or "local",
                 timeout=30) as embedder:
         run_server(lambda: GraphAgentServer(options, embedder))
