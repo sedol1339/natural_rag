@@ -115,16 +115,16 @@ def run_summary(run: Run) -> dict:
 
 def summary(results: Results) -> dict:
     path = PROJECT_ROOT / "engines/config_groups.json"
-    patterns = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    groups = {name: [] for name in patterns}
+    config_groups = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    groups = {name: [] for name in config_groups}
     for config in results.runs:
         matches = [
-            name for name, regexes in patterns.items()
-            if any(re.fullmatch(pattern, config) for pattern in regexes)
+            name for name, configs in config_groups.items()
+            if config in configs
         ]
         if len(matches) > 1:
             raise ValueError(f"Config {config!r} matches multiple groups: {', '.join(matches)}")
-        group = matches[0] if matches else "Other"
+        group = matches[0] if matches else "Ungrouped"
         groups.setdefault(group, []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,

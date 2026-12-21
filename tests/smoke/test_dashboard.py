@@ -39,14 +39,15 @@ class DashboardTest(unittest.TestCase):
             "Graph (Qwen 3.6 35B)": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
             "Agent (Qwen 3.6 35B)": ["agent_bash_thinking", "agent_dense_bash_tools"],
             "Custom (Qwen 3.6 35B)": ["hierarchical"],
-            "Reference (other models & comparison)": ["agent_deepseek_bash", "agent_dense_bash_tools_judge", "agent_dense_bash_tools_judge_alt", "agent_gpt_bash", "agent_gpt_bash_judge", "agent_qwen3_bash", "nocorpus_gpt"],
-            "Other": ["custom"],
+            "Reference (other models & comparison)": ["agent_deepseek_4.1_bash", "agent_dense_bash_tools_judgeAstra", "agent_gpt_6_2_sol_bash_llms", "agent_qwen3_5_9b_bash", "nocorpus_gpt_6_3_astra"],
+            "Ungrouped": ["agent_deepseek_4x1_bash", "custom", "dense_new", "llms", "plain", "roc"],
         }
         for configs in expected.values():
             for config in configs:
                 self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
         self.assertEqual(summary(results)["config_groups"], expected)
+        self.assertEqual(list(summary(results)["config_groups"]), list(expected))
 
     def test_verdict_formats_and_missing_original(self):
         full = self.prefix + self.suffix

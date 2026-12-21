@@ -1,7 +1,70 @@
 {
-  "Dense & BM25 (Qwen 3.6 35B)": ["dense.*", "bm25.*"],
-  "Graph (Qwen 3.6 35B)": ["hipporag.*", "fast_graphrag.*", "nano_graphrag.*", "lightrag.*", "ragu.*", "wikontic.*"],
-  "Agent (Qwen 3.6 35B)": ["agent(?!_deepseek|_gpt|_qwen3|_.*_judge).*", "graph_agent.*"],
-  "Custom (Qwen 3.6 35B)": ["hierarchical.*"],
-  "Reference (other models & comparison)": ["nocorpus.*", "agent_deepseek.*", "agent_gpt.*", "agent_qwen3.*", "agent_.*_judge.*", "oracle.*"]
+  "Dense & BM25 (Qwen 3.6 35B)": [
+    "bm25",
+    "bm25_rerank",
+    "dense_1024",
+    "dense_128",
+    "dense_256",
+    "dense_512",
+    "dense_512_ND",
+    "dense_512_ND_llms",
+    "dense_512_bm25_rerank",
+    "dense_512_bm25_rerank_llms",
+    "dense_512_bm25_rerank_top30",
+    "dense_512_bm25_roc_rerank",
+    "dense_512_bm25_roc_rerank_top30",
+    "dense_512_rerank",
+    "dense_512_roc_rerank"
+  ],
+  "Graph (Qwen 3.6 35B)": [
+    "fast_graphrag",
+    "hipporag",
+    "lightrag",
+    "lightrag_llms",
+    "lightrag_roc",
+    "nano_graphrag",
+    "ragu_local_12k",
+    "ragu_local_30k",
+    "ragu_local_8k",
+    "wikontic"
+  ],
+  "Agent (Qwen 3.6 35B)": [
+    "agent_bash_thinking",
+    "agent_bash_tools",
+    "agent_dense_bash_thinking_llms",
+    "agent_dense_bash_tools",
+    "agent_dense_bash_tools_llms",
+    "agent_dense_bash_tools_roc",
+    "agent_dense_grep_tools_llms",
+    "agent_grep",
+    "agent_python",
+    "graph_agent_lightrag",
+    "graph_agent_lightrag_llms"
+  ],
+  "Custom (Qwen 3.6 35B)": [
+    "hierarchical"
+  ],
+  "Reference (other models & comparison)": [
+    "agent_deepseek_4.1_bash",
+    "agent_deepseek_4.1_bash_llms",
+    "agent_dense_bash_tools_judgeAstra",
+    "agent_dense_bash_tools_judgeFlash",
+    "agent_dense_bash_tools_judgeQwen",
+    "agent_gpt_6_2_sol_bash_llms",
+    "agent_gpt_6_2_sol_bash_llms_ND",
+    "agent_gpt_6_3_astra_bash_llms",
+    "agent_gpt_6_3_astra_bash_roc",
+    "agent_gpt_6_3_astra_bash_roc_ND",
+    "agent_qwen3_5_9b_bash",
+    "agent_qwen3_5_9b_bash_llms",
+    "nocorpus_claude_opus_5_5",
+    "nocorpus_gemini_4_carbon",
+    "nocorpus_gpt_6_2_sol",
+    "nocorpus_gpt_6_3_astra",
+    "nocorpus_gpt_6_luna",
+    "nocorpus_kimi_k3_1_pro",
+    "oracle",
+    "oracle_JudgeAstra",
+    "oracle_judgeAstra"
+  ]
 }
