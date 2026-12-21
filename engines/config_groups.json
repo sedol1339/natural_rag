@@ -32,6 +32,7 @@
     "agent_bash_thinking",
     "agent_bash_tools",
     "agent_comb_bash_tools",
+    "agent_comb_bash_tools_bm25",
     "agent_dense_bash_thinking_llms",
     "agent_dense_bash_tools",
     "agent_dense_bash_tools_llms",

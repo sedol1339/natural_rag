@@ -46,6 +46,7 @@ stop_rest_api
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
 | agent_comb_bash_tools | как agent_bash_tools, с топ-10 чанков Dense + BM25 после реранкинга |
+| agent_comb_bash_tools_bm25 | как agent_comb_bash_tools, плюс инструмент search для повторного поиска по BM25 |
 | agent_dense_bash_tools_llms | как agent_dense_bash_tools, с введением llms.txt |
 | agent_dense_bash_tools_roc | как agent_dense_bash_tools_llms, с тематическими сводками в roc/ |
 | agent_python | bash и отдельный вызов python |
@@ -66,6 +67,14 @@ stop_rest_api
 отбирают по 30 чанков. После объединения по RRF до 30 кандидатов поступают
 в `Qwen3-Reranker-0.6B`. Агент получает 10 лучших чанков с путями к файлам
 до первого обязательного вызова Bash. Выдача сохраняется в `extra.context`.
+
+[agent_comb_bash_tools_bm25](configs/agent_comb_bash_tools_bm25.sh) добавляет
+флаг `--bm25-search`. На первом и последующих шагах агент может выбрать Bash
+или вызвать `search(query="swamp mummy rare drops", top_k=5)`. Поиск идёт
+по всему индексу BM25 без эмбеддингов и реранкинга. В `passages` возвращаются
+чанки с путями `file` относительно `/corpus` и оценками `bm25_score`.
+Параметр `top_k` принимает от 1 до 10, по умолчанию 5. Вызовы входят
+в общий лимит инструментов и сохраняются в `extra.steps` при включённом debug.
 
 Для Qwen3.5-9B через OpenRouter подключите `engines/shared/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте

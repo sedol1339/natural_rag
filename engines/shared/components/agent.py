@@ -9,6 +9,7 @@ from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from natural_rag_evals.agent_sandbox import Agents
+from natural_rag_evals.rest_api_rag.bm25 import search_passages
 from components.guide import GREP_TOOLS, build_guide
 from components.roc import ANSWER_HINT, build_roc, check_roc_paths
 from natural_rag_evals.agent_sandbox.tools import tool_names
@@ -31,6 +32,19 @@ catalog.jsonl contains file, id, title and metadata for each document. Use /tmp 
 files. Commands have separate shells. Narrow searches when output is truncated.
 If evidence is insufficient, say so. Return the final answer as plain text."""
 
+
+SEARCH = {"type": "function", "function": {
+    "name": "search",
+    "description": "Search the full corpus by keywords using BM25. Returns ranked passages with file paths "
+                   "for follow-up Bash commands. Use plain words, not regex.",
+    "parameters": {
+        "type": "object", "additionalProperties": False, "required": ["query"],
+        "properties": {
+            "query": {"type": "string"},
+            "top_k": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+        },
+    },
+}}
 
 VERSION = "2"
 
@@ -151,6 +165,19 @@ class AgentServer(EngineServer):
         self.manifest = manifest
         return dict(index_id=manifest["index_id"], count=len(documents), index_seconds=perf_counter() - started)
 
+    def search(self, args):
+        if not isinstance(args, dict) or args.keys() - {"query", "top_k"}:
+            return {"error": "expected query and optional top_k"}
+        query, top_k = args.get("query"), args.get("top_k", 5)
+        if not isinstance(query, str) or not query.strip():
+            return {"error": "query must be a non-empty string"}
+        if type(top_k) is not int or not 1 <= top_k <= 10:
+            return {"error": "top_k must be an integer from 1 to 10"}
+        return {"passages": [
+            {**self.dense_index.chunks[i], "bm25_score": score}
+            for i, _, _, _, score in search_passages(self.bm25, query, top_k)
+        ]}
+
     def answer(self, request):
         if self.options.mode != "agent":
             raise APIError(409, "index only")
@@ -188,6 +215,7 @@ class AgentServer(EngineServer):
             result = self.agents.run(
                 sandbox="read", system=system,
                 prompt=question, background=background, require_first_tool=self.options.require_first_tool,
+                server_tools=[(SEARCH, self.search)] if getattr(self.options, "bm25_search", False) else (),
                 **params,
             )
             if context is not None:
@@ -208,6 +236,7 @@ def main(argv):
     parser.add_argument("--mode", choices=["agent", "plain", "llms", "roc"], default="agent")
     parser.add_argument("--dense-dir", type=Path)
     parser.add_argument("--bm25-dir", type=Path)
+    parser.add_argument("--bm25-search", action="store_true", help="Expose BM25 search during agent inference")
     parser.add_argument("--rerank-model")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--roc", action="store_true")
@@ -234,6 +263,8 @@ def main(argv):
         parser.error("--dense-top-k and --dense-dir must be set together")
     if args.roc_iterations is not None and (args.roc_iterations < 1 or not args.guide_model):
         parser.error("ROC requires --guide-model and positive --roc-iterations")
+    if args.bm25_search and (args.mode != "agent" or not args.bm25_dir):
+        parser.error("--bm25-search requires --bm25-dir in agent mode")
     if (args.bm25_dir or args.rerank_model) and not args.dense_dir:
         parser.error("--bm25-dir and --rerank-model require dense retrieval")
     if args.dense_top_k is not None:

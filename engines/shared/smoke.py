@@ -36,7 +36,12 @@ class Model(BaseHTTPRequestHandler):
             msg = {"role": "assistant", "content": "Проверено"}
         elif messages[-1]["role"] == "tool":
             results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
-            assert all(r["exit_code"] == 0 and r["output"] for r in results), results
+            for result in results:
+                if "passages" in result:
+                    assert 0 < len(result["passages"]) <= 5
+                    assert all(p["file"].startswith("docs/") and "bm25_score" in p for p in result["passages"])
+                else:
+                    assert result["exit_code"] == 0 and result["output"], result
             msg = {"role": "assistant", "content": "Проверено"}
         else:
             tools = {tool["function"]["name"] for tool in request["tools"]}
@@ -44,6 +49,7 @@ class Model(BaseHTTPRequestHandler):
                 "bash": {"command": "test ! -e /tmp/old && touch /tmp/old && "
                          "test -z \"$OPENAI_API_KEY\" && ! touch /ipc/test && ! touch /corpus/test && "
                          "rg --files docs | head -100"},
+                "search": {"query": "swamp mummy rare drops", "top_k": 5},
                 "grep": {"pattern": "docs/Basic Guide"},
                 "read_file": {"path": "docs/Basic Guide to Survival.md", "start": 1, "end": 5},
                 "list_files": {},
@@ -144,7 +150,8 @@ if __name__ == "__main__":
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
         owners = ("plain", "dense_512", "bm25", "llms", "roc")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep",
-                     "agent_python", "agent_comb_bash_tools", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
+                     "agent_python", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
+                     "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -167,7 +174,9 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
-            if mode == "agent_comb_bash_tools":
+            if mode.startswith("agent_comb"):
+                expected = ["bash", "search"] if mode.endswith("_bm25") else ["bash"]
+                assert all(t["tools"] == expected for t in traces)
                 assert all("rerank_score" in c for t in traces for c in t["context"])
             if mode.startswith(("agent_dense", "agent_comb")):
                 assert all(len(t["context"]) == 10 for t in traces)

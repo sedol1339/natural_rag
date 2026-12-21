@@ -74,6 +74,32 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertEqual(sum(len(c.kwargs["body"]["documents"]) for c in post.call_args_list), 12)
                 self.assertEqual(json.loads(run.call_args.kwargs["background"][0].split("\n", 1)[1]), context)
                 self.assertTrue(run.call_args.kwargs["require_first_tool"])
+                self.assertFalse(run.call_args.kwargs["server_tools"])
+                self.assertEqual(len(server.search({"query": "Document"})["passages"]), 5)
+                for args in (None, {}, {"query": " "}, {"query": "x", "top_k": True},
+                             {"query": "x", "top_k": 0}, {"query": "x", "top_k": 11}):
+                    self.assertIn("error", server.search(args))
+
+            opts.bm25_search = True
+            opts.max_steps, opts.max_calls = 4, 3
+            embed.side_effect = [np.array([[1, 0]])]
+            sandbox.return_value.reset_mock()
+            sandbox.return_value.side_effect = [{"ok": True}, {"output": docs[11]["text"]}]
+            searches = [{"id": str(i), "function": {"name": "search", "arguments": json.dumps(args)}}
+                        for i, args in enumerate([{"query": "absent"}, {"query": "11", "top_k": 1}], 2)]
+            complete.side_effect = [{"choices": [{"message": {"tool_calls": [tool]}}]}
+                                    for tool in [*searches, call]] + [{"choices": [{"message": {"content": "ok"}}]}]
+            with AgentServer(opts) as server, patch.object(server, "rerank", side_effect=lambda q, m, k: m[:k]):
+                result = server.answer(dict(index_id=index["index_id"], question="9 10", params={}))
+                trace = result["extra"]
+                self.assertEqual(trace["tools"], ["bash", "search"])
+                self.assertEqual(trace["steps"][0]["tools"][0]["result"]["passages"], [])
+                hit, = trace["steps"][1]["tools"][0]["result"]["passages"]
+                self.assertEqual(hit["file"], "docs/sub/11.md")
+                self.assertIn("bm25_score", hit)
+                self.assertEqual(sandbox.return_value.call_count, 2)
+                server.rerank.assert_called_once()
+                self.assertEqual(opts.tools, ["bash"])
             manifest = opts.dense_dir / "index/manifest.json"
             data = json.loads(manifest.read_text())
             data["corpus_fingerprint"] = "other"

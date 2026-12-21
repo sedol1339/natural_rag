@@ -99,7 +99,7 @@ class Agents:
         self.resources.close()
 
     def run(self, *, sandbox, system, prompt, model=None, max_steps=None, max_calls=None,
-            options=None, background=(), debug=True, require_first_tool=False):
+            options=None, background=(), debug=True, require_first_tool=False, server_tools=()):
         """Start a fresh session. Only the write workspace persists between sessions."""
         opts = copy(options if options is not None else self.options)
         if model is not None:
@@ -115,7 +115,25 @@ class Agents:
         messages = [{"role": "system", "content": system}]
         messages.extend({"role": "user", "content": text} for text in background)
         messages.append({"role": "user", "content": prompt})
-        return run_agent(opts, self.sandboxes[sandbox], messages, debug=debug,
+        worker = self.sandboxes[sandbox]
+        if not server_tools:
+            return run_agent(opts, worker, messages, debug=debug, require_first_tool=require_first_tool)
+
+        schemas = [schema(name) for name in opts.tools]
+        handlers = {}
+        for spec, handler in server_tools:
+            name = spec["function"]["name"]
+            if name in opts.tools or name in handlers:
+                raise ValueError(f"duplicate tool: {name}")
+            schemas.append(spec)
+            handlers[name] = handler
+        opts.tools = [*opts.tools, *handlers]
+
+        def dispatch(request):
+            handler = handlers.get(request.get("name"))
+            return handler(request["args"]) if handler else worker(request)
+
+        return run_agent(opts, dispatch, messages, debug=debug, tool_schemas=schemas,
                          require_first_tool=require_first_tool)
 
 
