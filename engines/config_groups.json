@@ -1,5 +1,5 @@
 {
-  "Dense & BM25 (Qwen 3.6 35B)": [
+  "Dense/BM25 (Qwen 3.6 35B)": [
     "bm25",
     "bm25_rerank",
     "dense_1024",
@@ -31,6 +31,22 @@
   "Agent (Qwen 3.6 35B)": [
     "agent_bash_tools",
     "agent_bash_thinking",
+    "agent_bash_tools_llms",
+    "agent_bash_thinking_llms",
+    "agent_grep",
+    "agent_python"
+  ],
+  "Custom (Qwen 3.6 35B)": [
+    "hierarchical"
+  ],
+  "Graph + Agent (Qwen 3.6 35B)": [
+    "graph_agent_lightrag",
+    "graph_agent_lightrag_llms"
+  ],
+  "Graph + Dense/BM25 (Qwen 3.6 35B)": [
+    "lightrag_comb"
+  ],
+  "Agent + Dense/BM25 (Qwen 3.6 35B)": [
     "agent_dense_bash_thinking_llms",
     "agent_dense_bash_tools",
     "agent_dense_bash_tools_llms",
@@ -38,14 +54,7 @@
     "agent_dense_grep_tools_llms",
     "agent_comb_bash_tools",
     "agent_comb_bash_tools_bm25",
-    "agent_comb_bash_thinking_bm25",
-    "agent_grep",
-    "agent_python",
-    "graph_agent_lightrag",
-    "graph_agent_lightrag_llms"
-  ],
-  "Custom (Qwen 3.6 35B)": [
-    "hierarchical"
+    "agent_comb_bash_thinking_bm25"
   ],
   "Reference (other models)": [
     "nocorpus_claude_opus_5_5",
