@@ -200,7 +200,9 @@ class LightRAGSearch:
             raise ValueError(f"unknown LightRAG tool: {name}")
         return self._search(name, **arguments)
 
-    def read_nodes(self, *, entity_names: list[str]) -> list[dict]:
+    def read_nodes(self, *, entity_names: list[str] | str) -> list[dict]:
+        if isinstance(entity_names, str):
+            entity_names = [entity_names]
         if not isinstance(entity_names, list) or not entity_names or not all(
             isinstance(name, str) and name.strip() for name in entity_names
         ):
