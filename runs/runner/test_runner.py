@@ -737,12 +737,20 @@ class RunnerTest(unittest.TestCase):
         job = self.queue.claim("gpu")
         remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         inventory = {"bl_tiny/dense_512": ready["bl_tiny/dense_512"], "bl_tiny/bm25": "old"}
+        staging = self.queue.state / "inputs"
+        staging.mkdir()
+
+        def local_transfer(queue, job, cmd, **options):
+            return run_process(queue, job, [*cmd[:-1], str(staging)], **options)
+
         with (patch.object(remote, "inventory", return_value=inventory),
               patch.object(remote, "command"),
-              patch("runs.runner.transport.run_process", return_value=0) as transfer):
+              patch("runs.runner.transport.run_process", side_effect=local_transfer) as transfer):
             remote.upload_inputs(self.queue, job)
-            cmd = transfer.call_args.args[2]
-            self.assertEqual(cmd[-3:-1], [f"{self.base.parent}/./{owner}/index" for owner in ("bm25", "llms")])
+            self.assertEqual({path.name for path in staging.iterdir()}, {"bm25", "llms"})
+            for owner in ("bm25", "llms"):
+                self.assertEqual(fingerprint(staging / owner), ready["bl_tiny/" + owner])
+                self.assertTrue((staging / owner / "index/.done").is_file())
             (self.base / "index/manifest.json").write_text("changed")
             with self.assertRaisesRegex(RuntimeError, "bm25"):
                 remote.upload_inputs(self.queue, job)

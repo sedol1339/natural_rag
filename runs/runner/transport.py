@@ -182,7 +182,7 @@ class Remote:
                *sources, f"{self.target}:{staging}/"]
         with queue.log(job).open("a") as log:
             print("Передаю входные индексы с VPS на A100:", *sources, file=log, flush=True)
-            if code := run_process(queue, job, cmd, stdout=log, stderr=log):
+            if code := run_process(queue, job, cmd, stdout=log):
                 raise RuntimeError(f"Передача входных индексов: rsync, код {code}")
 
     def upload_index(self, queue, job):
