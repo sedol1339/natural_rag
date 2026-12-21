@@ -3,6 +3,7 @@
 import argparse
 from contextlib import closing
 import gzip
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -81,7 +82,7 @@ def transcript(run, index, rules):
     return yaml.safe_dump(content, allow_unicode=True, sort_keys=False, width=1000).rstrip()
 
 
-def prompts(question=None):
+def prompts(question=None, *, skip_completed=True):
     policy = (DATA / "agent_description.txt").read_text().strip()
     source = (DATA / "questions.yaml").read_text()
     questions = yaml.safe_load(source)
@@ -92,6 +93,9 @@ def prompts(question=None):
     starts.append(len(source))
     for i, sample in enumerate(questions):
         if (question is not None and i != question) or not sample.get("reference_answers"):
+            continue
+        # The verdict is published atomically only after the final exchange is verified.
+        if skip_completed and (OUTPUT / f"answers/{i}.json").is_file():
             continue
         rules = sample["eval_rules"]["rubrics"]
         yield i, TASK.format(
@@ -131,10 +135,19 @@ def analyze(agents, index, prompt):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--question", type=int, help="original zero-based BL index")
+    parser.add_argument("--limit-questions", type=int, metavar="N",
+                        help="process at most N new questions, skipping completed sessions")
     parser.add_argument("--dry-run", action="store_true", help="validate inputs, print a selected prompt")
     args = parser.parse_args()
-    jobs = list(prompts(args.question))
+    if args.limit_questions is not None and args.limit_questions < 1:
+        parser.error("--limit-questions must be positive")
+    preview = args.dry_run and args.question is not None
+    pending = prompts(args.question, skip_completed=not preview)
+    jobs = list(islice(pending, args.limit_questions))
     if not jobs:
+        if args.question is None or (not preview and (OUTPUT / f"answers/{args.question}.json").is_file()):
+            print("No pending questions")
+            return
         parser.error("No matching question with a reference answer")
     if args.dry_run:
         if args.question is not None:
@@ -153,8 +166,6 @@ def main():
     with closing(Agents(args)) as agents:
         for i, prompt in jobs:
             target = answers / f"{i}.json"
-            if target.exists():
-                continue
             print(f"Analyzing BL question {i}", flush=True)
             verdict = analyze(agents, i, prompt)
             atomic_write(target, json.dumps(verdict, ensure_ascii=False, indent=2) + "\n")

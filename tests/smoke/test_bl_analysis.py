@@ -29,13 +29,36 @@ class BlAnalysisTest(unittest.TestCase):
                     "rubrics": {"0": {"decision": True, "confidence": "high", "reasoning": "ok"}},
                 }}
                 (folder / "evals/1.json").write_text(json.dumps(evaluation))
-            with patch.object(audit, "RUN", run):
+            with patch.object(audit, "RUN", run), patch.object(audit, "OUTPUT", Path(tmp)):
                 [(index, prompt)] = list(audit.prompts())
             self.assertEqual(index, 1)
             self.assertNotIn("skip me", prompt)
             for part in ["Help players.", "# inline", "comment: note", "rg foo docs", "rg bar docs",
                          "tail", "answer_seen_by_judge", "decision: true"]:
                 self.assertIn(part, prompt)
+
+    def test_limit_counts_only_new_questions(self):
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(audit, "DATA", Path(tmp)),
+            patch.object(audit, "OUTPUT", Path(tmp)),
+            patch.object(audit, "transcript", return_value="ok"),
+            patch.object(audit, "Agents"),
+            patch.object(audit, "analyze", return_value={"score": 5, "explanation": "OK"}) as analyze,
+            patch.dict("os.environ", BL_ANALYSIS_SOCKET="unused", LLM_PROXY_URL="unused"),
+            patch("sys.argv", ["bl_analysis", "--limit-questions", "2"]),
+            patch("builtins.print"),
+        ):
+            (audit.DATA / "agent_description.txt").write_text("Help players.")
+            sample = "- reference_answers: [ref]\n  eval_rules: {rubrics: {}}\n"
+            (audit.DATA / "questions.yaml").write_text(sample + "- text: skip\n" + sample * 3)
+            (audit.OUTPUT / "answers").mkdir()
+            (audit.OUTPUT / "answers/2.json").write_text('{"score": 4, "explanation": "Done"}')
+            audit.main()
+            self.assertEqual([call.args[1] for call in analyze.call_args_list], [0, 3])
+            audit.main()
+            audit.main()
+            self.assertEqual([call.args[1] for call in analyze.call_args_list], [0, 3, 4])
 
     def test_final_exchange(self):
         with TemporaryDirectory() as tmp, patch.object(audit, "OUTPUT", Path(tmp)), patch.object(audit, "recording"):
