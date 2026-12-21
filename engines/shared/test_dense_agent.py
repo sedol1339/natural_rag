@@ -15,7 +15,7 @@ from components.agent import AgentServer
 class DenseAgentTest(unittest.TestCase):
     @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
     @patch("natural_rag_evals.agent_sandbox.agent.complete")
-    @patch("natural_rag_evals.rest_api_rag.dense.DenseRetriever.embed")
+    @patch("components.retrieval.dense.DenseRetriever.embed")
     def test_dense_context_before_bash_after_restart(self, embed, complete, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

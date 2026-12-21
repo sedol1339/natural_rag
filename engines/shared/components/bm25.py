@@ -18,7 +18,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.passages import (
+from components.retrieval.passages import (
     RERANK_CANDIDATES,
     answer_from_passages,
     rerank_passages,

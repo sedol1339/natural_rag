@@ -3,6 +3,7 @@
 set -euo pipefail
 commit=$(git rev-parse HEAD)
 shared=natural_rag_evals/rest_api_rag
+retrieval=engines/shared/components/retrieval
 sandbox=natural_rag_evals/agent_sandbox
 graph_agent_tools=natural_rag_evals/graph_agent_tools
 label=org.natural-rag.build-inputs
@@ -46,6 +47,7 @@ build_image() {
     printf 'Собираю образ %s из %s.\n' "$image" "$commit"
     docker build "${proxy_args[@]}" --label "$label=$inputs" \
         --build-context "rest_api_rag=$build_dir/$shared" \
+        --build-context "retrieval=$build_dir/$retrieval" \
         --build-context "agent_sandbox=$build_dir/$sandbox" \
         --build-context "graph_agent_tools=$build_dir/$graph_agent_tools" \
         -t "$image" "$build_dir/$engine"
@@ -66,6 +68,9 @@ for name in "$@"; do
     engine="engines/$name"
     dockerfile=$(git show "$commit:$engine/Dockerfile")
     inputs=("$shared")
+    if [[ $dockerfile == *--from=retrieval* ]]; then
+        inputs+=("$retrieval")
+    fi
     if [[ $dockerfile == *--from=graph_agent_tools* ]]; then
         inputs+=("$graph_agent_tools")
     fi

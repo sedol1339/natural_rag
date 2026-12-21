@@ -13,7 +13,7 @@ from pathlib import Path
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.corpus import read_documents
+from components.retrieval.corpus import read_documents
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     INDEX_DONE,
@@ -124,10 +124,10 @@ class LightRAGServer(EngineServer):
 
     def open_retrieval(self, options):
         from openai import OpenAI
-        from natural_rag_evals.rest_api_rag.dense import DenseIndex, DenseRetriever
-        from natural_rag_evals.rest_api_rag.hybrid import open_bm25
-        from natural_rag_evals.rest_api_rag.passages import rerank_passages
-        from natural_rag_evals.rest_api_rag.sources import compatible_manifest
+        from components.retrieval.dense import DenseIndex, DenseRetriever
+        from components.retrieval.hybrid import open_bm25
+        from components.retrieval.passages import rerank_passages
+        from components.retrieval.sources import compatible_manifest
 
         load_source_manifest(options.plain_dir, self.manifest)
         for root in (options.dense_dir, options.bm25_dir):
@@ -156,7 +156,7 @@ class LightRAGServer(EngineServer):
             chunk["file"] = files[chunk["doc_id"]]
 
     def retrieve_passages(self, question):
-        from natural_rag_evals.rest_api_rag.hybrid import retrieve
+        from components.retrieval.hybrid import retrieve
 
         return retrieve(
             self.retriever, self.dense_index, question, self.retrieval_options.dense_top_k,
@@ -313,7 +313,7 @@ def main():
     retrieval_flags = (args.plain_dir, args.dense_dir, args.bm25_dir, args.dense_top_k, args.rerank_model)
     combined = any(value is not None for value in retrieval_flags)
     if combined:
-        from natural_rag_evals.rest_api_rag.dense import validate_dense_arguments
+        from components.retrieval.dense import validate_dense_arguments
 
         if not all(retrieval_flags) or args.dense_top_k < 1:
             parser.error("Combined retrieval requires plain, dense, BM25, positive dense-top-k and rerank-model")

@@ -10,7 +10,7 @@ import sqlite3
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.bm25 import index_passages
+from components.retrieval.bm25 import index_passages
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest, write_staging_json,
     INDEX_DONE,
@@ -18,17 +18,17 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     index_health,
 )
-from natural_rag_evals.rest_api_rag.passages import RERANK_CANDIDATES
+from components.retrieval.passages import RERANK_CANDIDATES
 from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
-from natural_rag_evals.rest_api_rag.dense import (
+from components.retrieval.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
-from natural_rag_evals.rest_api_rag.corpus import read_documents
-from natural_rag_evals.rest_api_rag.hybrid import open_bm25, open_bm25_database, retrieve
+from components.retrieval.corpus import read_documents
+from components.retrieval.hybrid import open_bm25, open_bm25_database, retrieve
 from components.models import Models
-from natural_rag_evals.rest_api_rag.sources import compatible_manifest, load_guide, retrieval_fingerprint
+from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
 
 ENGINE_VERSION = "0.1.0"

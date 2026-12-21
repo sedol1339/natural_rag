@@ -59,7 +59,8 @@ class DenseAPITest(unittest.TestCase):
     @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
     @patch("natural_rag_evals.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):
-        from serve import DenseServer
+        from components.agent import AgentServer
+        from components.dense import DenseServer
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
         models.requests = []
@@ -74,23 +75,29 @@ class DenseAPITest(unittest.TestCase):
         with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
             index_dir = Path(temp_dir) / "index"
             settings = SimpleNamespace(
+                build_bm25=True,
+                no_description=False, bm25_dir=None, guide_dir=None,
                 embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
                 embed_model="embedder", embed_query_prefix="",
                 openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
                 answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
+                mode="llms", host="127.0.0.1", port=0, sandbox_socket="",
+                index_dir=Path(temp_dir) / "guide",
                 guide_model="moonshotai/kimi-k3", guide_steps=2, tools=["bash"],
                 model_timeout=120, guide_trace=Path(temp_dir) / "llms.debug.json",
             )
-            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings, bm25_rrf=True)) as url:
+            with serve(AgentServer(settings)) as url:
                 client = EngineClient(url)
                 self.assertTrue(client.health()["accepts_text_path"])
-                build = client.build(docs, {}, agent_description="scope")
-                self.assertEqual((index_dir / "docs/sub/source.txt").read_text(), "obsidian 1")
-                self.assertEqual((index_dir / "llms.txt").read_text(), "Corpus overview")
+                client.build(docs, {}, agent_description="scope")
+                self.assertEqual((settings.index_dir / "llms.txt").read_text(), "Corpus overview")
                 self.assertEqual(complete.call_args_list[0].args[0].llm_model, settings.guide_model)
                 self.assertIn("scope", complete.call_args_list[0].args[1][0]["content"])
 
-            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings, bm25_rrf=True)) as url:
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
+                build = EngineClient(url).build([dict(docs[0], metadata={})], {}, agent_description="scope")
+            settings.guide_dir = settings.index_dir
+            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
                 client = EngineClient(url)
                 result = client.answer(build["index_id"], "obsidian", {})
                 self.assertEqual(result["extra"]["context"][0]["doc_id"], "1")
@@ -103,7 +110,7 @@ class DenseAPITest(unittest.TestCase):
                 self.assertEqual(complete.call_count, 2)
 
     def test_bm25_rrf_fuses_rankings_before_reranking(self):
-        from serve import DenseServer
+        from components.dense import DenseServer
 
         model_server = HTTPServer(("127.0.0.1", 0), ModelHandler)
         model_server.requests = []
@@ -116,6 +123,8 @@ class DenseAPITest(unittest.TestCase):
         question = "obsidian lexical"
         with serve(model_server) as model_url, tempfile.TemporaryDirectory() as temp_dir:
             settings = SimpleNamespace(
+                build_bm25=True,
+                no_description=False, bm25_dir=None, guide_dir=None,
                 embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
                 embed_model="embedder", embed_query_prefix="",
                 openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
@@ -126,7 +135,7 @@ class DenseAPITest(unittest.TestCase):
                 build = EngineClient(url).build(docs, {})
 
             model_server.requests.clear()
-            with serve(DenseServer(address, index_dir, settings, bm25_rrf=True)) as url:
+            with serve(DenseServer(address, index_dir, settings)) as url:
                 client = EngineClient(url)
                 result = client.answer(build["index_id"], question, {"top_k": 2})
                 embeds = [request["input"] for path, request, _ in model_server.requests
@@ -154,7 +163,7 @@ class DenseAPITest(unittest.TestCase):
                 )
 
     def test_hybrid_reranks_100_and_sends_top_30_to_generator(self):
-        from serve import DenseServer
+        from components.dense import DenseServer
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
         models.requests = []
@@ -162,13 +171,15 @@ class DenseAPITest(unittest.TestCase):
                 for i in range(101)]
         with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
             settings = SimpleNamespace(
+                build_bm25=True,
+                no_description=False, bm25_dir=None, guide_dir=None,
                 embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
                 embed_model="embedder", embed_query_prefix="",
                 openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
                 answer_model="generator", rerank_model="reranker", chunk_size=512, chunk_overlap=64,
                 rerank_candidates=100, top_k=30,
             )
-            with serve(DenseServer(("127.0.0.1", 0), Path(temp_dir), settings, bm25_rrf=True)) as url:
+            with serve(DenseServer(("127.0.0.1", 0), Path(temp_dir), settings)) as url:
                 client = EngineClient(url)
                 index_id = client.build(docs, {})["index_id"]
                 result = client.answer(index_id, "Candidate", {})
@@ -183,7 +194,7 @@ class DenseAPITest(unittest.TestCase):
                 self.assertEqual(override["extra"]["context"], result["extra"]["context"][:2])
 
     def test_rerank_merges_microbatches_before_selecting_context(self):
-        from serve import DenseServer
+        from components.dense import DenseServer
 
         model_server = HTTPServer(("127.0.0.1", 0), ModelHandler)
         model_server.requests = []
@@ -193,6 +204,7 @@ class DenseAPITest(unittest.TestCase):
         ]
         with serve(model_server) as model_url, tempfile.TemporaryDirectory() as temp_dir:
             settings = SimpleNamespace(
+                no_description=False, bm25_dir=None, guide_dir=None,
                 embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
                 embed_model="embedder", embed_query_prefix="",
                 openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
@@ -217,8 +229,8 @@ class DenseAPITest(unittest.TestCase):
         self.assertEqual([passage["doc_id"] for passage in prompt["passages"]], expected)
 
     def test_build_retrieve_and_restart_without_reembedding(self):
-        from serve import DenseServer
-        from natural_rag_evals.rest_api_rag.dense import QWEN_QUERY_PREFIX
+        from components.dense import DenseServer
+        from components.retrieval.dense import QWEN_QUERY_PREFIX
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
         models.requests = []
@@ -230,6 +242,7 @@ class DenseAPITest(unittest.TestCase):
         description = "You answer questions about the observatory."
         with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
             settings = SimpleNamespace(
+                no_description=False, bm25_dir=None, guide_dir=None,
                 embed_base_url=f"{model_url}/embeddings/v1",
                 embed_api_key="embed-token",
                 embed_model="Qwen/Qwen3-Embedding-0.6B",
@@ -291,5 +304,5 @@ class DenseAPITest(unittest.TestCase):
                 self.assertEqual(models.requests[4][1]["messages"], messages)
 
             settings.embed_model = "another-model"
-            with serve(DenseServer(("127.0.0.1", 0), index_dir, settings)) as url:
-                self.assertEqual(EngineClient(url).health()["index_id"], build["index_id"])
+            with self.assertRaisesRegex(ValueError, "Incompatible dense settings"):
+                DenseServer(("127.0.0.1", 0), index_dir, settings)

@@ -1,6 +1,6 @@
 *
 !serve.py
 !components/
-components/__pycache__/
+components/**/__pycache__/
 !pyproject.toml
 !uv.lock

@@ -2,15 +2,15 @@
 
 import sqlite3
 
-from natural_rag_evals.rest_api_rag.bm25 import search_passages
-from natural_rag_evals.rest_api_rag.passages import RERANK_CANDIDATES
+from components.retrieval.bm25 import search_passages
+from components.retrieval.passages import RERANK_CANDIDATES
 
 
 RRF_K = 60
 
 
 def open_bm25(root, dense):
-    from natural_rag_evals.rest_api_rag.sources import compatible_manifest
+    from components.retrieval.sources import compatible_manifest
 
     manifest = compatible_manifest(root, dense)
     for key in ("chunk_size", "chunk_overlap", "tokenizer"):

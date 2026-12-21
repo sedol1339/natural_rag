@@ -4,7 +4,7 @@ from contextlib import ExitStack
 
 from openai import OpenAI
 
-from natural_rag_evals.rest_api_rag.passages import answer_from_passages, rerank_passages
+from components.retrieval.passages import answer_from_passages, rerank_passages
 
 
 class Models:

@@ -3,14 +3,14 @@
 from contextlib import closing
 import sqlite3
 
-from natural_rag_evals.rest_api_rag.bm25 import index_passages, search_passages
+from components.retrieval.bm25 import index_passages, search_passages
 
 DEFAULT_CHUNK_SIZE = 512
 DEFAULT_CHUNK_OVERLAP = 64
 
 
 def build_index(path, documents, chunk_size, chunk_overlap):
-    from natural_rag_evals.rest_api_rag.passages import TOKENIZER, split_documents
+    from components.retrieval.passages import TOKENIZER, split_documents
 
     chunks = split_documents(documents, chunk_size, chunk_overlap)
     with closing(sqlite3.connect(path)) as db:

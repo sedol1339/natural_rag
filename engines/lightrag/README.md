@@ -6,7 +6,9 @@
 Для клиента используется окружение корневого проекта.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-lightrag engines/lightrag
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+  --build-context retrieval=./engines/shared/components/retrieval \
+  -t natural-rag-lightrag engines/lightrag
 DATASET_PATH=datasets/bl_tiny INDEX_DIR=generated/light-01/bl_tiny/index \
   ANSWERS_DIR=generated/light-01/bl_tiny/answers bash examples/lightrag.sh
 ```
