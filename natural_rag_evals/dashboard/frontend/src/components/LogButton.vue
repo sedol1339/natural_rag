@@ -3,7 +3,7 @@ import type { LogContext } from '../types'
 
 defineProps<LogContext & { count: number }>()
 defineEmits<{ logs: [context: LogContext] }>()
-const labels = { index: 'View logs', inference: 'Inference', evaluation: 'Evaluation' }
+const labels = { analysis: 'Analysis', index: 'View logs', inference: 'Inference', evaluation: 'Evaluation' }
 </script>
 
 <template>

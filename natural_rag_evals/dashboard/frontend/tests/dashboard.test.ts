@@ -795,3 +795,35 @@ test('corpus opens on a source, preserves plain text and restores direct links',
   assert.equal(direct.window.location.hash, link('results', run, 0))
   direct.window.close()
 })
+
+test('quality headers open available BL sessions independently of the selected cell', async () => {
+  const snapshot = { ...data, dataset: 'bl', bl_analysis: [0] }
+  const hash = link('results', data.runs[1], 1)
+  const { window, find } = mount('../static', hash, file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file === 'api/bl_analysis/0.json') return { requests: [{ archive_name: '000004-x.json.gz' }] }
+    if (file === 'api/bl_analysis/0/1.json') return {
+      messages: [{ role: 'user', content: 'Audit sample' }],
+      choices: 1, reply: { role: 'assistant', content: '5\n\nSound.' },
+    }
+    if (file.includes('questions/')) return { text: 'Question', rules: {}, metadata: {}, reference_answers: [] }
+    return { answer: 'Answer' }
+  })
+  await wait(20)
+  const header = find('.matrix thead a')
+  assert.equal(header.textContent, '0')
+  assert.equal(window.document.querySelectorAll('.matrix thead a').length, 1)
+  header.click()
+  await wait(30)
+  assert.equal(find('dialog[open] article pre').textContent, 'Audit sample')
+  assert.equal(find('dialog .toolbar button').title, 'generated/bl_analysis/requests/infer/0/raw/000004-x.json.gz')
+  find('dialog .steps button:last-child').click()
+  await wait(10)
+  assert.equal(find('dialog article pre').textContent, '5\n\nSound.')
+  assert.equal(resolve(snapshot, window.location.hash).logs.message, 2)
+  assert.ok(resolve(data, window.location.hash).error)
+  find('dialog button').click()
+  await wait(10)
+  assert.equal(window.location.hash, hash)
+  window.close()
+})

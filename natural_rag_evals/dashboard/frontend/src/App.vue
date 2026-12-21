@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { indexRequests, inferenceRequests, requests, summary } from './api'
-import { INDEX_PAGE_SIZE, corpusLink, link, resolve, type LogRoute } from './router'
+import { INDEX_PAGE_SIZE, analysisLink, corpusLink, link, resolve, type LogRoute } from './router'
 import CorpusModal from './components/CorpusModal.vue'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
@@ -108,7 +108,10 @@ function openLogs(context: LogContext, request = 1) {
 
 function updateLogs(route: LogRoute) {
   const tab = selection.value?.tab ?? 'results'
-  history.replaceState(history.state, '', link(tab, route, route.question, route))
+  const url = route.stage === 'analysis'
+    ? analysisLink(selection.value!, route.question!, route.message)
+    : link(tab, route, route.question, route)
+  history.replaceState(history.state, '', url)
   navigate()
 }
 

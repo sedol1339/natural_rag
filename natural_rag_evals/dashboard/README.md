@@ -4,6 +4,11 @@
 для Vue — относительно `frontend/src/`. Формат артефактов см. в
 [AGENTS.md](../../AGENTS.md#как-найти-готовые-результаты).
 
+При запуске с `--dataset bl` номера вопросов в **Quality by question** открывают
+завершённые сессии из `generated/bl_analysis/`. Ссылка появляется после обновления
+страницы, если есть и оценка, и архив. Флаг `--no-bl-analysis` отключает ссылки
+и API сессий для HTTP и Unix-сокета. Для других датасетов эта функция выключена.
+
 ## Поток данных
 
 1. `__main__.py` → `server.py:create_server` → `Dashboard` → `discovery.py:load_dataset`.

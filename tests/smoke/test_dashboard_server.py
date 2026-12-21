@@ -48,6 +48,37 @@ class DashboardServerTest(unittest.TestCase):
             self.dashboard = Dashboard("example", self.root / "generated")
         return self.dashboard.lookup("api/summary.json")
 
+    def test_bl_analysis_sessions(self):
+        generated = self.root / "generated"
+        self.run.parent.rename(generated / "bl")
+        analysis = generated / "bl_analysis"
+        raw = analysis / "requests/infer/0/raw"
+        raw.mkdir(parents=True)
+        with gzip.open(raw / "000004-id.json.gz", "wt") as stream:
+            json.dump({"request": {"headers": {"Authorization": "SECRET"},
+                                   "body": {"messages": [{"role": "user", "content": "Audit"}]}},
+                       "response": {"status": 200, "body": {"choices": [
+                           {"message": {"role": "assistant", "content": "5"}}]}}}, stream)
+        with patch.object(RAGDataset, "load_from_dir", return_value=self.dataset):
+            dashboard = Dashboard("bl", generated)
+            disabled = Dashboard("bl", generated, bl_analysis=False)
+            other = Dashboard("example", generated)
+        self.assertEqual(dashboard.lookup("api/summary.json")["bl_analysis"], [])
+        (analysis / "answers").mkdir()
+        (analysis / "answers/0.json").write_text('{"score": 5}')
+        self.assertEqual(dashboard.lookup("api/summary.json")["bl_analysis"], [0])
+        self.assertEqual(len(dashboard.lookup("api/bl_analysis/0.json")["requests"]), 1)
+        detail = dashboard.lookup("api/bl_analysis/0/1.json")
+        self.assertEqual(detail["reply"]["content"], "5")
+        self.assertNotIn("SECRET", json.dumps(detail))
+        for server in (disabled, other):
+            self.assertNotIn("bl_analysis", server.lookup("api/summary.json"))
+            for path in ("api/bl_analysis/0.json", "api/bl_analysis/0/1.json"):
+                with self.assertRaises(FileNotFoundError):
+                    server.lookup(path)
+        with self.assertRaises(FileNotFoundError):
+            dashboard.lookup("api/bl_analysis/1.json")
+
     def test_corpus_documents_and_question_highlights(self):
         docs = self.root / "datasets/example/docs"
         docs.mkdir(parents=True)

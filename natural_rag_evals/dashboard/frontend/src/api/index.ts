@@ -33,6 +33,7 @@ export async function engineLog(config: string, question: number | undefined, si
 }
 
 function logPath({ config, stage, question }: LogContext) {
+  if (stage === 'analysis') return 'api/bl_analysis/' + question
   const base = 'api/runs/' + encodeURIComponent(config) + '/'
   return base + (stage === 'index' ? 'index' : question + '/' + stage)
 }

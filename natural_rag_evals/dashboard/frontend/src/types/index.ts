@@ -27,6 +27,7 @@ export interface Summary {
   schema_version: number
   dataset: string
   questions: number[]
+  bl_analysis?: number[]
   runs: Run[]
   config_groups?: Record<string, string[]>
 }
@@ -49,7 +50,7 @@ export interface Answer {
   timing: { duration_ms: number | null; answer_ready_offset_ms: number | null; first_token_offset_ms: number | null } | null
 }
 
-export type Stage = 'index' | 'inference' | 'evaluation'
+export type Stage = 'index' | 'inference' | 'evaluation' | 'analysis'
 export interface RequestInfo {
   archive_name?: string
   question?: number
