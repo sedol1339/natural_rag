@@ -595,7 +595,7 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 })
 
 test('timings table shows TTFT, medians and an independent index duration scale', async () => {
-  const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'], Comparison: [config] }, runs: [
+  const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'], Comparison: ['third', config] }, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
     { ...run, config: 'third' },
     { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
@@ -617,8 +617,9 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Median'])
   const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
-  assert.equal(rows.length, 4)
-  assert.equal(rows[3].outerHTML, rows[0].outerHTML)
+  assert.equal(rows.length, 5)
+  assert.equal(rows[3].outerHTML, rows[2].outerHTML)
+  assert.equal(rows[4].outerHTML, rows[0].outerHTML)
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
   assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
   assert.equal(rows[1].querySelector('.mean').textContent.trim(), '101.00')
@@ -646,8 +647,9 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   assert.equal(find('.index-time'), null)
   assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
   const qualityRows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
-  assert.equal(qualityRows.length, 4)
-  assert.equal(qualityRows[3].outerHTML, qualityRows[0].outerHTML)
+  assert.equal(qualityRows.length, 5)
+  assert.equal(qualityRows[3].outerHTML, qualityRows[2].outerHTML)
+  assert.equal(qualityRows[4].outerHTML, qualityRows[0].outerHTML)
   find('.table-switch button:last-child').click()
   await wait(10)
   assert.equal(requests.filter(file => file === 'api/timings.json').length, 1)

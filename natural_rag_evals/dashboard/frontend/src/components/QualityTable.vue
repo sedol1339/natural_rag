@@ -13,8 +13,9 @@ const visibleRuns = computed(() => props.data.runs.filter(run => Object.keys(run
 
 const groups = computed(() => {
   const configs = props.data.config_groups ?? { Other: visibleRuns.value.map(run => run.config) }
+  const runsByConfig = new Map(visibleRuns.value.map(run => [run.config, run]))
   return Object.entries(configs).map(([name, members]) => ({
-    name, runs: visibleRuns.value.filter(run => members.includes(run.config)),
+    name, runs: members.map(config => runsByConfig.get(config)).filter(run => run !== undefined),
   })).filter(group => group.runs.length)
 })
 

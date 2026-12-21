@@ -116,14 +116,14 @@ def run_summary(run: Run) -> dict:
 def summary(results: Results) -> dict:
     path = PROJECT_ROOT / "engines/config_groups.json"
     config_groups = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    groups = {name: [] for name in config_groups}
+    groups = {
+        name: [config for config in dict.fromkeys(configs) if config in results.runs]
+        for name, configs in config_groups.items()
+    }
+    grouped = {config for configs in groups.values() for config in configs}
     for config in results.runs:
-        matches = [
-            name for name, configs in config_groups.items()
-            if config in configs
-        ]
-        for group in matches or ["Ungrouped"]:
-            groups.setdefault(group, []).append(config)
+        if config not in grouped:
+            groups.setdefault("Ungrouped", []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "runs": [run_summary(run) for run in results.runs.values()],

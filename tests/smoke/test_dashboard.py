@@ -35,20 +35,24 @@ class DashboardTest(unittest.TestCase):
             (directory / ".done").touch()
 
     def test_config_groups(self):
+        project = self.generated / "project"
+        path = project / "engines" / "config_groups.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({
+            "Dense": ["dense_512", "missing", "bm25"],
+            "Graph": ["lightrag", "hipporag"],
+        }))
         expected = {
-            "Dense & BM25 (Qwen 3.6 35B)": ["bm25", "bm25_rerank", "dense_512"],
-            "Graph (Qwen 3.6 35B)": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
-            "Agent (Qwen 3.6 35B)": ["agent_bash_thinking", "agent_dense_bash_tools"],
-            "Custom (Qwen 3.6 35B)": ["hierarchical"],
-            "Reference (other models & comparison)": ["agent_deepseek_4.1_bash", "agent_dense_bash_tools_judgeAstra", "agent_gpt_6_2_sol_bash_llms", "agent_qwen3_5_9b_bash", "nocorpus_gpt_6_3_astra"],
+            "Dense": ["dense_512", "bm25"],
+            "Graph": ["lightrag", "hipporag"],
             "Ungrouped": ["agent_deepseek_4x1_bash", "custom", "dense_new", "llms", "plain", "roc"],
         }
         for configs in expected.values():
             for config in configs:
                 self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
-        self.assertEqual(summary(results)["config_groups"], expected)
-        self.assertEqual(list(summary(results)["config_groups"]), list(expected))
+        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+            self.assertEqual(list(summary(results)["config_groups"].items()), list(expected.items()))
 
     def test_config_in_multiple_groups(self):
         project = self.generated / "project"
