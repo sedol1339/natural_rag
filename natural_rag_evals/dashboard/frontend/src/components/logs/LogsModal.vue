@@ -28,7 +28,6 @@ const archivePath = computed(() => {
   const filename = current.value?.archive_name
   if (!filename) return ''
   const { config, stage, question } = props.context
-  if (stage === 'analysis') return `generated/bl_analysis/requests/infer/${question}/raw/${filename}`
   const directory = stage === 'index' ? 'index' : `${stage === 'inference' ? 'infer' : 'evaluate'}/${question}`
   return `generated/${props.dataset}/${config}/requests/${directory}/raw/${filename}`
 })

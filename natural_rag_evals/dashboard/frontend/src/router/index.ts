@@ -24,11 +24,6 @@ export function link(tab: Tab, run?: Pick<Run, 'config'>, question?: number, log
   return '#/' + tab + (params.size ? '?' + params : '')
 }
 
-export function analysisLink(selection: Selection, index: number, message = 1) {
-  const base = link('results', selection.run, selection.question)
-  return base + (base.includes('?') ? '&' : '?') + 'logs=analysis&sample=' + index + '&message=' + message
-}
-
 export function corpusLink(selection: Selection, doc?: string, highlight = false) {
   const { tab, run, question, requestStage } = selection
   const base = link(tab, run, question, undefined, requestStage)
@@ -77,29 +72,20 @@ function resolvePage(data: Summary, path: string, params: URLSearchParams): Sele
     if (inference && hasLogs) {
       if (raw === null || !run.cells[Number(raw)] || params.get('logs') !== 'inference')
         return { ...base, error: 'Inference logs require a question with recorded requests.' }
-      return withLogs(data, { ...base, question: Number(raw) }, params)
+      return withLogs({ ...base, question: Number(raw) }, params)
     }
-    return hasLogs ? withLogs(data, base, params) : base
+    return hasLogs ? withLogs(base, params) : base
   }
   const question = raw === null ? data.questions.find(i => run.cells[i]) : Number(raw)
   if (question === undefined) return fail('No results for ' + run.config + '.')
   if (!run.cells[question]) return fail('Question ' + question + ' is unavailable for ' + run.config + '.')
-  return hasLogs ? withLogs(data, { tab, run, question }, params) : { tab, run, question }
+  return hasLogs ? withLogs({ tab, run, question }, params) : { tab, run, question }
 }
 
-function withLogs(data: Summary, base: Selection & { run: Run }, params: URLSearchParams): Selection {
+function withLogs(base: Selection & { run: Run }, params: URLSearchParams): Selection {
   const { run, question } = base
   const fail = (error: string) => ({ ...base, error })
   const stage = params.get('logs')
-  if (stage === 'analysis' && base.tab === 'results') {
-    const sample = params.get('sample') ?? ''
-    if (!/^\d+$/.test(sample) || !data.bl_analysis?.includes(Number(sample))) {
-      return fail('No analysis session for this question.')
-    }
-    const message = params.get('message') ?? '1'
-    if (!/^[1-9]\d*$/.test(message) || !Number.isSafeInteger(Number(message))) return fail('Invalid message number.')
-    return { ...base, logs: { config: 'bl_analysis', stage, question: Number(sample), request: 1, message: Number(message) } }
-  }
   if (!stage) return fail('Missing log stage.')
   if (stage !== 'index' && stage !== 'inference' && stage !== 'evaluation') {
     return fail('Unknown log stage “' + stage + '”.')

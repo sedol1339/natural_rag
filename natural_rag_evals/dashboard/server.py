@@ -15,26 +15,19 @@ from urllib.parse import unquote
 
 from natural_rag_evals.dashboard import api
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, load_dataset, index_artifacts, local_file, scan
-from natural_rag_evals.dashboard.logs import archives, attempt, index_waterfall, inference_page, request_list
+from natural_rag_evals.dashboard.logs import attempt, index_waterfall, inference_page, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
 
 
 class Dashboard:
-    def __init__(self, dataset: str, generated: Path, *, bl_analysis: bool = True):
+    def __init__(self, dataset: str, generated: Path):
         self.generated = generated.resolve()
-        self.analysis = self.generated / "bl_analysis" if bl_analysis and dataset == "bl" else None
         self.name = dataset
         self.dataset = load_dataset(dataset)
         self.results = None
         self.documents = sorted(self.dataset.documents)
         self.lock = Lock()
-
-    def analysis_session(self, index: int) -> Path | None:
-        if self.analysis is None or not local_file(self.analysis / f"answers/{index}.json"):
-            return None
-        directory = self.analysis / "requests/infer" / str(index)
-        return directory if archives(directory) else None
 
     def read(self, name: str) -> bytes:
         if name == "index.html" or re.fullmatch(r"assets/index-[a-zA-Z0-9_-]+\.(?:js|css)", name):
@@ -55,16 +48,7 @@ class Dashboard:
                     self.results = scan(self.name, self.dataset, self.generated)
                 results = self.results
                 if name == "api/summary.json":
-                    summary = api.summary(results)
-                    if self.analysis is not None:
-                        summary["bl_analysis"] = [i for i in summary["questions"] if self.analysis_session(i)]
-                    return summary
-
-        if match := re.fullmatch(r"api/bl_analysis/([0-9]{1,9})(?:/([0-9]{1,9}))?\.json", name):
-            index = int(match[1])
-            if index not in results.question_indices or not (directory := self.analysis_session(index)):
-                raise FileNotFoundError
-            return attempt(directory, int(match[2])) if match[2] else request_list(directory)
+                    return api.summary(results)
 
         if name == "api/corpus.json":
             return {"documents": self.documents}
@@ -182,9 +166,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def create_server(
     dataset: str, port: int, *, host: str = "127.0.0.1", generated: Path = PROJECT_ROOT / "generated",
-    bl_analysis: bool = True,
 ) -> ThreadingHTTPServer:
-    dashboard = Dashboard(dataset, generated, bl_analysis=bl_analysis)
+    dashboard = Dashboard(dataset, generated)
     return ThreadingHTTPServer((host, port), partial(Handler, dashboard=dashboard))
 
 
@@ -194,7 +177,6 @@ class DashboardUnixServer(ThreadingUnixStreamServer):
 
 def create_unix_server(
     dataset: str, socket_path: Path, *, generated: Path = PROJECT_ROOT / "generated",
-    bl_analysis: bool = True,
 ) -> DashboardUnixServer:
-    dashboard = Dashboard(dataset, generated, bl_analysis=bl_analysis)
+    dashboard = Dashboard(dataset, generated)
     return DashboardUnixServer(str(socket_path), partial(Handler, dashboard=dashboard))

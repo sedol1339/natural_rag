@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import { analysisLink, link, type Selection } from '../router'
+import { link, type Selection } from '../router'
 import type { Summary, Score, Run, TimingSummary } from '../types'
 import { timings } from '../api'
 
@@ -183,11 +183,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
         <th>Pipeline</th>
         <th v-if="showTimings" class="index-time">Index</th>
         <th class="mean">{{ showTimings ? 'Median' : 'Mean' }}</th>
-        <th v-for="i in data.questions" :key="i">
-          <a v-if="!showTimings && data.bl_analysis?.includes(i)" :href="analysisLink(selection, i)"
-             aria-haspopup="dialog" :title="`Open BL analysis for question #${i}`">{{ i }}</a>
-          <template v-else>{{ i }}</template>
-        </th>
+        <th v-for="i in data.questions" :key="i">{{ i }}</th>
       </tr></thead>
       <tbody v-for="group in groups" :key="group.name">
         <tr class="group-heading">
@@ -230,7 +226,6 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 
 
 <style scoped>
-.matrix thead a { color: #1556a2; text-decoration: underline; text-underline-offset: 2px }
 .matrix-heading, .table-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
 .table-switch { gap: 4px }
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
