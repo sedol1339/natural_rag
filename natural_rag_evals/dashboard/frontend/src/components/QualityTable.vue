@@ -117,6 +117,20 @@ function noMeasurement(run: Run, question: number) {
   return showTimings.value ? ttft(run, question) === null : !run.cells[question]?.score
 }
 
+watch([viewport, showTimings], ([box, timing], _, cleanup) => {
+  if (!box || timing) return
+  const pipeline = box.querySelector<HTMLElement>('thead th')!
+  const updateOffset = () => {
+    box.style.setProperty('--quality-pipeline-width', `${pipeline.getBoundingClientRect().width}px`)
+  }
+  updateOffset()
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(updateOffset)
+    observer.observe(pipeline, { box: 'border-box' })
+    cleanup(() => observer.disconnect())
+  }
+}, { flush: 'post' })
+
 watch([() => props.selection.run, () => props.selection.question, viewport, showTimings], () => {
   if (props.selection.question === undefined || !viewport.value) return
   const box = viewport.value
@@ -221,6 +235,13 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .matrix .group-heading th { padding-block: 4px; font-weight: 750; color: #334155 }
 .matrix .group-heading td { border-left: 0 }
 .matrix tbody:not(:last-child) tr:last-child > * { border-bottom: 1px solid var(--line) }
+.matrix:not(.timing-matrix) table { width: max-content }
+.matrix:not(.timing-matrix) tr > :first-child {
+  width: auto; min-width: 20px; max-width: none; padding-inline: 10px;
+}
+.matrix:not(.timing-matrix) .mean {
+  left: var(--quality-pipeline-width, 0px); min-width: 20px; padding-inline: 10px;
+}
 .timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 30px }
 .timing-matrix table {
   table-layout: fixed;
