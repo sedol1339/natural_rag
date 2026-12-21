@@ -39,7 +39,7 @@ class DashboardTest(unittest.TestCase):
             "Graph (Qwen 3.6 35B)": ["fast_graphrag", "hipporag", "lightrag", "nano_graphrag", "ragu_local_30k", "wikontic"],
             "Agent (Qwen 3.6 35B)": ["agent_bash_thinking", "agent_dense_bash_tools"],
             "Custom (Qwen 3.6 35B)": ["hierarchical"],
-            "Reference (other models & comparison)": ["agent_deepseek_bash", "agent_gpt_bash", "agent_qwen3_bash", "nocorpus_gpt"],
+            "Reference (other models & comparison)": ["agent_deepseek_bash", "agent_dense_bash_tools_judge", "agent_dense_bash_tools_judge_alt", "agent_gpt_bash", "agent_gpt_bash_judge", "agent_qwen3_bash", "nocorpus_gpt"],
             "Other": ["custom"],
         }
         for configs in expected.values():
