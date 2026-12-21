@@ -3,6 +3,7 @@
 import os
 from argparse import BooleanOptionalAction
 from dataclasses import dataclass, field
+from functools import partial
 
 from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
 
@@ -44,6 +45,7 @@ EXTRACTION_RESPONSE_FORMAT = {
 
 def add_model_arguments(parser):
     parser.add_argument("--query-mode", default=os.environ.get("QUERY_MODE", "naive"))
+    parser.add_argument("--native-rerank-model", help="Reranker model served at the OpenAI base URL.")
     parser.add_argument(
         "--structured-extraction", action="store_true",
         help="Constrain entity and relationship extraction with an OpenAI JSON schema.",
@@ -83,6 +85,7 @@ class ModelSettings:
     max_parallel_insert: int
     structured_extraction: bool = False
     extraction_timeout: int | None = None
+    native_rerank_model: str | None = None
 
     @classmethod
     def from_args(cls, args):
@@ -124,6 +127,17 @@ def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
             **kwargs,
         )
 
+    rerank_model_func = None
+    if settings.native_rerank_model:
+        from lightrag.rerank import generic_rerank_api
+
+        rerank_model_func = partial(
+            generic_rerank_api,
+            model=settings.native_rerank_model,
+            base_url=settings.openai_base_url.rstrip("/") + "/rerank",
+            api_key=settings.openai_api_key,
+        )
+
     return LightRAGPipeline(
         working_dir=index_dir,
         llm_model_func=complete,
@@ -134,6 +148,8 @@ def open_pipeline(index_dir, settings, *, workspace=None, user_prompt=None):
         user_prompt=user_prompt,
         max_parallel_insert=settings.max_parallel_insert,
         enable_llm_cache=settings.llm_cache,
+        enable_rerank=rerank_model_func is not None,
+        rerank_model_func=rerank_model_func,
         structured_extraction=settings.structured_extraction,
         extraction_timeout=settings.extraction_timeout,
         workspace=workspace,

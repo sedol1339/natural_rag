@@ -67,6 +67,14 @@ runs/all_experiments.sh lightrag_global bl_medium
 runs/all_experiments.sh lightrag_mix bl_medium
 ```
 
+Конфиг `lightrag_mix_rerank` дополнительно подключает Qwen3-Reranker-0.6B
+через `--native-rerank-model`. LightRAG ранжирует объединённые текстовые
+чанки графового и векторного ретрива перед формированием контекста ответа.
+
+```bash
+runs/all_experiments.sh lightrag_mix_rerank bl_medium
+```
+
 ## Инференс с llms.txt
 
 Конфиг `lightrag_hybrid_llms` использует готовые индексы `lightrag_hybrid` и `llms`

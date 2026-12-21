@@ -41,6 +41,10 @@ class Provider(BaseHTTPRequestHandler):
                 vector = [1.0, 0.1, 0.1] if "observatory" in content.lower() else [0.1, 1.0, 0.1]
                 data.append({"index": index, "object": "embedding", "embedding": vector})
             result = {"object": "list", "model": request["model"], "data": data}
+        elif self.path == "/v1/rerank":
+            results = [{"index": i, "relevance_score": 1.0 / (i + 1)}
+                       for i in range(len(request["documents"]))]
+            result = {"results": results[:request.get("top_n")]}
         elif self.path == "/v1/chat/completions":
             message = request["messages"][-1]["content"]
             if message in EXPECTED:
@@ -93,7 +97,7 @@ def run(args, env, cwd):
 
 
 @contextmanager
-def api_server(index, env, cwd):
+def api_server(index, env, cwd, *engine_args):
     # Allocate an unused port for the child process (or the Linux container).
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -110,12 +114,12 @@ def api_server(index, env, cwd):
         command = [
             "docker", "run", "--rm", "--name", name, "--network", "host",
             "--mount", f"type=bind,src={index},dst=/index", *flags, image,
-            "--host", "127.0.0.1", "--port", str(port),
+            "--host", "127.0.0.1", "--port", str(port), *engine_args,
         ]
     else:
         command = [
             ENGINE_PYTHON, str(ENGINE / "serve.py"), "--index-dir", str(index),
-            "--port", str(port),
+            "--port", str(port), *engine_args,
         ]
     with TemporaryDirectory() as logs:
         log_path = Path(logs) / "server.log"
@@ -229,6 +233,19 @@ class LightRAGAPITest(unittest.TestCase):
                 for i in range(len(EXPECTED))
             ]
             self.assertEqual(answers, list(EXPECTED.values()))
+            self.assertFalse(any(path == "/v1/rerank" for path, _ in stub.calls))
+
+            question = next(iter(EXPECTED))
+            with api_server(index, env, cwd, "--query-mode", "mix", "--native-rerank-model", "fixed-reranker") as client:
+                self.assertEqual(client.health(), ready)
+                answer = client.answer(ready["index_id"], question, {})
+                self.assertEqual(answer["answer"], EXPECTED[question])
+            calls = [body for path, body in stub.calls if path == "/v1/rerank"]
+            self.assertTrue(calls)
+            self.assertEqual(calls[-1]["model"], "fixed-reranker")
+            self.assertEqual(calls[-1]["query"], question)
+            self.assertTrue(calls[-1]["documents"])
+            self.assertEqual((index / "manifest.json").read_bytes(), manifest)
 
 
 if __name__ == "__main__":

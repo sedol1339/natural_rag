@@ -45,6 +45,7 @@ class LightRAGPipeline:
         workspace: str | None = None,
         structured_extraction: bool = False,
         extraction_timeout: int | None = None,
+        rerank_model_func: Callable | None = None,
     ):
         from lightrag import LightRAG
 
@@ -60,6 +61,8 @@ class LightRAGPipeline:
             'tokenizer': tokenizer,
         }
         lightrag_parameters = inspect.signature(LightRAG).parameters
+        if rerank_model_func is not None:
+            rag_kwargs['rerank_model_func'] = rerank_model_func
         if workspace is not None:
             rag_kwargs['workspace'] = workspace
         if structured_extraction or extraction_timeout is not None:

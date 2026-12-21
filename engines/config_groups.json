@@ -25,6 +25,7 @@
     "lightrag_hybrid_roc",
     "lightrag_local",
     "lightrag_mix",
+    "lightrag_mix_rerank",
     "nano_graphrag",
     "ragu_local_12k",
     "ragu_local_30k",
