@@ -26,9 +26,14 @@ If evidence is insufficient, say so. Return the final answer as plain text."""
 PROMPT_PRESETS = {
     "default": SYSTEM,
     "lightrag": SYSTEM + """
-Begin by extracting relevant keywords from the user's question and performing both
-local vector search (graph_local) and global vector search (graph_global).
-Use the extracted keywords as terms and request 40 results (top_n=40) from each tool.
+Begin by extracting two distinct types of keywords from the user's question:
+1. high_level_keywords: for overarching concepts or themes, capturing user's core intent,
+the subject area, or the type of question being asked.
+2. low_level_keywords: for specific entities or details, identifying the specific entities,
+proper nouns, technical jargon, product names, or concrete items.
+Perform local vector search (graph_local) with low_level_keywords as terms and global
+vector search (graph_global) with high_level_keywords as terms.
+Request 40 results (top_n=40) from each tool.
 Perform both searches before proceeding with graph traversal or answering.""",
 }
 
