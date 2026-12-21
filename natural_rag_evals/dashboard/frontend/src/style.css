@@ -42,7 +42,7 @@ thead th { background: #f2f5f8 }
 .current { background: #eef5ff }
 .matrix { --pipeline: clamp(128px, 22vw, 350px); max-height: 50vh }
 .matrix table { font-variant-numeric: tabular-nums; color: #212529; text-align: center; line-height: 1.2 }
-.matrix th, .matrix td { padding: 0; min-width: 44px; vertical-align: middle; white-space: nowrap }
+.matrix th, .matrix td { padding: 0; min-width: 20px; vertical-align: middle; white-space: nowrap }
 .matrix th { padding: 1px 0; background: #f8f9fa }
 .matrix tr > :first-child { position: sticky; left: 0; width: var(--pipeline); min-width: var(--pipeline); max-width: var(--pipeline); text-align: left; padding-left: 12px; overflow: hidden; text-overflow: ellipsis; z-index: 1 }
 .matrix .mean { position: sticky; left: var(--pipeline); min-width: 68px; background: #f8f9fa; font-weight: 650; z-index: 1; box-shadow: 2px 0 4px #17233914 }
