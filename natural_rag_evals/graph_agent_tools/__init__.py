@@ -206,13 +206,14 @@ class LightRAGSearch:
         ):
             raise ValueError("entity_names must be a nonempty list of nonblank strings")
         return [
-            self.read_node(entity_name=name)
-            if name in self.graph else {"name": name, "error": f"unknown LightRAG entity: {name!r}"}
+            self.read_node(entity_name=resolved)
+            if (resolved := self._find_entity(name)) is not None
+            else {"name": name, "error": f"unknown LightRAG entity: {name!r}"}
             for name in entity_names
         ]
 
     def read_node(self, *, entity_name: str) -> dict:
-        self._require_entity(entity_name)
+        entity_name = self._require_entity(entity_name)
         return {
             "name": entity_name,
             "description": self._node_description(entity_name),
@@ -226,14 +227,14 @@ class LightRAGSearch:
         }
 
     def read_edge(self, *, source: str, target: str) -> dict[str, str]:
-        self._require_entity(source)
-        self._require_entity(target)
+        source = self._require_entity(source)
+        target = self._require_entity(target)
         if not self.graph.has_edge(source, target):
             raise ValueError(f"no LightRAG edge between {source!r} and {target!r}")
         return {"source": source, "target": target, "description": self._edge_description(source, target)}
 
     def read_node_chunks(self, *, entity_name: str) -> list[str]:
-        self._require_entity(entity_name)
+        entity_name = self._require_entity(entity_name)
         remaining = MAX_CHUNK_CHARS
         texts = []
         for chunk_id in self._node_chunk_ids(entity_name):
@@ -303,11 +304,24 @@ class LightRAGSearch:
             raise ValueError(f"missing LightRAG text chunk store: {path}")
         return json.loads(path.read_bytes())
 
-    def _require_entity(self, name: str) -> None:
+    def _find_entity(self, name: str) -> str | None:
+        if name in self.graph:
+            return name
+        if len(name) >= 2 and (name[0], name[-1]) in (
+            ('"', '"'), ("'", "'"), ("«", "»"), ("“", "”"), ("‘", "’"),
+        ):
+            unquoted = name[1:-1]
+            if unquoted in self.graph:
+                return unquoted
+        return None
+
+    def _require_entity(self, name: str) -> str:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("entity_name must be a nonblank string")
-        if name not in self.graph:
+        resolved = self._find_entity(name)
+        if resolved is None:
             raise ValueError(f"unknown LightRAG entity: {name!r}")
+        return resolved
 
     def _search(
         self, name: str, *, terms: list[str], top_n: int = DEFAULT_TOP_N,
