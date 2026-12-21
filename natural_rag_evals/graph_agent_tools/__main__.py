@@ -9,7 +9,7 @@ from xml.etree.ElementTree import ParseError
 import networkx as nx
 from openai import OpenAI, OpenAIError
 
-from natural_rag_evals.graph_cli import (
+from natural_rag_evals.graph_agent_tools import (
     DEFAULT_TEXT_TOP_N, DEFAULT_TOP_N, READ_CHUNKS_TOOL, READ_EDGE_TOOL, READ_NODE_TOOL, TEXT_SEARCH_TOOL,
     LightRAGSearch, TOOL_DESCRIPTIONS,
 )
