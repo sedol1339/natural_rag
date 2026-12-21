@@ -195,7 +195,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   window.close()
 })
 
-test('JSON replies toggle between original text and indented JSON', async () => {
+test('JSON dialogue steps toggle between original text and indented JSON', async () => {
   const hash = link('indexing', run) + '&logs=index&request=1&message=4'
   const snapshot = { ...data, runs: [{ ...run, index: { requests: 1 } }] }
   const raw = '{"items":[1,2]}'
@@ -204,7 +204,7 @@ test('JSON replies toggle between original text and indented JSON', async () => 
     if (file === 'api/summary.json') return snapshot
     if (file.endsWith('/index/pages/0.json')) return { requests: [{}] }
     if (file.endsWith('/index/1.json')) return {
-      messages: [{ role: 'user', content: raw }, { role: 'assistant', content: '{invalid}' },
+      messages: [{ role: 'tool', content: raw }, { role: 'assistant', content: '{invalid}' },
         { role: 'assistant', content: fenced }],
       choices: 1, reply: { role: 'assistant', content: raw },
     }
@@ -229,11 +229,15 @@ test('JSON replies toggle between original text and indented JSON', async () => 
   button().click()
   await wait(0)
   assert.equal(find('article pre').textContent, JSON.stringify([1, 2], null, 2))
-  for (const step of [1, 2]) {
-    find('.steps button:nth-child(' + step + ')').click()
-    await wait(0)
-    assert.equal(button(), null)
-  }
+  find('.steps button:nth-child(1)').click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, raw)
+  button().click()
+  await wait(0)
+  assert.equal(find('article pre').textContent, JSON.stringify({ items: [1, 2] }, null, 2))
+  find('.steps button:nth-child(2)').click()
+  await wait(0)
+  assert.equal(button(), null)
   window.close()
 })
 

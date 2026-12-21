@@ -11,7 +11,7 @@ const selected = computed(() => steps.value[props.number - 1])
 const showPretty = ref(false)
 const formatted = computed(() => {
   const step = selected.value
-  if (step?.role !== 'assistant') return null
+  if (!step) return null
   const text = step.text.trim()
   const fenced = /^`{3}(?:json)?([\s\S]*)`{3}$/i.exec(text)
   const json = fenced?.[1].trim() ?? text
