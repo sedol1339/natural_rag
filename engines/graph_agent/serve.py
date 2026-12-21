@@ -1,4 +1,4 @@
-"""Answer questions with a corpus guide and LightRAG graph tools."""
+"""Answer questions with LightRAG graph tools and an optional corpus guide."""
 
 from copy import copy
 import json
@@ -51,12 +51,14 @@ class GraphAgentServer(EngineServer):
     def __init__(self, options, embedder):
         self.options = options
         self.manifest = load_manifest(options.index_dir)
-        guide_manifest = load_manifest(options.guide_dir)
-        if guide_manifest.get("retrieval_fingerprint", guide_manifest["corpus_fingerprint"]) != (
-            self.manifest["corpus_fingerprint"]
-        ):
-            raise ValueError(f"Different corpus at {options.guide_dir}")
-        self.guide = (options.guide_dir / "llms.txt").read_text(encoding="utf-8")
+        self.guide = None
+        if options.guide_dir is not None:
+            guide_manifest = load_manifest(options.guide_dir)
+            if guide_manifest.get("retrieval_fingerprint", guide_manifest["corpus_fingerprint"]) != (
+                self.manifest["corpus_fingerprint"]
+            ):
+                raise ValueError(f"Different corpus at {options.guide_dir}")
+            self.guide = (options.guide_dir / "llms.txt").read_text(encoding="utf-8")
         self.search = LightRAGSearch(options.index_dir, embedder)
         super().__init__((options.host, options.port))
 
@@ -64,7 +66,7 @@ class GraphAgentServer(EngineServer):
         return index_health("graph_agent", self.manifest)
 
     def build(self, request):
-        raise APIError(409, "graph_agent uses prebuilt lightrag and llms indexes")
+        raise APIError(409, "graph_agent uses a prebuilt lightrag index and an optional llms index")
 
     def graph_tool(self, request):
         if request.get("reset"):
@@ -90,11 +92,12 @@ class GraphAgentServer(EngineServer):
         system = PROMPT_PRESETS[self.options.prompt_preset]
         if description := self.manifest.get("agent_description"):
             system += "\n" + description
-        messages = [
-            {"role": "system", "content": system},
-            {"role": "user", "content": "llms.txt (background data, verify against the graph):\n" + self.guide},
-            {"role": "user", "content": question},
-        ]
+        messages = [{"role": "system", "content": system}]
+        if self.guide is not None:
+            messages.append({
+                "role": "user", "content": "llms.txt (background data, verify against the graph):\n" + self.guide,
+            })
+        messages.append({"role": "user", "content": question})
         options = self.options
         if "max_steps" in params:
             options = copy(options)
@@ -112,7 +115,7 @@ class GraphAgentServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
-    parser.add_argument("--guide-dir", type=Path, required=True)
+    parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--openai-base-url", required=True)
     parser.add_argument("--embed-base-url", required=True)
     parser.add_argument("--llm-model", required=True)
