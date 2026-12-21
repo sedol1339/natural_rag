@@ -183,11 +183,18 @@ def run_http_command(args: argparse.Namespace) -> None:
     }
 
     document_ids = {doc["id"] for doc in documents}
+    selected = getattr(args, "question_indices", None)
+    if selected is not None:
+        if len(set(selected)) != len(selected) or any(i < 0 or i >= len(dataset.questions) for i in selected):
+            raise ValueError("Invalid or duplicate question indices")
     # Keep the original question index so offline evaluation can use the full dataset.
     questions = [
         (i, question) for i, question in enumerate(dataset.questions)
-        if all(source.doc_id in document_ids for source in question.relevant or ())
+        if (selected is None or i in selected)
+        and all(source.doc_id in document_ids for source in question.relevant or ())
     ][:args.limit_questions]
+    if selected is not None and {i for i, _ in questions} != set(selected):
+        raise ValueError("Some selected questions do not match the selected documents")
     if not questions:
         raise ValueError("No questions match the selected documents")
 
@@ -201,6 +208,8 @@ def run_http_command(args: argparse.Namespace) -> None:
         validate_public_params(question_params)
     if sources:
         manifest["index_sources"] = ids
+    if selected is not None:
+        manifest["question_indices"] = selected
     manifest["question_params_fingerprint"] = fingerprint(question_params)
 
     answers_dir = args.answers_dir
@@ -260,7 +269,10 @@ def main(argv: list[str] | None = None) -> int:
         if command == "infer":
             add_answers_argument(subcommand)
             subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
-            subcommand.add_argument("--limit-questions", type=parse_limit)
+            selection = subcommand.add_mutually_exclusive_group()
+            selection.add_argument("--limit-questions", type=parse_limit)
+            selection.add_argument("--question-indices", nargs="+", type=int,
+                                   help="Original zero-based question indices (use a separate output directory)")
             subcommand.add_argument("--question-params", type=Path,
                                     help="JSON object of parameter overrides by original question index")
             subcommand.set_defaults(index_timeout=600)
