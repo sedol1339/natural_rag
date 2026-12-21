@@ -144,7 +144,7 @@ if __name__ == "__main__":
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
         owners = ("plain", "dense_512", "bm25", "llms", "roc")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep",
-                     "agent_python", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
+                     "agent_python", "agent_comb_bash_tools", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -167,7 +167,9 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
-            if mode.startswith("agent_dense"):
+            if mode == "agent_comb_bash_tools":
+                assert all("rerank_score" in c for t in traces for c in t["context"])
+            if mode.startswith(("agent_dense", "agent_comb")):
                 assert all(len(t["context"]) == 10 for t in traces)
                 assert all(c["file"].startswith("docs/") for t in traces for c in t["context"])
         assert not (root / "bm25/index/docs").exists()

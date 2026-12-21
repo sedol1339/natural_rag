@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from components.bm25 import BM25Server
 from components.dense import DenseServer
 from components.agent import AgentServer
 
@@ -50,6 +51,29 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertEqual(json.loads(first.args[1][1]["content"].split("\n", 1)[1]), context)
                 self.assertEqual(first.args[1][2]["content"], "which?")
                 self.assertEqual(sandbox.return_value.call_count, 2)
+            # The lexical match enters the candidate pool and wins after reranking.
+            opts.bm25_dir = root / "bm25"
+            opts.rerank_model = "reranker"
+            with BM25Server(Namespace(**{**vars(opts), "index_dir": opts.bm25_dir})) as server:
+                server.build(dict(documents=[dict(doc, metadata={}) for doc in docs], params={}))
+            embed.side_effect = [np.array([[1, 0]])]
+            with AgentServer(opts) as server, patch.object(server.agents, "run", return_value={}) as run:
+                with patch("openai.OpenAI.post") as post:
+                    post.side_effect = lambda path, **kw: {"results": [
+                        {"index": i, "relevance_score": float(text.endswith("10"))}
+                        for i, text in enumerate(kw["body"]["documents"])
+                    ]}
+                    result = server.answer(dict(index_id=index["index_id"], question="9 10", params={}))
+                context = result["extra"]["context"]
+                self.assertEqual(post.call_args_list[0].kwargs["body"]["documents"][0], "Document 9")
+                self.assertEqual(len(context), 10)
+                self.assertEqual(context[0]["file"], "docs/sub/10.md")
+                self.assertIn("bm25_score", context[0])
+                self.assertIn("dense_score", context[0])
+                self.assertEqual(context[0]["rerank_score"], 1)
+                self.assertEqual(sum(len(c.kwargs["body"]["documents"]) for c in post.call_args_list), 12)
+                self.assertEqual(json.loads(run.call_args.kwargs["background"][0].split("\n", 1)[1]), context)
+                self.assertTrue(run.call_args.kwargs["require_first_tool"])
             manifest = opts.dense_dir / "index/manifest.json"
             data = json.loads(manifest.read_text())
             data["corpus_fingerprint"] = "other"

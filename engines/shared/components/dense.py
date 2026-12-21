@@ -26,7 +26,7 @@ from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
 from natural_rag_evals.rest_api_rag.corpus import read_documents
-from components.hybrid import open_bm25, open_bm25_database, hybrid_search
+from components.hybrid import open_bm25, open_bm25_database, retrieve
 from components.models import Models
 from components.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
@@ -178,14 +178,11 @@ class DenseServer(EngineServer):
             raise ValueError("question must be a non-empty string")
         started = perf_counter()
         try:
-            rerank = self.models.settings.rerank_model is not None
-            candidate_count = max(self.rerank_candidates, top_k) if rerank else top_k
-            if self.bm25 is not None:
-                matches = hybrid_search(self.bm25, self.retriever, self.index, question, candidate_count)
-            else:
-                matches = self.retriever.search(self.index, question, candidate_count)
-            if rerank:
-                matches = self.models.rerank(question, matches, top_k)
+            matches = retrieve(
+                self.retriever, self.index, question, top_k, bm25=self.bm25,
+                rerank=self.models.rerank if self.models.settings.rerank_model else None,
+                rerank_candidates=self.rerank_candidates,
+            )
             answer = self.models.answer(
                 question, matches, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
                 guide=self.guide,

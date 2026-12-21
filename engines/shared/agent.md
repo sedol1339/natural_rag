@@ -45,6 +45,7 @@ stop_rest_api
 | agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
+| agent_comb_bash_tools | как agent_bash_tools, с топ-10 чанков Dense + BM25 после реранкинга |
 | agent_dense_bash_tools_llms | как agent_dense_bash_tools, с введением llms.txt |
 | agent_dense_bash_tools_roc | как agent_dense_bash_tools_llms, с тематическими сводками в roc/ |
 | agent_python | bash и отдельный вызов python |
@@ -59,6 +60,12 @@ stop_rest_api
 Для каждого вопроса `--dense-top-k 10` добавляет в промпт до десяти чанков
 с путями к файлам. Они сохраняются в `extra.context`. После перезапуска
 движок загружает готовые векторы.
+
+[agent_comb_bash_tools](configs/agent_comb_bash_tools.sh) использует индексы
+`plain`, `dense_512` и `bm25`. Как в `dense_512_bm25_rerank`, Dense и BM25
+отбирают по 30 чанков. После объединения по RRF до 30 кандидатов поступают
+в `Qwen3-Reranker-0.6B`. Агент получает 10 лучших чанков с путями к файлам
+до первого обязательного вызова Bash. Выдача сохраняется в `extra.context`.
 
 Для Qwen3.5-9B через OpenRouter подключите `engines/shared/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте

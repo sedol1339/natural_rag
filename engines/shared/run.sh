@@ -14,6 +14,10 @@ run_agent_api() {
   while (( $# )); do
     case $1 in
       --tools) SANDBOX_TOOLS=$2; shift ;;
+      --rerank-model)
+        serve_models vllm "$2-BF16" || return
+        args+=("$1" "$2")
+        shift ;;
       --dense-top-k)
         serve_models vllm gte-multilingual-base-FP16 || return
         args+=(--dense-dir /dense --dense-top-k "$2" --embed-base-url "$LLM_PROXY_URL/v1" --embed-model gte-multilingual-base)

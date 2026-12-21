@@ -3,6 +3,7 @@
 import sqlite3
 
 from natural_rag_evals.rest_api_rag.bm25 import search_passages
+from natural_rag_evals.rest_api_rag.passages import RERANK_CANDIDATES
 
 
 RRF_K = 60
@@ -20,6 +21,15 @@ def open_bm25(root, dense):
 
 def open_bm25_database(path):
     return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
+
+
+def retrieve(retriever, index, question, top_k, *, bm25=None, rerank=None, rerank_candidates=RERANK_CANDIDATES):
+    depth = max(rerank_candidates, top_k) if rerank else top_k
+    if bm25 is not None:
+        matches = hybrid_search(bm25, retriever, index, question, depth)
+    else:
+        matches = retriever.search(index, question, depth)
+    return rerank(question, matches, top_k) if rerank else matches
 
 
 def hybrid_search(db, retriever, index, question, top_k):

@@ -1,6 +1,6 @@
 """Agent with sandboxed tools and optional corpus augmentation."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import json
 import os
 from pathlib import Path
@@ -19,6 +19,8 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
 
+from components.hybrid import open_bm25, retrieve
+from components.models import Models
 from components.corpus import document_paths, filename, write_documents
 from components.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
@@ -49,6 +51,8 @@ class AgentServer(EngineServer):
             self.resources = resources.pop_all()
 
     def _open_index(self, options, resources):
+        self.bm25 = None
+        self.rerank = None
         self.retriever = None
         self.dense_index = None
         if getattr(options, "dense_top_k", None):
@@ -79,6 +83,10 @@ class AgentServer(EngineServer):
                        if key != "embed_base_url"):
                     raise ValueError("Incompatible dense settings")
                 self.dense_index = DenseIndex.load(path, dense)
+                if getattr(options, "bm25_dir", None):
+                    self.bm25 = resources.enter_context(closing(open_bm25(options.bm25_dir, dense)))
+                if getattr(options, "rerank_model", None):
+                    self.rerank = Models(resources, options).rerank
                 files = {}
                 with (self.root / "catalog.jsonl").open(encoding="utf-8") as catalog:
                     for line in catalog:
@@ -159,9 +167,12 @@ class AgentServer(EngineServer):
         context = None
         if self.retriever:
             try:
-                context = self.retriever.search(self.dense_index, question, self.options.dense_top_k)
+                context = retrieve(
+                    self.retriever, self.dense_index, question, self.options.dense_top_k,
+                    bm25=self.bm25, rerank=self.rerank,
+                )
             except Exception as exc:
-                raise APIError(502, f"Dense retrieval failed ({type(exc).__name__})") from exc
+                raise APIError(502, f"Agent retrieval failed ({type(exc).__name__})") from exc
         system = SYSTEM
         if not self.options.no_description and self.manifest.get("agent_description"):
             system += "\n" + self.manifest["agent_description"]
@@ -196,6 +207,8 @@ def main(argv):
     parser.add_argument("--dense-top-k", type=int, help="Retrieve passages before the first tool call")
     parser.add_argument("--mode", choices=["agent", "plain", "llms", "roc"], default="agent")
     parser.add_argument("--dense-dir", type=Path)
+    parser.add_argument("--bm25-dir", type=Path)
+    parser.add_argument("--rerank-model")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--roc", action="store_true")
     parser.add_argument("--no-description", action="store_true")
@@ -221,6 +234,8 @@ def main(argv):
         parser.error("--dense-top-k and --dense-dir must be set together")
     if args.roc_iterations is not None and (args.roc_iterations < 1 or not args.guide_model):
         parser.error("ROC requires --guide-model and positive --roc-iterations")
+    if (args.bm25_dir or args.rerank_model) and not args.dense_dir:
+        parser.error("--bm25-dir and --rerank-model require dense retrieval")
     if args.dense_top_k is not None:
         if args.dense_top_k < 1:
             parser.error("dense-top-k must be positive")
