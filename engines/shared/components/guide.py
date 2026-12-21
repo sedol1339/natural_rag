@@ -26,7 +26,7 @@ Hard limit: {MAX_CHARS} Unicode characters including spaces."""
 def guide_options(options):
     model = copy(options)
     model.llm_model = options.guide_model
-    model.max_completion_tokens = None
+    model.max_completion_tokens = 65536
     model.model_timeout = max(600, model.model_timeout)
     model.retry_in_flight_budget = bool(getattr(options, "roc_iterations", None))
     model.tools = ["bash"]
