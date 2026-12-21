@@ -1,10 +1,14 @@
+from argparse import Namespace
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+import numpy as np
 
 from components.corpus import document_paths, write_documents
-from components.dense import load_roc_corpus
+from components.dense import DenseServer, load_roc_corpus
 from components.sources import retrieval_fingerprint
 from natural_rag_evals.rest_api_rag.protocol import fingerprint
 
@@ -64,3 +68,33 @@ class DenseRocTest(unittest.TestCase):
         (self.roc / ".done").unlink()
         with self.assertRaisesRegex(ValueError, "Invalid document index"):
             self.load()
+
+    @patch("components.models.Models.answer", return_value="answer")
+    @patch("components.models.Models.rerank", side_effect=lambda q, matches, k: matches[:k])
+    @patch("natural_rag_evals.rest_api_rag.dense.DenseRetriever.embed")
+    def test_hybrid_roc_after_restart(self, embed, rerank, answer):
+        embed.side_effect = [np.array([[1., 0.], [0., 1.]]), np.array([[1., 0.]])]
+        settings = Namespace(
+            plain_dir=self.plain, roc_dir=self.roc, guide_dir=None, bm25_dir=None,
+            build_bm25=True, top_k=30, rerank_candidates=100, no_description=False,
+            openai_base_url="http://localhost/v1", openai_api_key="test", answer_model="answer",
+            rerank_model="rerank", embed_base_url="http://localhost/v1", embed_api_key="test",
+            embed_model="embed", embed_query_prefix="", chunk_size=512, chunk_overlap=64,
+        )
+        root = self.plain.parent / "output"
+        original = dict(id="1", title="Title", text="one\ntwo", metadata={})
+        with DenseServer(("127.0.0.1", 0), root, settings) as server:
+            result = server.build(dict(documents=[original], params={}))
+            self.assertEqual(result["count"], 2)
+            self.assertTrue((root / ".done").exists())
+            chunks = server.index.chunks
+            self.assertEqual(server.bm25.execute("SELECT doc_id, title, text FROM passages ORDER BY rowid").fetchall(),
+                             [(c["doc_id"], c["title"], c["text"]) for c in chunks])
+        settings.plain_dir = settings.roc_dir = None
+        with DenseServer(("127.0.0.1", 0), root, settings) as server:
+            response = server.answer(dict(index_id=result["index_id"], question="summary", params={}))
+            context = response["extra"]["context"]
+            self.assertEqual(context[0]["doc_id"], "roc:autosummary_topic.txt")
+            self.assertIn("bm25_score", context[0])
+            self.assertIn("dense_score", context[0])
+            self.assertEqual(rerank.call_args.args[2], 30)

@@ -79,6 +79,13 @@ Dense сверяет манифесты с датасетом и читает д
 30 лучших в LLM. Явный `top_k` в запросе имеет приоритет над `--top-k`.
 Запуск — `runs/all_experiments.sh dense_512_bm25_rerank_top30`.
 
+[Конфиг dense_512_bm25_roc_rerank_top30](configs/dense_512_bm25_roc_rerank_top30.sh)
+использует те же параметры поиска и реранкинга по исходным документам и сводкам
+из `plain` и `roc`. Флаг `--build-bm25` сохраняет `passages.sqlite3` рядом с
+векторами и манифестом Dense, используя те же чанки. Для инференса достаточно
+собственного индекса. Запуск после подготовки `plain` и `roc` —
+`runs/all_experiments.sh dense_512_bm25_roc_rerank_top30`.
+
 [Конфиг dense_512_bm25_rerank_llms](configs/dense_512_bm25_rerank_llms.sh)
 подключает [готовое введение](README.md) из `llms/index/llms.txt`.
 Qwen получает его в контексте перед чанками после реранкинга.

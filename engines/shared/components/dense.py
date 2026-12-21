@@ -1,14 +1,16 @@
 """Serve exact dense retrieval through the Natural RAG engine API."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import fcntl
 import logging
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag_evals.rest_api_rag.bm25 import index_passages
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest, write_staging_json,
     INDEX_DONE,
@@ -24,7 +26,7 @@ from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
 from components.corpus import read_documents
-from components.hybrid import open_bm25, hybrid_search
+from components.hybrid import open_bm25, open_bm25_database, hybrid_search
 from components.models import Models
 from components.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
@@ -71,6 +73,7 @@ class DenseServer(EngineServer):
         self.default_top_k = getattr(settings, "top_k", 10)
         self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
         self.bm25 = None
+        self.build_bm25 = getattr(settings, "build_bm25", False)
         self.no_description = settings.no_description
         self.guide = None
         self.plain_dir = getattr(settings, "plain_dir", None)
@@ -88,6 +91,8 @@ class DenseServer(EngineServer):
                     self.guide = load_guide(settings.guide_dir, manifest)
                 if settings.bm25_dir:
                     self.bm25 = open_bm25(settings.bm25_dir, manifest)
+                elif self.build_bm25:
+                    self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
             self.retriever = DenseRetriever(self.resources, settings)
             if self.index and any(
                 manifest["build_settings"][key] != value
@@ -141,11 +146,16 @@ class DenseServer(EngineServer):
             self.staging_path.mkdir()
             try:
                 index.save(self.staging_path)
+                if self.build_bm25:
+                    with closing(sqlite3.connect(self.staging_path / "passages.sqlite3")) as db:
+                        index_passages(db, index.chunks)
                 write_staging_json(self.staging_path / "manifest.json", manifest, mode="xb")
                 self.staging_path.rename(self.index_path)
             except Exception:
                 shutil.rmtree(self.staging_path)
                 raise
+            if self.build_bm25:
+                self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
             (self.index_dir / INDEX_DONE).touch(exist_ok=False)
         except Exception as exc:
             self.close_bm25()
@@ -200,7 +210,9 @@ def main(argv):
     parser.add_argument("--top-k", type=int, default=10, help="Default number of passages for the answer")
     parser.add_argument("--rerank-candidates", type=int, default=RERANK_CANDIDATES,
                         help="Retrieval depth before reranking, raised to top_k if needed")
-    parser.add_argument("--bm25-dir", type=Path)
+    bm25 = parser.add_mutually_exclusive_group()
+    bm25.add_argument("--bm25-dir", type=Path)
+    bm25.add_argument("--build-bm25", action="store_true", help="Build BM25 over the dense chunks in the same index")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")

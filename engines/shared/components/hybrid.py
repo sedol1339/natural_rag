@@ -15,8 +15,11 @@ def open_bm25(root, dense):
     for key in ("chunk_size", "chunk_overlap", "tokenizer"):
         if manifest["build_settings"][key] != dense["build_settings"][key]:
             raise ValueError(f"Incompatible BM25 and dense indexes: {key}")
-    path = (root / "passages.sqlite3").resolve()
-    return sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, check_same_thread=False)
+    return open_bm25_database(root / "passages.sqlite3")
+
+
+def open_bm25_database(path):
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
 
 
 def hybrid_search(db, retriever, index, question, top_k):
