@@ -3,8 +3,6 @@
 import json
 
 from natural_rag_evals.agent_sandbox.tools import valid_path
-from natural_rag_evals.rest_api_rag.index_manifest import INDEX_DONE
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
 
 
 def filename(i, doc):
@@ -33,24 +31,3 @@ def write_documents(root, documents, paths, *, mode):
                 file.write(doc["text"].encode())
             entry = {k: v for k, v in doc.items() if k != "text"}
             print(json.dumps(dict(entry, file=path), ensure_ascii=False), file=catalog)
-
-
-def read_documents(root):
-    """Read only catalogued files, with the same newline handling as the Dense CLI."""
-    root = root.resolve()
-    catalog = root / "catalog.jsonl"
-    if not (root / INDEX_DONE).is_file() or catalog.is_symlink():
-        raise ValueError(f"Invalid document index at {root}")
-    documents = []
-    with catalog.open(encoding="utf-8") as entries:
-        for line in entries:
-            doc = json.loads(line)
-            path = doc.pop("file", None) if isinstance(doc, dict) else None
-            if not valid_path(path) or not path.startswith("docs/"):
-                raise ValueError(f"Invalid catalog path at {root}")
-            file = root / path
-            if file.resolve() != file or not file.is_file():
-                raise ValueError(f"Invalid document file: {file}")
-            doc["text"] = file.read_text(encoding="utf-8")
-            documents.append(doc)
-    return validate_documents(documents)

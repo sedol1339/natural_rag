@@ -10,6 +10,7 @@ from pathlib import Path
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag_evals.rest_api_rag.corpus import read_documents
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     INDEX_DONE,
@@ -18,7 +19,7 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     index_health,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
+from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
@@ -41,9 +42,26 @@ def validate_params(params, operation, allowed=()):
         raise ValueError("debug must be a boolean")
 
 
+def load_source_manifest(root, primary):
+    path = root / "manifest.json"
+    if not (root / INDEX_DONE).is_file() or not can_open_index(path, root / "manifest.tmp"):
+        raise ValueError(f"No completed index at {root}")
+    manifest = parse_json(path.read_bytes())
+    if manifest.get("retrieval_fingerprint", manifest["corpus_fingerprint"]) != primary["corpus_fingerprint"]:
+        raise ValueError(f"Different corpus at {root}")
+    return manifest
+
+
 class LightRAGServer(EngineServer):
     def __init__(self, address, index_dir, settings, engine_version, pipeline_factory=open_pipeline,
-                 *, guide_dir=None):
+                 *, guide_dir=None, roc_dir=None):
+        if roc_dir is not None:
+            if guide_dir is None:
+                raise ValueError("--roc-dir requires --guide-dir")
+            output = index_dir.resolve()
+            for root in (roc_dir.resolve(), guide_dir.resolve()):
+                if output.is_relative_to(root) or root.is_relative_to(output):
+                    raise ValueError("--index-dir must be separate from the input directories")
         self.index_dir = index_dir
         self.manifest_path = index_dir / "manifest.json"
         self.staging_path = index_dir / "manifest.json.tmp"
@@ -59,6 +77,7 @@ class LightRAGServer(EngineServer):
         self.settings = settings
         self.pipeline_factory = pipeline_factory
         self.guide_dir = guide_dir
+        self.roc_dir = roc_dir
         self.guide = None
         self.manifest = None
         self.pipeline = None
@@ -75,22 +94,16 @@ class LightRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = parse_json(self.manifest_path.read_bytes())
-                if guide_dir is not None:
-                    guide_manifest_path = guide_dir / "manifest.json"
-                    if not (guide_dir / INDEX_DONE).is_file() or not can_open_index(
-                        guide_manifest_path, guide_dir / "manifest.tmp"
-                    ):
-                        raise ValueError(f"No completed index at {guide_dir}")
-                    guide_manifest = parse_json(guide_manifest_path.read_bytes())
-                    if guide_manifest.get("retrieval_fingerprint", guide_manifest["corpus_fingerprint"]) != (
-                        self.manifest["corpus_fingerprint"]
-                    ):
-                        raise ValueError(f"Different corpus at {guide_dir}")
+                if roc_dir is not None:
+                    if (index_dir / "llms.txt").is_file():
+                        self.guide = (index_dir / "llms.txt").read_text(encoding="utf-8")
+                elif guide_dir is not None:
+                    load_source_manifest(guide_dir, self.manifest)
                     self.guide = (guide_dir / "llms.txt").read_text(encoding="utf-8")
                 self.worker.submit(
                     self.open_pipeline, self.manifest.get("agent_description"),
                 ).result()
-            elif guide_dir is not None:
+            elif guide_dir is not None and roc_dir is None:
                 raise ValueError("--guide-dir requires a prebuilt LightRAG index")
             self.server_bind()
             self.server_activate()
@@ -132,17 +145,34 @@ class LightRAGServer(EngineServer):
         return index_health("lightrag", self.manifest)
 
     def build(self, request):
-        if self.guide_dir is not None:
+        if self.guide_dir is not None and self.roc_dir is None:
             raise APIError(409, "--guide-dir requires a prebuilt LightRAG index")
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
         agent_description = validate_agent_description(request.get("agent_description"))
-        input_documents = [Document(doc["id"], doc["text"]) for doc in validate_documents(documents)]
+        documents = validate_documents(documents)
         manifest = create_manifest(
             self.engine_version, params, documents,
-            build_settings=self.build_settings, document_ids=[doc.id for doc in input_documents],
+            build_settings=self.build_settings,
         )
+        guide = None
+        if self.roc_dir is not None:
+            try:
+                roc = load_source_manifest(self.roc_dir, manifest)
+                llms = load_source_manifest(self.guide_dir, manifest)
+                summaries = read_documents(self.roc_dir)
+                if (roc.get("roc_documents") != len(summaries)
+                        or any(doc["metadata"].get("generated_by") != "roc" for doc in summaries)):
+                    raise ValueError("Invalid ROC summaries")
+                documents = validate_documents(documents + summaries)
+                guide = (self.guide_dir / "llms.txt").read_text(encoding="utf-8")
+                manifest.update(index_sources={"roc": roc["index_id"], "llms": llms["index_id"]},
+                                roc_documents=len(summaries), indexed_corpus_fingerprint=fingerprint(documents))
+            except (OSError, KeyError) as exc:
+                raise ValueError(f"Cannot read LightRAG build inputs: {exc}") from exc
+        input_documents = [Document(doc["id"], doc["text"]) for doc in documents]
+        manifest["document_ids"] = [doc.id for doc in input_documents]
         if agent_description is not None:
             manifest["agent_description"] = agent_description
         # The staging file also marks an interrupted build across restarts.
@@ -150,7 +180,10 @@ class LightRAGServer(EngineServer):
             self.manifest = None
             self.worker.submit(self.close_pipeline).result()
             reset_index_dir(self.index_dir)
+            self.guide = guide
             write_staging_json(self.staging_path, manifest, mode="xb", sync=False)
+            if guide is not None:
+                (self.index_dir / "llms.txt").write_text(guide, encoding="utf-8")
             index_seconds = self.worker.submit(
                 self.build_index, input_documents, agent_description,
             ).result()
@@ -200,6 +233,7 @@ class LightRAGServer(EngineServer):
 def main():
     parser = server_parser(__doc__)
     parser.add_argument("--guide-dir", type=Path)
+    parser.add_argument("--roc-dir", type=Path, help="Append catalogued ROC summaries when building the index")
     add_model_arguments(parser)
     args = parser.parse_args()
 
@@ -209,7 +243,7 @@ def main():
             raise ValueError(f"query-mode must be one of {', '.join(QUERY_MODES)}")
         return LightRAGServer(
             (args.host, args.port), args.index_dir, settings, version("lightrag-hku"),
-            guide_dir=args.guide_dir,
+            guide_dir=args.guide_dir, roc_dir=args.roc_dir,
         )
 
     try:

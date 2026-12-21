@@ -25,7 +25,7 @@ from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_
 from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
-from components.corpus import read_documents
+from natural_rag_evals.rest_api_rag.corpus import read_documents
 from components.hybrid import open_bm25, open_bm25_database, hybrid_search
 from components.models import Models
 from components.sources import compatible_manifest, load_guide, retrieval_fingerprint

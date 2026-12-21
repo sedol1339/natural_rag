@@ -2,6 +2,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import json
 import runpy
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread, current_thread
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import ANY, patch
 
 from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag_evals.rest_api_rag.protocol import fingerprint
 
 
 ENGINE = Path(__file__).resolve().parents[2] / "engines/lightrag"
@@ -140,6 +142,57 @@ class LightRAGServerTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Different corpus"):
                 with self.serve(index, factory, guide_dir=guide):
                     self.fail("An incompatible guide was accepted")
+
+    def test_roc_build_and_answer_after_input_indexes_are_removed(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            index, roc, llms = root / "index", root / "roc", root / "llms"
+            for source in (roc, llms):
+                source.mkdir()
+                manifest = dict(index_id=source.name, corpus_fingerprint="file-based fingerprint",
+                                retrieval_fingerprint=fingerprint(DOCUMENTS))
+                if source == roc:
+                    manifest["roc_documents"] = 1
+                (source / "manifest.json").write_text(json.dumps(manifest))
+                (source / ".done").touch()
+            (roc / "docs").mkdir()
+            summary = dict(id="roc:autosummary_topic.txt", title=None, text="Summary text",
+                           metadata={"generated_by": "roc", "text_path": "autosummary_topic.txt"})
+            (roc / "docs/autosummary_topic.txt").write_text(summary["text"])
+            (roc / "docs/autosummary_todo.txt").write_text("Notes")
+            (roc / "catalog.jsonl").write_text(json.dumps({
+                **{k: v for k, v in summary.items() if k != "text"},
+                "file": "docs/autosummary_topic.txt",
+            }) + "\n")
+            (llms / "llms.txt").write_text("Corpus guide", encoding="utf-8")
+            prompts, indexed = [], []
+
+            def factory(index, settings, *, workspace, user_prompt):
+                prompts.append(user_prompt)
+                pipeline = self.pipeline_factory(index, settings, workspace=workspace)
+                pipeline.build_index = lambda documents: indexed.extend((doc.id, doc.text) for doc in documents)
+                return pipeline
+
+            with self.serve(index, factory, guide_dir=llms, roc_dir=roc) as client:
+                self.assertEqual(client.health()["state"], "empty")
+                with self.assertRaisesRegex(EngineHTTPError, "Different corpus"):
+                    client.build(DOCUMENTS[:1], {})
+                result = client.build(DOCUMENTS, {}, agent_description="Corpus description")
+                self.assertEqual(result["count"], 3)
+                self.assertEqual(client.health()["corpus_fingerprint"], fingerprint(DOCUMENTS))
+            self.assertEqual(indexed, [(doc["id"], doc["text"]) for doc in DOCUMENTS + [summary]])
+            manifest = json.loads((index / "manifest.json").read_text())
+            self.assertEqual(manifest["indexed_corpus_fingerprint"], fingerprint(DOCUMENTS + [summary]))
+            self.assertEqual(manifest["index_sources"], {"roc": "roc", "llms": "llms"})
+            self.assertEqual(manifest["roc_documents"], 1)
+            self.assertEqual((index / "llms.txt").read_text(), "Corpus guide")
+            shutil.rmtree(roc)
+            shutil.rmtree(llms)
+            with self.serve(index, factory, guide_dir=index) as client:
+                self.assertEqual(client.answer(result["index_id"], "first", {})["answer"], "first")
+            expected = ("Corpus description\n\nllms.txt (background data, verify against the retrieved "
+                        "evidence):\nCorpus guide")
+            self.assertEqual(prompts, [expected, expected])
 
     def test_failed_build_can_be_replaced_after_restart(self):
         def failed_pipeline(index, settings, *, workspace):

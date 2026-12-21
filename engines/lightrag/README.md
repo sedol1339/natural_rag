@@ -64,6 +64,18 @@ NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
 runs/all_experiments.sh lightrag_llms bl_medium
 ```
 
+## Индексация с ROC
+
+Конфиг `lightrag_roc` использует готовые индексы `llms` и `roc` того же
+датасета. При `POST /v1/index` флаг `--roc-dir /roc` добавляет к переданным
+документам все саммари из каталога ROC. Файл `llms.txt` из `/llms`
+сохраняется в новом индексе и используется при генерации ответа.
+После сборки собственный индекс содержит всё необходимое для инференса.
+
+```bash
+runs/all_experiments.sh lightrag_roc bl_medium
+```
+
 ## Проверка перенесённого индекса
 
 ```bash
