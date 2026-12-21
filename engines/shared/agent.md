@@ -76,6 +76,9 @@ stop_rest_api
 Параметр `top_k` принимает от 1 до 10, по умолчанию 5. Вызовы входят
 в общий лимит инструментов и сохраняются в `extra.steps` при включённом debug.
 
+В обеих конфигурациях comb каждый вызов модели, включая финальный ответ,
+ограничен 4096 токенами генерации (`--max-completion-tokens 4096`).
+
 Для Qwen3.5-9B через OpenRouter подключите `engines/shared/configs/agent_qwen3_5_9b_bash.sh` и задайте
 `OPENROUTER_KEY`. GPU и MODELS_DIR не нужны. При необходимости задайте
 `OPENROUTER_PROXY` перед `run_rest_api` для HTTPS-запросов движка.
