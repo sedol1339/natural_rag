@@ -62,6 +62,7 @@ class NanoGraphRAGPipeline:
         from nano_graphrag._utils import wrap_embedding_func_with_attrs
 
         self.query_mode = query_mode
+        self.user_prompt = None
         self._loop = loop
 
         kwargs: dict[str, Any] = {
@@ -106,14 +107,19 @@ class NanoGraphRAGPipeline:
 
     def generate_answer(
         self, question: str, *, query_mode: str | None = None, include_context: bool = True,
+        user_prompt: str | None = None,
     ) -> tuple[str, Any]:
         from nano_graphrag import QueryParam
 
         mode = query_mode or self.query_mode
         context = None
-        if include_context:
-            context = self._loop.run(
-                self._rag.aquery(question, param=QueryParam(mode=mode, only_need_context=True))
-            )
-        answer = self._loop.run(self._rag.aquery(question, param=QueryParam(mode=mode)))
-        return answer, context
+        self.user_prompt = user_prompt
+        try:
+            if include_context:
+                context = self._loop.run(
+                    self._rag.aquery(question, param=QueryParam(mode=mode, only_need_context=True))
+                )
+            answer = self._loop.run(self._rag.aquery(question, param=QueryParam(mode=mode)))
+            return answer, context
+        finally:
+            self.user_prompt = None

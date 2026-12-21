@@ -10,7 +10,8 @@
 Из корня репозитория запустите сервер с пустым каталогом индекса.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-nano-graphrag engines/nano_graphrag
+docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+  --build-context retrieval=./engines/shared/components/retrieval -t natural-rag-nano-graphrag engines/nano_graphrag
 run=generated/nano-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -56,6 +57,19 @@ OpenAI-совместимым провайдером с фиксированны
 ```bash
 NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
   python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
+```
+
+## Инференс с комбинированным ретривом
+
+Конфиг `nano_graphrag_comb` использует готовые индексы `plain`, `dense_512`,
+`bm25` и `nano_graphrag` одного датасета. Dense и BM25-поиск с RRF
+возвращают до 30 кандидатов, Qwen3-Reranker-0.6B отбирает 10 пассажей.
+Пассажи добавляются в пользовательский промпт LLM вместе с исходным вопросом.
+NanoGraphRAG выполняет поиск в штатном режиме `naive` (или в явно заданном
+режиме `query_mode`). Пассажи сохраняются в `extra.context` ответа.
+
+```bash
+runs/all_experiments.sh nano_graphrag_comb bl_medium
 ```
 
 ## Визуализация графа эксперимента

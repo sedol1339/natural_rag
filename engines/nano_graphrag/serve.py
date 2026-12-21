@@ -20,6 +20,9 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
 from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
+from components.retrieval.combined import (
+    CombinedRetrieval, add_combined_arguments, combined_options, passages_prompt,
+)
 from components.nano_graphrag_runtime import (
     DEFAULT_QUERY_MODE, QUERY_MODES, ModelSettings, add_model_arguments, open_pipeline,
 )
@@ -50,7 +53,7 @@ class NanoGraphRAGServer(EngineServer):
     # HTTPServer runs startup, each request and shutdown in one thread, so
     # the pipeline's event loop never moves between threads.
 
-    def __init__(self, address, index_dir, settings, engine_version):
+    def __init__(self, address, index_dir, settings, engine_version, *, retrieval_options=None):
         self.index_dir = index_dir
         self.storage_dir = index_dir / "storage"
         self.manifest_path = index_dir / "manifest.json"
@@ -64,6 +67,8 @@ class NanoGraphRAGServer(EngineServer):
         }
         self.settings = settings
         self.pipeline_context = ExitStack()
+        self.retrieval_resources = ExitStack()
+        self.retrieval_options = retrieval_options
         self.manifest = None
         self.pipeline = None
         self.index_fd = None
@@ -74,7 +79,13 @@ class NanoGraphRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = parse_json(self.manifest_path.read_bytes())
+                if retrieval_options is not None:
+                    if not (index_dir / INDEX_DONE).is_file():
+                        raise ValueError(f"No completed index at {index_dir}")
+                    self.retrieval = CombinedRetrieval(self.retrieval_resources, retrieval_options, self.manifest)
                 self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(self.manifest))
+            elif retrieval_options is not None:
+                raise ValueError("Combined retrieval requires a prebuilt NanoGraphRAG index")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -87,6 +98,7 @@ class NanoGraphRAGServer(EngineServer):
             self.pipeline_context.close()
             self.pipeline = None
         finally:
+            self.retrieval_resources.close()
             if self.index_fd is not None:
                 os.close(self.index_fd)
                 self.index_fd = None
@@ -94,6 +106,7 @@ class NanoGraphRAGServer(EngineServer):
     def open_pipeline(self, manifest=None):
         return open_pipeline(
             self.storage_dir, self.settings, enable_naive_rag=True,
+            enable_llm_cache=self.retrieval_options is None,
             agent_description=manifest.get("agent_description") if manifest is not None else None,
         )
 
@@ -101,6 +114,8 @@ class NanoGraphRAGServer(EngineServer):
         return index_health("nano_graphrag", self.manifest)
 
     def build(self, request):
+        if self.retrieval_options is not None:
+            raise APIError(409, "Combined retrieval requires a prebuilt NanoGraphRAG index")
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
@@ -149,11 +164,16 @@ class NanoGraphRAGServer(EngineServer):
         query_mode = request["params"].get("query_mode", DEFAULT_QUERY_MODE)
         debug = request["params"].get("debug", False)
         started = perf_counter()
+        passages = None
         try:
+            options = {}
+            if self.retrieval_options is not None:
+                passages = self.retrieval.search(question)
+                options["user_prompt"] = passages_prompt(passages)
             if self.pipeline is None:
                 self.pipeline = self.pipeline_context.enter_context(self.open_pipeline(self.manifest))
             answer, retrieval = self.pipeline.generate_answer(
-                question, query_mode=query_mode, include_context=debug,
+                question, query_mode=query_mode, include_context=debug, **options,
             )
             if not isinstance(answer, str):
                 raise TypeError("expected a string from NanoGraphRAG")
@@ -172,17 +192,22 @@ class NanoGraphRAGServer(EngineServer):
             result["extra"] = {"answer_seconds": perf_counter() - started}
             if retrieval:
                 result["extra"]["fragments"] = [retrieval] if isinstance(retrieval, str) else retrieval
+        if passages is not None:
+            result.setdefault("extra", {})["context"] = passages
         return result
 
 
 def main():
     parser = server_parser(__doc__)
     add_model_arguments(parser)
+    add_combined_arguments(parser)
     args = parser.parse_args()
+    retrieval_options = combined_options(parser, args)
     try:
         run_server(
             lambda: NanoGraphRAGServer(
-                (args.host, args.port), args.index_dir, ModelSettings.from_args(args), version("nano-graphrag")
+                (args.host, args.port), args.index_dir, ModelSettings.from_args(args), version("nano-graphrag"),
+                retrieval_options=retrieval_options,
             )
         )
     except Exception as exc:

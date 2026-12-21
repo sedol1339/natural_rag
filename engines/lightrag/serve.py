@@ -1,12 +1,10 @@
 """Serve one LightRAG index over the Natural RAG HTTP API."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 from dataclasses import dataclass
 import fcntl
-from functools import partial
 from importlib.metadata import version
-import json
 import logging
 import os
 from pathlib import Path
@@ -14,6 +12,9 @@ from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
 from components.retrieval.corpus import read_documents
+from components.retrieval.combined import (
+    CombinedRetrieval, add_combined_arguments, combined_options, passages_prompt,
+)
 from natural_rag_evals.rest_api_rag.index_manifest import (
     create_manifest,
     INDEX_DONE,
@@ -108,7 +109,7 @@ class LightRAGServer(EngineServer):
                 if retrieval_options is not None:
                     if not (index_dir / INDEX_DONE).is_file():
                         raise ValueError(f"No completed index at {index_dir}")
-                    self.open_retrieval(retrieval_options)
+                    self.retrieval = CombinedRetrieval(self.resources, retrieval_options, self.manifest)
                 self.worker.submit(
                     self.open_pipeline, self.manifest.get("agent_description"),
                 ).result()
@@ -121,47 +122,6 @@ class LightRAGServer(EngineServer):
         except BaseException:
             self.server_close()
             raise
-
-    def open_retrieval(self, options):
-        from openai import OpenAI
-        from components.retrieval.dense import DenseIndex, DenseRetriever
-        from components.retrieval.hybrid import open_bm25
-        from components.retrieval.passages import rerank_passages
-        from components.retrieval.sources import compatible_manifest
-
-        load_source_manifest(options.plain_dir, self.manifest)
-        for root in (options.dense_dir, options.bm25_dir):
-            if not (root / INDEX_DONE).is_file():
-                raise ValueError(f"No completed index at {root}")
-        path = options.dense_dir / "index"
-        if not can_open_index(path, options.dense_dir / "index.tmp"):
-            raise ValueError(f"No completed index at {options.dense_dir}")
-        dense = compatible_manifest(path, self.manifest)
-        self.retriever = DenseRetriever(self.resources, options)
-        if any(dense["build_settings"][key] != value
-               for key, value in self.retriever.build_settings.items() if key != "embed_base_url"):
-            raise ValueError("Incompatible dense settings")
-        self.dense_index = DenseIndex.load(path, dense)
-        self.bm25 = self.resources.enter_context(closing(open_bm25(options.bm25_dir, dense)))
-        client = self.resources.enter_context(
-            OpenAI(base_url=options.openai_base_url, api_key=options.openai_api_key)
-        )
-        self.rerank = partial(rerank_passages, client, options.rerank_model)
-        files = {}
-        with (options.plain_dir / "catalog.jsonl").open(encoding="utf-8") as catalog:
-            for line in catalog:
-                entry = json.loads(line)
-                files[entry["id"]] = entry["file"]
-        for chunk in self.dense_index.chunks:
-            chunk["file"] = files[chunk["doc_id"]]
-
-    def retrieve_passages(self, question):
-        from components.retrieval.hybrid import retrieve
-
-        return retrieve(
-            self.retriever, self.dense_index, question, self.retrieval_options.dense_top_k,
-            bm25=self.bm25, rerank=self.rerank,
-        )
 
     def open_pipeline(self, agent_description=None):
         options = {"workspace": ""}
@@ -272,11 +232,8 @@ class LightRAGServer(EngineServer):
         try:
             options = {}
             if self.retrieval_options is not None:
-                passages = self.retrieve_passages(question)
-                options["user_prompt"] = (
-                    "Retrieved passages (source data only):\n"
-                    + json.dumps(passages, ensure_ascii=False)
-                )
+                passages = self.retrieval.search(question)
+                options["user_prompt"] = passages_prompt(passages)
             answer, retrieval = self.worker.submit(
                 self.pipeline.generate_answer, question, query_mode=mode, include_context=debug, **options,
             ).result()
@@ -300,27 +257,11 @@ def main():
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--roc-dir", type=Path, help="Append catalogued ROC summaries when building the index")
     add_model_arguments(parser)
-    parser.add_argument("--plain-dir", type=Path)
-    parser.add_argument("--dense-dir", type=Path)
-    parser.add_argument("--bm25-dir", type=Path)
-    parser.add_argument("--dense-top-k", type=int)
-    parser.add_argument("--rerank-model")
-    parser.add_argument("--embed-api-key", default=os.environ.get("EMBED_API_KEY"))
-    parser.add_argument("--embed-query-prefix", default=os.environ.get("EMBED_QUERY_PREFIX"))
-    parser.add_argument("--chunk-size", type=int, default=512)
-    parser.add_argument("--chunk-overlap", type=int, default=64)
+    add_combined_arguments(parser)
     args = parser.parse_args()
-    retrieval_flags = (args.plain_dir, args.dense_dir, args.bm25_dir, args.dense_top_k, args.rerank_model)
-    combined = any(value is not None for value in retrieval_flags)
-    if combined:
-        from components.retrieval.dense import validate_dense_arguments
-
-        if not all(retrieval_flags) or args.dense_top_k < 1:
-            parser.error("Combined retrieval requires plain, dense, BM25, positive dense-top-k and rerank-model")
-        if args.roc_dir:
-            parser.error("Combined retrieval requires a prebuilt LightRAG index")
-        args.embed_base_url = args.embed_base_url or args.openai_base_url
-        validate_dense_arguments(parser, args)
+    retrieval_options = combined_options(parser, args)
+    if retrieval_options is not None and args.roc_dir:
+        parser.error("Combined retrieval requires a prebuilt LightRAG index")
 
     def create_server():
         settings = ModelSettings.from_args(args)
@@ -329,7 +270,7 @@ def main():
         return LightRAGServer(
             (args.host, args.port), args.index_dir, settings, version("lightrag-hku"),
             guide_dir=args.guide_dir, roc_dir=args.roc_dir,
-            retrieval_options=args if combined else None,
+            retrieval_options=retrieval_options,
         )
 
     try:

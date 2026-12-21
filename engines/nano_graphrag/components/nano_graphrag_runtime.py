@@ -205,6 +205,8 @@ def open_pipeline(
                         messages.append({"role": "system", "content": system_prompt})
                     if history_messages:
                         messages.extend(history_messages)
+                    if pipeline.user_prompt:
+                        prompt = f"{pipeline.user_prompt}\n\nQuestion:\n{prompt}"
                     messages.append({"role": "user", "content": prompt})
                     if community_report or structured_community_report:
                         return await complete_community_report(
@@ -240,11 +242,12 @@ def open_pipeline(
                         raise ValueError("embedding response has invalid dimensions or non-finite values")
                     return vectors
 
-                yield NanoGraphRAGPipeline(
+                pipeline = NanoGraphRAGPipeline(
                     working_dir=index_dir, best_model_func=complete, cheap_model_func=complete,
                     embedding_func=embed, embedding_dim=settings.embedding_dim, loop=loop,
                     **pipeline_options,
                 )
+                yield pipeline
             finally:
                 loop.run(embedder.close())
         finally:
