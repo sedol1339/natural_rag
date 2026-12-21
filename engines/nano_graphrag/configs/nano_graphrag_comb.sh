@@ -12,6 +12,7 @@ run_rest_api() {
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --embed-base-url "$LLM_PROXY_URL/v1" \
     --llm-model "$llm" --embed-model "$embedder" --embedding-dim 768 \
+    --query-mode local \
     --vllm-embedding-truncation \
     --structured-community-reports \
     --plain-dir /plain --dense-dir /dense --bm25-dir /bm25 \

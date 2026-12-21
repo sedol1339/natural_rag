@@ -28,7 +28,7 @@ data=(--dataset-path datasets/bl_tiny)
 answers=generated/nano-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8083)
 "${client[@]}" index "${data[@]}" "${api[@]}"
-"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"query_mode":"naive"}'
+"${client[@]}" infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"query_mode":"local"}'
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/nano-http-01/bl_tiny/evals
 ```
 
@@ -38,8 +38,9 @@ api=(--url http://127.0.0.1:8083)
   и необязательным полем `agent_description`. Движок сохраняет описание
   в манифесте и добавляет его в системные промпты при ответе.
 - `POST /v1/answer` принимает ID, вопрос и необязательные параметры
-  `query_mode` (`naive` по умолчанию, `local` или `global`) и `debug`.
-  Все три режима используют один серверный индекс. При `debug=true` сервер
+  `query_mode` (`local` по умолчанию, `naive` или `global`) и `debug`.
+  Все три режима используют один серверный индекс. Серверный режим по
+  умолчанию задаёт `--query-mode`; параметр запроса имеет приоритет. При `debug=true` сервер
   возвращает доступный retrieval-контекст и длительность, а клиент сохраняет
   их в поле `extra` файла `answers/<i>.json`.
 
@@ -65,11 +66,21 @@ NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
 `bm25` и `nano_graphrag` одного датасета. Dense и BM25-поиск с RRF
 возвращают до 30 кандидатов, Qwen3-Reranker-0.6B отбирает 10 пассажей.
 Пассажи добавляются в пользовательский промпт LLM вместе с исходным вопросом.
-NanoGraphRAG выполняет поиск в штатном режиме `naive` (или в явно заданном
+NanoGraphRAG выполняет поиск в штатном режиме `local` (или в явно заданном
 режиме `query_mode`). Пассажи сохраняются в `extra.context` ответа.
 
 ```bash
 runs/all_experiments.sh nano_graphrag_comb bl_medium
+```
+
+## Глобальный поиск
+
+Конфиг `nano_graphrag_global` использует готовый индекс `nano_graphrag` и
+режим `global` с map-reduce по саммари сообществ. Кэш LLM отключён
+для работы с готовым индексом в режиме read-only.
+
+```bash
+runs/all_experiments.sh nano_graphrag_global bl_medium
 ```
 
 ## Визуализация графа эксперимента

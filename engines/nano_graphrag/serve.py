@@ -106,7 +106,7 @@ class NanoGraphRAGServer(EngineServer):
     def open_pipeline(self, manifest=None):
         return open_pipeline(
             self.storage_dir, self.settings, enable_naive_rag=True,
-            enable_llm_cache=self.retrieval_options is None,
+            enable_llm_cache=self.settings.llm_cache and self.retrieval_options is None,
             agent_description=manifest.get("agent_description") if manifest is not None else None,
         )
 
@@ -161,7 +161,7 @@ class NanoGraphRAGServer(EngineServer):
         question = request.get("question")
         if not isinstance(question, str) or not question.strip():
             raise ValueError("question must be a non-empty string")
-        query_mode = request["params"].get("query_mode", DEFAULT_QUERY_MODE)
+        query_mode = request["params"].get("query_mode", self.settings.query_mode)
         debug = request["params"].get("debug", False)
         started = perf_counter()
         passages = None

@@ -14,7 +14,7 @@ from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 
 
 QUERY_MODES = ("local", "global", "naive")
-DEFAULT_QUERY_MODE = "naive"
+DEFAULT_QUERY_MODE = "local"
 LOG = logging.getLogger(__name__)
 COMMUNITY_REPORT_MAX_TOKENS = 4096
 # Leave room for chat framing, JSON schema and differences between the
@@ -61,6 +61,9 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         embed_model="emb-openai/text-embedding-3-small",
         embedding_dim=1536,
     )
+    parser.add_argument("--query-mode", choices=QUERY_MODES, default=DEFAULT_QUERY_MODE)
+    parser.add_argument("--no-llm-cache", dest="llm_cache", action="store_false",
+                        help="Disable the upstream cache when reusing a read-only index.")
     parser.add_argument(
         "--structured-community-reports", action="store_true",
         help="Constrain community reports to a JSON schema on a compatible model server.",
@@ -81,6 +84,8 @@ class ModelSettings:
     embedding_dim: int
     structured_community_reports: bool = False
     vllm_embedding_truncation: bool = False
+    query_mode: str = DEFAULT_QUERY_MODE
+    llm_cache: bool = True
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> "ModelSettings":
@@ -91,7 +96,7 @@ class ModelSettings:
         return cls(
             args.openai_api_key, args.openai_base_url, args.embed_base_url or args.openai_base_url,
             args.llm_model, args.embed_model, args.embedding_dim, args.structured_community_reports,
-            args.vllm_embedding_truncation,
+            args.vllm_embedding_truncation, args.query_mode, args.llm_cache,
         )
 
 
@@ -245,6 +250,7 @@ def open_pipeline(
                 pipeline = NanoGraphRAGPipeline(
                     working_dir=index_dir, best_model_func=complete, cheap_model_func=complete,
                     embedding_func=embed, embedding_dim=settings.embedding_dim, loop=loop,
+                    query_mode=settings.query_mode,
                     **pipeline_options,
                 )
                 yield pipeline
