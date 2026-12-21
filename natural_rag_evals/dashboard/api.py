@@ -148,7 +148,7 @@ def _timing_answers(run: Run) -> Iterator[tuple[int, SavedAnswer]]:
 def timing_summary(results: Results) -> dict:
     return {
         "runs": {
-            config: ttft_batch(run.directory, _timing_answers(run))
+            config: ttft_batch(run.directory, run.answers, _timing_answers(run))
             for config, run in results.runs.items()
             if run.answers
         },

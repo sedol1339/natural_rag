@@ -1,5 +1,6 @@
 import gzip
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -83,12 +84,28 @@ class DashboardDataTest(unittest.TestCase):
                        side_effect=AssertionError("cache miss")):
                 self.assertEqual(answer_card(results, results.runs["full"], 2), measured_card)
                 self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
+            with patch("natural_rag_evals.dashboard.api.load_answer", side_effect=AssertionError), \
+                 patch("natural_rag_evals.dashboard.ttft_calculation.archives", side_effect=AssertionError), \
+                 patch("natural_rag_evals.dashboard.ttft_calculation.atomic_write", side_effect=AssertionError):
+                self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
+            cache = json.loads(cache_path.read_bytes())
+            del cache["2"]
+            cache_path.write_text(json.dumps(cache))
+            self.assertEqual(timing_summary(results)["runs"]["full"][2], 600)
             with gzip.open(raw / "11-id.json.gz", "wt") as stream:
                 json.dump({"response": {"body": {}}}, stream)
+            marker = run / "answers/.done"
+            stamp = marker.stat().st_mtime_ns + 10**9
+            os.utime(marker, ns=(stamp, stamp))
             self.assertEqual(timing_summary(results)["runs"]["full"][2], None)
             updated_card = answer_card(results, results.runs["full"], 2)
             self.assertIsNone(updated_card["timing"]["first_token_offset_ms"])
             self.assertEqual(updated_card["usage"], {"input_tokens": None, "output_tokens": None})
+            (raw / "11-id.json.gz").unlink()
+            self.assertEqual(answer_card(results, results.runs["full"], 2), measured_card)
+            self.assertEqual(timing_summary(results)["runs"]["full"][2], 600)
+            marker.unlink()
+            self.assertEqual(timing_summary(results)["runs"]["full"], {})
         self.assertEqual(list(results.runs), ["full", "index_only"])
         self.assertEqual(results.question_indices, [0, 2, 3])
         partial = results.runs["index_only"]

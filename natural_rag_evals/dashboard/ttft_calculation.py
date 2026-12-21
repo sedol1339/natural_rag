@@ -9,8 +9,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from threading import Lock
 
-from natural_rag_evals.dashboard.discovery import local_file
 from natural_rag_evals.dashboard.logs import archives, read_record, token_usage
+from natural_rag_evals.dashboard.summary_cache import local_file, revision
 from natural_rag_evals.dashboard.timings import elapsed_ms
 from natural_rag_evals.load_results import SavedAnswer
 from natural_rag_evals.utils import atomic_write
@@ -36,10 +36,28 @@ class FinalRequestMetrics:
     output_tokens: int | None = None
 
 
+def _cached_metrics(entry: object) -> FinalRequestMetrics | None:
+    if not isinstance(entry, dict) or "source" not in entry or "ttft_ms" not in entry:
+        return None
+    value = entry["ttft_ms"]
+    if value is not None and not (type(value) in (float, int) and 0 <= value < math.inf):
+        return None
+    # Entries written before token usage was added need one fresh read.
+    for key in ("input_tokens", "output_tokens"):
+        count = entry.get(key)
+        if key not in entry or (count is not None and (type(count) is not int or count < 0)):
+            return None
+    return FinalRequestMetrics(value, entry["input_tokens"], entry["output_tokens"])
+
+
 def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRequestMetrics:
-    files = archives(run / "requests" / "infer" / str(index))
+    key = str(index)
+    entry = cache.pop(key, None)  # A failed read must not leave a stale value.
+    files = archives(run / "requests" / "infer" / key)
     if not files:
-        return FinalRequestMetrics()
+        metrics = FinalRequestMetrics()
+        cache[key] = {"source": None, **asdict(metrics)}
+        return metrics
     last = files[-1]
     try:
         stat = last.stat()
@@ -47,17 +65,10 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRe
         return FinalRequestMetrics()
     source = [answer.started_at, answer.answer_ready_at, answer.finished_at,
               last.name, stat.st_mtime_ns, stat.st_size]
-    key = str(index)
-    entry = cache.get(key)
-    if isinstance(entry, dict) and entry.get("source") == source:
-        value = entry.get("ttft_ms")
-        if value is None or (type(value) in (float, int) and 0 <= value < math.inf):
-            # Entries written before token usage was added need one fresh read.
-            usage = [entry.get(key) for key in ("input_tokens", "output_tokens")]
-            if all(key in entry for key in ("input_tokens", "output_tokens")) and all(
-                count is None or (type(count) is int and count >= 0) for count in usage
-            ):
-                return FinalRequestMetrics(value, *usage)
+    cached = _cached_metrics(entry)
+    if cached is not None and entry["source"] == source:
+        cache[key] = entry
+        return cached
 
     try:
         record = read_record(last)
@@ -78,14 +89,38 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRe
 
 
 def _measure_batch(
-    run: Path, answers: Iterable[tuple[int, SavedAnswer]],
+    run: Path, answers: Iterable[tuple[int, SavedAnswer]], *, indices: set[int] | None = None,
 ) -> dict[int, FinalRequestMetrics]:
-    """Validate cached entries and write any changes once per run."""
+    """Only a complete Timings request may certify the whole run."""
     path = run / "infer_ttft.json"
     with _cache_lock:
+        marker = run / "answers/.done"
+        stamp = revision(marker) if indices is not None else None
+        if indices is not None and stamp is None:
+            return {}
         previous = _load_cache(path)
+        if indices is not None:
+            batch = {"version": 1, "done_mtime_ns": stamp, "indices": sorted(indices)}
+            if previous.get("_batch") == batch:
+                values = {}
+                for index in batch["indices"]:
+                    metrics = _cached_metrics(previous.get(str(index)))
+                    if metrics is None:
+                        break
+                    values[index] = metrics
+                else:
+                    return values
+
         cache = previous.copy()
         values = {index: _measure(run, index, answer, cache) for index, answer in answers}
+        if indices is not None:
+            cache.pop("_batch", None)
+            if (values.keys() == indices and all(str(i) in cache for i in indices)
+                    and revision(marker) == stamp):
+                cache["_batch"] = batch
+        elif cache != previous:
+            # A card refreshed one question independently of the table.
+            cache.pop("_batch", None)
         if cache != previous:
             try:
                 atomic_write(path, json.dumps(cache, indent=2, allow_nan=False) + "\n")
@@ -94,8 +129,8 @@ def _measure_batch(
         return values
 
 
-def ttft_batch(run: Path, answers: Iterable[tuple[int, SavedAnswer]]) -> dict[int, float | None]:
-    return {index: metrics.ttft_ms for index, metrics in _measure_batch(run, answers).items()}
+def ttft_batch(run: Path, indices: set[int], answers: Iterable[tuple[int, SavedAnswer]]) -> dict[int, float | None]:
+    return {index: metrics.ttft_ms for index, metrics in _measure_batch(run, answers, indices=indices).items()}
 
 
 def final_request_metrics(run: Path, index: int, answer: SavedAnswer) -> FinalRequestMetrics:
