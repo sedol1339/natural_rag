@@ -122,10 +122,8 @@ def summary(results: Results) -> dict:
             name for name, configs in config_groups.items()
             if config in configs
         ]
-        if len(matches) > 1:
-            raise ValueError(f"Config {config!r} matches multiple groups: {', '.join(matches)}")
-        group = matches[0] if matches else "Ungrouped"
-        groups.setdefault(group, []).append(config)
+        for group in matches or ["Ungrouped"]:
+            groups.setdefault(group, []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "runs": [run_summary(run) for run in results.runs.values()],

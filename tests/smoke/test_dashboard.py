@@ -2,6 +2,7 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from natural_rag.data import Question, RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer
 from natural_rag.dataset import RAGDataset
@@ -48,6 +49,23 @@ class DashboardTest(unittest.TestCase):
         results = scan("small", self.dataset, self.generated)
         self.assertEqual(summary(results)["config_groups"], expected)
         self.assertEqual(list(summary(results)["config_groups"]), list(expected))
+
+    def test_config_in_multiple_groups(self):
+        project = self.generated / "project"
+        path = project / "engines" / "config_groups.json"
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"Dense": ["dense_512"], "Comparison": ["dense_512"]}))
+        for config in ("dense_512", "plain"):
+            self.write_stage(config, "answers", {"answer": "test"})
+        results = scan("small", self.dataset, self.generated)
+        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+            snapshot = summary(results)
+        self.assertEqual(list(snapshot["config_groups"].items()), [
+            ("Dense", ["dense_512"]),
+            ("Comparison", ["dense_512"]),
+            ("Ungrouped", ["plain"]),
+        ])
+        self.assertEqual([run["config"] for run in snapshot["runs"]], ["dense_512", "plain"])
 
     def test_verdict_formats_and_missing_original(self):
         full = self.prefix + self.suffix
