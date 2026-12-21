@@ -1,5 +1,6 @@
 import gzip
 import json
+import os
 import unittest
 from http.client import HTTPConnection
 from pathlib import Path
@@ -116,6 +117,7 @@ class DashboardServerTest(unittest.TestCase):
         self.verdict["answer"] = "x" + self.verdict["answer"][1:]
         self.verdict["rubric_evals"]["rubrics"]["id"]["decision"] = True
         (self.run / "evals/0.json").write_text(json.dumps(self.verdict))
+        (self.run / "dashboard_summary.json").unlink()
         (self.run.parent / "another/index").mkdir(parents=True)
         (self.run.parent / "another/index/.done").touch()
         summary = self.dashboard.lookup("api/summary.json")
@@ -373,3 +375,52 @@ class DashboardServerTest(unittest.TestCase):
                 client.close()
                 server.shutdown()
                 thread.join()
+
+    def test_summary_cache_reused_after_restart_and_rebuilt_on_damage(self):
+        raw = self.run / "requests/infer/0/raw"
+        raw.mkdir(parents=True)
+        (raw / "1.json.gz").touch()
+        (raw / "2.json.gz").symlink_to(raw / "1.json.gz")
+        (raw / "3.json.gz").mkdir()
+        snapshot = self.start()
+        self.assertEqual(snapshot["runs"][0]["cells"][0]["inference"], 1)
+        path = self.run / "dashboard_summary.json"
+        with patch("natural_rag_evals.dashboard.discovery.count_archives", side_effect=AssertionError), \
+             patch("natural_rag_evals.dashboard.discovery.read_score", side_effect=AssertionError), \
+             patch("natural_rag_evals.dashboard.summary_cache.atomic_write", side_effect=AssertionError):
+            self.assertEqual(self.start(), snapshot)
+        for data in ("{", '{"version": 0}', '{"version": 1, "index": {}}'):
+            path.write_text(data)
+            with self.assertLogs(level="WARNING"):
+                self.assertEqual(self.start(), snapshot)
+            self.assertEqual(json.loads(path.read_bytes())["version"], 1)
+
+    def test_summary_stage_revisions_and_live_counts(self):
+        self.start()
+        for stage, folder, key in (("answers", "infer/0", "inference"),
+                                   ("evals", "evaluate/0", "evaluation"), ("index", "index", None)):
+            raw = self.run / "requests" / folder / "raw"
+            raw.mkdir(parents=True)
+            (raw / "1.json.gz").touch()
+            marker = self.run / stage / ".done"
+            stamp = marker.stat().st_mtime_ns + 10**9
+            os.utime(marker, ns=(stamp, stamp))
+            with patch("natural_rag_evals.dashboard.discovery.count_archives", return_value=1) as count:
+                self.dashboard.lookup("api/summary.json")
+                count.assert_called_once_with(raw.parent)
+            run = self.dashboard.lookup("api/summary.json")["runs"][0]
+            self.assertEqual(run["cells"][0][key] if key else run["index"]["requests"], 1)
+        (self.run / "evals/.done").unlink()
+        (self.run / "requests/evaluate/0/raw/2.json.gz").touch()
+        cell = self.dashboard.lookup("api/summary.json")["runs"][0]["cells"][0]
+        self.assertEqual(cell["evaluation"], 2)
+        self.assertIsNone(cell["score"])
+
+    def test_summary_rubric_change_and_read_only_cache(self):
+        with patch("natural_rag_evals.dashboard.summary_cache.atomic_write", side_effect=PermissionError):
+            with self.assertLogs(level="WARNING"):
+                snapshot = self.start()
+        self.assertEqual(self.start(), snapshot)
+        self.dataset.questions[0].eval_rules.rubrics["id"].score = 7
+        cell = self.start()["runs"][0]["cells"][0]
+        self.assertEqual(cell["score"]["maximum"], 7)

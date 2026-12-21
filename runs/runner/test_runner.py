@@ -589,6 +589,7 @@ class RunnerTest(unittest.TestCase):
             (directory / "requests" / stage).mkdir(parents=True)
         (directory / "requests/index").symlink_to(f"../../{base}/requests/index")
         (directory / "infer_ttft.json").touch()
+        (directory / "dashboard_summary.json").touch()
         return directory
 
     def test_cascade_discovery_confirmation_and_rebuild(self):
@@ -614,7 +615,7 @@ class RunnerTest(unittest.TestCase):
         for path in (shared, old, chained):
             self.assertTrue((path / "index").is_symlink())
             self.assertTrue((path / "requests/index").is_symlink())
-            for name in ("answers", "evals", "requests/infer", "requests/evaluate", "infer_ttft.json"):
+            for name in ("answers", "evals", "requests/infer", "requests/evaluate", "infer_ttft.json", "dashboard_summary.json"):
                 self.assertFalse((path / name).exists())
         self.assertTrue(all(flags(unrelated)))
         self.assertTrue((other / "answers/.done").is_file())

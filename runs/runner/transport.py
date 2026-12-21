@@ -203,6 +203,7 @@ class Remote:
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                "--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
                "--exclude=/requests/evaluate", "--exclude=/.runner-id", "--exclude=/infer_ttft.json",
+               "--exclude=/dashboard_summary.json",
                str(source) + "/", f"{self.target}:{staging}/"]
         with queue.log(job).open("a") as log:
             print("Передаю сохранённый индекс с VPS на A100", file=log, flush=True)

@@ -2,24 +2,23 @@
 
 import json
 import logging
-
-from natural_rag_evals.index_sources import owners
 from dataclasses import dataclass
 from pathlib import Path
 
-from natural_rag.data import RubricsEvaluated
+from natural_rag.data import LLMJudgeEvalRubrics, RubricsEvaluated
 from natural_rag.dataset import RAGDataset
 from natural_rag_evals.dashboard.scores import Score, calculate_score, mean_score
+from natural_rag_evals.dashboard.summary_cache import (
+    Answer, Evaluation, EvaluationStage, Index, InferenceStage, SummaryCache,
+    count_archives, local_file, revision, rubrics_hash,
+)
 from natural_rag_evals.dashboard.timings import IndexTiming, load_index_timing
+from natural_rag_evals.index_sources import owners
 
 
 # Editable installs use the checkout. Wheels contain the UI but no datasets.
 _CHECKOUT = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = _CHECKOUT if (_CHECKOUT / "pyproject.toml").is_file() else Path.cwd()
-
-
-def local_file(path: Path) -> bool:
-    return path.resolve() == path and path.is_file()
 
 
 def index_artifact(run: Path, name: str) -> Path:
@@ -68,6 +67,10 @@ class Run:
     answers: set[int]
     scores: dict[int, Score]
     mean: float | None
+    index_requests: int
+    index_has_log: bool
+    inference: dict[int, Answer]
+    evaluation: dict[int, Evaluation]
 
 
 @dataclass(frozen=True)
@@ -81,52 +84,136 @@ class Results:
         return sorted({i for run in self.runs.values() for i in run.answers | run.scores.keys()})
 
 
+def read_score(path: Path, rules: LLMJudgeEvalRubrics | None) -> Score | None:
+    if not rules or not rules.rubrics or not local_file(path):
+        return None
+    payload = json.loads(path.read_bytes())
+    if not isinstance(payload, dict):
+        raise ValueError(f"Expected a JSON object in {path}")
+    verdict = RubricsEvaluated.model_validate(payload.get("rubric_evals", payload), strict=True)
+    if verdict.rubrics.keys() != rules.rubrics.keys():
+        raise ValueError(f"Rubric IDs in {path} do not match the dataset")
+    return calculate_score(rules, verdict)
+
+
+class Scan:
+    """Share each owner's cache across all its consumers during one refresh."""
+
+    def __init__(self, dataset: RAGDataset):
+        self.dataset = dataset
+        self.rules = rubrics_hash(dataset)
+        self.caches: dict[Path, SummaryCache] = {}
+        self.changed: set[Path] = set()
+
+    def cache(self, directory: Path) -> SummaryCache:
+        if directory not in self.caches:
+            self.caches[directory] = SummaryCache.load(directory)
+        return self.caches[directory]
+
+    def save(self) -> None:
+        for directory in self.changed:
+            self.caches[directory].save(directory)
+
+    def index(self, owner: Path) -> tuple[bool, int, bool]:
+        marker = index_artifact(owner, "index/.done")
+        requests = index_artifact(owner, "requests/index")
+        log = index_artifact(owner, "index.log")
+        stamp = revision(marker)
+        if stamp is None:
+            return False, count_archives(requests), local_file(log)
+        # Legacy runs may link all three artifacts to the same sibling.
+        if marker.parent.parent == requests.parent.parent == log.parent:
+            owner = log.parent
+        sources = [str(p.relative_to(owner.parent)) for p in (marker, requests, log)]
+        cache = self.cache(owner)
+        entry = cache.index
+        if entry is None or entry.done_mtime_ns != stamp or entry.sources != sources:
+            entry = Index(done_mtime_ns=stamp, requests=count_archives(requests),
+                          has_log=local_file(log), sources=sources)
+            cache.index = entry
+            self.changed.add(owner)
+        return True, entry.requests, entry.has_log
+
+    def load(self, directory: Path) -> Run:
+        cache = self.cache(directory)
+        answers_dir = directory / "answers"
+        evals_dir = directory / "evals"
+        requests = directory / "requests"
+        answer_stamp = revision(answers_dir / ".done")
+        eval_stamp = revision(evals_dir / ".done")
+        questions = self.dataset.questions
+        inf, ev = cache.inference, cache.evaluation
+        if answer_stamp is not None and (
+            inf is None or inf.done_mtime_ns != answer_stamp or len(inf.questions) != len(questions)
+        ):
+            cache.inference = inf = InferenceStage(done_mtime_ns=answer_stamp, questions=[
+                Answer(has_answer=local_file(answers_dir / f"{i}.json"),
+                       has_log=local_file(answers_dir / f"{i}/infer.log"),
+                       requests=count_archives(requests / "infer" / str(i)))
+                for i in range(len(questions))
+            ])
+            self.changed.add(directory)
+        if eval_stamp is not None and (
+            ev is None or ev.done_mtime_ns != eval_stamp or ev.rubrics_hash != self.rules
+            or len(ev.questions) != len(questions)
+        ):
+            cache.evaluation = ev = EvaluationStage(done_mtime_ns=eval_stamp, rubrics_hash=self.rules, questions=[
+                Evaluation(score=read_score(evals_dir / f"{i}.json", q.eval_rules),
+                           requests=count_archives(requests / "evaluate" / str(i)))
+                for i, q in enumerate(questions)
+            ])
+            self.changed.add(directory)
+
+        inference = dict(enumerate(inf.questions)) if answer_stamp is not None else {}
+        evaluation = dict(enumerate(ev.questions)) if eval_stamp is not None else {}
+        answers = {i for i, item in inference.items() if item.has_answer}
+        scores = {i: item.score for i, item in evaluation.items() if item.score is not None}
+        # A visible cell can have live logs from the other, unfinished stage.
+        for i in answers | scores.keys():
+            if i not in inference:
+                inference[i] = Answer(has_answer=False, has_log=local_file(answers_dir / f"{i}/infer.log"),
+                                      requests=count_archives(requests / "infer" / str(i)))
+            if i not in evaluation:
+                evaluation[i] = Evaluation(score=None, requests=count_archives(requests / "evaluate" / str(i)))
+
+        owners = index_runs(directory)
+        indexes = [self.index(owner) for owner in owners]
+        return Run(
+            directory=directory,
+            index_done=bool(indexes) and all(done for done, _, _ in indexes),
+            index_requests=sum(count for _, count, _ in indexes),
+            index_has_log=any(has_log for _, _, has_log in indexes),
+            answers_done=answer_stamp is not None,
+            evals_done=eval_stamp is not None,
+            index_timing=combined_timing([index_artifact(owner, "index_timing.json") for owner in owners]),
+            answers=answers, scores=scores, mean=mean_score(scores.values()),
+            inference=inference, evaluation=evaluation,
+        )
+
+
 def load_run(directory: Path, dataset: RAGDataset) -> Run:
-    answers_dir = directory / "answers"
-    evals_dir = directory / "evals"
-    answers_done = local_file(answers_dir / ".done")
-    evals_done = local_file(evals_dir / ".done")
-    answers = set()
-    scores = {}
-    for index, question in enumerate(dataset.questions):
-        if answers_done and local_file(answers_dir / f"{index}.json"):
-            answers.add(index)
-        rules = question.eval_rules
-        path = evals_dir / f"{index}.json"
-        if not evals_done or not rules or not rules.rubrics or not local_file(path):
-            continue
-        payload = json.loads(path.read_bytes())
-        if not isinstance(payload, dict):
-            raise ValueError(f"Expected a JSON object in {path}")
-        verdict = RubricsEvaluated.model_validate(payload.get("rubric_evals", payload), strict=True)
-        if verdict.rubrics.keys() != rules.rubrics.keys():
-            raise ValueError(f"Rubric IDs in {path} do not match the dataset")
-        scores[index] = calculate_score(rules, verdict)
-    markers = index_artifacts(directory, "index/.done")
-    return Run(
-        directory=directory,
-        index_done=bool(markers) and all(map(local_file, markers)),
-        answers_done=answers_done,
-        evals_done=evals_done,
-        index_timing=combined_timing(index_artifacts(directory, "index_timing.json")),
-        answers=answers,
-        scores=scores,
-        mean=mean_score(scores.values()),
-    )
+    current = Scan(dataset)
+    run = current.load(directory)
+    current.save()
+    return run
+
+
+def load_dataset(name: str, dataset_root: Path = PROJECT_ROOT / "datasets") -> RAGDataset:
+    if not name or Path(name).name != name or name == "..":
+        raise ValueError(f"Expected a dataset name, got {name!r}")
+    return RAGDataset.load_from_dir(dataset_root / name, load_texts=False)
 
 
 def discover(
     name: str, *, dataset_root: Path = PROJECT_ROOT / "datasets", generated: Path = PROJECT_ROOT / "generated",
 ) -> Results:
-    if not name or Path(name).name != name or name == "..":
-        raise ValueError(f"Expected a dataset name, got {name!r}")
-    dataset = RAGDataset.load_from_dir(dataset_root / name, load_texts=False)
-    return scan(name, dataset, generated)
+    return scan(name, load_dataset(name, dataset_root), generated)
 
 
 def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
     root = generated.resolve() / name
     runs = {}
+    current = Scan(dataset)
     if root.is_symlink():
         raise ValueError(f"Unexpected dataset symlink: {root}")
     if root.is_dir():
@@ -136,5 +223,6 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
             if any((directory / item).exists() for item in (
                 "use_index.txt", "index", "answers", "evals", "index.log", "index_timing.json", "requests",
             )):
-                runs[directory.name] = load_run(directory, dataset)
+                runs[directory.name] = current.load(directory)
+    current.save()
     return Results(name, dataset, runs)

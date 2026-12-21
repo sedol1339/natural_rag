@@ -112,6 +112,7 @@ def delete_results(directory: Path, scope):
         raise Conflict("Каталог requests не должен быть ссылкой")
     remove(directory / "evals")
     remove(directory / "requests/evaluate")
+    remove(directory / "dashboard_summary.json")
     if scope == "infer":
         remove(directory / "answers")
         remove(directory / "requests/infer")

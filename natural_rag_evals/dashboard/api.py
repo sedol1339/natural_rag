@@ -10,7 +10,6 @@ from pathlib import Path
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifacts, local_file
 from natural_rag_evals.dashboard.graph_stats import graph_stats
-from natural_rag_evals.dashboard.logs import archives
 from natural_rag_evals.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag_evals.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
 from natural_rag_evals.load_results import SavedAnswer, load_answer
@@ -87,15 +86,14 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
 
 
 def run_summary(run: Run) -> dict:
-    requests = run.directory / "requests"
     cells = {}
     for i in sorted(run.answers | run.scores.keys()):
         cells[i] = {
             "has_answer": i in run.answers,
             "score": asdict(run.scores[i]) if i in run.scores else None,
-            "has_log": local_file(run.directory / f"answers/{i}/infer.log"),
-            "inference": len(archives(requests / "infer" / str(i))),
-            "evaluation": len(archives(requests / "evaluate" / str(i))),
+            "has_log": run.inference[i].has_log,
+            "inference": run.inference[i].requests,
+            "evaluation": run.evaluation[i].requests,
         }
     return {
         "config": run.directory.name,
@@ -105,8 +103,8 @@ def run_summary(run: Run) -> dict:
         "index": {
             **asdict(run.index_timing),
             "graph": graph_stats(run),
-            "has_log": any(map(local_file, index_artifacts(run.directory, "index.log"))),
-            "requests": len(archives(index_artifacts(run.directory, "requests/index"))),
+            "has_log": run.index_has_log,
+            "requests": run.index_requests,
         },
         "mean": run.mean,
         "cells": cells,

@@ -14,7 +14,7 @@ from threading import Lock
 from urllib.parse import unquote
 
 from natural_rag_evals.dashboard import api
-from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, discover, index_artifacts, local_file, scan
+from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, load_dataset, index_artifacts, local_file, scan
 from natural_rag_evals.dashboard.logs import attempt, index_waterfall, inference_page, request_list
 
 STATIC = Path(__file__).resolve().with_name("static")
@@ -23,8 +23,10 @@ STATIC = Path(__file__).resolve().with_name("static")
 class Dashboard:
     def __init__(self, dataset: str, generated: Path):
         self.generated = generated.resolve()
-        self.results = discover(dataset, generated=self.generated)
-        self.documents = sorted(self.results.dataset.documents)
+        self.name = dataset
+        self.dataset = load_dataset(dataset)
+        self.results = None
+        self.documents = sorted(self.dataset.documents)
         self.lock = Lock()
 
     def read(self, name: str) -> bytes:
@@ -39,13 +41,15 @@ class Dashboard:
         return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
     def lookup(self, name: str) -> dict | str:
-        if name == "api/summary.json":
-            with self.lock:
-                current = self.results
-                self.results = scan(current.name, current.dataset, self.generated)
-                return api.summary(self.results)
-
         results = self.results
+        if name == "api/summary.json" or results is None:
+            with self.lock:
+                if name == "api/summary.json" or self.results is None:
+                    self.results = scan(self.name, self.dataset, self.generated)
+                results = self.results
+                if name == "api/summary.json":
+                    return api.summary(results)
+
         if name == "api/corpus.json":
             return {"documents": self.documents}
         if match := re.fullmatch(r"api/corpus/([0-9]{1,9})(?:/([0-9]{1,9}))?\.json", name):
