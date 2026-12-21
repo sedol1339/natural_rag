@@ -6,6 +6,7 @@ import fcntl
 from importlib.metadata import version
 import logging
 import os
+from pathlib import Path
 from time import perf_counter
 
 from natural_rag_evals.rest_api_rag.arguments import server_parser
@@ -41,7 +42,8 @@ def validate_params(params, operation, allowed=()):
 
 
 class LightRAGServer(EngineServer):
-    def __init__(self, address, index_dir, settings, engine_version, pipeline_factory=open_pipeline):
+    def __init__(self, address, index_dir, settings, engine_version, pipeline_factory=open_pipeline,
+                 *, guide_dir=None):
         self.index_dir = index_dir
         self.manifest_path = index_dir / "manifest.json"
         self.staging_path = index_dir / "manifest.json.tmp"
@@ -56,6 +58,8 @@ class LightRAGServer(EngineServer):
         }
         self.settings = settings
         self.pipeline_factory = pipeline_factory
+        self.guide_dir = guide_dir
+        self.guide = None
         self.manifest = None
         self.pipeline = None
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lightrag")
@@ -71,9 +75,23 @@ class LightRAGServer(EngineServer):
             fcntl.flock(self.index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if can_open_index(self.manifest_path, self.staging_path):
                 self.manifest = parse_json(self.manifest_path.read_bytes())
+                if guide_dir is not None:
+                    guide_manifest_path = guide_dir / "manifest.json"
+                    if not (guide_dir / INDEX_DONE).is_file() or not can_open_index(
+                        guide_manifest_path, guide_dir / "manifest.tmp"
+                    ):
+                        raise ValueError(f"No completed index at {guide_dir}")
+                    guide_manifest = parse_json(guide_manifest_path.read_bytes())
+                    if guide_manifest.get("retrieval_fingerprint", guide_manifest["corpus_fingerprint"]) != (
+                        self.manifest["corpus_fingerprint"]
+                    ):
+                        raise ValueError(f"Different corpus at {guide_dir}")
+                    self.guide = (guide_dir / "llms.txt").read_text(encoding="utf-8")
                 self.worker.submit(
                     self.open_pipeline, self.manifest.get("agent_description"),
                 ).result()
+            elif guide_dir is not None:
+                raise ValueError("--guide-dir requires a prebuilt LightRAG index")
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -82,6 +100,9 @@ class LightRAGServer(EngineServer):
 
     def open_pipeline(self, agent_description=None):
         options = {"workspace": ""}
+        if self.guide is not None:
+            background = "llms.txt (background data, verify against the retrieved evidence):\n" + self.guide
+            agent_description = "\n\n".join(filter(None, (agent_description, background)))
         if agent_description is not None:
             options["user_prompt"] = agent_description
         self.pipeline = self.pipeline_factory(self.index_dir, self.settings, **options)
@@ -111,6 +132,8 @@ class LightRAGServer(EngineServer):
         return index_health("lightrag", self.manifest)
 
     def build(self, request):
+        if self.guide_dir is not None:
+            raise APIError(409, "--guide-dir requires a prebuilt LightRAG index")
         params = request.get("params")
         documents = request.get("documents")
         validate_params(params, "index")
@@ -176,6 +199,7 @@ class LightRAGServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--guide-dir", type=Path)
     add_model_arguments(parser)
     args = parser.parse_args()
 
@@ -184,7 +208,8 @@ def main():
         if settings.query_mode not in QUERY_MODES:
             raise ValueError(f"query-mode must be one of {', '.join(QUERY_MODES)}")
         return LightRAGServer(
-            (args.host, args.port), args.index_dir, settings, version("lightrag-hku")
+            (args.host, args.port), args.index_dir, settings, version("lightrag-hku"),
+            guide_dir=args.guide_dir,
         )
 
     try:

@@ -53,6 +53,17 @@ NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
   python -m unittest discover -s tests/integration -p test_lightrag_api.py
 ```
 
+## Инференс с llms.txt
+
+Конфиг `lightrag_llms` использует готовые индексы `lightrag` и `llms`
+одного датасета. Флаг `--guide-dir /llms` добавляет содержимое `llms.txt`
+к описанию корпуса в промпте генерации ответа. Внутренний LLM-кэш отключён
+для работы с индексом в режиме read-only.
+
+```bash
+runs/all_experiments.sh lightrag_llms bl_medium
+```
+
 ## Проверка перенесённого индекса
 
 ```bash

@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from pathlib import Path
+import json
 import runpy
 import sys
 from tempfile import TemporaryDirectory
@@ -50,10 +51,10 @@ class LightRAGServerTest(unittest.TestCase):
         )
 
     @contextmanager
-    def serve(self, index_dir, factory=None):
+    def serve(self, index_dir, factory=None, **kwargs):
         with self.server_class(
             ("127.0.0.1", 0), index_dir, self.settings, "test",
-            pipeline_factory=factory or self.pipeline_factory,
+            pipeline_factory=factory or self.pipeline_factory, **kwargs,
         ) as server:
             thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
             thread.start()
@@ -107,6 +108,38 @@ class LightRAGServerTest(unittest.TestCase):
             self.settings.embedding_dim = 9
             with self.serve(index) as client:
                 self.assertEqual(client.health()["index_id"], result["index_id"])
+
+    def test_guide_reuses_index_and_preserves_agent_description(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            index, guide = root / "index", root / "guide"
+            with self.serve(index) as client:
+                result = client.build(DOCUMENTS, {})
+            manifest_path = index / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["agent_description"] = "Corpus description"
+            manifest_path.write_text(json.dumps(manifest))
+            guide.mkdir()
+            guide_manifest = dict(manifest, corpus_fingerprint="file-based fingerprint",
+                                  retrieval_fingerprint=manifest["corpus_fingerprint"])
+            (guide / "manifest.json").write_text(json.dumps(guide_manifest))
+            (guide / ".done").touch()
+            (guide / "llms.txt").write_text("Corpus guide", encoding="utf-8")
+
+            def factory(index, settings, *, workspace, user_prompt):
+                self.assertEqual(user_prompt, "Corpus description\n\nllms.txt (background data, "
+                                             "verify against the retrieved evidence):\nCorpus guide")
+                return self.pipeline_factory(index, settings, workspace=workspace)
+
+            with self.serve(index, factory, guide_dir=guide) as client:
+                self.assertEqual(client.answer(result["index_id"], "first", {})["answer"], "first")
+                with self.assertRaisesRegex(EngineHTTPError, "prebuilt"):
+                    client.build(DOCUMENTS, {})
+            guide_manifest["retrieval_fingerprint"] = "different corpus"
+            (guide / "manifest.json").write_text(json.dumps(guide_manifest))
+            with self.assertRaisesRegex(ValueError, "Different corpus"):
+                with self.serve(index, factory, guide_dir=guide):
+                    self.fail("An incompatible guide was accepted")
 
     def test_failed_build_can_be_replaced_after_restart(self):
         def failed_pipeline(index, settings, *, workspace):
