@@ -15,6 +15,7 @@ bash runs/runner/build.sh shared
 | bm25 | passages.sqlite3 с FTS5 по чанкам | BM25 |
 | dense_128, dense_256, dense_512, dense_1024 | Чанки и векторы для указанного размера окна | Dense |
 | dense_512_roc_rerank | Чанки и векторы исходных документов и сводок ROC | Dense и реранкер |
+| dense_512_bm25_roc_rerank | Чанки, векторы и FTS5 исходных документов и сводок ROC | Dense + BM25, реранкер, top-10 |
 | dense_512_bm25_roc_rerank_top30 | Чанки, векторы и FTS5 исходных документов и сводок ROC | Dense + BM25, реранкер, top-30 |
 | llms | llms.txt | Только построение |
 | roc | llms.txt, docs/autosummary_*.txt и каталог сводок | Только построение |
