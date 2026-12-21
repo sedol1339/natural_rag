@@ -9,7 +9,7 @@ import numpy as np
 
 from components.corpus import document_paths, write_documents
 from components.dense import DenseServer, load_roc_corpus
-from components.sources import retrieval_fingerprint
+from natural_rag_evals.rest_api_rag.sources import retrieval_fingerprint
 from natural_rag_evals.rest_api_rag.protocol import fingerprint
 
 

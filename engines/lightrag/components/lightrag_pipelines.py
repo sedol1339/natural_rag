@@ -133,7 +133,8 @@ class LightRAGPipeline:
         self._run(self._rag.ainsert(texts, ids=ids))
 
     def generate_answer(
-        self, question: str, *, query_mode: str | None = None, include_context: bool = True
+        self, question: str, *, query_mode: str | None = None, include_context: bool = True,
+        user_prompt: str | None = None,
     ) -> tuple[str, Any]:
         mode = query_mode if query_mode is not None else self.query_mode
         context = None
@@ -148,7 +149,7 @@ class LightRAGPipeline:
         answer_param = _supported_query_param(
             mode=mode,
             response_type=self.response_type,
-            user_prompt=self.user_prompt,
+            user_prompt="\n\n".join(filter(None, (self.user_prompt, user_prompt))) or None,
             enable_rerank=self.enable_rerank,
         )
         answer = self._run(self._rag.aquery(question, param=answer_param))

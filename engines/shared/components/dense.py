@@ -26,9 +26,9 @@ from natural_rag_evals.rest_api_rag.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
 from natural_rag_evals.rest_api_rag.corpus import read_documents
-from components.hybrid import open_bm25, open_bm25_database, retrieve
+from natural_rag_evals.rest_api_rag.hybrid import open_bm25, open_bm25_database, retrieve
 from components.models import Models
-from components.sources import compatible_manifest, load_guide, retrieval_fingerprint
+from natural_rag_evals.rest_api_rag.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
 
 ENGINE_VERSION = "0.1.0"

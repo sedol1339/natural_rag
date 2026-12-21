@@ -64,6 +64,20 @@ NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
 runs/all_experiments.sh lightrag_llms bl_medium
 ```
 
+## Инференс с комбинированным ретривом
+
+Конфиг `lightrag_comb` использует четыре готовых индекса одного датасета
+(`plain`, `dense_512`, `bm25`, `lightrag`). Для исходного вопроса выполняется
+dense и BM25-поиск с RRF, затем Qwen3-Reranker-0.6B ранжирует до 30 кандидатов.
+Лучшие 10 пассажей с путями файлов из plain-индекса добавляются в
+`QueryParam.user_prompt` вместе с описанием корпуса. LightRAG выполняет
+свой поиск в режиме hybrid и генерирует ответ. Пассажи сохраняются
+в `extra.context` ответа.
+
+```bash
+runs/all_experiments.sh lightrag_comb bl_medium
+```
+
 ## Индексация с ROC
 
 Конфиг `lightrag_roc` использует готовые индексы `llms` и `roc` того же

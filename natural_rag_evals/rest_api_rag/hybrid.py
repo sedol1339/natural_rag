@@ -10,7 +10,7 @@ RRF_K = 60
 
 
 def open_bm25(root, dense):
-    from components.sources import compatible_manifest
+    from natural_rag_evals.rest_api_rag.sources import compatible_manifest
 
     manifest = compatible_manifest(root, dense)
     for key in ("chunk_size", "chunk_overlap", "tokenizer"):
