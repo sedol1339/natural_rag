@@ -213,7 +213,7 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - You are probably talking about small ruins in Marsh and Sludge Plains biomes.
+  - You are probably talking about small ruins in Marsh biome.
     They are generally safe, except the environmental mobs in the biome. However,
     small hostile Termites may spawn when breaking loot pots, but they are easy to
     kill.
@@ -222,7 +222,7 @@
     loc:
     - Ruins are a variety of small, dilapidated structures
     - <Marsh Composition>
-  text: Is it dangerous to approach the ruins?
+  text: Is it dangerous to approach the ruins in the biome with tall grass?
 - eval_rules:
     rubrics:
       '0':
@@ -246,6 +246,9 @@
   - doc_id: Moss Bed
     loc:
     - However, since there is no proper day/night cycle
+  - doc_id: Rift
+    loc:
+    - Normally, the Betweenlands has no daylight cycle
   text: Is it possible to skip the night?
 - eval_rules:
     rubrics:
@@ -270,18 +273,19 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: 'Mention at least one of the simplest ways: shake your head, jump,
-          sneak, swing.'
+        rubric: 'Mention at least one of the simplest ways: shake your head
+          (look quickly to the right and left), jump, sneak, swing.'
         score: 2
       '1':
         rubric: 'Optionally mention another ways: submerge or set yourself on fire.'
-        score: 0
+        score: 1
       '2':
         rubric: Optionally mention that the swarm (Infestation) will reapply the effect
           on touch.
         score: 0
       '3':
-        rubric: Wrongly mention other ways not listed above.
+        rubric: Wrongly mention other ways not listed above (except the possible No
+          Creeps texture pack).
         score: -1
   metadata:
     reasoning_type: factual
@@ -453,15 +457,16 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention orange Dentrothyst variety (not just "Dentrothyst").
+        rubric: 'Mention orange Dentrothyst variety (not just "Dentrothyst"), or just
+          "orange crystals".'
         score: 1
       '1':
         rubric: Optionally mention Pyrads.
         score: 0
   metadata:
-    comment: "While an asssistant can mention other resources, the orange Dentrothyst\
-      \ shard is the most important one, and is rarer than green variety the player\
-      \ mentioned. \u041Ether resources are just simple wood of fungus."
+    comment: "While an asssistant can mention other resources, the orange Dentrothyst
+      shard is the most important one, and is rarer than green variety the player
+      mentioned. Other resources are just simple wood of fungus."
     reasoning_type: factual
   reference_answers:
   - In the Giant Weedwood Tree roots, you also can find Orange Dentrothyst which is
@@ -533,8 +538,9 @@
     - Infestations are swarms of bugs that
     - They will also spawn when an
     - <Infestation>
-  text: Is it true that silk production requires constant farming of pheromone thorax
-    from mobs outside? So the process can't be self-sustaining, like farming?
+  text: "Is it true that silk production requires constant farming of pheromone thorax
+    from mobs outside? So the process can't be self-sustaining, like farming, if I don't
+    have a looting enchantment on my weapon?"
 - eval_rules:
     rubrics:
       '1':

@@ -179,7 +179,7 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - You are probably talking about small ruins in Marsh and Sludge Plains biomes.
+  - You are probably talking about small ruins in Marsh biome.
     They are generally safe, except the environmental mobs in the biome. However,
     small hostile Termites may spawn when breaking loot pots, but they are easy to
     kill.
@@ -188,7 +188,7 @@
     loc:
     - Ruins are a variety of small, dilapidated structures
     - <Marsh Composition>
-  text: Is it dangerous to approach the ruins?
+  text: Is it dangerous to approach the ruins in the biome with tall grass?
 - eval_rules:
     rubrics:
       '0':
@@ -239,6 +239,9 @@
   - doc_id: Moss Bed
     loc:
     - However, since there is no proper day/night cycle
+  - doc_id: Rift
+    loc:
+    - Normally, the Betweenlands has no daylight cycle
   text: Is it possible to skip the night?
 - eval_rules:
     rubrics:

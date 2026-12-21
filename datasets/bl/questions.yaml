@@ -5,8 +5,11 @@
           option exists from the version 3.3.9.
         score: 1
       '1':
-        rubric: Optionally mention that this is possible by obtaining a Swamp Talisman
-          via creative gamemode.
+        rubric: Optionally mention that you can obtain a Swamp Talisman via creative
+          gamemode to make a portal and start a survival mode in the Betweenlands dimension.
+        metadata:
+          comment: You still need to make a portal, but the user’s question was primarily
+            about the complexity of creating the portal, rather than the mere fact of its creation.
         score: 0
   metadata:
     reasoning_type: factual
@@ -55,15 +58,11 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Optionally mention that you can craft a new Swamp Talisman and/or ignite
-          a 4x3 frame of Portal Frame with a Swamp Talisman.
-        metadata:
-          comment: The wiki does not clearly say if one can use a Swamp Talisman in
-            the Betweenlands dimension to create a portal back to the Overworld.
-        score: 0
+        rubric: Mention that you make a new portal with a Swamp Talisman.
+        score: 2
       '1':
         rubric: Mention that you can spot the portal in the Amate Map.
-        score: 2
+        score: 1
       '2':
         rubric: Optionally mention an option to die and respawn in the overworld, or
           tricks with creative mode or cheats.
@@ -79,9 +78,10 @@
           comment: Linking mechanics does not help you to find or create portals.
         score: -1
   metadata:
-    comment: First, the wiki does not clearly say if one can use a Swamp Talisman
-      in the Betweenlands dimension to create a portal. So, mentioning this is at
-      least not a mistake. Second, mentioning an option to die and respawn in the
+    comment: The wiki does not clearly say if one can use a Swamp Talisman
+      in the Betweenlands dimension to create a portal. However, one can infer that
+      this is the case, given the absence of an explicit denial (and in reality,
+      it is indeed so). Second, mentioning an option to die and respawn in the
       overworld is not a mistake, but not clealy correct. The wiki does not mention
       a default respawn dimension, but only says that the config field exists.
     reasoning_type: factual
@@ -117,7 +117,7 @@
         score: 1
       '4':
         rubric: Optionally mention creatures like Firefly, Anadia, Greebling Coracle,
-          Greebling Rider, Silt Crab, Bubbler Crab.
+          Greebling Rider, Silt Crab, Bubbler Crab, Sporelings.
         metadata:
           comment: They either spawn in the Deep Waters and are neutral, or do not
             spawn in the ocean (Deep waters biome), but may spawn nearly. No other
@@ -163,8 +163,9 @@
         score: 1
       '1':
         rubric: Mention that you may be afflicted with Stench. May also concretize
-          that Stench is applied if you contact Stagnant Water or have a rotten Anadia
-          in the inventory.
+          that Stench is applied if you contact Stagnant Water, or have a rotten Anadia
+          in the inventory, or standing in the area-of-effect produced by a Chiromaw
+          Matriarch's droppings.
         score: 1
       '2':
         rubric: Wrongly mention possible reasons not listed above.
@@ -287,8 +288,9 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention that Wisps do not disappear when approaching only during the
-          Auroras event.
+        rubric: 'Mention that Wisps do not disappear when approaching during the
+          Auroras event. Optionally discuss special cases when they do not disappear -
+          near Cragrock Towers, Spirit Trees or special variety of Simulacra.'
         score: 1
   metadata:
     reasoning_type: factual
@@ -309,15 +311,12 @@
     rubrics:
       '0':
         rubric: Mention Rubber Boots to prevent slowdown in the mud.
-        score: 3
+        score: 5
       '1':
         rubric: 'Mention at least one of the other ways to prevent slowdown in the
           mud: Shell Stock, Boots of the Marsh Runner or Amphibious Armor with Anadia
           Fins upgrades.'
         score: 1
-      '10':
-        rubric: Mention other utilities not stated above.
-        score: -3
       '2':
         rubric: Mention Harlequin Toad.
         score: 1
@@ -336,13 +335,6 @@
       '7':
         rubric: Mention Volarkite.
         score: 1
-      '8':
-        rubric: Optionally may mention Weedwood Chip Path or Weedwood Walkway, despite
-          they are not for exploring the world.
-        score: 0
-      '9':
-        rubric: Optionally may mention Staff of the Mist Walker.
-        score: 0
   metadata:
     reasoning_type: wide factual
   reference_answers:
@@ -383,7 +375,7 @@
     loc:
     - Right clicking with a Staff of the Mist Walker
   text: What's the fun in exploring the world if you're constantly getting stuck in
-    the mud? How to make the exploring comfortable?
+    the mud? How to make the exploring comfortable in general?
 - metadata:
     reasoning_type: out of scope
   text: Why doesn't the game pause when I press ESC, and I get killed?
@@ -397,16 +389,13 @@
           either crafted from Lurker Skin, or via mining Syrmorite ore.'
         score: 2
       '2':
-        rubric: Optionally mention shields from any matherials.
+        rubric: Optionally mention shields from any matherials, or Rubber Boots,
+          or Skull Mask, or Explorer''s Hat, or Spirit Tree Face Mask.
         score: 0
       '3':
         rubric: Mention other armor sets that exist in the game WITHOUT clarifying
           that they are not for early game (Amphibious Armor, Ancient Armor, Valonite
           Armor, Silk Mask), while the question clearly relates to the early game.
-        score: -1
-      '4':
-        rubric: 'Wrongly mention armor pieces that are not made to protect due to low
-          stats: Explorer''s Hat, Rubber Boots, Skull Mask, Spirit Tree Face Mask.'
         score: -1
       '5':
         rubric: Wrongly mention armor sets not listed above.
@@ -516,7 +505,7 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - You are probably talking about small ruins in Marsh and Sludge Plains biomes.
+  - You are probably talking about small ruins in Marsh biome.
     They are generally safe, except the environmental mobs in the biome. However,
     small hostile Termites may spawn when breaking loot pots, but they are easy to
     kill.
@@ -525,7 +514,7 @@
     loc:
     - Ruins are a variety of small, dilapidated structures
     - <Marsh Composition>
-  text: Is it dangerous to approach the ruins?
+  text: Is it dangerous to approach the ruins in the biome with tall grass?
 - eval_rules:
     rubrics:
       '0':
@@ -536,7 +525,7 @@
           The Sludge Menace or the Spirit Tree.'
         score: 0
       '2':
-        rubric: Wrongly mention bosses not listed above.
+        rubric: Mistakenly designate other bosses, except listed above, as the strongest.
         metadata:
           comment: While other bosses exist, they are starting bosses and not final,
             as described on wiki.
@@ -559,6 +548,9 @@
           this command with a command block.
         score: 1
       '1':
+        rubric: Mention game config options (settings).
+        score: 1
+      '2':
         rubric: Wrongly mention other ways not listed above.
         score: -1
   metadata:
@@ -595,6 +587,9 @@
   - doc_id: Moss Bed
     loc:
     - However, since there is no proper day/night cycle
+  - doc_id: Rift
+    loc:
+    - Normally, the Betweenlands has no daylight cycle
   text: Is it possible to skip the night?
 - metadata:
     comment: Just telling that Shambler Mobs is hostile is not really an answer, but
@@ -624,18 +619,19 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: 'Mention at least one of the simplest ways: shake your head, jump,
-          sneak, swing.'
+        rubric: 'Mention at least one of the simplest ways: shake your head
+          (look quickly to the right and left), jump, sneak, swing.'
         score: 2
       '1':
         rubric: 'Optionally mention another ways: submerge or set yourself on fire.'
-        score: 0
+        score: 1
       '2':
         rubric: Optionally mention that the swarm (Infestation) will reapply the effect
           on touch.
         score: 0
       '3':
-        rubric: Wrongly mention other ways not listed above.
+        rubric: Wrongly mention other ways not listed above (except the possible No
+          Creeps texture pack).
         score: -1
   metadata:
     reasoning_type: factual
@@ -865,7 +861,7 @@
           been implemented.
         score: -1
       '4':
-        rubric: Wrongly mention other dungeons not listed above.
+        rubric: Wrongly mention other dungeons not listed above, except Ancient Temple.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -981,22 +977,13 @@
       ingredients, not just the final "steeping" operation.
     reasoning_type: factual reasoning
   reference_answers:
-  - You need some uncommon resources. Steeping requires a Silk Bundle and a Clean
-    Water. Ypu need a Tar Drip to make barrel to enable water filtering to produce
-    Clean Water. Second, Pheromone Thorax is required to start farming silk for Silk
-    Bundles.
+  - Steeping requires a Silk Bundle and a Clean Water. Pheromone Thorax is required
+    to start farming silk for Silk Bundles.
   relevant:
   - doc_id: Steeping
   - doc_id: Clean Water
     loc:
     - It can be collected from the Barrel it filters
-  - doc_id: Barrels
-    loc:
-    - <Crafting Recipes>
-  - doc_id: Tar Drip
-    loc:
-    - Tar Drips can drop commonly from Tar Beasts, and
-    - Tar Drips can be found as Loot from
   - doc_id: Silk Bundle
     loc:
     - <Crafting Recipe>
@@ -1109,15 +1096,16 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention orange Dentrothyst variety (not just "Dentrothyst").
+        rubric: 'Mention orange Dentrothyst variety (not just "Dentrothyst"), or just
+          "orange crystals".'
         score: 1
       '1':
         rubric: Optionally mention Pyrads.
         score: 0
   metadata:
-    comment: "While an asssistant can mention other resources, the orange Dentrothyst\
-      \ shard is the most important one, and is rarer than green variety the player\
-      \ mentioned. \u041Ether resources are just simple wood of fungus."
+    comment: "While an asssistant can mention other resources, the orange Dentrothyst
+      shard is the most important one, and is rarer than green variety the player
+      mentioned. Other resources are just simple wood of fungus."
     reasoning_type: factual
   reference_answers:
   - In the Giant Weedwood Tree roots, you also can find Orange Dentrothyst which is
@@ -1395,8 +1383,9 @@
     - Infestations are swarms of bugs that
     - They will also spawn when an
     - <Infestation>
-  text: Is it true that silk production requires constant farming of pheromone thorax
-    from mobs outside? So the process can't be self-sustaining, like farming?
+  text: "Is it true that silk production requires constant farming of pheromone thorax
+    from mobs outside? So the process can't be self-sustaining, like farming, if I don't
+    have a looting enchantment on my weapon?"
 - eval_rules:
     rubrics:
       '0':
@@ -1404,9 +1393,12 @@
           Purifier.
         score: 2
       '1':
+        rubric: Optionally mention low bowstring tension (a standard Minecraft mechanic).
+        score: 2
+      '2':
         rubric: Mention a Weakbow Draught.
         score: 1
-      '2':
+      '3':
         rubric: Wrongly mention other reasons besides corrosion and a Weakbow Draught.
         score: -1
   metadata:
@@ -1439,8 +1431,8 @@
           the next tier, which are actually weaker.
         score: -1
       '4':
-        rubric: Wrongly mention armor sets not listed above.
-        score: -2
+        rubric: Wrongly mention armor sets not listed in other criteria.
+        score: -1
   metadata:
     reasoning_type: factual
   reference_answers:
@@ -1595,7 +1587,10 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Report the lack of an answer.
+        rubric: Identify the creature as Shambler.
+        score: 1
+      '1':
+        rubric: Report the lack of a definitive answer.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1722,9 +1717,9 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention that placing the statue is generally safe. Optionally mention
-          that the statues are called Simulacra (sing. Simulacrum). Optionally mention
-          possible minor negative effects, such as resurrecting a hostile mob.
+        rubric: Mention that placing the statue may cause negative effects (may
+          list them or not). Optionally mention that the statues are called Simulacra
+          (sing. Simulacrum).
         score: 1
       '1':
         rubric: Misidentify the statue, calling it anything other than Simulacra (sing.
@@ -1733,8 +1728,9 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - It is not dangerous. When placed, a Simulacrum statue may show various effects,
-    but these effects are peaceful.
+  - It is not very dangerous, but when placed, a Simulacrum statue may show various
+    random effects. Some of these effects can pose a minor danger, such as the
+    resurrection of mobs or the attraction of lightning.
   relevant:
   - doc_id: Simulacra
     loc:
@@ -2502,12 +2498,6 @@
       '12':
         rubric: Mention a Ring of Dispersion.
         score: 1
-      '13':
-        rubric: Optionally mention ladders (too obvious).
-        score: 0
-      '14':
-        rubric: Wrongly mention other tools not listed above.
-        score: -3
       '2':
         rubric: Mention a Pear Cordial.
         score: 1
@@ -2518,7 +2508,7 @@
         rubric: Mention a Spiderbreed Draught.
         score: 1
       '5':
-        rubric: Mention a Climbing Rope or Caving Rope.
+        rubric: Mention a Climbing Rope.
         score: 1
       '6':
         rubric: Mention a Draeton.
@@ -2538,8 +2528,8 @@
   - You can jump higher with a Frog Leg Extract, a Pink Marshmallow or Ascent Upgrade
     for Amphibious Armor, do a double jump with a tamed Chiromaw sitting on your head,
     climb inside solid blocks with a Ring of Dispersion, reduce fall damage with a
-    Pear Cordial, climb with Spiderbreed Draught, Climbing Ropes, Caving Ropes or
-    just ladders, fly up with a Draeton, a Ring of Ascent or a Volarkite with a heat
+    Pear Cordial, climb with Spiderbreed Draught, Climbing Ropes, fly up with a Draeton,
+    a Ring of Ascent or a Volarkite with a heat
     source below, glide down with a Volarkite or Glide Upgrade for Amphibious Armor.
   relevant:
   - doc_id: Volarkite
@@ -2860,7 +2850,7 @@
           the Tower without completing each room first.
         score: 1
   metadata:
-    reasoning_type: X
+    reasoning_type: factual
   reference_answers:
   - Attempting to scale the Tower without completing each room first will teleport
     the player back to the base of the tower. However, the wiki does not say whether
@@ -3060,12 +3050,13 @@
         rubric: Mention that you need to have enough experience (XP).
         score: 1
       '2':
-        rubric: Mention that you cannot summon dead pets, but can revive them by animating
-          the ring in an Animator.
+        rubric: Mention that you cannot summon dead pets, but can revive them by
+          animating the ring in an Animator, if the ring was equipped when the pet died.
         score: 1
       '3':
         rubric: Mention that the the correct way to summon is to right-click the ring
-          item while unequipped.
+          item while unequipped. Optionally may mention that the key (right-click) can
+          be redefined in the settings.
         score: 1
       '4':
         rubric: Wrongly mention reasons not listed above.
@@ -3075,8 +3066,8 @@
   reference_answers:
   - 'You can summon only mobs tamed while wearing the ring at the cost of XP (check
     that you have enough). If your pet dies, you cannot summon it, but can revive
-    it by animating the ring in an Animator.  Also, check that you use the ring correctly:
-    right-click the ring item while unequipped.'
+    it by animating the ring in an Animator, if the ring was equipped when the pet died.
+    Also, check that you use the ring correctly: right-click the ring item while unequipped.'
   relevant:
   - doc_id: Ring of Gathering
     loc:
@@ -3108,7 +3099,7 @@
         rubric: Wrongly mention any utilities not listed above.
         score: -1
   metadata:
-    reasoning_type: X
+    reasoning_type: factual wide
   reference_answers:
   - Yes, Lurker Skin Pouch and Fishing Tackle Box.
   relevant:
@@ -3126,18 +3117,16 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: As for the Harlequin Toad, say that there is no clear answer in wiki.
+        rubric: Answer positively.
         score: 1
       '1':
-        rubric: Optionally reason about another pets.
+        rubric: Optionally describe an exception for Harlequin Toad when you ride it.
         score: 0
   metadata:
-    reasoning_type: X
+    reasoning_type: factual
   reference_answers:
-  - 'This is not clearly stated in the wiki for various pets. For example, about the
-    Harlequin Toad: it "a player riding one cannot harm it", while Chirobarb Erupter
-    "deals 7 damage to any entity it touches". This information is somewhat contradictory,
-    so you better try it yourself.'
+  - 'Yes, Chirobarb Erupter deals 7 damage to any entity it touches. One exception is
+    Harlequin Toad: a player riding one cannot harm it'
   relevant:
   - doc_id: Chirobarb Erupter
     loc:
@@ -3297,12 +3286,17 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Answer positively.
+        rubric: Assume that yes, maybe with a degree of uncertainty.
+        score: 2
+      '1':
+        rubric: Mention that Overworld food rots in the Betweenlands.
         score: 1
   metadata:
     reasoning_type: factual
   reference_answers:
-  - Yes, you can.
+  - Yes, probably you can. Crops from other mods can grow on Dug Swamp Dirt
+    that has been fertilized with compost. So, crops from vanilla can likely
+    do so as well. However, note that Overworld food rots here immediately.
   relevant:
   - doc_id: Beta 2.0.3
     loc:
@@ -3428,16 +3422,17 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Answer positively.
+        rubric: Answer that it requires Shimmerstone that typically require slaying a Peat Mummy.
         score: 1
       '1':
-        rubric: Concretize that you need to obtain a Shimmerstone from Peat Mummy.
+        rubric: Mention Anadia as an alternative source, but clarify that the chance is rare.
         score: 1
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
-  - Yes, you need to slay Peat Mummy to obtain a Shimmerstone. It is used to craft
-    a Mummy Bait to summon a Dreadful Peat Mummy.
+  - Typically yes, you need to slay Peat Mummy to obtain a Shimmerstone. It is used
+    to craft a Mummy Bait to summon a Dreadful Peat Mummy. Also you can obtain
+    a Shimmerstone by trimming Anadia, but the chance is rare.
   relevant:
   - doc_id: Dreadful Peat Mummy
     loc:
@@ -3448,6 +3443,9 @@
   - doc_id: Shimmerstone
     loc:
     - The Shimmerstone is a unique item that drops from
+  - doc_id: Anadia
+    loc:
+    - <Processing>
   text: do I need to kill mummies to summon the boss one?
 - eval_rules:
     rubrics:
