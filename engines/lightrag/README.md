@@ -55,6 +55,18 @@ NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
   python -m unittest discover -s tests/integration -p test_lightrag_api.py
 ```
 
+## Альтернативные режимы ретрива
+
+Конфиги `lightrag_local`, `lightrag_global` и `lightrag_mix` используют
+готовый индекс `lightrag_hybrid` того же датасета и отличаются режимом поиска.
+Внутренний LLM-кэш отключён для работы с индексом в режиме read-only.
+
+```bash
+runs/all_experiments.sh lightrag_local bl_medium
+runs/all_experiments.sh lightrag_global bl_medium
+runs/all_experiments.sh lightrag_mix bl_medium
+```
+
 ## Инференс с llms.txt
 
 Конфиг `lightrag_hybrid_llms` использует готовые индексы `lightrag_hybrid` и `llms`
