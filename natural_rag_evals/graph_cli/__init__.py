@@ -20,11 +20,11 @@ MAX_NEIGHBORS = 100
 MAX_CHUNK_CHARS = 5000
 DEFAULT_TEXT_TOP_N = 20
 _SNIPPET_CONTEXT = 100
-READ_NODE_TOOL = "lightrag_read_node"
-READ_EDGE_TOOL = "lightrag_read_edge"
-READ_CHUNKS_TOOL = "lightrag_read_node_chunks"
-TEXT_SEARCH_TOOL = "lightrag_text_search"
-_SEARCH_NAMESPACES = {"lightrag_local": "entities", "lightrag_global": "relationships"}
+READ_NODE_TOOL = "graph_read_node"
+READ_EDGE_TOOL = "graph_read_edge"
+READ_CHUNKS_TOOL = "graph_read_node_chunks"
+TEXT_SEARCH_TOOL = "graph_text_search"
+_SEARCH_NAMESPACES = {"graph_local": "entities", "graph_global": "relationships"}
 _SEARCH_PREVIEW = "Each description contains its first sentence, followed by ` ...` if more sentences follow."
 _NEIGHBOR_LIMIT = f"Return up to {MAX_NEIGHBORS} immediate neighbors per entity, highest graph degree first."
 
@@ -54,16 +54,16 @@ def _snippet(text: str, match: re.Match[str]) -> str:
 
 
 TOOL_DESCRIPTIONS = {
-    "lightrag_local": "Vector search for entities such as named items, places, characters, or concepts. "
+    "graph_local": "Vector search for entities such as named items, places, characters, or concepts. "
     f"Return each entity's name, description, and neighbor names. {_SEARCH_PREVIEW} {_NEIGHBOR_LIMIT}",
-    "lightrag_global": "Vector search for actions, interactions, and relationships between entities. "
+    "graph_global": "Vector search for actions, interactions, and relationships between entities. "
     f"Return each relationship's description and both endpoints' names and descriptions. {_SEARCH_PREVIEW}",
     READ_NODE_TOOL: "Read one or more vertices by exact entity name. Return a list in the requested order. "
     "For each vertex, return its name, full description, "
     "and pairs containing the neighbor name and the first sentence of the relationship description, "
     "followed by ` ...` if more sentences follow. "
     f"{_NEIGHBOR_LIMIT} Follow neighbor names to traverse the graph. "
-    "Use lightrag_read_edge to read a complete relationship description. "
+    "Use graph_read_edge to read a complete relationship description. "
     "A missing vertex has its name and an error.",
     READ_EDGE_TOOL: "Read the full description of an edge between two exact entity names. "
     "Return the source and target names and the full relationship description. Either endpoint order is valid.",
@@ -334,7 +334,7 @@ class LightRAGSearch:
         if not np.isfinite(norm) or norm == 0:
             raise ValueError("query embedding must be finite and have nonzero norm")
         matches = index.query(vector, top_k=top_n, better_than_threshold=COSINE_THRESHOLD)
-        if name == "lightrag_local":
+        if name == "graph_local":
             return [
                 {
                     **self._entity_preview(match["entity_name"]),

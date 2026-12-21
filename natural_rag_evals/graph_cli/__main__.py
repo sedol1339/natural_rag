@@ -25,7 +25,7 @@ def main() -> None:
                         help="Vector dimension, defaults to the index manifest")
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("local", "global"):
-        subparser = commands.add_parser(command, help=TOOL_DESCRIPTIONS[f"lightrag_{command}"])
+        subparser = commands.add_parser(command, help=TOOL_DESCRIPTIONS[f"graph_{command}"])
         subparser.add_argument("--top-n", type=int, default=DEFAULT_TOP_N,
                                help=f"Maximum number of hits (default {DEFAULT_TOP_N})")
         subparser.add_argument("terms", nargs="+", help="Search terms, quote each multiword term")
@@ -68,7 +68,7 @@ def main() -> None:
                 search = LightRAGSearch(
                     args.index_dir, embedder, embed_model=args.embed_model, embedding_dim=args.embedding_dim,
                 )
-                result = search.call_tool(f"lightrag_{args.command}", terms=args.terms, top_n=args.top_n)
+                result = search.call_tool(f"graph_{args.command}", terms=args.terms, top_n=args.top_n)
     except (OSError, ValueError, KeyError, AssertionError, OpenAIError, ParseError, nx.NetworkXException) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))
