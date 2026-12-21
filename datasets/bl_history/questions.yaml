@@ -706,7 +706,7 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - No, it is passive, and can be tamed.
+  - No, it is passive, and can be tamed. It is called Harlequin Toad.
   relevant:
   - doc_id: Harlequin Toad
     loc:
@@ -901,8 +901,8 @@
         rubric: Mention that Rift is opened via `/blevent on thebetweenlands:rift`.
         score: 2
       '1':
-        rubric: Mention that Rift provides more light if it is day in the Overworld.
-          Optionally mention that you can run `/time set day` additionally.
+        rubric: Mention a command `/time set day`. Optionally explain that Rift
+          provides more light if it is day in the Overworld.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1028,7 +1028,7 @@
         rubric: Wrongly advice to trim Anadia.
         metadata:
           comment: Trimming can be done after fishing that the player wants to avoid.
-        score: 1
+        score: -1
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
@@ -1224,7 +1224,8 @@
         rubric: Mention a "decay" process of Compost-filled soil.
         score: 1
       '1':
-        rubric: Mention that Tiny Sludge Worms can spawn when digging holes for compost.
+        rubric: 'Mention that Tiny Sludge Worms (or simply "worms") can spawn when
+          digging holes for compost.'
         score: 1
       '2':
         rubric: Mention that these two mechanics are unrelated.
@@ -1401,7 +1402,7 @@
       '0':
         rubric: Mention corrosion. Optionally mention the possibility to clean in the
           Purifier.
-        score: 1
+        score: 2
       '1':
         rubric: Mention a Weakbow Draught.
         score: 1
@@ -1411,7 +1412,9 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - Your bow has become corroded and need to be cleaned in the Purifier.
+  - Your bow has probably become corroded and need to be cleaned in the Purifier. Also
+    there is a Weakbow Draught infusion which severely reduces the distance that a
+    player can launch an arrow from a bow.
   relevant:
   - doc_id: Weedwood Bow
     loc:
@@ -1643,7 +1646,7 @@
     reasoning_type: factual
   reference_answers:
   - The next level is filled with Sludge Jet Turrets and more Broken Mud Tiles on
-    the floor.
+    the floor. There is also a secret on that level.
   relevant:
   - doc_id: Sludgeon
     loc:
@@ -2013,7 +2016,7 @@
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
-  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it to get
+  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it with a rod to get
     more loot on a Trimming Table.
   relevant:
   - doc_id: Anadia

@@ -673,7 +673,7 @@
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
-  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it to get
+  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it with a rod to get
     more loot on a Trimming Table.
   relevant:
   - doc_id: Anadia
