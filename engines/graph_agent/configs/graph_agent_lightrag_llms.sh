@@ -5,7 +5,7 @@ Model (embeddings): gte-multilingual-base
 Indexing:
 - A single Kimi K3 Bash session generates llms.txt.
 - LightRAG builds the graph.
-Inference: LightRAG agent with local and global search, node and edge lookup, and source chunk retrieval (thinking off, tool_choice=required on step 1, then auto). The context includes llms.txt.'
+Inference: An agent uses tools to run local and global searches on the LightRAG graph, look up nodes and edges, and retrieve source chunks (thinking off, tool_choice=required on step 1, then auto). The context includes llms.txt.'
 USE_INDEX=(lightrag_hybrid:/index llms:/llms)
 
 run_rest_api() {
