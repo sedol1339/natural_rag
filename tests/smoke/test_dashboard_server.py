@@ -262,6 +262,36 @@ class DashboardServerTest(unittest.TestCase):
         self.assertFalse(runs["combined"]["index_done"])
         self.assertIsNone(runs["combined"]["index"]["duration_ms"])
 
+    def test_replacement_index_adds_build_time_and_counts_each_input_once(self):
+        for name, seconds, sources in (
+            ("rocsub", 30, {}), ("combined", 10, {"rocsub": "rocsub-id"}), ("llms", 5, {}),
+        ):
+            run = self.run.with_name(name)
+            index = run / "index"
+            index.mkdir(parents=True)
+            (index / ".done").touch()
+            if name == "combined":
+                index = index / "index"
+                index.mkdir()
+            (index / "manifest.json").write_text(json.dumps({
+                "index_id": name + "-id", "index_sources": sources,
+            }))
+            (run / "index_timing.json").write_text(json.dumps({
+                "started_at": "2026-01-01T00:00:00+00:00",
+                "finished_at": f"2026-01-01T00:00:{seconds:02d}+00:00",
+            }))
+        shared = self.run.with_name("shared")
+        shared.mkdir()
+        (shared / "use_index.txt").write_text("combined\nllms\nrocsub\n")
+        runs = {run["config"]: run for run in self.start()["runs"]}
+        self.assertEqual(runs["combined"]["index"]["duration_ms"], 40000)
+        self.assertEqual(runs["shared"]["index"]["duration_ms"], 45000)
+        source = self.run.with_name("rocsub") / "index/manifest.json"
+        source.write_text(json.dumps({"index_id": "rebuilt"}))
+        runs = {run["config"]: run for run in self.dashboard.lookup("api/summary.json")["runs"]}
+        self.assertTrue(runs["combined"]["index_done"])
+        self.assertIsNone(runs["combined"]["index"]["duration_ms"])
+
     def test_shared_index_artifacts(self):
         (self.run / "index_timing.json").write_text(json.dumps({
             "started_at": "2026-01-01T00:00:00+00:00",

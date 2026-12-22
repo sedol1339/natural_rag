@@ -13,7 +13,7 @@ from natural_rag.dashboard.summary_cache import (
     count_archives, local_file, revision, rubrics_hash,
 )
 from natural_rag.dashboard.timings import IndexTiming, load_index_timing
-from natural_rag.index_sources import owners
+from natural_rag.index_sources import manifest_path, owners
 
 
 # Editable installs use the checkout. Wheels contain the UI but no datasets.
@@ -55,6 +55,44 @@ def combined_timing(paths: list[Path]) -> IndexTiming:
     statuses = {t.status for t in timings}
     return IndexTiming(status=statuses.pop() if len(statuses) == 1 else "mixed",
                        duration_ms=sum(t.duration_ms for t in timings))
+
+
+def pipeline_timing(owners: list[Path]) -> IndexTiming:
+    """Include build-only inputs without making them required for inference."""
+    paths: set[Path] = set()
+    visiting: set[Path] = set()
+
+    def include(run: Path, expected_id: str | None = None) -> None:
+        if run in visiting:
+            raise ValueError(f"Cyclic index sources at {run}")
+        file = manifest_path(run)
+        manifest = json.loads(file.read_bytes()) if local_file(file) else {}
+        if not isinstance(manifest, dict):
+            raise ValueError(f"Invalid manifest at {run}")
+        if expected_id is not None and manifest.get("index_id") != expected_id:
+            raise ValueError(f"Missing or replaced index at {run}")
+        timing = index_artifact(run, "index_timing.json")
+        if timing in paths:
+            return
+        sources = manifest.get("index_sources", {})
+        if not isinstance(sources, dict):
+            raise ValueError(f"Invalid index sources at {run}")
+        visiting.add(run)
+        for name, index_id in sources.items():
+            if (not name or Path(name).name != name or name == ".." or "\x00" in name
+                    or not isinstance(index_id, str) or not index_id):
+                raise ValueError(f"Invalid index source at {run}")
+            include(run.parent / name, index_id)
+        visiting.remove(run)
+        paths.add(timing)
+
+    try:
+        for owner in owners:
+            include(owner)
+    except (OSError, ValueError) as exc:
+        logging.warning("Cannot calculate pipeline timing: %s", exc)
+        return IndexTiming()
+    return combined_timing(sorted(paths))
 
 
 @dataclass(frozen=True)
@@ -187,7 +225,7 @@ class Scan:
             index_has_log=any(has_log for _, _, has_log in indexes),
             answers_done=answer_stamp is not None,
             evals_done=eval_stamp is not None,
-            index_timing=combined_timing([index_artifact(owner, "index_timing.json") for owner in owners]),
+            index_timing=pipeline_timing(owners),
             answers=answers, scores=scores, mean=mean_score(scores.values(), len(self.rubric_questions)),
             inference=inference, evaluation=evaluation,
         )
