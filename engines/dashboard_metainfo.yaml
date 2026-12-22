@@ -66,6 +66,7 @@ config_groups:
     - agent_comb_bash_tools_bm25
     - agent_comb_bash_thinking
     - agent_comb_bash_thinking_bm25
+    - agent_comb_bash_thinking_plus_bm25
   Reference (other models):
     - nocorpus_claude_opus_5_5
     - nocorpus_gemini_4_carbon

@@ -31,15 +31,11 @@ files. Commands have separate shells. Narrow searches when output is truncated.
 If evidence is insufficient, say so. Return the final answer as plain text."""
 
 
-THOROUGH_SEARCH = """Break the question into the facts, conditions and comparisons needed for a complete answer.
-Treat the initial passages as leads. Before answering, use a targeted follow-up search or
-read the surrounding text in the source files to check what the passages may have missed.
-Search separately for unresolved parts using alternate names and terms found in the documents.
-For lists and rules, look for additional cases, exceptions and limits. Check conflicting claims
-in context, including which dates or versions they apply to.
-Stop when each part is supported or further targeted searches yield no new evidence.
-Answer each part directly. Include relevant qualifications and identify any remaining gaps.
-Do not describe the search process unless asked."""
+THOROUGH_SEARCH = """For complex, ambiguous, or open-ended questions—as well as those
+requiring a list—conduct a more thorough search to ensure all necessary points are
+included, while keeping the final response concise. Strive to discern the underlying
+intent behind each question and, where appropriate, provide additional details that
+may be relevant to the context. To do this, consult the corpus."""
 
 
 SEARCH = {"type": "function", "function": {
