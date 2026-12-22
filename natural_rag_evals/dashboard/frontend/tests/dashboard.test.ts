@@ -617,7 +617,7 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 test('timings table shows TTFT, medians and an independent index duration scale', async () => {
   const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'], Comparison: ['third', config] }, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
-    { ...run, config: 'third' },
+    { ...run, config: 'third', description: 'Third description' },
     { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
@@ -631,7 +631,18 @@ test('timings table shows TTFT, medians and an independent index duration scale'
     return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
   })
   await wait(20)
-  await checkConfigHelp(window, find('.matrix .config-help'))
+  const [first, next] = window.document.querySelectorAll('.matrix .config-help')
+  first.dispatchEvent(new window.MouseEvent('mouseenter'))
+  await Promise.resolve()
+  assert.equal(find('[role=tooltip]').textContent, run.description)
+  first.dispatchEvent(new window.MouseEvent('mouseleave'))
+  next.dispatchEvent(new window.MouseEvent('mouseenter'))
+  await Promise.resolve()
+  assert.equal(window.document.querySelectorAll('[role=tooltip]').length, 1)
+  assert.equal(find('[role=tooltip]').textContent, 'Third description')
+  await wait(250)
+  assert.equal(find('[role=tooltip]').textContent, 'Third description')
+  await checkConfigHelp(window, first)
   assert.equal(requests.includes('api/timings.json'), false)
   find('.table-switch button:last-child').click()
   await wait(30)

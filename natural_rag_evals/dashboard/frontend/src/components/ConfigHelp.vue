@@ -1,3 +1,7 @@
+<script lang="ts">
+let closeActive: (() => void) | undefined
+</script>
+
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref } from 'vue'
 
@@ -11,15 +15,23 @@ function cancelHide() {
   window.clearTimeout(hideTimer)
 }
 
-function scheduleHide() {
+function hide() {
   cancelHide()
-  hideTimer = window.setTimeout(() => { visible.value = false }, 200)
+  visible.value = false
+  if (closeActive === hide) closeActive = undefined
 }
 
-onUnmounted(cancelHide)
+function scheduleHide() {
+  cancelHide()
+  hideTimer = window.setTimeout(hide, 200)
+}
+
+onUnmounted(hide)
 
 async function show(event: MouseEvent) {
   cancelHide()
+  if (closeActive !== hide) closeActive?.()
+  closeActive = hide
   const anchor = (event.currentTarget as HTMLElement).getBoundingClientRect()
   visible.value = true
   await nextTick()
