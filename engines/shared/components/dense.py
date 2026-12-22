@@ -120,7 +120,11 @@ class DenseServer(EngineServer):
 
     def health(self):
         manifest = self.index.manifest if self.index is not None else None
-        return index_health("dense", manifest)
+        health = index_health("dense", manifest)
+        # Agent-built indexes fingerprint original newlines and document paths.
+        if manifest and "retrieval_fingerprint" in manifest:
+            health["accepts_text_path"] = True
+        return health
 
     def build(self, request):
         params = request.get("params")

@@ -202,7 +202,8 @@ if __name__ == "__main__":
         owners = ("plain", "dense_512", "bm25", "llms", "roc", "rocsub")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",
                      "agent_python_thinking", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
-                     "agent_comb_rocsub_bash_thinking_bm25", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
+                     "agent_comb_rocsub_bash_thinking_bm25", "dense_512_bm25_rocsub_rerank_llms",
+                     "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -225,6 +226,9 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
+            if mode == "dense_512_bm25_rocsub_rerank_llms":
+                assert all(t["context"][0]["doc_id"] == "rocsub:topic.md" for t in traces)
+                assert all(any(not c["doc_id"].startswith("rocsub:") for c in t["context"]) for t in traces)
             if mode == "agent_comb_rocsub_bash_thinking_bm25":
                 for trace in traces:
                     hits = trace["steps"][0]["tools"][1]["result"]["passages"]
