@@ -1,4 +1,5 @@
 CONFIG_NAME=hipporag
+CONFIG_DESCRIPTION='HippoRAG searches the graph (retrieval_top_k=200) and passes up to 5 top-ranked documents to Qwen3.6-35B-A3B within a 24,000-token budget for the entire prompt.'
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B

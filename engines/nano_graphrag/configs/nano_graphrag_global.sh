@@ -1,4 +1,5 @@
 CONFIG_NAME=nano_graphrag_global
+CONFIG_DESCRIPTION='In global mode, NanoGraphRAG groups graph community summaries into batches. Qwen3.6-35B-A3B answers the question for each batch and combines the results (map-reduce).'
 USE_INDEX=(nano_graphrag:/index)
 
 run_rest_api() {

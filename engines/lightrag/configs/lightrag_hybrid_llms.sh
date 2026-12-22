@@ -1,4 +1,6 @@
 CONFIG_NAME=lightrag_hybrid_llms
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using LightRAG hybrid mode, which combines local search over entities with global search over relationships.
+The context includes llms.txt, a corpus guide that Kimi K3 wrote in a single Bash session as an autonomous agent.'
 USE_INDEX=(lightrag_hybrid:/index llms:/llms)
 
 run_rest_api() {

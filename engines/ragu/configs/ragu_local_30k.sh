@@ -1,4 +1,5 @@
 CONFIG_NAME=ragu_local_30k
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using RAGU local search (qa_top_k=20, context budget of 30000 tokens). The context includes source chunks and excludes summaries.'
 
 run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base

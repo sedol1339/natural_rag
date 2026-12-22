@@ -1,4 +1,5 @@
 CONFIG_NAME=graph_agent_lightrag
+CONFIG_DESCRIPTION='A Qwen3.6-35B-A3B agent with thinking disabled searches the LightRAG graph for entities and relationships and reads node descriptions, edge descriptions, and source chunks. The first step requires a tool call (tool_choice=required).'
 USE_INDEX=(lightrag_hybrid:/index)
 
 run_rest_api() {

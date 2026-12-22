@@ -1,4 +1,5 @@
 CONFIG_NAME=ragu_local_8k
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using RAGU local search (qa_top_k=20, context budget of 8000 tokens). The context includes source chunks and excludes summaries.'
 USE_INDEX=(ragu_local_30k:/index)
 
 run_rest_api() {

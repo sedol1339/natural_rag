@@ -1,5 +1,8 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_dense_bash_thinking_llms
+CONFIG_DESCRIPTION='A Qwen3.6-35B-A3B agent with thinking enabled decides when to use Bash to explore the corpus (tool_choice=auto).
+Dense retrieval adds the 10 chunks most similar to the question to the context, using cosine similarity between gte-multilingual-base embeddings (512-token chunks, 64-token overlap).
+The context includes llms.txt, a corpus guide that Kimi K3 wrote in a single Bash session as an autonomous agent.'
 USE_INDEX=(plain:/index dense_512:/dense llms:/llms)
 
 run_rest_api() {

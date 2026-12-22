@@ -1,4 +1,5 @@
 CONFIG_NAME=lightrag_mix
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using LightRAG mix mode, which combines entity and relationship search with vector search over chunk text.'
 USE_INDEX=(lightrag_hybrid:/index)
 
 run_rest_api() {

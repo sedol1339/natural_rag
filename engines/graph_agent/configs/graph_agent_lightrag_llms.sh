@@ -1,4 +1,6 @@
 CONFIG_NAME=graph_agent_lightrag_llms
+CONFIG_DESCRIPTION='A Qwen3.6-35B-A3B agent with thinking disabled searches the LightRAG graph for entities and relationships and reads node descriptions, edge descriptions, and source chunks. The first step requires a tool call (tool_choice=required).
+The context includes llms.txt, a corpus guide that Kimi K3 wrote in a single Bash session as an autonomous agent.'
 USE_INDEX=(lightrag_hybrid:/index llms:/llms)
 
 run_rest_api() {

@@ -1,4 +1,5 @@
 CONFIG_NAME=lightrag_local
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using LightRAG local search, which starts from matching entities and retrieves their relationships and source chunks.'
 USE_INDEX=(lightrag_hybrid:/index)
 
 run_rest_api() {

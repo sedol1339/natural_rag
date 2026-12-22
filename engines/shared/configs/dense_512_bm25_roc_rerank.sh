@@ -1,5 +1,8 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=dense_512_bm25_roc_rerank
+CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers the question using passages retrieved from the corpus.
+Dense retrieval (gte-multilingual-base, cosine similarity) and BM25 each retrieve 30 chunks (512-token chunks, 64-token overlap). Reciprocal rank fusion (RRF, k=60) combines the rankings. Qwen3-Reranker-0.6B reranks the top 30 candidates and selects 10 for the context.
+Retrieval covers the original documents and topic summaries that Kimi K3 wrote over 20 consecutive Bash sessions. The context excludes llms.txt.'
 USE_INDEX=(plain:/index roc:/roc)
 REPLACE_INDEX=1
 
