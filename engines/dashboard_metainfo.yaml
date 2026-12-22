@@ -6,7 +6,7 @@ judge_suffixes:
   _judgeQwen: qwen/qwen3.6-35b-a3b
 
 descriptions:
-  oracle: Вместо генерации ответа подставляется первый непустой эталонный ответ на вопрос.
+  oracle: Uses the first non-empty reference answer for each question instead of generating an answer.
 
 config_groups:
   Dense/BM25 (Qwen 3.6 35B):
