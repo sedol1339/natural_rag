@@ -5,7 +5,7 @@ let closeActive: (() => void) | undefined
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref } from 'vue'
 
-defineProps<{ description: string | null }>()
+defineProps<{ config: string; description: string | null }>()
 const visible = ref(false)
 const tooltip = ref<HTMLElement>()
 
@@ -51,6 +51,7 @@ async function show(event: MouseEvent) {
   <Teleport v-if="visible && description" to="body">
     <div ref="tooltip" class="config-tooltip" role="tooltip"
          @mouseenter="cancelHide" @mouseleave="scheduleHide">
+      <p><strong>{{ config }}</strong></p>
       <p v-for="(line, index) in description.split(/\r?\n/)" :key="index">{{ line }}</p>
     </div>
   </Teleport>

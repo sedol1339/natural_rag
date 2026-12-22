@@ -37,7 +37,7 @@ function select(run: Run) {
       <tbody>
         <tr v-for="run in data.runs" :key="run.config" :class="{ current: selection.run === run }" @click="select(run)">
           <th>
-            <ConfigHelp :description="run.description" />
+            <ConfigHelp :config="run.config" :description="run.description" />
             <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a>
           </th>
           <td>
