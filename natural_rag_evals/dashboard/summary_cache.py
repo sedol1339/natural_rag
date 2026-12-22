@@ -71,7 +71,7 @@ class EvaluationStage(BaseModel):
 
 
 class SummaryCache(BaseModel):
-    version: Literal[1]
+    version: Literal[2]
     index: Index | None = None
     inference: InferenceStage | None = None
     evaluation: EvaluationStage | None = None
@@ -84,7 +84,7 @@ class SummaryCache(BaseModel):
                 return cls.model_validate_json(path.read_bytes(), strict=True)
         except (OSError, ValueError) as exc:
             logging.warning("Cannot read %s: %s", path, exc)
-        return cls(version=1)
+        return cls(version=2)
 
     def save(self, run: Path) -> None:
         path = run / "dashboard_summary.json"

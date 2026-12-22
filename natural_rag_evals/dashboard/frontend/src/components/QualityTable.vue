@@ -49,7 +49,7 @@ function timeRange(values: number[]) {
 
 const timingMedians = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
   const values = measurements(run).sort((a, b) => a - b)
-  if (!values.length) return [run.config, null]
+  if (!values.length || values.length !== props.data.question_count) return [run.config, null]
   const middle = Math.floor(values.length / 2)
   return [run.config, values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2]
 })))

@@ -27,6 +27,7 @@ export interface Run {
 export interface Summary {
   schema_version: number
   dataset: string
+  question_count: number
   questions: number[]
   runs: Run[]
   config_groups?: Record<string, string[]>

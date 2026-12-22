@@ -142,6 +142,7 @@ def summary(results: Results) -> dict:
             groups.setdefault("Ungrouped", []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
+        "question_count": len(results.dataset.questions),
         "runs": [run_summary(run, descriptions.get(name)) for name, run in results.runs.items()],
         "config_groups": groups,
     }

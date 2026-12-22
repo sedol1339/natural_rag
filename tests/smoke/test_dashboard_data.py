@@ -124,12 +124,12 @@ class DashboardDataTest(unittest.TestCase):
         self.assertIsNone(answer_timing["first_token_offset_ms"])
         self.assertEqual(measured_timing["answer_ready_offset_ms"], 750)
         self.assertEqual(measured_timing["first_token_offset_ms"], 600)
-        self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(-2, 3)})
-        self.assertEqual(full.mean, -1 / 3)
+        self.assertEqual(full.scores, {2: Score(0, 3), 3: Score(0, 3)})
+        self.assertIsNone(full.mean)
 
     def test_mean_of_fractions(self):
-        self.assertEqual(mean_score([Score(1, 1), Score(0, 4), Score(-2, 0)]), 0.5)
-        self.assertIsNone(mean_score([Score(0, 0)]))
+        self.assertEqual(mean_score([Score(1, 1), Score(0, 4)], 2), 0.5)
+        self.assertIsNone(mean_score([Score(1, 1), Score(0, 0)], 2))
 
     def test_unavailable_measurements(self):
         start = "2026-01-01T00:00:00+00:00"

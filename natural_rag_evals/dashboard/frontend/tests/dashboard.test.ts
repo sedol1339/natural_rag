@@ -12,11 +12,11 @@ const run = {
   config, description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
-    1: { has_answer: true, score: { actual: -2, maximum: 2 }, has_log: true },
+    1: { has_answer: true, score: { actual: 0, maximum: 2 }, has_log: true },
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
-const data = { schema_version: 2, dataset: 'Example', questions: [0,1,2],
+const data = { schema_version: 2, dataset: 'Example', question_count: 3, questions: [0,1,2],
   config_groups: { Dense: [config], Graph: ['second'] }, runs: [
   run, { ...run, config: 'second', description: null, cells: { 1: run.cells[1] } },
 ] }
@@ -107,7 +107,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   await wait(20)
   release({ answer: 'stale' })
   await wait(10)
-  assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
+  assert.equal(find('[aria-current=true]').textContent.trim(), '0/2')
   assert.equal(find('[aria-current=true]').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
   assert.equal(find('.tail').textContent, ' tail')
   assert.deepEqual(Array.from(window.document.querySelectorAll('.badge'), el =>
@@ -132,7 +132,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   find('.matrix tbody:last-child tr:last-child a').click()
   await wait(20)
   assert.equal(window.location.hash, link('results', data.runs[1], 1))
-  assert.equal(find('.matrix tbody:last-child tr:last-child [aria-current=true]').textContent.trim(), '-2/2')
+  assert.equal(find('.matrix tbody:last-child tr:last-child [aria-current=true]').textContent.trim(), '0/2')
   assert.ok(requests.includes('api/runs/second/1.json'))
   find('nav a').click()
   await wait(20)
@@ -168,7 +168,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   const selectedRun = summary.runs.find(run => run.config === 'dense_512')
   const score = selectedRun.cells[33].score
   const cells = summary.runs.flatMap(run => Object.values(run.cells))
-  assert.equal(find('[aria-current=true]').closest('tr').querySelector('.mean').textContent.trim(), selectedRun.mean.toFixed(3))
+  assert.equal(find('[aria-current=true]').closest('tr').querySelector('.mean').textContent.trim(), selectedRun.mean?.toFixed(3) ?? '—')
   assert.equal(find('[aria-current=true]').textContent.trim(), score.actual + '/' + score.maximum)
   assert.equal(window.document.querySelectorAll('.matrix tbody a').length, cells.length)
   assert.equal(window.document.querySelectorAll('.matrix td.unrated').length, cells.filter(cell => !cell.score).length)
@@ -655,9 +655,9 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   await checkConfigHelp(window, rows[0].querySelector('.config-help'))
   assert.equal(rows[3].outerHTML, rows[2].outerHTML)
   assert.equal(rows[4].outerHTML, rows[0].outerHTML)
-  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
-  assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
-  assert.equal(rows[1].querySelector('.mean').textContent.trim(), '101.00')
+  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '—')
+  assert.equal(rows[0].querySelector('.mean').title, 'No timing')
+  assert.equal(rows[1].querySelector('.mean').textContent.trim(), '—')
   assert.equal(rows[2].querySelector('.mean').textContent.trim(), '2.60')
   assert.equal(rows[0].querySelector('.index-time').textContent.trim(), '99')
   assert.equal(rows[0].querySelector('.index-time').title, '99 s')
@@ -680,7 +680,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   find('.table-switch button:first-child').click()
   await wait(10)
   assert.equal(find('.index-time'), null)
-  assert.equal(find('[aria-current=true]').textContent.trim(), '-2/2')
+  assert.equal(find('[aria-current=true]').textContent.trim(), '0/2')
   const qualityRows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
   assert.equal(qualityRows.length, 5)
   assert.equal(qualityRows[3].outerHTML, qualityRows[2].outerHTML)

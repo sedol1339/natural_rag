@@ -393,7 +393,7 @@ class DashboardServerTest(unittest.TestCase):
             path.write_text(data)
             with self.assertLogs(level="WARNING"):
                 self.assertEqual(self.start(), snapshot)
-            self.assertEqual(json.loads(path.read_bytes())["version"], 1)
+            self.assertEqual(json.loads(path.read_bytes())["version"], 2)
 
     def test_summary_stage_revisions_and_live_counts(self):
         self.start()

@@ -186,7 +186,7 @@ class Scan:
             answers_done=answer_stamp is not None,
             evals_done=eval_stamp is not None,
             index_timing=combined_timing([index_artifact(owner, "index_timing.json") for owner in owners]),
-            answers=answers, scores=scores, mean=mean_score(scores.values()),
+            answers=answers, scores=scores, mean=mean_score(scores.values(), len(questions)),
             inference=inference, evaluation=evaluation,
         )
 
