@@ -1,11 +1,25 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, onUnmounted, ref } from 'vue'
 
 defineProps<{ description: string | null }>()
 const visible = ref(false)
 const tooltip = ref<HTMLElement>()
 
+let hideTimer: number | undefined
+
+function cancelHide() {
+  window.clearTimeout(hideTimer)
+}
+
+function scheduleHide() {
+  cancelHide()
+  hideTimer = window.setTimeout(() => { visible.value = false }, 200)
+}
+
+onUnmounted(cancelHide)
+
 async function show(event: MouseEvent) {
+  cancelHide()
   const anchor = (event.currentTarget as HTMLElement).getBoundingClientRect()
   visible.value = true
   await nextTick()
@@ -21,9 +35,10 @@ async function show(event: MouseEvent) {
 
 <template>
   <span v-if="description" class="config-help" title="" :aria-label="description"
-        @mouseenter="show" @mouseleave="visible = false" @click.stop>?</span>
+        @mouseenter="show" @mouseleave="scheduleHide" @click.stop>?</span>
   <Teleport v-if="visible && description" to="body">
-    <div ref="tooltip" class="config-tooltip" role="tooltip">{{ description }}</div>
+    <div ref="tooltip" class="config-tooltip" role="tooltip"
+         @mouseenter="cancelHide" @mouseleave="scheduleHide">{{ description }}</div>
   </Teleport>
 </template>
 
@@ -42,7 +57,8 @@ async function show(event: MouseEvent) {
 .config-tooltip {
   position: fixed;
   z-index: 10;
-  pointer-events: none;
+  user-select: text;
+  cursor: text;
   box-sizing: border-box;
   max-width: min(32rem, 100vw - 16px);
   padding: 10px 14px;
@@ -53,5 +69,12 @@ async function show(event: MouseEvent) {
   font: 14px/1.45 system-ui, sans-serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* Keep the gap between the icon and the tooltip hoverable. */
+.config-tooltip::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 0 -8px;
+  cursor: default;
 }
 </style>

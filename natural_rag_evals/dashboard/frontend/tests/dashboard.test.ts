@@ -56,7 +56,14 @@ async function checkConfigHelp(window, icon) {
   await Promise.resolve()
   assert.equal(tooltip().textContent, run.description)
   icon.dispatchEvent(new window.MouseEvent('mouseleave'))
-  await Promise.resolve()
+  await wait(20)
+  tooltip().dispatchEvent(new window.MouseEvent('mouseenter'))
+  await wait(250)
+  const selection = window.getSelection()
+  selection.selectAllChildren(tooltip())
+  assert.equal(selection.toString(), run.description)
+  tooltip().dispatchEvent(new window.MouseEvent('mouseleave'))
+  await wait(250)
   assert.equal(tooltip(), null)
 }
 
