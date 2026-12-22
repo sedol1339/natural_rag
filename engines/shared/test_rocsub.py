@@ -1,4 +1,6 @@
 from argparse import Namespace
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import sqlite3
@@ -210,9 +212,30 @@ class RocsubTest(unittest.TestCase):
                 return completion(batch)
             return completion(answer="done")
 
-        complete.side_effect = model
-        with AgentServer(self.opts) as server:
+        def with_usage(*args, **kwargs):
+            return dict(model(*args, **kwargs), usage={"prompt_tokens": 10, "completion_tokens": 2})
+
+        from inotify_simple import flags
+
+        watcher = self.enterContext(patch("inotify_simple.INotify")).return_value.__enter__.return_value
+        watcher.add_watch.return_value = 1
+        watcher.read.return_value = [Namespace(wd=1, name=name, mask=flags.OPEN)
+                                     for name in ("one.md", "one.md", "unrelated.md")]
+        complete.side_effect = with_usage
+        log = StringIO()
+        with redirect_stdout(log), AgentServer(self.opts) as server:
             server.build(dict(params={}, documents=self.docs))
+        lines = [line for line in log.getvalue().splitlines() if "finished" in line]
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertIn("kimi_tokens_in/out=50/10", line)
+            self.assertIn("qwen_tokens_in/out=400/80", line)
+            self.assertIn("opened_docs=1/1", line)
+            self.assertIn("bm25_queries=21 bm25_docs=1/1", line)
+            self.assertIn("subagents=20 completed=20 success=100.0%", line)
+            self.assertIn("subagent_wait=", line)
+        self.assertIn("final created=0", lines[0])
+        self.assertIn("final created=1", lines[1])
         self.assertEqual(read.call_count, 40)
         self.assertEqual((self.opts.index_dir / "llms.txt").read_text(), "guide")
         self.assertEqual([d["text"] for d in read_documents(self.opts.index_dir)], ["answer"])

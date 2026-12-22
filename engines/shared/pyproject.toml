@@ -3,6 +3,7 @@ name = "natural-rag-shared"
 version = "0.1.0"
 requires-python = "==3.12.*"
 dependencies = [
+    "inotify-simple>=2,<3",
     "numpy>=1.26,<3",
     "openai>=2,<3",
     "tiktoken>=0.9,<1",

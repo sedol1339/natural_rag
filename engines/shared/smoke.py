@@ -55,7 +55,7 @@ class Model(BaseHTTPRequestHandler):
                 assert json.loads(messages[-1]["content"])["passages"][0]["file"] == "/workspace/helper"
                 msg = {"role": "assistant", "content": "found"}
             else:
-                command = ("grep -Fx helperword /workspace/helper && rg --files docs >/dev/null && "
+                command = ("grep -Fx helperword /workspace/helper && cat 'docs/Basic Guide to Survival.md' >/dev/null && "
                            "! touch /workspace/helper && ! touch docs/test")
                 msg = {"role": "assistant", "content": None, "tool_calls": [
                     {"id": name, "type": "function",
@@ -180,6 +180,7 @@ if [[ $1 == rocsub ]]; then
   grep -Fx rocsubneedle "$INDEX_DIR/docs/topic.md"
   test ! -e "$INDEX_DIR/docs/helper"
   test -f "$WORK_DIR/rocsub/01/task-020.json"
+  grep -E 'ROCsub session 1/1 finished .*opened_docs=(1/12|unavailable\\(inotify watch limit\\)).*subagents=20 completed=20 .*bm25_queries=20' "$server_log"
 fi
 if [[ $1 == roc ]]; then
   test ! -e "$INDEX_DIR/docs/_llms.txt"

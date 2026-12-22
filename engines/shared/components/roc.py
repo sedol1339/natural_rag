@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 
 from components.guide import guide_options
+from components.roc_stats import session_stats
 from natural_rag.agent_sandbox.tools import valid_path
 from natural_rag.rest_api_rag.index_manifest import write_staging_json
 from natural_rag.rest_api_rag.server import APIError
@@ -76,12 +77,16 @@ def build_roc(options, agents, description, guide, *, source_dir, source_ids,
     try:
         shutil.copytree(source_dir, docs, dirs_exist_ok=True)
         (docs / "_llms.txt").write_text(guide, encoding="utf-8")
+        sources = {p.relative_to(source_dir) for p in source_dir.rglob("*") if p.is_file()}
         for i in range(1, options.roc_iterations + 1):
-            print(f"ROC session {i}/{options.roc_iterations}", flush=True)
+            label = f"ROC session {i}/{options.roc_iterations}"
+            print(label, flush=True)
             prompt = PROMPT.format(iteration=i, total=options.roc_iterations)
-            result = agents.run(sandbox="write", options=model, prompt=prompt,
-                                system=SYSTEM + "\n" + (description or ""), require_first_tool=True)
-            trace = result["extra"]
+            with session_stats(label, docs, sources, docs) as stats:
+                result = agents.run(sandbox="write", options=model, prompt=prompt,
+                                    system=SYSTEM + "\n" + (description or ""), require_first_tool=True)
+                trace = result["extra"]
+                stats.add_trace("kimi", trace)
             write_staging_json(trace_dir / f"{i:02}.json", trace)
             if not any(tool["result"].get("exit_code") == 0
                        for step in trace["steps"] for tool in step["tools"]):

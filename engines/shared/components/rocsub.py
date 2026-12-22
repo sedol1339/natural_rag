@@ -2,10 +2,12 @@
 
 from contextlib import closing
 from copy import copy
+from functools import partial
 from pathlib import Path
 import sqlite3
 
 from components.guide import MAX_CHARS, guide_options
+from components.roc_stats import SessionStats, session_stats
 from components.retrieval.bm25 import SEARCH, index_passages, search_chunks
 from components.retrieval.passages import split_documents
 from natural_rag.agent_sandbox.agent import complete
@@ -122,7 +124,8 @@ class Delegation:
         self.agents = agents
         self.options = copy(options)
         self.options.max_completion_tokens = 2048
-        self.search = search
+        self.stats = SessionStats()
+        self.search = (SEARCH, partial(self.stats.search, search))
         self.trace_dir = trace_dir
         self.completed = self.attempted = 0
         self.reminded = False
@@ -151,6 +154,7 @@ class Delegation:
                 if exc.status != 502:
                     raise
                 result = {"error": str(exc)}
+            self.stats.add_trace("qwen", result.get("extra"))
             write_staging_json(self.trace_dir / f"task-{self.attempted:03}.json", dict(task=task, **result))
             if result.get("answer", "").strip():
                 self.completed += 1
@@ -195,11 +199,12 @@ def collect_outputs(workspace, used):
     return summaries
 
 
-def request_file(model, messages, path, purpose, directory):
+def request_file(model, messages, path, purpose, directory, stats):
     prompt = (f"Create /workspace/{path.name} now. {purpose} "
               "Return only the complete file contents in the corpus language. "
               "I will save your response directly, so do not include Bash commands or a code fence.")
     response = complete(model, [*messages, {"role": "user", "content": prompt}], [])
+    stats.add_usage("kimi", response.get("usage"))
     text = response["choices"][0]["message"].get("content") or ""
     with path.open("x", encoding="utf-8") as file:
         file.write(text)
@@ -213,32 +218,37 @@ def build_rocsub(options, agents, description, documents, paths, trace_dir):
     reset_index_dir(workspace)
     (workspace / "final").mkdir()
     with closing(sqlite3.connect(":memory:")) as db:
-        search = SEARCH, WorkspaceSearch(db, workspace, documents, files)
+        search = WorkspaceSearch(db, workspace, documents, files)
+        sources = {Path(path).relative_to("docs") for path in paths}
         model = guide_options(options)
         readme = workspace / "README.md"
         guide = workspace / "llms.txt"
         for i in range(1, options.roc_iterations + 1):
-            print(f"ROCsub session {i}/{options.roc_iterations}", flush=True)
+            label = f"ROCsub session {i}/{options.roc_iterations}"
+            print(label, flush=True)
             directory = trace_dir / f"{i:02}"
             directory.mkdir(parents=True, exist_ok=True)
             delegate = Delegation(agents, options, search, directory)
-            result = agents.run(
-                sandbox="write", options=model, system=SYSTEM + "\n" + (description or ""),
-                prompt=PROMPT.format(iteration=i, total=options.roc_iterations, target=TARGET_TASKS,
-                                     guide_instructions=GUIDE_INSTRUCTIONS),
-                require_first_tool=True, server_tools=[search, (DELEGATE, delegate)],
-                pending_work=delegate.pending, return_messages=True,
-            )
-            messages = result.pop("messages")
-            write_staging_json(directory / "session.json", dict(completed=delegate.completed, **result))
-            if not readme.exists():
-                request_file(model, messages, readme,
-                             "Summarize progress, workspace files, open questions and next steps "
-                             "for the next research session.", directory)
-        if guide.exists():
-            introduction = read_text(guide, allow_empty=True)
-        else:
-            introduction = request_file(model, messages, guide, GUIDE_INSTRUCTIONS, directory)
+            with session_stats(label, options.index_dir / "docs", sources, workspace, delegate=delegate) as stats:
+                result = agents.run(
+                    sandbox="write", options=model, system=SYSTEM + "\n" + (description or ""),
+                    prompt=PROMPT.format(iteration=i, total=options.roc_iterations, target=TARGET_TASKS,
+                                         guide_instructions=GUIDE_INSTRUCTIONS),
+                    require_first_tool=True, server_tools=[delegate.search, (DELEGATE, delegate)],
+                    pending_work=delegate.pending, return_messages=True,
+                )
+                stats.add_trace("kimi", result["extra"])
+                messages = result.pop("messages")
+                write_staging_json(directory / "session.json", dict(completed=delegate.completed, **result))
+                if not readme.exists():
+                    request_file(model, messages, readme,
+                                 "Summarize progress, workspace files, open questions and next steps "
+                                 "for the next research session.", directory, stats)
+                if i == options.roc_iterations:
+                    if guide.exists():
+                        introduction = read_text(guide, allow_empty=True)
+                    else:
+                        introduction = request_file(model, messages, guide, GUIDE_INSTRUCTIONS, directory, stats)
     return introduction, collect_outputs(workspace, set(files))
 
 
