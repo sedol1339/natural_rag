@@ -37,7 +37,8 @@ class Model(BaseHTTPRequestHandler):
             else:
                 command = ("test ! -e /workspace/llms.txt && ! touch docs/test && "
                            "echo entry > /workspace/README.md && echo guide > /workspace/llms.txt && "
-                           "echo helperword > /workspace/helper && echo rocsubneedle > /workspace/final/topic.md")
+                           "echo helperword > /workspace/helper && "
+                           "echo rocsubneedle tough enemies early realm exploration > /workspace/final/topic.md")
                 calls = [("bash", {"command": command})] + [
                     ("run_subagents", {"tasks": [f"check helper {i}" for i in range(start, start + 10)]})
                     for start in (0, 10)
@@ -67,6 +68,8 @@ class Model(BaseHTTPRequestHandler):
             assert prompt["passages"]
             if "llms.txt" in prompt:
                 assert prompt["llms.txt"] == "Проверено"
+            elif any(p["doc_id"].startswith("rocsub:") for p in prompt["passages"]):
+                assert "rocsubneedle" in prompt["passages"][0]["text"]
             else:
                 assert prompt["passages"][0]["text"] == "ROC test 20"
             msg = {"role": "assistant", "content": "Проверено"}
@@ -96,7 +99,7 @@ class Model(BaseHTTPRequestHandler):
                 assert "docs/autosummary_topic.md" in messages[2]["content"]
                 assert request["tool_choice"] == "auto" and request["max_completion_tokens"] == 4096
                 assert tools == {"bash", "search"}
-                args["bash"]["command"] += " && grep -Fx rocsubneedle docs/autosummary_topic.md"
+                args["bash"]["command"] += " && grep -F rocsubneedle docs/autosummary_topic.md"
                 args["search"] = {"query": "rocsubneedle"}
             if match := re.match(r"Reason over the corpus, session (\d+) of 20", messages[-1]["content"]):
                 i = int(match[1])
@@ -177,7 +180,7 @@ if [[ $mode != own ]]; then
 fi
 if [[ $1 == rocsub ]]; then
   grep -Fx guide "$INDEX_DIR/llms.txt"
-  grep -Fx rocsubneedle "$INDEX_DIR/docs/topic.md"
+  grep -F rocsubneedle "$INDEX_DIR/docs/topic.md"
   test ! -e "$INDEX_DIR/docs/helper"
   test -f "$WORK_DIR/rocsub/01/task-020.json"
   grep -E 'ROCsub session 1/1 finished .*opened_docs=(1/12|unavailable\\(inotify watch limit\\)).*subagents=20 completed=20 .*bm25_queries=20' "$server_log"
@@ -203,6 +206,7 @@ if __name__ == "__main__":
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",
                      "agent_python_thinking", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
                      "agent_comb_rocsub_bash_thinking_bm25", "dense_512_bm25_rocsub_rerank_llms",
+                     "bm25_rocsub", "dense_512_rocsub",
                      "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
@@ -216,6 +220,8 @@ if __name__ == "__main__":
             assert len(traces) == 2
             if mode.startswith("agent"):
                 assert all(t["steps"][0]["tools"] for t in traces)
+            elif mode in ("bm25_rocsub", "dense_512_rocsub"):
+                assert all("rerank_score" not in c for t in traces for c in t["context"])
             else:
                 assert all("rerank_score" in t["context"][0] for t in traces)
             if mode == "dense_512_roc_rerank":
@@ -226,7 +232,7 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
-            if mode == "dense_512_bm25_rocsub_rerank_llms":
+            if mode in ("dense_512_bm25_rocsub_rerank_llms", "bm25_rocsub", "dense_512_rocsub"):
                 assert all(t["context"][0]["doc_id"] == "rocsub:topic.md" for t in traces)
                 assert all(any(not c["doc_id"].startswith("rocsub:") for c in t["context"]) for t in traces)
             if mode == "agent_comb_rocsub_bash_thinking_bm25":

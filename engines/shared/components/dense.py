@@ -16,7 +16,6 @@ from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
-    index_health,
 )
 from components.retrieval.passages import RERANK_CANDIDATES
 from natural_rag.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
@@ -28,7 +27,7 @@ from components.retrieval.dense import (
 from components.retrieval.corpus import read_documents
 from components.retrieval.hybrid import open_bm25, open_bm25_database, retrieve
 from components.models import Models
-from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint
+from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint, retrieval_health
 
 
 ENGINE_VERSION = "0.1.0"
@@ -120,11 +119,7 @@ class DenseServer(EngineServer):
 
     def health(self):
         manifest = self.index.manifest if self.index is not None else None
-        health = index_health("dense", manifest)
-        # Agent-built indexes fingerprint original newlines and document paths.
-        if manifest and "retrieval_fingerprint" in manifest:
-            health["accepts_text_path"] = True
-        return health
+        return retrieval_health("dense", manifest)
 
     def build(self, request):
         params = request.get("params")

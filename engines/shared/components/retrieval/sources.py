@@ -1,7 +1,16 @@
 """Validate separately mounted indexes before accepting questions."""
 import json
 
+from natural_rag.rest_api_rag.index_manifest import index_health
 from natural_rag.rest_api_rag.protocol import fingerprint
+
+
+def retrieval_health(engine, manifest):
+    health = index_health(engine, manifest)
+    # Agent-built indexes fingerprint original newlines and document paths.
+    if manifest and "retrieval_fingerprint" in manifest:
+        health["accepts_text_path"] = True
+    return health
 
 
 def retrieval_fingerprint(documents):

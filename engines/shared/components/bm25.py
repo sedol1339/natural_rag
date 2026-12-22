@@ -14,10 +14,10 @@ from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE,
     create_manifest,
-    index_health,
     reset_index_dir,
     write_staging_json,
 )
+from components.retrieval.sources import retrieval_health
 from components.retrieval.passages import (
     RERANK_CANDIDATES,
     answer_from_passages,
@@ -42,7 +42,6 @@ class BM25Server(EngineServer):
         self.options = options
         self.root = options.index_dir
         self.manifest_path = self.root / "manifest.json"
-        self.database_path = self.root / "passages.sqlite3"
         self.done = self.root / INDEX_DONE
         self.manifest = None
         self.resources = ExitStack()
@@ -53,9 +52,9 @@ class BM25Server(EngineServer):
             self.resources.callback(os.close, index_fd)
             fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if self.done.is_file():
+                self.manifest = parse_json(self.manifest_path.read_bytes())
                 if not self.database_path.is_file():
                     raise ValueError("the BM25 index database is missing")
-                self.manifest = parse_json(self.manifest_path.read_bytes())
             self.generator = self.resources.enter_context(
                 OpenAI(base_url=options.openai_base_url, api_key=options.openai_api_key)
             )
@@ -71,8 +70,15 @@ class BM25Server(EngineServer):
         finally:
             self.resources.close()
 
+    @property
+    def database_path(self):
+        # Combined agent indexes store BM25 alongside the dense chunks.
+        if self.manifest and "retrieval_fingerprint" in self.manifest:
+            return self.root / "index" / "passages.sqlite3"
+        return self.root / "passages.sqlite3"
+
     def health(self):
-        return index_health("bm25", self.manifest)
+        return retrieval_health("bm25", self.manifest)
 
     def build(self, request):
         if request.get("params") != {}:
