@@ -12,13 +12,13 @@ if [[ -f $HOME/.config/natural-rag/openrouter.env ]]; then
 fi
 export OPENROUTER_PROXY=${OPENROUTER_PROXY:-http://127.0.0.1:17890}
 export RUNNER_START_AT=infer
-systemctl --user restart natural-rag-models@8100.service
-
 run_pipeline() {
     DATASET_NAME=$1
     local engine=$2 config=$3
     shift 3
     bash runs/runner/build.sh "$engine"
+    # Configurations can register the same model with different parameters.
+    systemctl --user restart natural-rag-models@8100.service
     source runs/common.sh
     source "engines/$engine/configs/$config.sh"
     source runs/set_paths.sh
@@ -29,9 +29,10 @@ run_pipeline() {
     python -m natural_rag_evals infer --dataset "$DATASET_NAME" \
         "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}" \
         --answers "$ANSWERS_DIR" --answer-timeout "$timeout" --question-indices "$@"
-    KEEP_MODELS=1 stop_rest_api
+    stop_rest_api
 }
 
+plan=${2:-$batch/plan.tsv}
 while read -r origin dataset engine config indices; do
     [[ -n $origin ]] || continue
     echo "=== $(date -Is) $origin/$dataset/$config questions $indices ==="
@@ -43,5 +44,5 @@ while read -r origin dataset engine config indices; do
     set -e
     printf '%s\t%s\t%s\t%s\n' "$origin" "$dataset" "$config" "$rc" >> "$batch/status.tsv"
     echo "=== $dataset/$config exit $rc ==="
-done < "$batch/plan.tsv"
+done < "$plan"
 python -m natural_rag_evals.serve_models.control models/stop || true
