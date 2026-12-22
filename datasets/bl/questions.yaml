@@ -556,7 +556,8 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - 'You can use a command: `/blevent off thebetweenlands:winter`.'
+  - 'You can use a command: `/blevent off thebetweenlands:winter`, or set
+    config options.'
   relevant:
   - doc_id: Winter
     loc:
@@ -964,13 +965,7 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Tar Drip (either without details, or telling that it is needed
-          to make a Barrel). Alternatively, mention doing a Crab Pot Filtering to
-          produce a Filtered Silt Glass Jar as an alternative to barrels.
-        score: 1
-      '1':
-        rubric: Mention a Pheromone Thorax (either without details, or telling that
-          it is needed for the production of silk).
+        rubric: Mention a Pheromone Thorax to start producing silk.
         score: 1
   metadata:
     comment: The question requires analysis of the entire chain of operations and
@@ -1406,7 +1401,8 @@
   reference_answers:
   - Your bow has probably become corroded and need to be cleaned in the Purifier. Also
     there is a Weakbow Draught infusion which severely reduces the distance that a
-    player can launch an arrow from a bow.
+    player can launch an arrow from a bow. Or perhaps you didn't draw it far enough;
+    you need to hold the bow at full draw for a few seconds before taking the shot.
   relevant:
   - doc_id: Weedwood Bow
     loc:
@@ -1595,8 +1591,8 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - It is not stated in the wiki if the enemies respawn or not in the levels of the
-    Sludgeon.
+  - It is a Shambler. Maybe they are infinite, but is not stated clearly
+    in the wiki if the enemies respawn or not in the levels of the Sludgeon.
   relevant:
   - doc_id: Sludgeon
     loc:
