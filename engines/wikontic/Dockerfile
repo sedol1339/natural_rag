@@ -25,6 +25,7 @@ COPY --from=build /app/.venv .venv
 COPY --from=build /opt/contriever /opt/contriever
 COPY serve.py ./
 COPY components/ ./components/
+RUN .venv/bin/python -B -c "from components.batched_inference import BatchedInferenceWithDB"
 COPY --from=rest_api_rag /__init__.py /arguments.py /client.py /index_manifest.py /protocol.py /server.py ./natural_rag/rest_api_rag/
 EXPOSE 8080
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--host", "0.0.0.0", "--index-dir", "/index"]

@@ -5,7 +5,4 @@
 !serve.py
 !components/
 components/*
-!components/engine_timing.py
-!components/graph_health.py
-!components/wikontic_prefix.py
-!components/wikontic_pipeline.py
+!components/*.py
