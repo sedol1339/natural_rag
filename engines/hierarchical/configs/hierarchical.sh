@@ -1,5 +1,9 @@
 CONFIG_NAME=hierarchical
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B builds a tree of records and answers using a subtree. Retrieval selects 15 nodes by matching the question against record fields with gte-multilingual-base, includes all ancestors, then adds child nodes until the selection reaches 30 nodes if space permits.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: Build a record tree and embed titles, summaries, text, and keywords.
+Inference: Select the top 15 nodes by maximum field cosine similarity. Include all ancestors, then add children until the selection reaches 30 nodes.'
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base

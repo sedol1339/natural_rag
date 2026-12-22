@@ -1,5 +1,9 @@
 CONFIG_NAME=ragu_local_12k
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using RAGU local search (qa_top_k=20, context budget of 12000 tokens). The context includes source chunks and excludes summaries.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: RAGU builds the graph with LLM summarization (chunk size 2048, overlap 0).
+Inference: RAGU local search (qa_top_k=20, context budget 12,000 tokens, source chunks only).'
 USE_INDEX=(ragu_local_30k:/index)
 
 run_rest_api() {

@@ -1,5 +1,9 @@
 CONFIG_NAME=lightrag_global
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using LightRAG global search, which starts from thematically relevant relationships and retrieves the associated entities and source chunks.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: LightRAG builds the graph.
+Inference: LightRAG global search over relationships.'
 USE_INDEX=(lightrag_hybrid:/index)
 
 run_rest_api() {

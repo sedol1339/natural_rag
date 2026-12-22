@@ -1,6 +1,6 @@
 CONFIG_NAME=nocorpus_kimi_k3_1_pro
-CONFIG_DESCRIPTION='Kimi K3.1 Pro answers the question without access to corpus documents. If the dataset includes agent_description.txt, the model receives its contents as a system message.
-The model can generate up to 8,192 tokens per answer.'
+CONFIG_DESCRIPTION='Model (inference): Kimi K3.1 Pro
+Inference: No corpus access. The system prompt includes agent_description.txt when available. Max 8,192 output tokens.'
 
 run_rest_api() {
   prepare_rest_api "${NOCORPUS_IMAGE:-natural-rag-nocorpus}" || return

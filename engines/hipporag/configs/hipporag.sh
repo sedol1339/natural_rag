@@ -1,5 +1,9 @@
 CONFIG_NAME=hipporag
-CONFIG_DESCRIPTION='HippoRAG searches the graph (retrieval_top_k=200) and passes up to 5 top-ranked documents to Qwen3.6-35B-A3B within a 24,000-token budget for the entire prompt.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: HippoRAG builds the graph.
+Inference: HippoRAG search (retrieval_top_k=200, qa_top_k=5, prompt budget 24,000 tokens).'
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B

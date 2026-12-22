@@ -1,5 +1,9 @@
 CONFIG_NAME=nano_graphrag
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using entities, relationships, and associated passages retrieved by NanoGraphRAG local search.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: NanoGraphRAG builds the graph and generates community reports.
+Inference: NanoGraphRAG local search over entities, relationships, and source chunks.'
 
 run_rest_api() {
   local llm=Qwen3.6-35B-A3B embedder=gte-multilingual-base

@@ -1,5 +1,6 @@
 CONFIG_NAME=nocorpus_gpt_6_luna
-CONFIG_DESCRIPTION='GPT-6 Luna answers the question without access to corpus documents. If the dataset includes agent_description.txt, the model receives its contents as a system message.'
+CONFIG_DESCRIPTION='Model (inference): GPT-6 Luna
+Inference: No corpus access. The system prompt includes agent_description.txt when available.'
 
 run_rest_api() {
   prepare_rest_api "${NOCORPUS_IMAGE:-natural-rag-nocorpus}" || return

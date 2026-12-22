@@ -1,6 +1,11 @@
 CONFIG_NAME=graph_agent_lightrag_llms
-CONFIG_DESCRIPTION='A Qwen3.6-35B-A3B agent with thinking disabled searches the LightRAG graph for entities and relationships and reads node descriptions, edge descriptions, and source chunks. The first step requires a tool call (tool_choice=required).
-The context includes llms.txt, a corpus guide that Kimi K3 wrote in a single Bash session as an autonomous agent.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B (graph) and Kimi K3 (guide)
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing:
+- A single Kimi K3 Bash session generates llms.txt.
+- LightRAG builds the graph.
+Inference: LightRAG agent with local and global search, node and edge lookup, and source chunk retrieval (thinking off, tool_choice=required on step 1, then auto). The context includes llms.txt.'
 USE_INDEX=(lightrag_hybrid:/index llms:/llms)
 
 run_rest_api() {

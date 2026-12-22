@@ -1,6 +1,12 @@
 CONFIG_NAME=lightrag_hybrid_comb
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers using LightRAG hybrid mode, which combines local search over entities with global search over relationships.
-Dense retrieval (gte-multilingual-base, cosine similarity) and BM25 each retrieve 30 chunks (512-token chunks, 64-token overlap). Reciprocal rank fusion (RRF, k=60) combines the rankings. Qwen3-Reranker-0.6B reranks the top 30 candidates and selects 10 for the context.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (rerank): Qwen3-Reranker-0.6B
+Model (embeddings): gte-multilingual-base
+Indexing: LightRAG builds the graph.
+Inference:
+- LightRAG hybrid search combines local search over entities with global search over relationships.
+- BM25 and vector search (512-token chunks, overlap 64) each retrieve 30 chunks. RRF (k=60) merges the rankings. The reranker selects the top 10 from the first 30 results.'
 USE_INDEX=(lightrag_hybrid:/index plain:/plain dense_512:/dense bm25:/bm25)
 
 run_rest_api() {

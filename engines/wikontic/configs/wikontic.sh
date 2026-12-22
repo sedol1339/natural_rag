@@ -1,5 +1,9 @@
 CONFIG_NAME=wikontic
-CONFIG_DESCRIPTION='Wikontic extracts triples from the corpus, stores them and their aliases in Qdrant, and uses Contriever for retrieval. Qwen3.6-35B-A3B generates the answer.'
+CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): facebook/contriever
+Indexing: Wikontic extracts triples and stores them with aliases in Qdrant.
+Inference: Wikontic graph search (hop_depth=1).'
 
 start_wikontic_qdrant() {
   local storage=$index_dir/qdrant_storage

@@ -1,8 +1,11 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=dense_512_roc_rerank
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers the question using passages retrieved from the corpus.
-Dense retrieval selects 30 chunks by cosine similarity between gte-multilingual-base embeddings (512-token chunks, 64-token overlap). Qwen3-Reranker-0.6B reranks them and selects the top 10 for the context.
-Retrieval covers the original documents and topic summaries that Kimi K3 wrote over 20 consecutive Bash sessions. The context excludes llms.txt.'
+CONFIG_DESCRIPTION='Model (indexing): Kimi K3
+Model (inference): Qwen3.6-35B-A3B
+Model (rerank): Qwen3-Reranker-0.6B
+Model (embeddings): gte-multilingual-base
+Indexing: Kimi K3 generates llms.txt in one Bash session, then writes corpus summaries over 20 sequential Bash sessions. Both original documents and summaries are indexed in the vector index.
+Inference: Vector search (512-token chunks, overlap 64) retrieves the top 30 chunks. The reranker selects the top 10.'
 USE_INDEX=(plain:/index roc:/roc)
 REPLACE_INDEX=1
 

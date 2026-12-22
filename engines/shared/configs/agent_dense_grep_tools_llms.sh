@@ -1,8 +1,13 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_dense_grep_tools_llms
-CONFIG_DESCRIPTION='A Qwen3.6-35B-A3B agent with thinking disabled uses grep to search the corpus, read_file to read files, and list_files to browse directories. The first step requires a tool call (tool_choice=required).
-Dense retrieval adds the 10 chunks most similar to the question to the context, using cosine similarity between gte-multilingual-base embeddings (512-token chunks, 64-token overlap).
-The context includes llms.txt, a corpus guide that Kimi K3 wrote in a single Bash session as an autonomous agent.'
+CONFIG_DESCRIPTION='Model (indexing): Kimi K3
+Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Indexing: A single Kimi K3 Bash session generates llms.txt.
+Inference:
+- Corpus agent with grep, read_file, list_files (thinking off, tool_choice=required on step 1, then auto).
+- Vector search (512-token chunks, overlap 64) retrieves the top 10 chunks.
+- The context includes llms.txt.'
 USE_INDEX=(plain:/index dense_512:/dense llms:/llms)
 
 run_rest_api() {

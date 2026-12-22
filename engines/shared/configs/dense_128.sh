@@ -1,7 +1,8 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=dense_128
-CONFIG_DESCRIPTION='Qwen3.6-35B-A3B answers the question using passages retrieved from the corpus.
-Dense retrieval adds the 10 chunks most similar to the question to the context, using cosine similarity between gte-multilingual-base embeddings (128-token chunks, 64-token overlap).'
+CONFIG_DESCRIPTION='Model (inference): Qwen3.6-35B-A3B
+Model (embeddings): gte-multilingual-base
+Inference: Vector search (128-token chunks, overlap 64) retrieves the top 10 chunks.'
 
 run_rest_api() {
   run_retrieval dense 128
