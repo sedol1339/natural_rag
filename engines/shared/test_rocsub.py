@@ -143,6 +143,11 @@ class RocsubTest(unittest.TestCase):
         with AgentServer(self.opts) as server:
             server.build(dict(params={}, documents=self.docs))
         self.assertEqual(followup.call_count, 2)
+        prompt = complete.call_args_list[0].args[1][1]["content"]
+        self.assertIn("no subdirectories", prompt)
+        self.assertIn("docs/autosummary_topic.md", prompt)
+        for text in (prompt, followup.call_args.args[1][-1]["content"]):
+            self.assertIn("9000 Unicode characters including spaces", text)
         for call, name, answer in zip(followup.call_args_list, ("README.md", "llms.txt"),
                                       ("first", "second"), strict=True):
             model, messages, tools = call.args
