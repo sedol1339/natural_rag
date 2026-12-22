@@ -13,7 +13,7 @@ from natural_rag.rest_api_rag.index_manifest import reset_index_dir, write_stagi
 from natural_rag.rest_api_rag.server import APIError
 
 
-MIN_TASKS = 20
+TARGET_TASKS = 20
 SYSTEM = """Prepare a searchable knowledge base for a future QA agent. Bash starts in /corpus.
 Original UTF-8 documents in docs/ and catalog.jsonl are read-only. search uses BM25
 on originals and current UTF-8 files in /workspace. You can read and write /workspace across sessions. Each Bash command
@@ -24,7 +24,7 @@ your entry point across sessions. Alternate these activities throughout the sess
 - Resume unfinished work. Keep README.md current with coverage, open issues and next steps.
 - Formulate user stories: who might ask what, using which terms, and why?
 - Search the corpus yourself. Check claims, exceptions and contradictions against sources.
-- Delegate at least {minimum} independent, simple text searches this session via
+- Aim to delegate {target} independent, simple text searches this session via
   run_subagents. Batch related tasks. Give precise questions and useful keywords.
   Each task starts a fresh local agent. You may prepare helper files under /workspace.
 - Write and refine standalone UTF-8 files of unrestricted size in /workspace/final/.
@@ -117,10 +117,13 @@ class Delegation:
         self.search = search
         self.trace_dir = trace_dir
         self.completed = self.attempted = 0
+        self.reminded = False
 
     def pending(self):
-        if self.completed < MIN_TASKS:
-            return f"Run at least {MIN_TASKS - self.completed} more subagents before finishing."
+        if self.completed < TARGET_TASKS and not self.reminded:
+            self.reminded = True
+            return (f"To reach the session target, run {TARGET_TASKS - self.completed} more subagents "
+                    "if useful. You may finish early after saving your work.")
 
     def __call__(self, args):
         tasks = args.get("tasks") if isinstance(args, dict) else None
@@ -147,7 +150,7 @@ class Delegation:
             else:
                 results.append({"error": result.get("error", "empty subagent answer")})
         return {"results": results, "completed_this_session": self.completed,
-                "remaining": max(0, MIN_TASKS - self.completed)}
+                "remaining": max(0, TARGET_TASKS - self.completed)}
 
 
 def read_text(path):
@@ -198,12 +201,10 @@ def build_rocsub(options, agents, description, documents, paths, trace_dir):
             delegate = Delegation(agents, options, search, directory)
             result = agents.run(
                 sandbox="write", options=guide_options(options), system=SYSTEM + "\n" + (description or ""),
-                prompt=PROMPT.format(iteration=i, total=options.roc_iterations, minimum=MIN_TASKS),
+                prompt=PROMPT.format(iteration=i, total=options.roc_iterations, target=TARGET_TASKS),
                 require_first_tool=True, server_tools=[search, (DELEGATE, delegate)],
                 pending_work=delegate.pending,
             )
             write_staging_json(directory / "session.json", dict(completed=delegate.completed, **result))
-            if delegate.pending():
-                raise APIError(502, f"ROCsub session {i} completed only {delegate.completed} tasks")
             read_text(workspace / "README.md")
     return collect_outputs(workspace, set(files))

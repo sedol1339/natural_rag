@@ -62,6 +62,34 @@ class RocsubTest(unittest.TestCase):
             self.assertIn("error", delegate(args))
         self.assertEqual(delegate({"tasks": ["one", "two"]})["remaining"], 20)
 
+    @patch.dict("os.environ", SANDBOXES="read,write")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
+    def test_below_target_continues_to_next_session(self, complete, connect):
+        self.enterContext(patch.object(Agents, "workspace", self.work))
+        self.opts.guide_steps = 2
+
+        def write(request):
+            if "reset" in request:
+                return {"ok": True}
+            (self.work / "README.md").write_text("progress")
+            if request["args"]["command"] == "publish":
+                (self.work / "llms.txt").write_text("guide")
+                (self.work / "final/topic.md").write_text("answer")
+            return {"exit_code": 0}
+
+        connect.side_effect = [Mock(), Mock(side_effect=write)]
+        complete.side_effect = [
+            completion(("bash", {"command": "prepare"})), completion(answer="done"),
+            completion(("bash", {"command": "publish"})), completion(answer="done"),
+        ]
+        with AgentServer(self.opts) as server:
+            server.build(dict(params={}, documents=self.docs))
+        self.assertEqual(read_documents(self.opts.index_dir)[0]["text"], "answer")
+        for session in ("01", "02"):
+            trace = self.root / "rocsub" / session / "session.json"
+            self.assertEqual(json.loads(trace.read_text())["completed"], 0)
+
     def test_invalid_export(self):
         final = self.work / "final"
         final.mkdir()

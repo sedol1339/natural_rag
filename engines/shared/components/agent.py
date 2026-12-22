@@ -244,7 +244,7 @@ def main(argv):
     parser.add_argument("--no-description", action="store_true")
     parser.add_argument("--guide-model")
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
-    parser.add_argument("--guide-steps", type=int, default=32)
+    parser.add_argument("--guide-steps", type=int)
     parser.add_argument("--roc-iterations", type=int, help="Number of corpus exploration sessions")
     parser.add_argument("--tools", type=tool_names, required=True)
     parser.add_argument("--thorough-search", action="store_true",
@@ -277,6 +277,8 @@ def main(argv):
             parser.error("dense-top-k must be positive")
         args.openai_api_key = os.getenv("OPENAI_API_KEY")
         validate_dense_arguments(parser, args)
+    if args.guide_steps is None:
+        args.guide_steps = 64 if args.mode == "rocsub" else 32
     if args.guide_model:
         if "bash" not in args.tools and not set(GREP_TOOLS).issubset(args.tools):
             parser.error("guide generation requires bash or all of grep, read_file, list_files")
