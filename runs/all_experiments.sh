@@ -31,7 +31,7 @@ source "${configs[0]}"
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
 infer_args=()
 case ${configs[0]} in
-  engines/shared/configs/agent_*|engines/graph_agent/configs/*) infer_args=(--answer-timeout 2400) ;;
+  engines/shared/configs/agent_*|engines/shared/configs/longcontext_*|engines/graph_agent/configs/*) infer_args=(--answer-timeout 2400) ;;
   engines/nocorpus/*) infer_args=(--answer-timeout 300) ;;
 esac
 

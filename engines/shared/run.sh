@@ -31,6 +31,14 @@ run_agent_api() {
     --max-steps "${AGENT_MAX_STEPS:-16}" --max-calls "${AGENT_MAX_CALLS:-24}" "${args[@]}"
 }
 
+run_longcontext_api() {
+  local model=$1 position=$2
+  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
+  serve_models openrouter "$model" || return
+  start_engine --adapter longcontext --llm-model "$model" --openai-base-url "$LLM_PROXY_URL/v1" \
+    --guide-dir /llms --question-position "$position"
+}
+
 run_corpus_index() {
   local mode=$1 guide=${AGENT_GUIDE_MODEL:-moonshotai/kimi-k3}
   local SANDBOXES= SANDBOX_TOOLS=bash SANDBOX_SHARED_WORKSPACE=0 args=()
