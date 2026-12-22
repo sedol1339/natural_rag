@@ -78,6 +78,7 @@ class Results:
     name: str
     dataset: RAGDataset
     runs: dict[str, Run]
+    rubric_questions: list[int]
 
     @property
     def question_indices(self) -> list[int]:
@@ -101,6 +102,7 @@ class Scan:
 
     def __init__(self, dataset: RAGDataset):
         self.dataset = dataset
+        self.rubric_questions = [i for i, q in enumerate(dataset.questions) if q.eval_rules and q.eval_rules.rubrics]
         self.rules = rubrics_hash(dataset)
         self.caches: dict[Path, SummaryCache] = {}
         self.changed: set[Path] = set()
@@ -186,7 +188,7 @@ class Scan:
             answers_done=answer_stamp is not None,
             evals_done=eval_stamp is not None,
             index_timing=combined_timing([index_artifact(owner, "index_timing.json") for owner in owners]),
-            answers=answers, scores=scores, mean=mean_score(scores.values(), len(questions)),
+            answers=answers, scores=scores, mean=mean_score(scores.values(), len(self.rubric_questions)),
             inference=inference, evaluation=evaluation,
         )
 
@@ -225,4 +227,4 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
             )):
                 runs[directory.name] = current.load(directory)
     current.save()
-    return Results(name, dataset, runs)
+    return Results(name, dataset, runs, current.rubric_questions)

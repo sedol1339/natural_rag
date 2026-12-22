@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from natural_rag.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
 from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.discovery import discover
+from natural_rag_evals.dashboard.discovery import discover, scan
 from natural_rag_evals.dashboard.api import answer_card, timing_summary
 from natural_rag_evals.dashboard.scores import Score, mean_score
 from natural_rag_evals.dashboard.timings import elapsed_ms
@@ -61,6 +61,13 @@ class DashboardDataTest(unittest.TestCase):
                 results = discover("selected", dataset_root=root, generated=generated)
                 load.assert_called_once_with(root / "selected", load_texts=False)
 
+            mixed_dataset = SimpleNamespace(questions=[
+                SimpleNamespace(eval_rules=None), SimpleNamespace(eval_rules=LLMJudgeEvalRubrics(rubrics={})),
+                *dataset.questions[2:],
+            ])
+            with_rubrics = scan("selected", mixed_dataset, generated)
+            self.assertEqual(with_rubrics.rubric_questions, [2, 3])
+            self.assertEqual(with_rubrics.runs["full"].mean, 0)
             answer_timing = answer_card(results, results.runs["full"], 0)["timing"]
             raw = run / "requests/infer/2/raw"
             raw.mkdir(parents=True)

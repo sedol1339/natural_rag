@@ -37,8 +37,8 @@ function ttft(run: Run, question: number) {
   return timingData.value?.runs[run.config]?.[question] ?? null
 }
 
-function measurements(run: Run) {
-  return props.data.questions.map(i => ttft(run, i)).filter(value => value !== null)
+function measurements(run: Run, questions: number[]) {
+  return questions.map(i => ttft(run, i)).filter(value => value !== null)
 }
 
 function timeRange(values: number[]) {
@@ -48,12 +48,12 @@ function timeRange(values: number[]) {
 }
 
 const timingMedians = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
-  const values = measurements(run).sort((a, b) => a - b)
-  if (!values.length || values.length !== props.data.question_count) return [run.config, null]
+  const values = measurements(run, props.data.rubric_questions).sort((a, b) => a - b)
+  if (!values.length || values.length !== props.data.rubric_questions.length) return [run.config, null]
   const middle = Math.floor(values.length / 2)
   return [run.config, values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2]
 })))
-const ttftRange = computed(() => timeRange(visibleRuns.value.flatMap(measurements)))
+const ttftRange = computed(() => timeRange(visibleRuns.value.flatMap(run => measurements(run, props.data.questions))))
 const indexRange = computed(() => timeRange(visibleRuns.value
   .map(run => run.index.duration_ms).filter(value => value != null)))
 

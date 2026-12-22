@@ -16,7 +16,7 @@ const run = {
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
-const data = { schema_version: 2, dataset: 'Example', question_count: 3, questions: [0,1,2],
+const data = { schema_version: 2, dataset: 'Example', question_count: 3, rubric_questions: [0, 1], questions: [0,1,2],
   config_groups: { Dense: [config], Graph: ['second'] }, runs: [
   run, { ...run, config: 'second', description: null, cells: { 1: run.cells[1] } },
 ] }
@@ -655,10 +655,10 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   await checkConfigHelp(window, rows[0].querySelector('.config-help'))
   assert.equal(rows[3].outerHTML, rows[2].outerHTML)
   assert.equal(rows[4].outerHTML, rows[0].outerHTML)
-  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '—')
-  assert.equal(rows[0].querySelector('.mean').title, 'No timing')
+  assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
+  assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
   assert.equal(rows[1].querySelector('.mean').textContent.trim(), '—')
-  assert.equal(rows[2].querySelector('.mean').textContent.trim(), '2.60')
+  assert.equal(rows[2].querySelector('.mean').textContent.trim(), '6.20')
   assert.equal(rows[0].querySelector('.index-time').textContent.trim(), '99')
   assert.equal(rows[0].querySelector('.index-time').title, '99 s')
   assert.equal(rows[1].querySelector('.index-time').textContent.trim(), '1235')
