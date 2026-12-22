@@ -15,7 +15,7 @@ from threading import Thread
 import unittest
 from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -217,7 +217,7 @@ class RAGUAPITest(unittest.TestCase):
             }
             env.pop("LLM_CACHE", None)
             env.pop("LLM_DEBUG_CACHE", None)
-            cli = [sys.executable, "-m", "natural_rag_evals"]
+            cli = [sys.executable, "-m", "natural_rag"]
             dataset = copytree(DATASET, cwd / DATASET.name)
             (dataset / "agent_description.txt").write_text(AGENT_DESCRIPTION + "\n", encoding="utf-8")
             data = ["--dataset-path", str(dataset)]

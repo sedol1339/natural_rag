@@ -5,10 +5,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.api import run_summary
-from natural_rag_evals.dashboard.discovery import load_run
+from natural_rag.datasets.data import RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.dashboard.api import run_summary
+from natural_rag.dashboard.discovery import load_run
 
 
 class GraphStatsTest(unittest.TestCase):
@@ -33,7 +33,7 @@ class GraphStatsTest(unittest.TestCase):
         self.assertEqual(self.stats(), expected)
         cache = self.run / "graph_stats.json"
         self.assertEqual(json.loads(cache.read_text())["edges"], 2)
-        with patch("natural_rag_evals.dashboard.graph_stats._count", side_effect=AssertionError):
+        with patch("natural_rag.dashboard.graph_stats._count", side_effect=AssertionError):
             self.assertEqual(self.stats(), expected)
         cache.write_text("{")
         self.assertEqual(self.stats(), expected)

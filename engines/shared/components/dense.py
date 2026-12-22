@@ -9,9 +9,9 @@ import shutil
 import sqlite3
 from time import perf_counter
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.arguments import server_parser
 from components.retrieval.bm25 import index_passages
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.index_manifest import (
     create_manifest, write_staging_json,
     INDEX_DONE,
     can_open_index,
@@ -19,8 +19,8 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     index_health,
 )
 from components.retrieval.passages import RERANK_CANDIDATES
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
+from natural_rag.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.retrieval.dense import (
     DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,

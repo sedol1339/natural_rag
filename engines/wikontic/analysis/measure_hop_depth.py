@@ -39,7 +39,7 @@ from analysis.bundle import (  # noqa: E402
     resolve_storage,
     start_qdrant,
 )
-from natural_rag_evals.utils import assert_http_url  # noqa: E402
+from natural_rag.utils import assert_http_url  # noqa: E402
 
 # gpt-4o-mini: 128k context, but the API reserves room for the completion, so
 # the usable input budget is materially smaller than the headline number.

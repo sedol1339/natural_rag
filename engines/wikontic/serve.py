@@ -10,8 +10,8 @@ from time import perf_counter
 
 import httpx
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import (
     create_manifest,
     INDEX_DONE,
     can_open_index,
@@ -19,10 +19,10 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     index_health,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import (
+from natural_rag.rest_api_rag.protocol import (
     validate_agent_description, validate_documents,
 )
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.engine_timing import DocumentTimings
 from components.graph_health import assert_http_url

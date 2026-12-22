@@ -2,8 +2,8 @@
 
 from copy import copy
 
-from natural_rag_evals.agent_sandbox.agent import complete
-from natural_rag_evals.rest_api_rag.server import APIError
+from natural_rag.agent_sandbox.agent import complete
+from natural_rag.rest_api_rag.server import APIError
 
 MAX_CHARS = 9000
 GREP_TOOLS = ("grep", "read_file", "list_files")

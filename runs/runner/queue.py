@@ -11,11 +11,11 @@ import shutil
 import sqlite3
 import uuid
 
-from natural_rag_evals.index_sources import manifest_path
+from natural_rag.index_sources import manifest_path
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage)
 
-from natural_rag.benchmarks import BENCHMARKS
+from natural_rag.datasets.benchmarks import BENCHMARKS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]

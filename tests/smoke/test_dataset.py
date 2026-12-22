@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from natural_rag.dataset import RAGDataset
+from natural_rag.datasets.dataset import RAGDataset
 
 
 class DatasetRevisionsTest(unittest.TestCase):

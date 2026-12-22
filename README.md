@@ -1,16 +1,16 @@
 # Natural RAG
 
-- [`natural_rag/`](natural_rag/) — код для работы с датасетами с рубриками.
+- [`natural_rag/datasets/`](natural_rag/datasets/) — код для работы с датасетами с рубриками.
 - [`datasets/`](datasets/) — датасеты с документами, вопросами и рубриками для оценки ответов.
 - [`engines/`](engines/) — RAG-движки с единым REST API.
-- [`natural_rag_evals/`](natural_rag_evals/) — вспомогательный код для запуска движков и оценки их ответов по рубрикам.
+- [`natural_rag/`](natural_rag/) — CLI для запуска движков и оценки ответов, прокси моделей и дашборд.
 - [`examples/`](examples/) — примеры прогонов.
 - [Общие индексы и комбинированный поиск](engines/shared/README.md)
 - [`runs/all_experiments.sh`](runs/all_experiments.sh) — запуск экспериментов с локальными моделями и Docker.
 - [`tests/`](tests/) — тесты проекта.
 
 Natural RAG сравнивает качество ответов RAG-движков на датасетах из общего
-[реестра](natural_rag/benchmarks.py). Обёртки для GraphRAG-движков и
+[реестра](natural_rag/datasets/benchmarks.py). Обёртки для GraphRAG-движков и
 [древовидный](engines/hierarchical/README.md), [векторный](engines/shared/dense.md),
 [лексический BM25](engines/shared/bm25.md),
 [агентский](engines/shared/agent.md) бейзлайны и [бейзлайн без корпуса](engines/nocorpus/README.md) предоставляют
@@ -54,7 +54,7 @@ runs/bl_analysis.sh                         # все оставшиеся воп
 Для платного запуска нужны экспортированный `OPENROUTER_KEY`, прокси моделей
 на отдельном порту (по умолчанию 8112, меняется через `BL_ANALYSIS_PORT`),
 готовые индексы `plain` и `roc` и образ песочницы
-(`docker build -t natural-rag-sandbox natural_rag_evals/agent_sandbox`).
+(`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).
 Скрипт сам запускает прокси. Для каждого вопроса он открывает новый диалог
 и очищает временные файлы в изолированной bash-песочнице.
 
@@ -73,7 +73,7 @@ runs/bl_analysis.sh                         # все оставшиеся воп
 Для просмотра одного датасета запустите из корня репозитория
 
 ```bash
-uv run --locked python -m natural_rag_evals.dashboard --dataset bl_medium
+uv run --locked python -m natural_rag.dashboard --dataset bl_medium
 ```
 
 Откройте [локальный дашборд](http://127.0.0.1:8051/). Сервер читает
@@ -88,7 +88,7 @@ Python-пакет. Для просмотра достаточно базовых
   Адрес страницы сохраняет выбранную попытку и шаг диалога.
 
 После нового прогона обновите страницу. При изменении вопросов или рубрик
-перезапустите сервер. [Описание дашборда и API](natural_rag_evals/dashboard/README.md)
+перезапустите сервер. [Описание дашборда и API](natural_rag/dashboard/README.md)
 содержит примеры ссылок и команды сборки интерфейса.
 
 ## Формат датасета
@@ -130,7 +130,7 @@ Python-пакет. Для просмотра достаточно базовых
 Общий SQLite-кэш запросов к моделям включён по умолчанию. Файл хранится в
 `${XDG_CACHE_HOME:-$HOME/.cache}/natural-rag/model-cache.sqlite3`.
 Чтобы выбрать другой путь, задайте его при старте прокси, например
-`LLM_PROXY_CACHE_PATH=/mnt/rag-data/model-cache.sqlite3 python -m natural_rag_evals.serve_models`.
+`LLM_PROXY_CACHE_PATH=/mnt/rag-data/model-cache.sqlite3 python -m natural_rag.serve_models`.
 Для службы systemd задайте `LLM_PROXY_CACHE_PATH` в
 `~/.config/natural-rag/models.env` и перезапустите службу между прогонами.
 При запуске через `runs/common.sh` без systemd экспортируйте переменную
@@ -218,6 +218,6 @@ CLI оценивает TTFT по логам прокси. Он ищет в ло�
 используется `RAGAnswerAndEvals`. Датасеты `bl*` выбирают
 `RAGAnswerAndEvalsWithTrimmedAnswer`, который перед оценкой обрезает длинный
 ответ до 1200 символов и добавляет пометку для судьи. Чтобы подключить новый
-подкласс, добавьте его в `EVAL_CLASSES` в `natural_rag/dataset.py`.
+подкласс, добавьте его в `EVAL_CLASSES` в `natural_rag/datasets/dataset.py`.
 
 Файлы завершения всех трёх стадий описаны в [разделе о результатах](AGENTS.md#как-найти-готовые-результаты).

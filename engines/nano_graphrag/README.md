@@ -10,7 +10,7 @@
 Из корня репозитория запустите сервер с пустым каталогом индекса.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
   --build-context retrieval=./engines/shared/components/retrieval -t natural-rag-nano-graphrag engines/nano_graphrag
 run=generated/nano-http-01
 index="$PWD/$run/bl_tiny/index"
@@ -23,7 +23,7 @@ docker run --rm --name natural-rag-nano-graphrag \
 В другом терминале запустите общий клиент.
 
 ```bash
-client=(python -m natural_rag_evals)
+client=(python -m natural_rag)
 data=(--dataset-path datasets/bl_tiny)
 answers=generated/nano-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8083)
@@ -46,7 +46,7 @@ api=(--url http://127.0.0.1:8083)
 
 Для повторного использования индекса запустите сервер с тем же томом,
 версией движка и настройками моделей, затем выполните `infer`.
-Для пересборки вызовите `python -m natural_rag_evals index`.
+Для пересборки вызовите `python -m natural_rag index`.
 Сервер очистит каталог перед сборкой.
 Серверный адаптер находится в [`engines/nano_graphrag/serve.py`](serve.py).
 

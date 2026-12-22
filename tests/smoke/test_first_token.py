@@ -8,10 +8,10 @@ from unittest.mock import patch
 
 import httpx
 
-from natural_rag_evals.serve_models import vllm_timing
-from natural_rag_evals.serve_models.__main__ import Proxy
-from natural_rag_evals.serve_models.client import logged_first_token
-from natural_rag_evals.serve_models.recorder import write_record
+from natural_rag.serve_models import vllm_timing
+from natural_rag.serve_models.__main__ import Proxy
+from natural_rag.serve_models.client import logged_first_token
+from natural_rag.serve_models.recorder import write_record
 
 
 class FirstTokenTest(unittest.TestCase):
@@ -44,7 +44,7 @@ class FirstTokenTest(unittest.TestCase):
                 thread.start()
                 try:
                     with httpx.Client(base_url=f"http://127.0.0.1:{proxy.server_port}", trust_env=False) as client:
-                        with patch("natural_rag_evals.serve_models.__main__.sleep") as retry_wait:
+                        with patch("natural_rag.serve_models.__main__.sleep") as retry_wait:
                             response = client.post("/v1/chat/completions", json={"model": "test"})
                             retry_wait.assert_called_once_with(2)
                         response.raise_for_status()
@@ -54,7 +54,7 @@ class FirstTokenTest(unittest.TestCase):
                         self.assertEqual(metrics["openrouter_generation_time_ms"], 2)
                         proxy.recorder.switch(None)
                         with patch.dict(os.environ, LLM_PROXY_URL="proxy"), patch(
-                                "natural_rag_evals.serve_models.client.set_directory"):
+                                "natural_rag.serve_models.client.set_directory"):
                             self.assertEqual(logged_first_token(0, "answer"), metrics["first_token_at"])
                         proxy.openrouter_ttft = False
                         response = client.post("/v1/chat/completions", json={"model": "test"})
@@ -75,7 +75,7 @@ class FirstTokenTest(unittest.TestCase):
             self.assertFalse(hasattr(build(SimpleNamespace(first_token_ts=0), 0), "first_token_at"))
         self.assertEqual(metrics.first_token_at, "1970-01-01T00:01:37.500000+00:00")
 
-    @patch("natural_rag_evals.serve_models.client.set_directory")
+    @patch("natural_rag.serve_models.client.set_directory")
     def test_only_unique_final_message(self, drain):
         with TemporaryDirectory() as root, patch.dict(os.environ, LLM_PROXY_URL="proxy", LLM_PROXY_ROOT=root):
             directory = Path(root) / "infer/4/raw"
@@ -86,7 +86,7 @@ class FirstTokenTest(unittest.TestCase):
                 self.assertEqual(logged_first_token(4, "answer"), "1" if i == 1 else None)
             drain.assert_called_with(None)
 
-    @patch("natural_rag_evals.serve_models.client.set_directory")
+    @patch("natural_rag.serve_models.client.set_directory")
     def test_replayed_response_has_no_first_token_time(self, _drain):
         with TemporaryDirectory() as root, patch.dict(os.environ, LLM_PROXY_URL="proxy", LLM_PROXY_ROOT=root):
             directory = Path(root) / "infer/4/raw"

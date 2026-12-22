@@ -14,7 +14,7 @@ from threading import Thread
 import unittest
 from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -211,7 +211,7 @@ class NanoGraphRAGAPITest(unittest.TestCase):
             run_dir = cwd / "run" / DATASET.name
             index = run_dir / "index"
             index.mkdir(parents=True)
-            cli = [sys.executable, "-m", "natural_rag_evals"]
+            cli = [sys.executable, "-m", "natural_rag"]
             data = ["--dataset-path", str(dataset)]
             answers_dir = run_dir / "answers"
             with api_server(index, env, cwd, truncate_embeddings=True) as (client, url):

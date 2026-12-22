@@ -45,6 +45,10 @@ systemd после выхода из SSH на обеих сторонах нуж
   Git, rsync, flock, Docker, uv, NVIDIA, vLLM в `~/.local/bin/vllm`,
   модели в `/mnt/rag-data/models`.
 - Службы `natural-rag-models@8100.service` и `natural-rag-proxy.service`.
+  Используйте [шаблон службы моделей](../../natural_rag/serve_models/natural-rag-models@.service).
+  Если служба установлена до объединения пакетов, обновите шаблон в
+  `~/.config/systemd/user/` и выполните `systemctl --user daemon-reload`.
+  В `ExecStart` должен запускаться модуль `natural_rag.serve_models`.
   Раннер перезапускает службу моделей перед экспериментом. Выделите сервер
   целиком для очереди, чтобы перезапуск не затронул ручные эксперименты.
 - Для конфигов, использующих OpenRouter при индексации или инференсе,
@@ -200,4 +204,4 @@ REPLACE_INDEX=1
 Тесты раннера без GPU и API запускаются через
 `.venv/bin/python -m unittest runs.runner.test_runner`.
 Для проверки интерфейса запустите `node runs/runner/test_dashboard.mjs`.
-Тест использует `jsdom` из зависимостей `natural_rag_evals/dashboard/frontend/`.
+Тест использует `jsdom` из зависимостей `natural_rag/dashboard/frontend/`.

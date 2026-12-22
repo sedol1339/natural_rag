@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 @contextmanager
@@ -56,8 +56,8 @@ class ModelHandler(BaseHTTPRequestHandler):
 
 
 class DenseAPITest(unittest.TestCase):
-    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):
         from components.agent import AgentServer
         from components.dense import DenseServer

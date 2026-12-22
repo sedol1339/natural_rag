@@ -9,7 +9,7 @@ import sys
 import networkx as nx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from natural_rag_evals.graph_rag_utils.render_graph import (
+from natural_rag.graph_rag_utils.render_graph import (
     graph_description as describe_graph,
     parse_render_args,
     render_argument_parser,

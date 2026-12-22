@@ -5,7 +5,7 @@ from argparse import BooleanOptionalAction
 from dataclasses import dataclass, field
 from functools import partial
 
-from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
+from natural_rag.rest_api_rag.arguments import add_openai_model_arguments
 
 from components.lightrag_pipelines import LightRAGPipeline
 

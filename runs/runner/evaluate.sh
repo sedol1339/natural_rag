@@ -10,7 +10,7 @@ OUTPUT_DIR=$4
 test -f "$OUTPUT_DIR/answers/.done"
 trap 'stop_models' EXIT
 source runs/serve_judge.sh
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" \
+python -m natural_rag evaluate --dataset "$DATASET_NAME" \
     "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}" \
     --answers "$OUTPUT_DIR/answers" --out "$OUTPUT_DIR/evals" "${JUDGE_ARGS[@]}"
 test -f "$OUTPUT_DIR/evals/.done"

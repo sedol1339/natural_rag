@@ -7,13 +7,13 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from natural_rag.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.discovery import discover, scan
-from natural_rag_evals.dashboard.api import answer_card, timing_summary
-from natural_rag_evals.dashboard.scores import Score, mean_score
-from natural_rag_evals.dashboard.timings import elapsed_ms
-from natural_rag_evals.load_results import load_eval_results
+from natural_rag.datasets.data import LLMJudgeEvalRubrics, RAGAnswerAndEvals
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.dashboard.discovery import discover, scan
+from natural_rag.dashboard.api import answer_card, timing_summary
+from natural_rag.dashboard.scores import Score, mean_score
+from natural_rag.dashboard.timings import elapsed_ms
+from natural_rag.load_results import load_eval_results
 
 
 class DashboardDataTest(unittest.TestCase):
@@ -87,13 +87,13 @@ class DashboardDataTest(unittest.TestCase):
             cache["2"].pop("output_tokens")
             cache_path.write_text(json.dumps(cache))
             self.assertEqual(answer_card(results, results.runs["full"], 2)["usage"], measured_card["usage"])
-            with patch("natural_rag_evals.dashboard.ttft_calculation.read_record",
+            with patch("natural_rag.dashboard.ttft_calculation.read_record",
                        side_effect=AssertionError("cache miss")):
                 self.assertEqual(answer_card(results, results.runs["full"], 2), measured_card)
                 self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
-            with patch("natural_rag_evals.dashboard.api.load_answer", side_effect=AssertionError), \
-                 patch("natural_rag_evals.dashboard.ttft_calculation.archives", side_effect=AssertionError), \
-                 patch("natural_rag_evals.dashboard.ttft_calculation.atomic_write", side_effect=AssertionError):
+            with patch("natural_rag.dashboard.api.load_answer", side_effect=AssertionError), \
+                 patch("natural_rag.dashboard.ttft_calculation.archives", side_effect=AssertionError), \
+                 patch("natural_rag.dashboard.ttft_calculation.atomic_write", side_effect=AssertionError):
                 self.assertEqual(timing_summary(results), {"runs": {"full": {0: None, 2: 600, 3: None}}})
             cache = json.loads(cache_path.read_bytes())
             del cache["2"]

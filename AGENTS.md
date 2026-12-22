@@ -9,10 +9,10 @@
 
 | Путь | Назначение |
 |---|---|
-| `natural_rag/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`) |
-| `natural_rag_evals/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
-| `natural_rag_evals/` | CLI для индексации и инференса, атомарная запись артефактов, оценка, отчёты и дашборд |
-| `natural_rag_evals/serve_models/` | Прокси моделей и управление серверами llama.cpp и vLLM |
+| `natural_rag/datasets/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`) |
+| `natural_rag/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
+| `natural_rag/` | CLI для индексации и инференса, атомарная запись артефактов, оценка, отчёты и дашборд |
+| `natural_rag/serve_models/` | Прокси моделей и управление серверами llama.cpp и vLLM |
 | `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
 | [`runs/`](runs/) | Запуск эксперимента, дашборд очереди, Bash-функции и пути к результатам |
 | `examples/` | Запускаемые примеры общего HTTP-клиента |
@@ -51,9 +51,9 @@
 импортируйте модули движка из `components` без относительных импортов.
 
 Используйте абсолютные импорты общих модулей из
-`natural_rag_evals.rest_api_rag` и `natural_rag_evals.utils`.
+`natural_rag.rest_api_rag` и `natural_rag.utils`.
 
-CLI оценки использует `natural_rag` и `natural_rag_evals.rest_api_rag`. Серверные адаптеры
+CLI оценки использует `natural_rag.datasets` и `natural_rag.rest_api_rag`. Серверные адаптеры
 наследуют `EngineServer` и реализуют `health()`, `build(request)` и
 `answer(request)`. Общий код не импортирует конкретные движки.
 
@@ -67,7 +67,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 2. Функция `run_rest_api` из конфига регистрирует модели в прокси, запускает
    движок в Docker и ждёт готовности HTTP API. Прокси направляет запросы
    движка к локальным моделям в llama.cpp и vLLM или в OpenRouter.
-3. Через HTTP API клиент `natural_rag_evals` передаёт движку документы для
+3. Через HTTP API клиент `natural_rag` передаёт движку документы для
    построения индекса (`index`), затем задаёт вопросы и сохраняет ответы
    (`infer`). Между этапами раннер копирует индекс на VPS и проверяет
    `index/.done`. С готовым индексом пропустите `index`.
@@ -101,7 +101,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
    шагов через `|| return`, в том числе при ручном запуске без `set -e`.
    - Один вызов `serve_models` регистрирует одну модель. Для локальных
      моделей укажите бэкенд и имя пресета из
-     [serve_models/presets.py](natural_rag_evals/serve_models/presets.py).
+     [serve_models/presets.py](natural_rag/serve_models/presets.py).
      Например, `serve_models vllm Qwen3.6-35B-A3B-BF16 || return`, затем
      `serve_models vllm gte-multilingual-base-FP16 || return`.
      Для llama.cpp используйте `serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M || return`.
@@ -154,7 +154,7 @@ CLI оценки использует `natural_rag` и `natural_rag_evals.rest_a
 `finished_at` в `answers/<i>.json`. Относительные тайминги, например
 `timing_ms` в логе прокси, измеряйте монотонными часами.
 
-`source runs/common.sh` задаёт адрес демона `natural_rag_evals.serve_models`
+`source runs/common.sh` задаёт адрес демона `natural_rag.serve_models`
 на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Демон управляет серверами llama.cpp и vLLM,
 регистрирует маршруты по полю JSON `model` и подставляет ключи.
 Управление моделями и смена корня логов требуют локального ключа службы.
@@ -274,8 +274,8 @@ SSE по мере поступления, сохраняйте события с
 из этого файла. У `INDEX_ONLY=1` достаточно своего `index/.done`.
 Остальным конфигам для завершения нужны также `answers/.done` и `evals/.done`.
 
-Запускайте [дашборд](natural_rag_evals/dashboard/README.md) из корня проекта
-командой `python -m natural_rag_evals.dashboard --dataset bl_medium`.
+Запускайте [дашборд](natural_rag/dashboard/README.md) из корня проекта
+командой `python -m natural_rag.dashboard --dataset bl_medium`.
 При запросе сводки он заново просматривает только `generated/<датасет>/`.
 Для индексации достаточно каталога прогона с артефактами индексации.
 Отсутствие `index/.done` означает, что завершение не подтверждено.
@@ -285,8 +285,8 @@ SSE по мере поступления, сохраняйте события с
 При обновлении страницы меняются данные прогонов. Для перечитывания
 вопросов и правил перезапустите сервер.
 
-Интерфейс Vue находится в `natural_rag_evals/dashboard/frontend/`.
-После изменений запустите `npm --prefix natural_rag_evals/dashboard/frontend run build`
+Интерфейс Vue находится в `natural_rag/dashboard/frontend/`.
+После изменений запустите `npm --prefix natural_rag/dashboard/frontend run build`
 и тесты фронтенда. Коммитьте обновлённый `dashboard/static/` вместе с исходниками.
 
 Флаг относится к последнему успешному запуску своей стадии. После пересборки
@@ -318,8 +318,8 @@ SSE по мере поступления, сохраняйте события с
 
 ## Бенчмарки
 
-Реестр — `natural_rag/benchmarks.py` (имя → путь, язык, количества,
-флаги). Таблицу выводит `python -m natural_rag.benchmarks`. Загрузка датасета:
+Реестр — `natural_rag/datasets/benchmarks.py` (имя → путь, язык, количества,
+флаги). Таблицу выводит `python -m natural_rag.datasets.benchmarks`. Загрузка датасета:
 `RAGDataset.load_from_dir(path)` — YAML-каталог с `corpus_info.yaml`,
 `questions.yaml` и `docs/`.
 
@@ -339,7 +339,7 @@ Codex он доступен только для чтения. Если кома�
 Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
 инструкции по запуску лежат в README движков. При прямом запуске
 `serve.py` в отдельном окружении добавьте корень репозитория в `PYTHONPATH`.
-Для Docker передавайте `--build-context rest_api_rag=./natural_rag_evals/rest_api_rag`.
+Для Docker передавайте `--build-context rest_api_rag=./natural_rag/rest_api_rag`.
 
 ## Нормы работы
 

@@ -2,10 +2,10 @@
 # Общая сборка для ya (--all) и запуска отдельного движка.
 set -euo pipefail
 commit=$(git rev-parse HEAD)
-shared=natural_rag_evals/rest_api_rag
+shared=natural_rag/rest_api_rag
 retrieval=engines/shared/components/retrieval
-sandbox=natural_rag_evals/agent_sandbox
-graph_agent_tools=natural_rag_evals/graph_agent_tools
+sandbox=natural_rag/agent_sandbox
+graph_agent_tools=natural_rag/graph_agent_tools
 label=org.natural-rag.build-inputs
 build_dir=
 trap 'if [[ -n $build_dir ]]; then rm -rf -- "$build_dir"; fi' EXIT

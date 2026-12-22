@@ -99,8 +99,8 @@ Qwen получает его в контексте перед чанками п�
 ```bash
 data=(--dataset-path datasets/bl_tiny)
 api=(--url http://127.0.0.1:8080)
-python -m natural_rag_evals index "${data[@]}" "${api[@]}"
-python -m natural_rag_evals infer "${data[@]}" "${api[@]}" \
+python -m natural_rag index "${data[@]}" "${api[@]}"
+python -m natural_rag infer "${data[@]}" "${api[@]}" \
   --answers generated/bl_tiny/dense_512/answers --params '{"top_k":10}'
 ```
 

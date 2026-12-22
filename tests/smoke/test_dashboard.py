@@ -4,10 +4,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from natural_rag.data import Question, RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.api import answer_card, summary
-from natural_rag_evals.dashboard.discovery import scan
+from natural_rag.datasets.data import Question, RAGAnswerAndEvals, RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.dashboard.api import answer_card, summary
+from natural_rag.dashboard.discovery import scan
 
 
 class DashboardTest(unittest.TestCase):
@@ -40,7 +40,7 @@ class DashboardTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         self.write_stage("plain", "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
-        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+        with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             self.assertIsNone(summary(results)["runs"][0]["description"])
             path.write_text("CONFIG_NAME=plain\nCONFIG_DESCRIPTION='First\nSecond'\nexit 1\n")
             self.assertEqual(summary(results)["runs"][0]["description"], "First\nSecond")
@@ -59,7 +59,7 @@ descriptions:
         for config in ("oracle", "oracle_judgeAstra", "plain_judgeAstra", "plain_judgeAstra_extra"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
-        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+        with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             runs = summary(results)["runs"]
         self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
             "oracle": ("Reference answer", "default"),
@@ -85,7 +85,7 @@ descriptions:
             for config in configs:
                 self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
-        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+        with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             self.assertEqual(list(summary(results)["config_groups"].items()), list(expected.items()))
 
     def test_config_in_multiple_groups(self):
@@ -99,7 +99,7 @@ descriptions:
         for config in ("dense_512", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
-        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+        with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             snapshot = summary(results)
         self.assertEqual(list(snapshot["config_groups"].items()), [
             ("Dense", ["dense_512"]),

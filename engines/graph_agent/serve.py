@@ -7,11 +7,11 @@ from pathlib import Path
 
 from openai import OpenAI, OpenAIError
 
-from natural_rag_evals.agent_sandbox.agent import run_agent
-from natural_rag_evals.graph_agent_tools import LightRAGSearch, TOOLS
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.index_manifest import INDEX_DONE, can_open_index, index_health
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.agent_sandbox.agent import run_agent
+from natural_rag.graph_agent_tools import LightRAGSearch, TOOLS
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, can_open_index, index_health
+from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
 
 
 MAX_TOOL_RESULT_CHARS = 15_000

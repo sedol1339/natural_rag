@@ -14,7 +14,7 @@ from threading import Thread
 import unittest
 from uuid import uuid4
 
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -212,7 +212,7 @@ class HierarchicalAPITest(unittest.TestCase):
                 "OMP_NUM_THREADS": "1",
                 "OPENBLAS_NUM_THREADS": "1",
             }
-            cli = [sys.executable, "-m", "natural_rag_evals"]
+            cli = [sys.executable, "-m", "natural_rag"]
             data = ["--dataset-path", str(dataset)]
             answers_dir = out / "results" / DATASET.name / "answers"
             with engine(index, env) as (client, url):

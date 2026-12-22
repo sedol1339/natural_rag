@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from analysis.bundle import free_port, start_qdrant  # noqa: E402
 from components.graph_health import scroll_payloads  # noqa: E402
 from components.wikontic_prefix import SEPARATOR, sanitize_prefix  # noqa: E402
-from natural_rag_evals.graph_rag_utils.render_graph import (
+from natural_rag.graph_rag_utils.render_graph import (
     graph_description as describe_graph,
     parse_render_args,
     render_argument_parser,

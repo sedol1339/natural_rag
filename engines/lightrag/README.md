@@ -6,7 +6,7 @@
 Для клиента используется окружение корневого проекта.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
   --build-context retrieval=./engines/shared/components/retrieval \
   -t natural-rag-lightrag engines/lightrag
 DATASET_PATH=datasets/bl_tiny INDEX_DIR=generated/light-01/bl_tiny/index \
@@ -41,9 +41,9 @@ OpenAI-совместимого провайдера. `EMBED_BASE_URL` нуже�
 
 Для повторного использования запустите контейнер с тем же томом и теми
 же настройками моделей, `QUERY_MODE` и `LLM_CACHE`.
-Вызовите `python -m natural_rag_evals infer` с URL сервера, тем же датасетом
+Вызовите `python -m natural_rag infer` с URL сервера, тем же датасетом
 и нужным `--params`. Для нового набора параметров укажите новый
-`--answers-dir`. Для пересборки вызовите `python -m natural_rag_evals index`.
+`--answers-dir`. Для пересборки вызовите `python -m natural_rag index`.
 Сервер очистит каталог перед сборкой.
 Серверный адаптер находится в [`engines/lightrag/serve.py`](serve.py).
 

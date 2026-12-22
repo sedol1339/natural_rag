@@ -8,7 +8,7 @@ import json
 import logging
 from pathlib import Path
 
-from natural_rag_evals.rest_api_rag.arguments import add_openai_model_arguments
+from natural_rag.rest_api_rag.arguments import add_openai_model_arguments
 
 from components.nano_graphrag_pipelines import NanoGraphRAGPipeline
 

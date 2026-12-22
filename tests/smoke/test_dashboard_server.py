@@ -8,9 +8,9 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
 
-from natural_rag.data import Document, Question, RAGAnswerAndEvalsWithTrimmedAnswer
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.dashboard.server import STATIC, Dashboard, create_server
+from natural_rag.datasets.data import Document, Question, RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.dashboard.server import STATIC, Dashboard, create_server
 
 
 class DashboardServerTest(unittest.TestCase):
@@ -67,7 +67,7 @@ class DashboardServerTest(unittest.TestCase):
         })
         self.start()
         self.assertEqual(self.dashboard.lookup("api/corpus.json"), {"documents": ["A/B", "link"]})
-        with patch("natural_rag_evals.dashboard.server.PROJECT_ROOT", self.root):
+        with patch("natural_rag.dashboard.server.PROJECT_ROOT", self.root):
             self.assertEqual(self.dashboard.lookup("api/corpus/0.json")["tail"], text)
             card = self.dashboard.lookup("api/corpus/0/0.json")
             self.assertEqual([p["match"] for p in card["parts"]], [
@@ -201,8 +201,8 @@ class DashboardServerTest(unittest.TestCase):
         self.assertEqual(self.dashboard.lookup("api/runs/config/index/pages/0.json"), {"requests": [preview]})
         self.assertEqual(self.dashboard.lookup("api/runs/config/index/pages/1000.json"), {"requests": []})
         paths = [Path(str(i)) for i in range(2001)]
-        with patch("natural_rag_evals.dashboard.logs.archives", return_value=paths), \
-             patch("natural_rag_evals.dashboard.logs.read_record", return_value={}) as read:
+        with patch("natural_rag.dashboard.logs.archives", return_value=paths), \
+             patch("natural_rag.dashboard.logs.read_record", return_value={}) as read:
             page = self.dashboard.lookup("api/runs/config/index/pages/1000.json")["requests"]
             self.assertEqual(len(page), 1000)
             self.assertEqual([call.args[0] for call in read.call_args_list], paths[1000:2000])
@@ -323,7 +323,7 @@ class DashboardServerTest(unittest.TestCase):
         cache = json.loads(path.read_bytes())
         self.assertEqual(cache["requests"], expected["requests"])
         self.assertNotIn("SECRET", json.dumps(cache))
-        with patch("natural_rag_evals.dashboard.logs.read_record", side_effect=AssertionError):
+        with patch("natural_rag.dashboard.logs.read_record", side_effect=AssertionError):
             self.assertEqual(self.dashboard.lookup(url), expected)
 
         with gzip.open(raw / "000005-broken.json.gz", "wt") as stream:
@@ -385,9 +385,9 @@ class DashboardServerTest(unittest.TestCase):
         snapshot = self.start()
         self.assertEqual(snapshot["runs"][0]["cells"][0]["inference"], 1)
         path = self.run / "dashboard_summary.json"
-        with patch("natural_rag_evals.dashboard.discovery.count_archives", side_effect=AssertionError), \
-             patch("natural_rag_evals.dashboard.discovery.read_score", side_effect=AssertionError), \
-             patch("natural_rag_evals.dashboard.summary_cache.atomic_write", side_effect=AssertionError):
+        with patch("natural_rag.dashboard.discovery.count_archives", side_effect=AssertionError), \
+             patch("natural_rag.dashboard.discovery.read_score", side_effect=AssertionError), \
+             patch("natural_rag.dashboard.summary_cache.atomic_write", side_effect=AssertionError):
             self.assertEqual(self.start(), snapshot)
         for data in ("{", '{"version": 0}', '{"version": 1, "index": {}}'):
             path.write_text(data)
@@ -405,7 +405,7 @@ class DashboardServerTest(unittest.TestCase):
             marker = self.run / stage / ".done"
             stamp = marker.stat().st_mtime_ns + 10**9
             os.utime(marker, ns=(stamp, stamp))
-            with patch("natural_rag_evals.dashboard.discovery.count_archives", return_value=1) as count:
+            with patch("natural_rag.dashboard.discovery.count_archives", return_value=1) as count:
                 self.dashboard.lookup("api/summary.json")
                 count.assert_called_once_with(raw.parent)
             run = self.dashboard.lookup("api/summary.json")["runs"][0]
@@ -417,7 +417,7 @@ class DashboardServerTest(unittest.TestCase):
         self.assertIsNone(cell["score"])
 
     def test_summary_rubric_change_and_read_only_cache(self):
-        with patch("natural_rag_evals.dashboard.summary_cache.atomic_write", side_effect=PermissionError):
+        with patch("natural_rag.dashboard.summary_cache.atomic_write", side_effect=PermissionError):
             with self.assertLogs(level="WARNING"):
                 snapshot = self.start()
         self.assertEqual(self.start(), snapshot)

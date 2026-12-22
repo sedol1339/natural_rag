@@ -4,9 +4,9 @@ from pathlib import Path
 import shutil
 
 from components.guide import guide_options
-from natural_rag_evals.agent_sandbox.tools import valid_path
-from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
-from natural_rag_evals.rest_api_rag.server import APIError
+from natural_rag.agent_sandbox.tools import valid_path
+from natural_rag.rest_api_rag.index_manifest import write_staging_json
+from natural_rag.rest_api_rag.server import APIError
 
 
 SYSTEM = """You are preparing extra documents for a future question-answering agent.

@@ -5,16 +5,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from natural_rag_evals.agent_sandbox import Agents
-from natural_rag_evals.agent_sandbox.agent import run_agent
+from natural_rag.agent_sandbox import Agents
+from natural_rag.agent_sandbox.agent import run_agent
 from components.guide import build_guide
-from natural_rag_evals.agent_sandbox.tools import command
-from natural_rag_evals.rest_api_rag.server import APIError
+from natural_rag.agent_sandbox.tools import command
+from natural_rag.rest_api_rag.server import APIError
 from components.agent import AgentServer
 
 
 class AgentTest(unittest.TestCase):
-    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
     def test_index(self, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -32,8 +32,8 @@ class AgentTest(unittest.TestCase):
                 self.assertEqual(server.health()["index_id"], result["index_id"])
 
     @patch.dict("os.environ", SANDBOXES="read,write")
-    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_sessions(self, complete, connect):
         read, write = [Mock(return_value={"ok": True}) for _ in range(2)]
         connect.side_effect = [read, write]
@@ -56,7 +56,7 @@ class AgentTest(unittest.TestCase):
             command("read_file", dict(path="../x", start=1, end=2), allowed)
         self.assertIn("--", command("grep", {"pattern": "-v"}, allowed))
 
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_uses_restricted_tools(self, complete):
         opts = Namespace(tools=["grep", "read_file", "list_files"], guide_model="kimi",
                          guide_steps=2, model_timeout=120)
@@ -66,7 +66,7 @@ class AgentTest(unittest.TestCase):
             {"choices": [{"message": {"content": "overview"}}]},
         ]
         sandbox = Mock(side_effect=[{"ok": True}, {"exit_code": 0, "output": "source"}])
-        with patch("natural_rag_evals.agent_sandbox.agent.Sandbox", return_value=sandbox):
+        with patch("natural_rag.agent_sandbox.agent.Sandbox", return_value=sandbox):
             agents = Agents(opts)
             self.addCleanup(agents.close)
             guide, trace = build_guide(opts, agents, "scope")
@@ -78,7 +78,7 @@ class AgentTest(unittest.TestCase):
         self.assertIn("grep, read_file and list_files", messages[0]["content"])
         self.assertEqual([tool["function"]["name"] for tool in tools], opts.tools)
 
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_empty_completion_is_final(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         for content in (None, "", " \n"):
@@ -88,7 +88,7 @@ class AgentTest(unittest.TestCase):
             self.assertEqual(result, {"answer": "", "extra": {"empty_completion": "length"}})
             complete.assert_called_once()
 
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_budget(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=1, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -103,7 +103,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(sandbox.call_count, 2)
         self.assertEqual(complete.call_args.args[-1], [])
 
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_tool_result_character_limit(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -125,7 +125,7 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(len(contents[1]), 15000)
         self.assertEqual(result["extra"]["steps"][0]["tools"][0]["result"], contents[0])
 
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_required_first_tool(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
@@ -144,8 +144,8 @@ class AgentTest(unittest.TestCase):
             run_agent(opts, Mock(return_value={"ok": True}), [{"role": "user", "content": "question"}],
                       require_first_tool=True)
 
-    @patch("natural_rag_evals.agent_sandbox.agent.Sandbox")
-    @patch("natural_rag_evals.agent_sandbox.agent.complete")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_restart(self, answer, sandbox):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

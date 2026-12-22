@@ -23,7 +23,7 @@ QA-промпт по приблизительному подсчёту токе�
 Из корня репозитория:
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-hipporag engines/hipporag
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-hipporag engines/hipporag
 run=generated/hippo-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -35,7 +35,7 @@ docker run --rm --name natural-rag-hipporag \
 В окружении общего клиента из другого терминала:
 
 ```bash
-client=(python -m natural_rag_evals)
+client=(python -m natural_rag)
 data=(--dataset-path datasets/bl_tiny)
 answers=generated/hippo-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8082)
@@ -53,7 +53,7 @@ api=(--url http://127.0.0.1:8082)
 Сервер принимает корпус одним запросом до 16 МиБ. `GET /v1/health` возвращает ID
 после проверки графа, эмбеддингов и OpenIE. При рестарте с тем же томом и
 настройками повторяйте `infer` по сохранённому индексу. Для пересборки
-вызовите `python -m natural_rag_evals index`. Сервер очистит каталог перед сборкой.
+вызовите `python -m natural_rag index`. Сервер очистит каталог перед сборкой.
 Серверный адаптер находится в [`engines/hipporag/serve.py`](serve.py).
 Монтируйте доверенные индексы, поскольку HippoRAG загружает граф из pickle.
 

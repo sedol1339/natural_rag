@@ -7,8 +7,8 @@ from time import perf_counter
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE,
     can_open_index,
     create_manifest,
@@ -16,8 +16,8 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
 
 VERSION = "1"
 

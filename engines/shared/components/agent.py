@@ -7,18 +7,18 @@ from pathlib import Path
 import shutil
 from time import perf_counter
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.agent_sandbox import Agents
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.agent_sandbox import Agents
 from components.retrieval.bm25 import search_passages
 from components.guide import GREP_TOOLS, build_guide
 from components.roc import ANSWER_HINT, build_roc, check_roc_paths
-from natural_rag_evals.agent_sandbox.tools import tool_names
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.agent_sandbox.tools import tool_names
+from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE, can_open_index, create_manifest, index_health, reset_index_dir,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
 
 from components.corpus import document_paths, filename, write_documents
 from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint

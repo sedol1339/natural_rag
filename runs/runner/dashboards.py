@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from flask import abort, jsonify, request
 
-from natural_rag.benchmarks import BENCHMARKS
+from natural_rag.datasets.benchmarks import BENCHMARKS
 
 from .queue import ROOT, Conflict
 
@@ -77,7 +77,7 @@ class Dashboards:
                     "systemd-run", "--user", "--quiet", "--service-type=exec", f"--unit={unit}",
                     f"--working-directory={ROOT}", f"--property=RuntimeDirectory={name}",
                     "--property=RuntimeDirectoryMode=0700",
-                    sys.executable, "-u", "-m", "natural_rag_evals.dashboard",
+                    sys.executable, "-u", "-m", "natural_rag.dashboard",
                     "--dataset", dataset, "--unix-socket", str(path),
                 ])
             else:

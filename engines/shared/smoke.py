@@ -113,7 +113,7 @@ unset LLM_PROXY_URL
 name=$engine_container
 mode=$INDEX_MODE
 if [[ $mode != shared ]]; then
-  python -m natural_rag_evals index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag index --url "$url" --dataset "$DATASET_NAME" --index-timeout 0 --run-dir "$OUTPUT_DIR"
   test -f "$INDEX_DIR/.done"
 fi
 if [[ $mode == replace ]]; then
@@ -129,7 +129,7 @@ if [[ $mode == replace ]]; then
 fi
 if [[ $mode == shared ]]; then test ! -e "$OUTPUT_DIR/index"; fi
 if [[ $mode != own ]]; then
-  python -m natural_rag_evals infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
+  python -m natural_rag infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
 fi
 if [[ $1 == roc ]]; then
   test ! -e "$INDEX_DIR/docs/_llms.txt"

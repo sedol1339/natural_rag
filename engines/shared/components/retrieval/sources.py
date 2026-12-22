@@ -1,7 +1,7 @@
 """Validate separately mounted indexes before accepting questions."""
 import json
 
-from natural_rag_evals.rest_api_rag.protocol import fingerprint
+from natural_rag.rest_api_rag.protocol import fingerprint
 
 
 def retrieval_fingerprint(documents):

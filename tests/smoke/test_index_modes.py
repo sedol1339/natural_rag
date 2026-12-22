@@ -42,7 +42,7 @@ class IndexModesTest(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for name in ("runs", "natural_rag_evals"):
+        for name in ("runs", "natural_rag"):
             (self.root / name).symlink_to(ROOT / name)
         self.config = self.root / "engines/test/configs/sample.sh"
         self.config.parent.mkdir(parents=True)

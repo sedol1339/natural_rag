@@ -13,12 +13,12 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals import QUESTION_INDEX_HEADER
-from natural_rag_evals.__main__ import main
-from natural_rag_evals.serve_models.__main__ import Proxy
-from natural_rag_evals.load_results import load_eval_results
+from natural_rag.datasets.data import RAGAnswerAndEvalsWithTrimmedAnswer
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag import QUESTION_INDEX_HEADER
+from natural_rag.__main__ import main
+from natural_rag.serve_models.__main__ import Proxy
+from natural_rag.load_results import load_eval_results
 
 
 def completion(verdict):

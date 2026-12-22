@@ -13,9 +13,9 @@ thinking mode и поддержкой `tool_choice=auto`.
 Из корня репозитория в Linux с Docker и активированным окружением проекта:
 
 ```bash
-docker build -t natural-rag-sandbox natural_rag_evals/agent_sandbox
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
-  --build-context agent_sandbox=./natural_rag_evals/agent_sandbox \
+docker build -t natural-rag-sandbox natural_rag/agent_sandbox
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
+  --build-context agent_sandbox=./natural_rag/agent_sandbox \
   -t natural-rag-shared engines/shared
 # Проверка с локальной заглушкой, без запросов к провайдерам
 python engines/shared/smoke.py
@@ -31,7 +31,7 @@ DATASET_NAME=bl_tiny
 source engines/shared/configs/agent_bash_thinking.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --limit-questions 2
+python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --limit-questions 2
 stop_rest_api
 ```
 
@@ -140,7 +140,7 @@ AGENT_GUIDE_STEPS для ограничения числа шагов (по ум
 
 ### Использование агентов в других движках
 
-Общий [agent_sandbox](../../natural_rag_evals/agent_sandbox) выполняет команды
+Общий [agent_sandbox](../../natural_rag/agent_sandbox) выполняет команды
 и ведёт диалог с моделью. Задания, подготовка данных и проверка результатов
 для [введения](components/guide.py) и [ROC](components/roc.py) находятся в движке.
 
@@ -158,7 +158,7 @@ AGENT_GUIDE_STEPS для ограничения числа шагов (по ум
    при остановке, как в [serve.py](serve.py). Вызывайте сессии последовательно.
 
 ```python
-from natural_rag_evals.agent_sandbox import Agents
+from natural_rag.agent_sandbox import Agents
 
 agents = Agents(options)
 try:

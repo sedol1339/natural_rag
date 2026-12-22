@@ -13,9 +13,9 @@ import json
 from pathlib import Path
 import sys
 
-from natural_rag.benchmarks import get_benchmark
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.utils import atomic_write, lock_output
+from natural_rag.datasets.benchmarks import get_benchmark
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.utils import atomic_write, lock_output
 
 name, answers_path, eval_path = sys.argv[1:]
 dataset = RAGDataset.load_from_dir(get_benchmark(name).path, load_texts=False)
@@ -44,4 +44,4 @@ PY
 
 source runs/serve_judge.sh
 trap 'stop_models' EXIT
-python -m natural_rag_evals evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"
+python -m natural_rag evaluate --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --out "$EVAL_DIR" "${JUDGE_ARGS[@]}"

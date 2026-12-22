@@ -46,7 +46,7 @@ from analysis.bundle import (  # noqa: E402
     resolve_storage,
     start_qdrant,
 )
-from natural_rag_evals.utils import assert_http_url  # noqa: E402
+from natural_rag.utils import assert_http_url  # noqa: E402
 
 EMBEDDING_DIMENSIONS = 768
 

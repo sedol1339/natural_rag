@@ -22,15 +22,15 @@ Docker, окружение проекта и ключ в `OPENROUTER_KEY`. Дл�
 вопросе выполните следующие команды.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag \
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
   -t natural-rag-nocorpus engines/nocorpus
 source runs/common.sh
 DATASET_NAME=bl_tiny
 source engines/nocorpus/configs/nocorpus_gpt_6_2_sol.sh
 source runs/set_paths.sh
 run_rest_api
-python -m natural_rag_evals index --dataset "$DATASET_NAME"
-python -m natural_rag_evals infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" \
+python -m natural_rag index --dataset "$DATASET_NAME"
+python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" \
   --answer-timeout 300 --limit-questions 1
 stop_rest_api
 ```

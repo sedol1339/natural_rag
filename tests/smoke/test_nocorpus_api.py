@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, patch
 
-from natural_rag.dataset import RAGDataset
-from natural_rag_evals.__main__ import main
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.__main__ import main
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -13,10 +13,10 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from natural_rag.data import RAGAnswerAndEvals, RubricsEvaluated
-from natural_rag_evals.__main__ import main
-from natural_rag_evals.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
-from natural_rag_evals.rest_api_rag.server import APIError, RequestHandler
+from natural_rag.datasets.data import RAGAnswerAndEvals, RubricsEvaluated
+from natural_rag.__main__ import main
+from natural_rag.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError, EngineTransportError
+from natural_rag.rest_api_rag.server import APIError, RequestHandler
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests" / "fixtures" / "demo"
@@ -429,7 +429,7 @@ class DemoAPITest(unittest.TestCase):
                     })
 
             evals_dir = root / "evals"
-            with patch("natural_rag_evals.judge_answers.judge_all", side_effect=judge_correct) as judge:
+            with patch("natural_rag.judge_answers.judge_all", side_effect=judge_correct) as judge:
                 self.cli("evaluate", None, dataset, output, "--out", str(evals_dir),
                          "--base-url", "https://example.invalid/v1", "--max-completion-tokens", "256")
                 judge.assert_awaited_once()

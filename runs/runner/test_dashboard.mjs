@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 import test from "node:test";
 
 // Reuse the results dashboard's test dependency. The runner itself needs no Node packages.
-const require = createRequire(new URL("../../natural_rag_evals/dashboard/frontend/package.json", import.meta.url));
+const require = createRequire(new URL("../../natural_rag/dashboard/frontend/package.json", import.meta.url));
 const {JSDOM} = require("jsdom");
 const source = name => readFileSync(new URL("static/" + name, import.meta.url), "utf8");
 

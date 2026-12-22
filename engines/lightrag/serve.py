@@ -10,12 +10,12 @@ import os
 from pathlib import Path
 from time import perf_counter
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.arguments import server_parser
 from components.retrieval.corpus import read_documents
 from components.retrieval.combined import (
     CombinedRetrieval, add_combined_arguments, combined_options, passages_prompt,
 )
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.index_manifest import (
     create_manifest,
     INDEX_DONE,
     can_open_index,
@@ -23,8 +23,8 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     index_health,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
+from natural_rag.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.lightrag_runtime import ModelSettings, QUERY_MODES, add_model_arguments, open_pipeline
 

@@ -90,16 +90,16 @@ python "$analysis_dir/measure_hop_depth.py" --bundle "$bundle"
 
 Запустите [HTTP-сервер Wikontic](../README.md) с HTTP-манифестом и
 соответствующим Qdrant storage. Для старого бандла без HTTP-манифеста
-соберите индекс из исходного датасета через `natural_rag_evals index`.
+соберите индекс из исходного датасета через `natural_rag index`.
 Проверьте `ready` в `GET /v1/health` и укажите глубину из результатов
 диагностики в JSON-параметрах запроса.
 
 ```bash
-python -m natural_rag_evals infer --url http://127.0.0.1:8080 \
+python -m natural_rag infer --url http://127.0.0.1:8080 \
   --dataset-path "${DATASET_PATH:?Укажите путь к исходному датасету}" \
   --answers-dir "${ANSWERS_DIR:?Укажите каталог ответов}" \
   --params "{\"hop_depth\":${HOP_DEPTH:?Укажите проверенную глубину},\"debug\":true}"
 ```
 
-Для оценки используйте `natural_rag_evals evaluate` с тем же датасетом
+Для оценки используйте `natural_rag evaluate` с тем же датасетом
 и каталогом ответов. При смене глубины задайте новый `--answers-dir`.

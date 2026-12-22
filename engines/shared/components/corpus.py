@@ -2,7 +2,7 @@
 
 import json
 
-from natural_rag_evals.agent_sandbox.tools import valid_path
+from natural_rag.agent_sandbox.tools import valid_path
 
 
 def filename(i, doc):

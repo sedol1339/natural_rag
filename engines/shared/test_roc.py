@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from natural_rag_evals.agent_sandbox.agent import complete
+from natural_rag.agent_sandbox.agent import complete
 from components.guide import guide_options
 from components.roc import build_roc, check_roc_paths
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError
+from natural_rag.rest_api_rag.protocol import validate_documents
+from natural_rag.rest_api_rag.server import APIError
 
 
 class RocTest(unittest.TestCase):
@@ -73,8 +73,8 @@ class RocTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "reserved"):
                 check_roc_paths([name])
 
-    @patch("natural_rag_evals.agent_sandbox.agent.sleep")
-    @patch("natural_rag_evals.agent_sandbox.agent.urlopen")
+    @patch("natural_rag.agent_sandbox.agent.sleep")
+    @patch("natural_rag.agent_sandbox.agent.urlopen")
     def test_retry_only_in_flight_budget_error(self, urlopen, sleep):
         self.options.openai_base_url = "http://localhost/v1"
         model = guide_options(self.options)

@@ -7,7 +7,7 @@ if (( $# < 1 || $# > 2 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then
   exit 2
 fi
 DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
-python -c 'import sys; from natural_rag.benchmarks import get_benchmark; get_benchmark(sys.argv[1])' "$DATASET_NAME"
+python -c 'import sys; from natural_rag.datasets.benchmarks import get_benchmark; get_benchmark(sys.argv[1])' "$DATASET_NAME"
 shopt -s nullglob
 configs=(engines/*/configs/"$1.sh")
 shopt -u nullglob
@@ -57,7 +57,7 @@ if [[ $start_at == infer ]]; then
 elif [[ $INDEX_MODE == shared ]]; then
   cat "$OUTPUT_DIR/use_index.txt"
 else
-  python -m natural_rag_evals index "${dataset_args[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
+  python -m natural_rag index "${dataset_args[@]}" --index-timeout 0 --run-dir "$OUTPUT_DIR"
 fi
 test -f "$INDEX_DIR/.done"
 
@@ -77,6 +77,6 @@ if [[ $INDEX_MODE == replace ]]; then
   use_own_index
   run_rest_api
 fi
-python -m natural_rag_evals infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
+python -m natural_rag infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"
 stop_rest_api

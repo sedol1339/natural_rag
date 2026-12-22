@@ -26,7 +26,7 @@ run_pipeline() {
     run_rest_api
     local timeout=2400
     if [[ $engine == nocorpus ]]; then timeout=300; fi
-    python -m natural_rag_evals infer --dataset "$DATASET_NAME" \
+    python -m natural_rag infer --dataset "$DATASET_NAME" \
         "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}" \
         --answers "$ANSWERS_DIR" --answer-timeout "$timeout" --question-indices "$@"
     stop_rest_api
@@ -45,4 +45,4 @@ while read -r origin dataset engine config indices; do
     printf '%s\t%s\t%s\t%s\n' "$origin" "$dataset" "$config" "$rc" >> "$batch/status.tsv"
     echo "=== $dataset/$config exit $rc ==="
 done < "$plan"
-python -m natural_rag_evals.serve_models.control models/stop || true
+python -m natural_rag.serve_models.control models/stop || true

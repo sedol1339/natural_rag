@@ -11,10 +11,10 @@ import re
 
 import yaml
 
-from natural_rag.data import RAGAnswerAndEvalsWithTrimmedAnswer as Evaluation
-from natural_rag_evals.agent_sandbox import Agents
-from natural_rag_evals.serve_models.client import recording
-from natural_rag_evals.utils import atomic_write
+from natural_rag.datasets.data import RAGAnswerAndEvalsWithTrimmedAnswer as Evaluation
+from natural_rag.agent_sandbox import Agents
+from natural_rag.serve_models.client import recording
+from natural_rag.utils import atomic_write
 
 DATA = Path("datasets/bl")
 RUN = Path("generated/bl/agent_gpt_6_3_astra_bash_roc")

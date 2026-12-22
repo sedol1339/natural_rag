@@ -17,7 +17,7 @@
 репозитория.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-hierarchical engines/hierarchical
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-hierarchical engines/hierarchical
 index="$PWD/generated/hierarchical-http/bl_tiny/index"
 mkdir -p "$index"
 docker run --rm --env-file .env.hierarchical -p 127.0.0.1:8080:8080 \
@@ -46,9 +46,9 @@ curl -fsS http://127.0.0.1:8080/v1/health
 data=(--dataset-path datasets/bl_tiny)
 answers=generated/hierarchical-http/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
-python -m natural_rag_evals index "${data[@]}" "${api[@]}"
-python -m natural_rag_evals infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"top_k":15}'
-python -m natural_rag_evals evaluate "${data[@]}" --base-url https://api.openai.com/v1 \
+python -m natural_rag index "${data[@]}" "${api[@]}"
+python -m natural_rag infer "${data[@]}" "${api[@]}" --answers-dir "$answers" --params '{"top_k":15}'
+python -m natural_rag evaluate "${data[@]}" --base-url https://api.openai.com/v1 \
   --answers-dir "$answers" --out generated/hierarchical-http/bl_tiny/evals
 ```
 
@@ -61,7 +61,7 @@ python -m natural_rag_evals evaluate "${data[@]}" --base-url https://api.openai.
 поле `extra.debug` файла `answers/<i>.json`. При перезапуске с тем же каталогом
 сервер читает `index.json`, сохраняет ID и заново вычисляет эмбеддинги
 записей. Если у вас сохранился только `entries.pkl`, пересоберите индекс
-из датасета через `natural_rag_evals index`. При индексации сервер сохраняет
+из датасета через `natural_rag index`. При индексации сервер сохраняет
 снимки дерева после каждого обработанного документа в `index/dump_stages/step_NNNN.txt`,
 а журналы — в соседних `step_NNNN.log`. Нумерация начинается с нуля.
 При повторной индексации сервер очистит каталог перед сборкой.

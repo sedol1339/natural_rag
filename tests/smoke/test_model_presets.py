@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from natural_rag_evals.serve_models import control
-from natural_rag_evals.serve_models.presets import PRESETS, resolve_model
+from natural_rag.serve_models import control
+from natural_rag.serve_models.presets import PRESETS, resolve_model
 
 
 QWEN = "Qwen3.6-35B-A3B-BF16"

@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import httpx
 
-from natural_rag_evals.serve_models.client import recording
+from natural_rag.serve_models.client import recording
 
 
 FAKE = """#!/usr/bin/env python3
@@ -96,7 +96,7 @@ class ModelServiceTest(unittest.TestCase):
 
     def start_proxy(self):
         self.server = subprocess.Popen(
-            [sys.executable, "-m", "natural_rag_evals.serve_models"],
+            [sys.executable, "-m", "natural_rag.serve_models"],
             cwd=self.root, env=self.env, stderr=subprocess.DEVNULL,
         )
         self.wait_file(f"natural-rag-models-{self.env['LLM_PROXY_PORT']}.key")
@@ -128,7 +128,7 @@ class ModelServiceTest(unittest.TestCase):
         self.env.pop("LLM_PROXY_CACHE_PATH", None)
         cache_path = self.root / "cache" / "natural-rag" / "model-cache.sqlite3"
         common = Path("runs/common.sh").resolve()
-        (self.root / "natural_rag_evals").symlink_to(Path("natural_rag_evals").resolve())
+        (self.root / "natural_rag").symlink_to(Path("natural_rag").resolve())
 
         def start():
             subprocess.run(["bash", "-ec", 'source "$1" && start_llm_proxy', "test", str(common)],
@@ -197,7 +197,7 @@ class ModelServiceTest(unittest.TestCase):
                    'test "${JUDGE_ARGS[*]}" = "--base-url $LLM_PROXY_URL/v1 --judge-model $JUDGE_MODEL_NAME --concurrency 1"')
         models = self.client.get("/v1/models").json()["data"]
         self.assertEqual({item["id"] for item in models}, {"test", "openai/gpt-6-luna"})
-        self.shell("python -m natural_rag_evals.serve_models.control models/release")
+        self.shell("python -m natural_rag.serve_models.control models/release")
         self.shell("OUTPUT_DIR=$OUTPUT_DIR/other; " + serve)
         self.assertEqual(pid, self.wait_file("test"))
         self.shell("stop_models")

@@ -12,7 +12,7 @@ import time
 
 from .queue import BENCHMARKS, HERE, STAGES, fingerprint
 from .results import active_inputs, bases, dependencies, checked_path, flags, input_ready
-from natural_rag_evals.index_sources import owners
+from natural_rag.index_sources import owners
 
 # A100 keeps only the index and answers. The judge runs on the VPS.
 INVENTORY = """

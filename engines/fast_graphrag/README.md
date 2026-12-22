@@ -9,7 +9,7 @@
 провайдеров должны быть доступны из контейнера.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
 run=generated/fast-http-01
 index="$PWD/$run/bl_tiny/index"
 mkdir -p "$index"
@@ -22,7 +22,7 @@ docker run --rm --name natural-rag-fast-graphrag \
 репозитория.
 
 ```bash
-client=(python -m natural_rag_evals)
+client=(python -m natural_rag)
 data=(--dataset-path datasets/bl_tiny)
 answers=generated/fast-http-01/bl_tiny/answers
 api=(--url http://127.0.0.1:8081)
@@ -43,7 +43,7 @@ api=(--url http://127.0.0.1:8081)
 
 Для повторного использования индекса запустите сервер с тем же томом,
 версиями и настройками моделей. Выполните `infer` без `index`.
-Для пересборки вызовите `python -m natural_rag_evals index`.
+Для пересборки вызовите `python -m natural_rag index`.
 Сервер очистит каталог перед сборкой.
 Серверный адаптер находится в [`engines/fast_graphrag/serve.py`](serve.py).
 FastGraphRAG загружает файлы pickle, поэтому монтируйте только доверенные

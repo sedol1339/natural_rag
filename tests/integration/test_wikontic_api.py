@@ -11,7 +11,7 @@ from unittest.mock import ANY, Mock, patch
 
 import httpx
 
-from natural_rag_evals.rest_api_rag.client import EngineClient, EngineHTTPError
+from natural_rag.rest_api_rag.client import EngineClient, EngineHTTPError
 
 
 ROOT = Path(__file__).resolve().parents[2]

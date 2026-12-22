@@ -25,10 +25,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["natural_rag*"]
-exclude = ["natural_rag_evals.dashboard.frontend*", "natural_rag_evals.dashboard.static*", "engines*", "logs*", "runs*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
+include = ["natural_rag", "natural_rag.*"]
+exclude = ["natural_rag.dashboard.frontend*", "natural_rag.dashboard.static*", "engines*", "logs*", "runs*", "runs_local*", "legacy*", "datasets*", "generated*", "notebooks*", "docs*"]
 
 
 [tool.setuptools.package-data]
-"natural_rag_evals.dashboard" = ["static/index.html", "static/assets/*.js", "static/assets/*.css"]
-"natural_rag_evals.serve_models" = ["qwen3_reranker.jinja"]
+"natural_rag.dashboard" = ["static/index.html", "static/assets/*.js", "static/assets/*.css"]
+"natural_rag.serve_models" = ["qwen3_reranker.jinja"]

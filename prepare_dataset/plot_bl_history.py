@@ -16,7 +16,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 from tiktoken import Encoding, get_encoding
 
-from natural_rag.dataset import _REVISION_NAME
+from natural_rag.datasets.dataset import _REVISION_NAME
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent

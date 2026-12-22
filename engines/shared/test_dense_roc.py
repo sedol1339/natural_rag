@@ -10,7 +10,7 @@ import numpy as np
 from components.corpus import document_paths, write_documents
 from components.dense import DenseServer, load_roc_corpus
 from components.retrieval.sources import retrieval_fingerprint
-from natural_rag_evals.rest_api_rag.protocol import fingerprint
+from natural_rag.rest_api_rag.protocol import fingerprint
 
 
 class DenseRocTest(unittest.TestCase):

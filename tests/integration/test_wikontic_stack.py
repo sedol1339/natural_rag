@@ -16,7 +16,7 @@ import time
 import unittest
 from urllib.request import urlopen
 
-from natural_rag_evals.rest_api_rag.client import EngineClient
+from natural_rag.rest_api_rag.client import EngineClient
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -226,7 +226,7 @@ class WikonticStackTest(unittest.TestCase):
             env.pop("WIKONTIC_QDRANT_API_KEY", None)
             if MODEL:
                 env["HF_MODEL_PATH"] = MODEL
-            cli = [sys.executable, "-m", "natural_rag_evals"]
+            cli = [sys.executable, "-m", "natural_rag"]
             data = ["--dataset-path", str(dataset)]
             answers_dir = out / "results" / DATASET.name / "answers"
             with qdrant(storage) as qdrant_url:

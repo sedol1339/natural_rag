@@ -1,5 +1,5 @@
 # Общие функции запуска из корня репозитория в Bash.
-source natural_rag_evals/bash_scripts/engine_server.sh
+source natural_rag/bash_scripts/engine_server.sh
 source "${BASH_SOURCE[0]%/*}/sandbox.sh"
 
 ENGINE_PORT=8080
@@ -56,7 +56,7 @@ start_llm_proxy() {
       env -u OPENAI_API_KEY -u OPENROUTER_KEY -u OPENROUTER_PROXY \
         -u LLM_PROXY_ROOT -u LLM_PROXY_LOG_DIRECTORY \
         VLLM_BIN="${VLLM_BIN:-vllm}" VLLM_STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-2700}" \
-        setsid -f python -m natural_rag_evals.serve_models \
+        setsid -f python -m natural_rag.serve_models \
         </dev/null >>"generated/llm-proxy-$LLM_PROXY_PORT.log" 2>&1 || return
     fi
     until curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; do
@@ -75,7 +75,7 @@ configure_llm_proxy() {
   root=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
   mkdir -p -- "$root" || return
   LLM_PROXY_ROOT="$root" LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
-    python -m natural_rag_evals.serve_models.control logging/root || return
+    python -m natural_rag.serve_models.control logging/root || return
   export LLM_PROXY_ROOT=$root
 }
 
@@ -88,12 +88,12 @@ serve_models() {
     export RERANKER_MODEL_PATH RERANKER_PORT RERANKER_GPUS RERANKER_GPU_MEMORY_UTILIZATION
     export LLM_GPU_MEMORY_UTILIZATION EMBEDDING_GPU_MEMORY_UTILIZATION
     export OPENROUTER_KEY OPENROUTER_PROXY
-    python -m natural_rag_evals.serve_models.control serve "$@"
+    python -m natural_rag.serve_models.control serve "$@"
   )
 }
 
 stop_models() {
-  python -m natural_rag_evals.serve_models.control models/stop
+  python -m natural_rag.serve_models.control models/stop
 }
 
 start_engine() {
@@ -162,7 +162,7 @@ stop_rest_api() {
   done
   aux_containers=()
   if [[ ${KEEP_MODELS:-0} == 1 && $status == 0 ]]; then
-    python -m natural_rag_evals.serve_models.control models/release || status=1
+    python -m natural_rag.serve_models.control models/release || status=1
   else
     stop_models || status=1
   fi

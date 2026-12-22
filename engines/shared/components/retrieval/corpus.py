@@ -2,8 +2,8 @@
 
 import json
 
-from natural_rag_evals.rest_api_rag.index_manifest import INDEX_DONE
-from natural_rag_evals.rest_api_rag.protocol import validate_documents
+from natural_rag.rest_api_rag.index_manifest import INDEX_DONE
+from natural_rag.rest_api_rag.protocol import validate_documents
 
 
 def read_documents(root):

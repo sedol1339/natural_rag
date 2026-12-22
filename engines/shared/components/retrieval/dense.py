@@ -7,10 +7,10 @@ from dataclasses import dataclass
 import numpy as np
 from openai import OpenAI
 
-from natural_rag_evals.rest_api_rag.index_manifest import write_staging_json
+from natural_rag.rest_api_rag.index_manifest import write_staging_json
 from components.retrieval.passages import TOKENIZER, split_documents
 from components.retrieval.passages import passage_text as embedding_text
-from natural_rag_evals.rest_api_rag.server import parse_json
+from natural_rag.rest_api_rag.server import parse_json
 
 
 OPENAI_URL = "https://api.openai.com/v1"

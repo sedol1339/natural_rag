@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import shutil
 
-from natural_rag_evals.index_sources import manifest_path, owners
+from natural_rag.index_sources import manifest_path, owners
 
 
 class Conflict(Exception):

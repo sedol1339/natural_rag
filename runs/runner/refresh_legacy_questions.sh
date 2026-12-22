@@ -34,7 +34,7 @@ run_pipeline() {
     # The current checkout contains both the updated questions and selection CLI.
     (
         cd "$batch/code"
-        python -m natural_rag_evals infer --dataset "$DATASET_NAME" \
+        python -m natural_rag infer --dataset "$DATASET_NAME" \
             "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}" \
             --answers "$answers" --answer-timeout 2400 --question-indices "$@"
     )

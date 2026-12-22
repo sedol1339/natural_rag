@@ -10,8 +10,8 @@ from time import perf_counter
 
 from openai import OpenAI
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE,
     create_manifest,
     index_health,
@@ -23,8 +23,8 @@ from components.retrieval.passages import (
     answer_from_passages,
     rerank_passages,
 )
-from natural_rag_evals.rest_api_rag.protocol import validate_agent_description, validate_documents
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
+from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.index import (
     DEFAULT_CHUNK_SIZE, DEFAULT_CHUNK_OVERLAP, build_index, search,

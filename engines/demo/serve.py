@@ -3,8 +3,8 @@
 import logging
 from time import perf_counter
 
-from natural_rag_evals.rest_api_rag.arguments import server_parser
-from natural_rag_evals.rest_api_rag.index_manifest import (
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import (
     PUBLIC_FIELDS,
     create_manifest,
     INDEX_DONE,
@@ -12,10 +12,10 @@ from natural_rag_evals.rest_api_rag.index_manifest import (
     reset_index_dir,
     write_staging_json,
 )
-from natural_rag_evals.rest_api_rag.protocol import (
+from natural_rag.rest_api_rag.protocol import (
     validate_agent_description, validate_documents,
 )
-from natural_rag_evals.rest_api_rag.server import APIError, EngineServer, parse_json
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json
 
 
 ENGINE_VERSION = "1"

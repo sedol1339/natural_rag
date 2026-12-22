@@ -8,7 +8,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from natural_rag_evals.dashboard.server import STATIC, create_unix_server
+from natural_rag.dashboard.server import STATIC, create_unix_server
 
 from .__main__ import create_app
 from .dashboards import Dashboards

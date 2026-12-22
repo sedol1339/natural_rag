@@ -1,6 +1,6 @@
 # RAGU
 
-GraphRAG-движок с HTTP-сервером. Датасеты прогоняются через `python -m natural_rag_evals`.
+GraphRAG-движок с HTTP-сервером. Датасеты прогоняются через `python -m natural_rag`.
 
 Все команды запускаются из корня репозитория.
 
@@ -19,7 +19,7 @@ GraphRAG-движок с HTTP-сервером. Датасеты прогоня�
 и требует поддержки `logprobs` у провайдера. Адреса должны быть доступны из контейнера.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-ragu engines/ragu
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-ragu engines/ragu
 mkdir -p "$PWD/generated/ragu-http-index"
 docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
   -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
@@ -39,11 +39,11 @@ curl -fsS http://127.0.0.1:8080/v1/health
 `GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
 после сборки. При перезапуске с тем же каталогом ID сохраняется. Если индекс
 был создан старым CLI без HTTP-манифеста, соберите его заново командой
-`natural_rag_evals index` на сервере с новым пустым каталогом. Файлы индекса
+`natural_rag index` на сервере с новым пустым каталогом. Файлы индекса
 HTTP хранятся в подкаталоге `storage/`.
 
 ```bash
-client=(python -m natural_rag_evals)
+client=(python -m natural_rag)
 data=(--dataset-path tests/fixtures/demo)
 answers=generated/ragu-http-run/demo/answers
 api=(--url http://127.0.0.1:8080)
@@ -101,15 +101,15 @@ api=(--url http://127.0.0.1:8080)
 output=generated/ragu-http-run/bl_tiny
 common=(--dataset-path "$dataset" "${api[@]}" --limit-questions 109)
 
-python -m natural_rag_evals infer "${common[@]}" \
+python -m natural_rag infer "${common[@]}" \
   --answers-dir "$output/base/answers" \
   --params '{"query_engine":"local"}'
 
-python -m natural_rag_evals infer "${common[@]}" \
+python -m natural_rag infer "${common[@]}" \
   --answers-dir "$output/dm_h2p30_na/answers" \
   --params '{"always_answer":true,"query_engine":"decision","decision_options":{"select_hops":2,"select_pool_chunks":30}}'
 
-python -m natural_rag_evals evaluate --dataset-path "$dataset" \
+python -m natural_rag evaluate --dataset-path "$dataset" \
   --base-url https://api.openai.com/v1 \
   --answers-dir "$output/dm_h2p30_na/answers" \
   --out "$output/dm_h2p30_na/evals"
@@ -173,4 +173,4 @@ LLM-суммаризация была включена. Размерность �
 ## Оценка ответов
 
 Для BL и других датасетов используйте общую команду
-[`python -m natural_rag_evals evaluate`](../../README.md#оценка-llm-судьёй).
+[`python -m natural_rag evaluate`](../../README.md#оценка-llm-судьёй).

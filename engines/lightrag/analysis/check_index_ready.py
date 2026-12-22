@@ -21,7 +21,7 @@ import os
 import sys
 from pathlib import Path
 
-from natural_rag.dataset import RAGDataset
+from natural_rag.datasets.dataset import RAGDataset
 
 LIGHTRAG_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(LIGHTRAG_DIR))

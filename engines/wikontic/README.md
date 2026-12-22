@@ -28,7 +28,7 @@ Wikontic продолжит запись в прежний namespace и проп
 `LLM_MODEL` для извлечения триплетов и `ANSWER_MODEL` для ответов.
 
 ```bash
-docker build --build-context rest_api_rag=./natural_rag_evals/rest_api_rag -t natural-rag-wikontic engines/wikontic
+docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-wikontic engines/wikontic
 docker network create natural-rag-wikontic
 docker volume create wikontic_qdrant
 docker run -d --name wikontic-qdrant --network natural-rag-wikontic \
@@ -91,7 +91,7 @@ run_rest_api
 поле `extra.debug` файла `answers/<i>.json`.
 
 ```bash
-client=(python -m natural_rag_evals)
+client=(python -m natural_rag)
 data=(--dataset-path datasets/bl_tiny)
 answers=generated/wikontic-http-run/bl_tiny/answers
 api=(--url http://127.0.0.1:8080)
@@ -116,7 +116,7 @@ api=(--url http://127.0.0.1:8080)
 PYTHONPATH=. engines/wikontic/.venv/bin/python engines/wikontic/extensions/setup_ontology.py \
   --backend qdrant --qdrant-url "$WIKONTIC_QDRANT_URL" --language ru
 
-python -m natural_rag_evals index --dataset-path datasets/bl_tiny \
+python -m natural_rag index --dataset-path datasets/bl_tiny \
   --url http://127.0.0.1:8080 --params '{"mode":"structured","language":"ru"}'
 ```
 
