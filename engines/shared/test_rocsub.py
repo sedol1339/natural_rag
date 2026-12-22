@@ -146,6 +146,8 @@ class RocsubTest(unittest.TestCase):
             server.build(dict(params={}, documents=self.docs))
         self.assertEqual(followup.call_count, 2)
         prompt = complete.call_args_list[0].args[1][1]["content"]
+        for text in (prompt, followup.call_args_list[0].args[1][-1]["content"]):
+            self.assertIn("observed subagent problems in README.md", text)
         self.assertIn("no subdirectories", prompt)
         self.assertIn("docs/autosummary_topic.md", prompt)
         for text in (prompt, followup.call_args.args[1][-1]["content"]):
