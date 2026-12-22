@@ -1,10 +1,10 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_comb_rocsub_bash_thinking_bm25
-CONFIG_DESCRIPTION='Model (indexing): Kimi K3 with local Qwen3.6-35B-A3B subagents for ROCsub
+CONFIG_DESCRIPTION='Model (indexing): Kimi K3 with local Qwen3.6-35B-A3B subagents
 Model (inference): Qwen3.6-35B-A3B
 Model (rerank): Qwen3-Reranker-0.6B
 Model (embeddings): gte-multilingual-base
-Indexing: Build dense and BM25 indexes over originals and ROCsub documents in docs/autosummary_*.
+Indexing: ROCsub stands for Reasoning Over Corpus with Subagents. Over 8 sessions, Kimi K3 explores the corpus with Bash and BM25, anticipates user questions and aims to delegate 20 tasks per session to local Qwen3.6-35B-A3B subagents. They extract facts from assigned files or search for sources independently. Kimi builds on previous sessions to write searchable summaries and an llms.txt guide. This configuration builds BM25 and vector indexes over the original documents and the summaries in docs/autosummary_*.
 Inference:
 - Corpus agent with Bash (thinking on, tool_choice=auto, max 4,096 tokens per step).
 - ROCsub llms.txt precedes retrieved passages in every question.

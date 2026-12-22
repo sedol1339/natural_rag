@@ -22,10 +22,13 @@ config_groups:
     - dense_512_bm25_rerank
     - dense_512_bm25_rerank_llms
     - dense_512_bm25_rerank_top30
+  Dense/BM25 + Corpus enrichment (Qwen 3.6 35B):
     - dense_512_roc_rerank
     - dense_512_bm25_roc_rerank
     - dense_512_bm25_roc_rerank_top30
     - dense_512_bm25_rocsub_rerank_llms
+    - bm25_rocsub
+    - dense_512_rocsub
   Graph (Qwen 3.6 35B):
     - fast_graphrag
     - hipporag
