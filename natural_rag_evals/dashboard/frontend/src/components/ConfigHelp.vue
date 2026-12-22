@@ -50,7 +50,9 @@ async function show(event: MouseEvent) {
         @mouseenter="show" @mouseleave="scheduleHide" @click.stop>?</span>
   <Teleport v-if="visible && description" to="body">
     <div ref="tooltip" class="config-tooltip" role="tooltip"
-         @mouseenter="cancelHide" @mouseleave="scheduleHide">{{ description }}</div>
+         @mouseenter="cancelHide" @mouseleave="scheduleHide">
+      <p v-for="(line, index) in description.split(/\r?\n/)" :key="index">{{ line }}</p>
+    </div>
   </Teleport>
 </template>
 
@@ -75,12 +77,19 @@ async function show(event: MouseEvent) {
   max-width: min(32rem, 100vw - 16px);
   padding: 10px 14px;
   border-radius: 6px;
-  background: #172339;
-  color: white;
+  border: 1px solid #dce2e8;
+  background: white;
+  color: black;
   box-shadow: 0 3px 12px #17233933;
   font: 14px/1.45 system-ui, sans-serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.config-tooltip p {
+  margin: 0;
+}
+.config-tooltip p + p {
+  margin-top: 0.6em;
 }
 /* Keep the gap between the icon and the tooltip hoverable. */
 .config-tooltip::before {
