@@ -1,6 +1,5 @@
 CONFIG_NAME=lightrag_hybrid_comb
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (rerank): Qwen3-Reranker-0.6B
 Model (embeddings): gte-multilingual-base
 Indexing: LightRAG builds the graph.

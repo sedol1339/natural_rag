@@ -1,6 +1,5 @@
 CONFIG_NAME=fast_graphrag
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: FastGraphRAG builds the graph.
 Inference: FastGraphRAG search over entities, relationships, and source chunks.'

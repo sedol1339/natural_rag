@@ -1,6 +1,5 @@
 CONFIG_NAME=nano_graphrag_global
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: NanoGraphRAG builds the graph and generates community reports.
 Inference: NanoGraphRAG global search (map-reduce over community reports).'

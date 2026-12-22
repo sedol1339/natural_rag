@@ -1,6 +1,5 @@
 CONFIG_NAME=hierarchical
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: Build a record tree and embed titles, summaries, text, and keywords.
 Inference: Select the top 15 nodes by maximum field cosine similarity. Include all ancestors, then add children until the selection reaches 30 nodes.'

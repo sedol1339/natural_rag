@@ -1,6 +1,6 @@
 CONFIG_NAME=graph_agent_lightrag_llms
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B (graph) and Kimi K3 (guide)
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
+Model (indexing): Kimi K3 (guide)
 Model (embeddings): gte-multilingual-base
 Indexing:
 - A single Kimi K3 Bash session generates llms.txt.

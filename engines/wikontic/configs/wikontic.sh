@@ -1,6 +1,5 @@
 CONFIG_NAME=wikontic
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): facebook/contriever
 Indexing: Wikontic extracts triples and stores them with aliases in Qdrant.
 Inference: Wikontic graph search (hop_depth=1).'

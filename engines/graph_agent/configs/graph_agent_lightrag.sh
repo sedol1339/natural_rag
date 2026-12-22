@@ -1,6 +1,5 @@
 CONFIG_NAME=graph_agent_lightrag
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: LightRAG builds the graph.
 Inference: LightRAG agent with local and global search, node and edge lookup, and source chunk retrieval (thinking off, tool_choice=required on step 1, then auto).'

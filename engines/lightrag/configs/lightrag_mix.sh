@@ -1,6 +1,5 @@
 CONFIG_NAME=lightrag_mix
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: LightRAG builds the graph.
 Inference: LightRAG mix mode combines hybrid graph search with vector search over chunks.'

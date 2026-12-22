@@ -1,6 +1,5 @@
 CONFIG_NAME=hipporag
-CONFIG_DESCRIPTION='Model (indexing): Qwen3.6-35B-A3B
-Model (inference): Qwen3.6-35B-A3B
+CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
 Model (embeddings): gte-multilingual-base
 Indexing: HippoRAG builds the graph.
 Inference: HippoRAG search (retrieval_top_k=200, qa_top_k=5, prompt budget 24,000 tokens).'
