@@ -9,6 +9,32 @@ from typing import Any, Callable, Protocol
 
 
 LOG = logging.getLogger("nano-graphrag")
+GLOBAL_MAP_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "global_map_points",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "description": {"type": "string"},
+                            "score": {"type": "integer", "minimum": 0, "maximum": 100},
+                        },
+                        "required": ["description", "score"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["points"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 class IndexProgress(logging.Filter):
@@ -112,14 +138,15 @@ class NanoGraphRAGPipeline:
         from nano_graphrag import QueryParam
 
         mode = query_mode or self.query_mode
+        query_options = {"global_special_community_map_llm_kwargs": {"response_format": GLOBAL_MAP_FORMAT}}
         context = None
         self.user_prompt = user_prompt
         try:
             if include_context:
                 context = self._loop.run(
-                    self._rag.aquery(question, param=QueryParam(mode=mode, only_need_context=True))
+                    self._rag.aquery(question, param=QueryParam(mode=mode, only_need_context=True, **query_options))
                 )
-            answer = self._loop.run(self._rag.aquery(question, param=QueryParam(mode=mode)))
+            answer = self._loop.run(self._rag.aquery(question, param=QueryParam(mode=mode, **query_options)))
             return answer, context
         finally:
             self.user_prompt = None

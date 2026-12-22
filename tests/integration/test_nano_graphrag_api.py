@@ -268,6 +268,26 @@ class NanoGraphRAGAPITest(unittest.TestCase):
                     client.answer(ready["index_id"], question, {})
                 self.assertEqual(client.answer(ready["index_id"], question, {})["answer"], expected)
             self.assertEqual(stub.errors, [])
+            map_requests = [
+                request for path, request in stub.calls
+                if path == "/v1/chat/completions"
+                and "Generate a response consisting of a list of key points" in request["messages"][0]["content"]
+            ]
+            self.assertTrue(map_requests)
+            for request in map_requests:
+                response_format = request["response_format"]
+                self.assertEqual(response_format["type"], "json_schema")
+                self.assertIs(response_format["json_schema"]["strict"], True)
+                schema = response_format["json_schema"]["schema"]
+                self.assertEqual(schema["required"], ["points"])
+                points = schema["properties"]["points"]
+                self.assertEqual(points["type"], "array")
+                self.assertEqual(points["items"]["type"], "object")
+                self.assertEqual(points["items"]["required"], ["description", "score"])
+                self.assertEqual(points["items"]["properties"], {
+                    "description": {"type": "string"},
+                    "score": {"type": "integer", "minimum": 0, "maximum": 100},
+                })
             for path, request in stub.calls:
                 if path == "/v1/embeddings":
                     self.assertNotIn("truncate_prompt_tokens", request)
