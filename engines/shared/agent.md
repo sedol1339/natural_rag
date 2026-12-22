@@ -1,7 +1,7 @@
 # Агент над исходным корпусом
 
 Движок `engines/shared/serve.py` реализует Chat Completions с function calling.
-Конфиги `agent_bash_thinking`, `agent_grep` и `agent_python` запускают `Qwen3.6-35B-A3B`
+Конфиги `agent_bash_thinking`, `agent_grep_thinking` и `agent_python_thinking` запускают `Qwen3.6-35B-A3B`
 через vLLM с пресетом `Qwen3.6-35B-A3B-BF16-thinking`, MTP, включённым
 thinking mode и поддержкой `tool_choice=auto`.
 Задайте каталог локальных чекпойнтов в `MODELS_DIR`.
@@ -41,7 +41,7 @@ stop_rest_api
 
 | Конфиг | Инструменты модели |
 |---|---|
-| agent_grep | grep (регулярные выражения rg), read_file, list_files |
+| agent_grep_thinking | grep (регулярные выражения rg), read_file, list_files |
 | agent_bash_thinking | bash с rg, grep, sed, awk, jq и стандартными утилитами |
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
@@ -49,7 +49,7 @@ stop_rest_api
 | agent_comb_bash_tools_bm25 | как agent_comb_bash_tools, плюс инструмент search для повторного поиска по BM25 |
 | agent_dense_bash_tools_llms | как agent_dense_bash_tools, с введением llms.txt |
 | agent_dense_bash_tools_roc | как agent_dense_bash_tools_llms, с тематическими сводками в roc/ |
-| agent_python | bash и отдельный вызов python |
+| agent_python_thinking | bash и отдельный вызов python |
 | agent_qwen3_5_9b_bash | bash, модель qwen/qwen3.5-9b через OpenRouter |
 
 Конфиг `agent_bash_tools` использует пресет `Qwen3.6-35B-A3B-BF16-tools`.

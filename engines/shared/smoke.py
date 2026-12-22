@@ -149,8 +149,8 @@ if __name__ == "__main__":
         root = Path(tmp) / "generated/bl_tiny"
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
         owners = ("plain", "dense_512", "bm25", "llms", "roc")
-        for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep",
-                     "agent_python", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
+        for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",
+                     "agent_python_thinking", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
                      "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
