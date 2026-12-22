@@ -100,7 +100,7 @@ class Agents:
 
     def run(self, *, sandbox, system, prompt, model=None, max_steps=None, max_calls=None,
             options=None, background=(), debug=True, require_first_tool=False, server_tools=(),
-            pending_work=None, max_tool_result_chars=None):
+            pending_work=None, max_tool_result_chars=None, return_messages=False):
         """Start a fresh session. Only the write workspace persists between sessions."""
         opts = copy(options if options is not None else self.options)
         if model is not None:
@@ -118,7 +118,8 @@ class Agents:
         messages.append({"role": "user", "content": prompt})
         worker = self.sandboxes[sandbox]
         if not server_tools and pending_work is None and max_tool_result_chars is None:
-            return run_agent(opts, worker, messages, debug=debug, require_first_tool=require_first_tool)
+            return run_agent(opts, worker, messages, debug=debug, require_first_tool=require_first_tool,
+                             return_messages=return_messages)
 
         schemas = [schema(name) for name in opts.tools]
         handlers = {}
@@ -136,11 +137,11 @@ class Agents:
 
         return run_agent(opts, dispatch, messages, debug=debug, tool_schemas=schemas,
                          require_first_tool=require_first_tool, pending_work=pending_work,
-                         max_tool_result_chars=max_tool_result_chars)
+                         max_tool_result_chars=max_tool_result_chars, return_messages=return_messages)
 
 
 def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None,
-              max_tool_result_chars=None, pending_work=None):
+              max_tool_result_chars=None, pending_work=None, return_messages=False):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
@@ -175,6 +176,8 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
                 continue
             empty = answer is None or not answer.strip()
             result = {"answer": "" if empty else answer}
+            if return_messages:
+                result["messages"] = [*messages, {"role": "assistant", "content": result["answer"]}]
             if debug:
                 result["extra"] = dict(steps=trace, model=options.llm_model, tools=options.tools,
                                        answer_seconds=perf_counter() - started)

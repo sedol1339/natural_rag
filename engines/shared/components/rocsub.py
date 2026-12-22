@@ -8,6 +8,7 @@ import sqlite3
 from components.guide import guide_options
 from components.retrieval.bm25 import SEARCH, index_passages, search_chunks
 from components.retrieval.passages import split_documents
+from natural_rag.agent_sandbox.agent import complete
 from natural_rag.agent_sandbox.tools import valid_path
 from natural_rag.rest_api_rag.index_manifest import reset_index_dir, write_staging_json
 from natural_rag.rest_api_rag.server import APIError
@@ -153,14 +154,14 @@ class Delegation:
                 "remaining": max(0, TARGET_TASKS - self.completed)}
 
 
-def read_text(path):
+def read_text(path, *, allow_empty=False):
     if path.is_symlink() or not path.is_file():
         raise APIError(502, f"expected regular ROCsub file: {path}")
     try:
         text = path.read_bytes().decode()
     except UnicodeDecodeError as exc:
         raise APIError(502, f"invalid UTF-8: {path}") from exc
-    if not text.strip():
+    if not allow_empty and not text.strip():
         raise APIError(502, f"empty ROCsub file: {path}")
     return text
 
@@ -184,7 +185,19 @@ def collect_outputs(workspace, used):
                               metadata={"text_path": name, "generated_by": "rocsub"}))
     if not summaries:
         raise APIError(502, "no ROCsub documents")
-    return read_text(workspace / "llms.txt"), summaries
+    return summaries
+
+
+def request_file(model, messages, path, purpose, directory):
+    prompt = (f"Create /workspace/{path.name} now. {purpose} "
+              "Return only the complete file contents in the corpus language. "
+              "I will save your response directly, so do not include Bash commands or a code fence.")
+    response = complete(model, [*messages, {"role": "user", "content": prompt}], [])
+    text = response["choices"][0]["message"].get("content") or ""
+    with path.open("x", encoding="utf-8") as file:
+        file.write(text)
+    write_staging_json(directory / f"{path.name}.json", {"usage": response.get("usage"), "answer": text})
+    return text
 
 
 def build_rocsub(options, agents, description, documents, paths, trace_dir):
@@ -194,20 +207,33 @@ def build_rocsub(options, agents, description, documents, paths, trace_dir):
     (workspace / "final").mkdir()
     with closing(sqlite3.connect(":memory:")) as db:
         search = SEARCH, WorkspaceSearch(db, workspace, documents, files)
+        model = guide_options(options)
+        readme = workspace / "README.md"
+        guide = workspace / "llms.txt"
         for i in range(1, options.roc_iterations + 1):
             print(f"ROCsub session {i}/{options.roc_iterations}", flush=True)
             directory = trace_dir / f"{i:02}"
             directory.mkdir(parents=True, exist_ok=True)
             delegate = Delegation(agents, options, search, directory)
             result = agents.run(
-                sandbox="write", options=guide_options(options), system=SYSTEM + "\n" + (description or ""),
+                sandbox="write", options=model, system=SYSTEM + "\n" + (description or ""),
                 prompt=PROMPT.format(iteration=i, total=options.roc_iterations, target=TARGET_TASKS),
                 require_first_tool=True, server_tools=[search, (DELEGATE, delegate)],
-                pending_work=delegate.pending,
+                pending_work=delegate.pending, return_messages=True,
             )
+            messages = result.pop("messages")
             write_staging_json(directory / "session.json", dict(completed=delegate.completed, **result))
-            read_text(workspace / "README.md")
-    return collect_outputs(workspace, set(files))
+            if not readme.exists():
+                request_file(model, messages, readme,
+                             "Summarize progress, workspace files, open questions and next steps "
+                             "for the next research session.", directory)
+        if guide.exists():
+            introduction = read_text(guide, allow_empty=True)
+        else:
+            introduction = request_file(model, messages, guide,
+                                        "Write a concise introduction for the QA agent. Explain the domain, "
+                                        "key terms, useful search terms and source paths.", directory)
+    return introduction, collect_outputs(workspace, set(files))
 
 
 def merge_rocsub(source, originals, paths, manifest):
@@ -220,7 +246,7 @@ def merge_rocsub(source, originals, paths, manifest):
     summaries = read_documents(source)
     if not summaries or source_manifest.get("roc_documents") != len(summaries):
         raise ValueError("Invalid ROCsub document count")
-    guide = read_text(source / "llms.txt")
+    guide = read_text(source / "llms.txt", allow_empty=True)
     used = {Path(path).parts[1] for path in paths}
     for doc in summaries:
         metadata = doc["metadata"]

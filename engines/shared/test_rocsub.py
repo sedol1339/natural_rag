@@ -117,6 +117,42 @@ class RocsubTest(unittest.TestCase):
             trace = self.root / "rocsub" / session / "session.json"
             self.assertEqual(json.loads(trace.read_text())["completed"], 0)
 
+    @patch.dict("os.environ", SANDBOXES="read,write")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
+    @patch("components.rocsub.complete")
+    def test_missing_files_get_one_request_each(self, followup, complete, connect):
+        self.enterContext(patch.object(Agents, "workspace", self.work))
+        self.opts.guide_steps = 2
+
+        def write(request):
+            if "reset" in request:
+                return {"ok": True}
+            if request["args"]["command"] == "publish":
+                self.assertEqual((self.work / "README.md").read_text(), "progress")
+                self.assertFalse((self.work / "llms.txt").exists())
+                (self.work / "final/topic.md").write_text("answer")
+            return {"exit_code": 0}
+
+        connect.side_effect = [Mock(), Mock(side_effect=write)]
+        complete.side_effect = [
+            completion(("bash", {"command": "prepare"})), completion(answer="first"),
+            completion(("bash", {"command": "publish"})), completion(answer="second"),
+        ]
+        followup.side_effect = [completion(answer="progress"), completion(answer="")]
+        with AgentServer(self.opts) as server:
+            server.build(dict(params={}, documents=self.docs))
+        self.assertEqual(followup.call_count, 2)
+        for call, name, answer in zip(followup.call_args_list, ("README.md", "llms.txt"),
+                                      ("first", "second"), strict=True):
+            model, messages, tools = call.args
+            self.assertEqual(model.llm_model, "kimi")
+            self.assertEqual(tools, [])
+            self.assertEqual(messages[-2]["content"], answer)
+            self.assertIn(f"/workspace/{name}", messages[-1]["content"])
+        self.assertEqual((self.opts.index_dir / "llms.txt").read_text(), "")
+        self.assertEqual(read_documents(self.opts.index_dir)[0]["text"], "answer")
+
     def test_invalid_export(self):
         final = self.work / "final"
         final.mkdir()
