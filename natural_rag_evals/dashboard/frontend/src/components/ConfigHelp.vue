@@ -1,9 +1,30 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
+
 defineProps<{ description: string | null }>()
+const visible = ref(false)
+const tooltip = ref<HTMLElement>()
+
+async function show(event: MouseEvent) {
+  const anchor = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  visible.value = true
+  await nextTick()
+  const box = tooltip.value
+  if (!box) return
+  const gap = 8
+  const left = Math.min(anchor.right + gap, window.innerWidth - box.offsetWidth - gap)
+  const top = Math.min(anchor.top, window.innerHeight - box.offsetHeight - gap)
+  box.style.left = Math.max(gap, left) + 'px'
+  box.style.top = Math.max(gap, top) + 'px'
+}
 </script>
 
 <template>
-  <span v-if="description" class="config-help" :title="description" @click.stop>?</span>
+  <span v-if="description" class="config-help" title="" :aria-label="description"
+        @mouseenter="show" @mouseleave="visible = false" @click.stop>?</span>
+  <Teleport v-if="visible && description" to="body">
+    <div ref="tooltip" class="config-tooltip" role="tooltip">{{ description }}</div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -17,5 +38,20 @@ defineProps<{ description: string | null }>()
   font-size: 0.85em;
   text-align: center;
   cursor: help;
+}
+.config-tooltip {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: min(32rem, 100vw - 16px);
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #172339;
+  color: white;
+  box-shadow: 0 3px 12px #17233933;
+  font: 14px/1.45 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>

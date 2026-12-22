@@ -49,6 +49,17 @@ function mount(root, hash, load, setup = () => {}) {
   return { window, requests, find: selector => window.document.querySelector(selector) }
 }
 
+async function checkConfigHelp(window, icon) {
+  const tooltip = () => window.document.querySelector('[role=tooltip]')
+  assert.equal(icon.title, '')
+  icon.dispatchEvent(new window.MouseEvent('mouseenter'))
+  await Promise.resolve()
+  assert.equal(tooltip().textContent, run.description)
+  icon.dispatchEvent(new window.MouseEvent('mouseleave'))
+  await Promise.resolve()
+  assert.equal(tooltip(), null)
+}
+
 test('built app renders cells, rejects stale responses and escapes HTML', async () => {
   let release
   const slow = new Promise(done => { release = done })
@@ -121,7 +132,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   await wait(20)
   assert.equal(window.location.hash, link('indexing', run))
   assert.equal(find('.current th a').textContent, config)
-  assert.equal(find('.current th .config-help').title, run.description)
+  await checkConfigHelp(window, find('.current th .config-help'))
   assert.equal(find('.index-table tbody tr:last-child .config-help'), null)
   window.location.hash = '#/results?config=missing'
   await wait(20)
@@ -613,7 +624,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
     return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
   })
   await wait(20)
-  assert.equal(find('.matrix .config-help').title, run.description)
+  await checkConfigHelp(window, find('.matrix .config-help'))
   assert.equal(requests.includes('api/timings.json'), false)
   find('.table-switch button:last-child').click()
   await wait(30)
@@ -621,7 +632,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Median'])
   const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
   assert.equal(rows.length, 5)
-  assert.equal(rows[0].querySelector('.config-help').title, run.description)
+  await checkConfigHelp(window, rows[0].querySelector('.config-help'))
   assert.equal(rows[3].outerHTML, rows[2].outerHTML)
   assert.equal(rows[4].outerHTML, rows[0].outerHTML)
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
