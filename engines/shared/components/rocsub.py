@@ -208,3 +208,49 @@ def build_rocsub(options, agents, description, documents, paths, trace_dir):
             write_staging_json(directory / "session.json", dict(completed=delegate.completed, **result))
             read_text(workspace / "README.md")
     return collect_outputs(workspace, set(files))
+
+
+def merge_rocsub(source, originals, paths, manifest):
+    """Import only catalogued final files, keeping benchmark identity and source paths."""
+    from components.retrieval.corpus import read_documents
+    from components.retrieval.sources import compatible_manifest
+    from natural_rag.rest_api_rag.protocol import fingerprint, validate_documents
+
+    source_manifest = compatible_manifest(source, manifest)
+    summaries = read_documents(source)
+    if not summaries or source_manifest.get("roc_documents") != len(summaries):
+        raise ValueError("Invalid ROCsub document count")
+    guide = read_text(source / "llms.txt")
+    used = {Path(path).parts[1] for path in paths}
+    for doc in summaries:
+        metadata = doc["metadata"]
+        original = metadata.get("text_path")
+        if metadata.get("generated_by") != "rocsub" or not valid_path(original):
+            raise ValueError("Invalid ROCsub document")
+        base = Path(original).name.removeprefix("autosummary_")
+        name = "autosummary_" + base
+        number = 1
+        while name in used:
+            number += 1
+            name = f"autosummary_{number}_{base}"
+        used.add(name)
+        metadata.update(rocsub_path=original, text_path=name)
+    combined = validate_documents(originals + summaries)
+    manifest.update(index_sources={"rocsub": source_manifest["index_id"]},
+                    roc_documents=len(summaries), indexed_corpus_fingerprint=fingerprint(combined))
+    return combined, guide
+
+
+def build_combined_search(root, options, documents, manifest):
+    """Use exactly the same chunk order for vector search and FTS row IDs."""
+    from contextlib import ExitStack
+    from components.retrieval.dense import DenseRetriever
+
+    path = root / "index"
+    path.mkdir()
+    with ExitStack() as resources:
+        index = DenseRetriever(resources, options).build(documents, manifest)
+    index.save(path)
+    with closing(sqlite3.connect(path / "passages.sqlite3")) as db:
+        index_passages(db, index.chunks)
+    write_staging_json(path / "manifest.json", manifest, mode="xb")

@@ -7,9 +7,11 @@ import unittest
 from unittest.mock import Mock, patch
 
 from components.agent import AgentServer
+from components.corpus import document_paths, write_documents
 from components.retrieval.corpus import read_documents
-from components.rocsub import Delegation, WorkspaceSearch, collect_outputs
+from components.rocsub import Delegation, WorkspaceSearch, collect_outputs, merge_rocsub
 from natural_rag.agent_sandbox import Agents
+from natural_rag.rest_api_rag.index_manifest import create_manifest
 from natural_rag.rest_api_rag.server import APIError
 
 
@@ -29,6 +31,31 @@ class RocsubTest(unittest.TestCase):
         self.opts = Namespace(mode="rocsub", guide_model="kimi", llm_model="qwen", tools=["bash"],
                               guide_steps=8, model_timeout=120, roc_iterations=2, host="127.0.0.1",
                               port=0, index_dir=self.root / "index", guide_trace=self.root / "trace.json")
+
+    def test_merge_flattens_only_generated_files_and_preserves_originals(self):
+        source = self.root / "rocsub"
+        source.mkdir()
+        self.docs.append(dict(id="2", title=None, text="original",
+                              metadata={"text_path": "autosummary_topic.md"}))
+        summaries = [dict(id=str(i), title=None, text=name,
+                          metadata={"generated_by": "rocsub", "text_path": name})
+                     for i, name in enumerate(("a/topic.md", "b/topic.md", "autosummary_c.md"), 3)]
+        write_documents(source, summaries, document_paths(summaries), mode="x")
+        (source / "docs/extra.md").write_text("unlisted")
+        (source / "llms.txt").write_text("guide")
+        manifest = create_manifest("2", {}, self.docs)
+        (source / "manifest.json").write_text(json.dumps(dict(manifest, roc_documents=3)))
+        (source / ".done").touch()
+        merged, guide = merge_rocsub(source, self.docs, document_paths(self.docs), manifest)
+        self.assertEqual(guide, "guide")
+        self.assertEqual(document_paths(merged), [
+            "docs/one.md", "docs/autosummary_topic.md", "docs/autosummary_2_topic.md",
+            "docs/autosummary_3_topic.md", "docs/autosummary_c.md",
+        ])
+        self.assertEqual(merged[2]["metadata"]["rocsub_path"], "a/topic.md")
+        self.assertEqual(read_documents(source), summaries)
+        with self.assertRaisesRegex(ValueError, "Different corpus"):
+            merge_rocsub(source, self.docs, document_paths(self.docs), {"corpus_fingerprint": "other"})
 
     def test_refresh(self):
         db = sqlite3.connect(":memory:")

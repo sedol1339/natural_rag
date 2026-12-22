@@ -125,6 +125,12 @@ class AgentServer(EngineServer):
         manifest = create_manifest(VERSION, {}, documents, agent_description=description,
                                    guide_model=self.options.guide_model,
                                    retrieval_fingerprint=retrieval_fingerprint(documents))
+        rocsub_dir = getattr(self.options, "rocsub_dir", None)
+        if rocsub_dir:
+            from components.rocsub import build_combined_search, merge_rocsub
+
+            documents, guide = merge_rocsub(rocsub_dir, documents, paths, manifest)
+            paths = document_paths(documents)
         self.manifest = None
         self.guide = None
         self.dense_index = None
@@ -132,7 +138,10 @@ class AgentServer(EngineServer):
             reset_index_dir(self.root)
             (self.root / "docs").mkdir()
             write_documents(self.root, documents, paths, mode="x")
-            if self.options.mode == "rocsub":
+            if rocsub_dir:
+                (self.root / "llms.txt").write_bytes(guide.encode())
+                build_combined_search(self.root, self.options, documents, manifest)
+            elif self.options.mode == "rocsub":
                 from components.rocsub import build_rocsub
 
                 self.guide, summaries = build_rocsub(
@@ -240,6 +249,7 @@ def main(argv):
     parser.add_argument("--bm25-search", action="store_true", help="Expose BM25 search during agent inference")
     parser.add_argument("--rerank-model")
     parser.add_argument("--guide-dir", type=Path)
+    parser.add_argument("--rocsub-dir", type=Path, help="Build a combined agent index from ROCsub outputs")
     parser.add_argument("--roc", action="store_true")
     parser.add_argument("--no-description", action="store_true")
     parser.add_argument("--guide-model")
@@ -272,9 +282,15 @@ def main(argv):
         parser.error("--bm25-search requires --bm25-dir in agent mode")
     if (args.bm25_dir or args.rerank_model) and not args.dense_dir:
         parser.error("--bm25-dir and --rerank-model require dense retrieval")
-    if args.dense_top_k is not None:
-        if args.dense_top_k < 1:
-            parser.error("dense-top-k must be positive")
+    if args.rocsub_dir:
+        if args.mode != "plain" or args.dense_dir:
+            parser.error("--rocsub-dir requires plain mode without an external dense index")
+        source, target = args.rocsub_dir.resolve(), args.index_dir.resolve()
+        if source.is_relative_to(target) or target.is_relative_to(source):
+            parser.error("--rocsub-dir and --index-dir must be separate directories")
+    if args.dense_top_k is not None and args.dense_top_k < 1:
+        parser.error("dense-top-k must be positive")
+    if args.dense_top_k is not None or args.rocsub_dir:
         args.openai_api_key = os.getenv("OPENAI_API_KEY")
         validate_dense_arguments(parser, args)
     if args.guide_steps is None:

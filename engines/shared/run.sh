@@ -20,7 +20,7 @@ run_agent_api() {
         shift ;;
       --dense-top-k)
         serve_models vllm gte-multilingual-base-FP16 || return
-        args+=(--dense-dir /dense --dense-top-k "$2" --embed-base-url "$LLM_PROXY_URL/v1" --embed-model gte-multilingual-base)
+        args+=(--dense-dir "${AGENT_DENSE_DIR:-/dense}" --dense-top-k "$2" --embed-base-url "$LLM_PROXY_URL/v1" --embed-model gte-multilingual-base)
         shift ;;
       *) args+=("$1") ;;
     esac

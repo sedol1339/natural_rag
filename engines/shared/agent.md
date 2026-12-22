@@ -46,6 +46,7 @@ stop_rest_api
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
 | agent_comb_bash_thinking_bm25 | Dense + BM25 с реранкингом, Bash и search, thinking включён, tool_choice=auto |
+| [agent_comb_rocsub_bash_thinking_bm25](configs/agent_comb_rocsub_bash_thinking_bm25.sh) | как agent_comb_bash_thinking_bm25, с итоговыми документами ROCsub и введением перед результатами поиска |
 | [agent_comb_bash_thinking_plus_bm25](configs/agent_comb_bash_thinking_plus_bm25.sh) | как agent_comb_bash_thinking_bm25, с расширенным системным промптом для проверки источников и полноты ответа (`--thorough-search`) |
 | agent_comb_bash_tools | как agent_bash_tools, с топ-10 чанков Dense + BM25 после реранкинга |
 | agent_comb_bash_tools_bm25 | как agent_comb_bash_tools, плюс инструмент search для повторного поиска по BM25 |
@@ -242,3 +243,21 @@ AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub bl_tiny
 и содержимое `/workspace/final/` в `index/docs/` с каталогом `index/catalog.jsonl`.
 Итоговые файлы должны быть непустыми текстами UTF-8. Лимита размера файла нет.
 Остальная рабочая папка временная и удаляется при остановке контейнеров.
+
+### Гибридный поиск по корпусу с ROCsub
+
+Для `agent_comb_rocsub_bash_thinking_bm25` нужен готовый `rocsub` того же
+датасета. При сборке движок берёт оригиналы из датасета и копирует все
+итоговые документы из каталога ROCsub прямо в `docs/`. Например, файл
+`final/topic/limits.md` становится `docs/autosummary_limits.md`. При совпадении
+имён добавляется номер после префикса. Исходный путь итогового файла хранится
+в `metadata.rocsub_path` в `catalog.jsonl`. Пути оригиналов сохраняются.
+
+Векторный индекс и BM25 используют одни и те же чанки объединённого корпуса.
+Введение `llms.txt` хранится отдельно и передаётся с каждым вопросом перед
+результатами реранкинга. Bash и инструмент `search` работают по тому же корпусу.
+После сборки для инференса нужен только собственный индекс конфига.
+
+```bash
+runs/all_experiments.sh agent_comb_rocsub_bash_thinking_bm25 bl_tiny
+```

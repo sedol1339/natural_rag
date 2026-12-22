@@ -14,15 +14,17 @@ class Model(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/v1/embeddings":
-            data = [{"index": i, "embedding": [1.0, float(text.startswith("ROC test"))]}
+            data = [{"index": i, "embedding": [1.0, float(text.startswith(("ROC test", "rocsubneedle")))]}
                     for i, text in enumerate(request["input"])]
             if len(data) == 1:
                 data[0]["embedding"] = [1.0, 1.0]
             self.respond({"data": data})
             return
         if self.path == "/v1/rerank":
-            self.respond({"results": [{"index": i, "relevance_score": 1 / (1 + i)}
-                                      for i in range(len(request["documents"]))]})
+            self.respond({"results": [
+                {"index": i, "relevance_score": 1.0 if "rocsubneedle" in text else 1 / (2 + i)}
+                for i, text in enumerate(request["documents"])
+            ]})
             return
         assert self.path == "/v1/chat/completions"
         messages = request["messages"]
@@ -35,7 +37,7 @@ class Model(BaseHTTPRequestHandler):
             else:
                 command = ("test ! -e /workspace/llms.txt && ! touch docs/test && "
                            "echo entry > /workspace/README.md && echo guide > /workspace/llms.txt && "
-                           "echo helperword > /workspace/helper && echo result > /workspace/final/topic.md")
+                           "echo helperword > /workspace/helper && echo rocsubneedle > /workspace/final/topic.md")
                 calls = [("bash", {"command": command})] + [
                     ("run_subagents", {"tasks": [f"check helper {i}" for i in range(start, start + 10)]})
                     for start in (0, 10)
@@ -89,6 +91,13 @@ class Model(BaseHTTPRequestHandler):
                 "list_files": {},
                 "python": {"code": "print(2+2)"},
             }
+            if messages[1]["content"].startswith("llms.txt") and "guide" in messages[1]["content"]:
+                assert messages[2]["content"].startswith("Retrieved passages")
+                assert "docs/autosummary_topic.md" in messages[2]["content"]
+                assert request["tool_choice"] == "auto" and request["max_completion_tokens"] == 4096
+                assert tools == {"bash", "search"}
+                args["bash"]["command"] += " && grep -Fx rocsubneedle docs/autosummary_topic.md"
+                args["search"] = {"query": "rocsubneedle"}
             if match := re.match(r"Reason over the corpus, session (\d+) of 20", messages[-1]["content"]):
                 i = int(match[1])
                 assert request["model"] == "moonshotai/kimi-k3"
@@ -168,7 +177,7 @@ if [[ $mode != own ]]; then
 fi
 if [[ $1 == rocsub ]]; then
   grep -Fx guide "$INDEX_DIR/llms.txt"
-  grep -Fx result "$INDEX_DIR/docs/topic.md"
+  grep -Fx rocsubneedle "$INDEX_DIR/docs/topic.md"
   test ! -e "$INDEX_DIR/docs/helper"
   test -f "$WORK_DIR/rocsub/01/task-020.json"
 fi
@@ -192,7 +201,7 @@ if __name__ == "__main__":
         owners = ("plain", "dense_512", "bm25", "llms", "roc", "rocsub")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",
                      "agent_python_thinking", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
-                     "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
+                     "agent_comb_rocsub_bash_thinking_bm25", "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -215,6 +224,12 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
+            if mode == "agent_comb_rocsub_bash_thinking_bm25":
+                for trace in traces:
+                    hits = trace["steps"][0]["tools"][1]["result"]["passages"]
+                    assert [p["file"] for p in hits] == ["docs/autosummary_topic.md"]
+                    assert any(p["file"] == "docs/autosummary_topic.md" and "rerank_score" in p
+                               for p in trace["context"])
             if mode.startswith("agent_comb"):
                 expected = ["bash", "search"] if mode.endswith("_bm25") else ["bash"]
                 assert all(t["tools"] == expected for t in traces)
