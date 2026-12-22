@@ -9,7 +9,7 @@ from time import perf_counter
 
 from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.agent_sandbox import Agents
-from components.retrieval.bm25 import search_passages
+from components.retrieval.bm25 import SEARCH, search_chunks
 from components.guide import GREP_TOOLS, build_guide
 from components.roc import ANSWER_HINT, build_roc, check_roc_paths
 from natural_rag.agent_sandbox.tools import tool_names
@@ -39,19 +39,6 @@ included, while keeping the final response concise. Strive to discern the underl
 intent behind each question and, where appropriate, provide additional details that
 may be relevant to the context. To do this, consult the corpus."""
 
-
-SEARCH = {"type": "function", "function": {
-    "name": "search",
-    "description": "Search the full corpus by keywords using BM25. Returns ranked passages with file paths "
-                   "for follow-up Bash commands. Use plain words, not regex.",
-    "parameters": {
-        "type": "object", "additionalProperties": False, "required": ["query"],
-        "properties": {
-            "query": {"type": "string"},
-            "top_k": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
-        },
-    },
-}}
 
 VERSION = "2"
 
@@ -89,7 +76,7 @@ class AgentServer(EngineServer):
         self.guide = None
         if can_open_index(self.path, self.staging) and (self.root / INDEX_DONE).exists():
             manifest = json.loads(self.path.read_bytes())
-            if options.mode in ("llms", "roc"):
+            if options.mode in ("llms", "roc", "rocsub"):
                 if (self.root / "llms.txt").is_file():
                     self.manifest = manifest
                 return
@@ -132,7 +119,7 @@ class AgentServer(EngineServer):
         documents = validate_documents(request.get("documents"))
         description = validate_agent_description(request.get("agent_description"))
         paths = document_paths(documents)
-        if self.roc_iterations:
+        if self.options.mode == "roc":
             check_roc_paths(path.removeprefix("docs/") for path in paths)
         started = perf_counter()
         manifest = create_manifest(VERSION, {}, documents, agent_description=description,
@@ -145,17 +132,27 @@ class AgentServer(EngineServer):
             reset_index_dir(self.root)
             (self.root / "docs").mkdir()
             write_documents(self.root, documents, paths, mode="x")
-            if self.options.guide_model:
+            if self.options.mode == "rocsub":
+                from components.rocsub import build_rocsub
+
+                self.guide, summaries = build_rocsub(
+                    self.options, self.agents, description, documents, paths,
+                    self.options.guide_trace.parent / "rocsub",
+                )
+                (self.root / "llms.txt").write_bytes(self.guide.encode())
+                manifest["subagent_model"] = self.options.llm_model
+            elif self.options.guide_model:
                 guide, trace = build_guide(self.options, self.agents, description)
                 write_staging_json(self.options.guide_trace, trace, mode="wb")
                 (self.root / "llms.txt").write_bytes(guide.encode())
                 manifest["guide_usage"] = [s["usage"] for s in trace["steps"]]
                 self.guide = guide
-            if self.roc_iterations:
+            if self.options.mode == "roc":
                 summaries = build_roc(
                     self.options, self.agents, description, self.guide,
                     source_dir=self.root / "docs", source_ids=(doc["id"] for doc in documents),
                 )
+            if self.roc_iterations:
                 summary_paths = [filename(i, doc) for i, doc in enumerate(summaries, 1)]
                 manifest.update(roc_iterations=self.roc_iterations, roc_documents=len(summaries))
             if self.options.guide_model:
@@ -176,17 +173,7 @@ class AgentServer(EngineServer):
         return dict(index_id=manifest["index_id"], count=len(documents), index_seconds=perf_counter() - started)
 
     def search(self, args):
-        if not isinstance(args, dict) or args.keys() - {"query", "top_k"}:
-            return {"error": "expected query and optional top_k"}
-        query, top_k = args.get("query"), args.get("top_k", 5)
-        if not isinstance(query, str) or not query.strip():
-            return {"error": "query must be a non-empty string"}
-        if type(top_k) is not int or not 1 <= top_k <= 10:
-            return {"error": "top_k must be an integer from 1 to 10"}
-        return {"passages": [
-            {**self.dense_index.chunks[i], "bm25_score": score}
-            for i, _, _, _, score in search_passages(self.bm25, query, top_k)
-        ]}
+        return search_chunks(self.bm25, self.dense_index.chunks, args)
 
     def answer(self, request):
         if self.options.mode != "agent":
@@ -247,7 +234,7 @@ def main(argv):
     parser = server_parser(__doc__)
     add_dense_arguments(parser)
     parser.add_argument("--dense-top-k", type=int, help="Retrieve passages before the first tool call")
-    parser.add_argument("--mode", choices=["agent", "plain", "llms", "roc"], default="agent")
+    parser.add_argument("--mode", choices=["agent", "plain", "llms", "roc", "rocsub"], default="agent")
     parser.add_argument("--dense-dir", type=Path)
     parser.add_argument("--bm25-dir", type=Path)
     parser.add_argument("--bm25-search", action="store_true", help="Expose BM25 search during agent inference")
@@ -258,7 +245,7 @@ def main(argv):
     parser.add_argument("--guide-model")
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
     parser.add_argument("--guide-steps", type=int, default=32)
-    parser.add_argument("--roc-iterations", type=int, help="Bash sessions after guide generation")
+    parser.add_argument("--roc-iterations", type=int, help="Number of corpus exploration sessions")
     parser.add_argument("--tools", type=tool_names, required=True)
     parser.add_argument("--thorough-search", action="store_true",
                         help="Prompt the agent to investigate gaps and verify coverage before answering")
@@ -271,10 +258,12 @@ def main(argv):
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--model-timeout", type=int, default=120)
     args = parser.parse_args(argv)
-    if (args.mode in ("llms", "roc")) != bool(args.guide_model):
-        parser.error("--guide-model is required exclusively for llms and roc")
-    if (args.mode == "roc") != bool(args.roc_iterations):
-        parser.error("--roc-iterations is required exclusively for roc")
+    if (args.mode in ("llms", "roc", "rocsub")) != bool(args.guide_model):
+        parser.error("--guide-model is required exclusively for llms, roc and rocsub")
+    if (args.mode in ("roc", "rocsub")) != bool(args.roc_iterations):
+        parser.error("--roc-iterations is required exclusively for roc and rocsub")
+    if args.mode == "rocsub" and args.tools != ["bash"]:
+        parser.error("rocsub requires --tools bash")
     if bool(args.dense_top_k) != bool(args.dense_dir):
         parser.error("--dense-top-k and --dense-dir must be set together")
     if args.roc_iterations is not None and (args.roc_iterations < 1 or not args.guide_model):

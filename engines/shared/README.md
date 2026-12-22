@@ -19,6 +19,7 @@ bash runs/runner/build.sh shared
 | dense_512_bm25_roc_rerank_top30 | Чанки, векторы и FTS5 исходных документов и сводок ROC | Dense + BM25, реранкер, top-30 |
 | llms | llms.txt | Только построение |
 | roc | llms.txt, docs/autosummary_*.txt и каталог сводок | Только построение |
+| [rocsub](agent.md#rocsub) | llms.txt и итоговые документы Kimi K3 с локальными сабагентами Qwen | Только построение |
 
 Все индексы также содержат манифест и флаг готовности. У Dense манифест
 лежит в `index/index/manifest.json`, у остальных в `index/manifest.json`.

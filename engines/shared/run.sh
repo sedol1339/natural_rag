@@ -33,14 +33,19 @@ run_agent_api() {
 
 run_corpus_index() {
   local mode=$1 guide=${AGENT_GUIDE_MODEL:-moonshotai/kimi-k3}
-  local SANDBOXES= SANDBOX_TOOLS=bash args=()
+  local SANDBOXES= SANDBOX_TOOLS=bash SANDBOX_SHARED_WORKSPACE=0 args=()
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
   if [[ $mode != plain ]]; then
     serve_models openrouter "$guide" || return
     SANDBOXES=read
     args+=(--guide-model "$guide" --guide-steps "${AGENT_GUIDE_STEPS:-32}")
-    if [[ $mode == roc ]]; then
+    if [[ $mode == roc || $mode == rocsub ]]; then
       SANDBOXES=read,write
+      if [[ $mode == rocsub ]]; then
+        serve_models vllm Qwen3.6-35B-A3B-BF16-tools || return
+        SANDBOX_SHARED_WORKSPACE=1
+        args+=(--llm-model Qwen3.6-35B-A3B)
+      fi
       args+=(--roc-iterations "${AGENT_ROC_ITERATIONS:-20}")
     fi
   fi

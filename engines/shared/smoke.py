@@ -26,7 +26,41 @@ class Model(BaseHTTPRequestHandler):
             return
         assert self.path == "/v1/chat/completions"
         messages = request["messages"]
-        if "tools" not in request:
+        if any(t["function"]["name"] == "run_subagents" for t in request.get("tools", [])):
+            assert request["model"] == "moonshotai/kimi-k3"
+            if messages[-1]["role"] == "tool":
+                results = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+                assert results[0]["exit_code"] == 0 and results[-1]["completed_this_session"] == 20
+                msg = {"role": "assistant", "content": "done"}
+            else:
+                command = ("test ! -e /workspace/llms.txt && ! touch docs/test && "
+                           "echo entry > /workspace/README.md && echo guide > /workspace/llms.txt && "
+                           "echo helperword > /workspace/helper && echo result > /workspace/final/topic.md")
+                calls = [("bash", {"command": command})] + [
+                    ("run_subagents", {"tasks": [f"check helper {i}" for i in range(start, start + 10)]})
+                    for start in (0, 10)
+                ]
+                msg = {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": str(i), "type": "function",
+                     "function": {"name": name, "arguments": json.dumps(args)}}
+                    for i, (name, args) in enumerate(calls)
+                ]}
+        elif messages[0]["content"].startswith("Solve one focused research task"):
+            assert request["model"] == "Qwen3.6-35B-A3B"
+            assert {t["function"]["name"] for t in request["tools"]} == {"bash", "search"}
+            if messages[-1]["role"] == "tool":
+                assert json.loads(messages[-2]["content"])["exit_code"] == 0
+                assert json.loads(messages[-1]["content"])["passages"][0]["file"] == "/workspace/helper"
+                msg = {"role": "assistant", "content": "found"}
+            else:
+                command = ("grep -Fx helperword /workspace/helper && rg --files docs >/dev/null && "
+                           "! touch /workspace/helper && ! touch docs/test")
+                msg = {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": name, "type": "function",
+                     "function": {"name": name, "arguments": json.dumps(args)}}
+                    for name, args in [("bash", {"command": command}), ("search", {"query": "helperword"})]
+                ]}
+        elif "tools" not in request:
             prompt = json.loads(messages[-1]["content"])
             assert prompt["passages"]
             if "llms.txt" in prompt:
@@ -101,6 +135,7 @@ ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1",
 url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
 source engines/shared/configs/$1.sh
+if [[ $1 == rocsub ]]; then AGENT_ROC_ITERATIONS=1; fi
 # Substitute the test HTTP server for the local model launcher.
 configure_llm_proxy() { :; }
 serve_models() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
@@ -131,6 +166,12 @@ if [[ $mode == shared ]]; then test ! -e "$OUTPUT_DIR/index"; fi
 if [[ $mode != own ]]; then
   python -m natural_rag infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
 fi
+if [[ $1 == rocsub ]]; then
+  grep -Fx guide "$INDEX_DIR/llms.txt"
+  grep -Fx result "$INDEX_DIR/docs/topic.md"
+  test ! -e "$INDEX_DIR/docs/helper"
+  test -f "$WORK_DIR/rocsub/01/task-020.json"
+fi
 if [[ $1 == roc ]]; then
   test ! -e "$INDEX_DIR/docs/_llms.txt"
   test ! -e "$INDEX_DIR/docs/autosummary_todo.txt"
@@ -148,7 +189,7 @@ if __name__ == "__main__":
         threading.Thread(target=model.serve_forever, daemon=True).start()
         root = Path(tmp) / "generated/bl_tiny"
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
-        owners = ("plain", "dense_512", "bm25", "llms", "roc")
+        owners = ("plain", "dense_512", "bm25", "llms", "roc", "rocsub")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",
                      "agent_python_thinking", "agent_comb_bash_tools", "agent_comb_bash_tools_bm25",
                      "agent_dense_bash_tools", "agent_dense_bash_tools_roc"):

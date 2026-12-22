@@ -1,0 +1,126 @@
+from argparse import Namespace
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+
+from components.agent import AgentServer
+from components.retrieval.corpus import read_documents
+from components.rocsub import Delegation, WorkspaceSearch, collect_outputs
+from natural_rag.agent_sandbox import Agents
+from natural_rag.rest_api_rag.server import APIError
+
+
+def completion(*calls, answer=None):
+    tools = [{"id": str(i), "type": "function",
+              "function": {"name": name, "arguments": json.dumps(args)}}
+             for i, (name, args) in enumerate(calls)]
+    return {"choices": [{"message": {"content": answer, "tool_calls": tools}}]}
+
+
+class RocsubTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.work = self.root / "workspace"
+        self.work.mkdir()
+        self.docs = [dict(id="1", title=None, text="малахит", metadata={"text_path": "one.md"})]
+        self.opts = Namespace(mode="rocsub", guide_model="kimi", llm_model="qwen", tools=["bash"],
+                              guide_steps=8, model_timeout=120, roc_iterations=2, host="127.0.0.1",
+                              port=0, index_dir=self.root / "index", guide_trace=self.root / "trace.json")
+
+    def test_refresh(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        search = WorkspaceSearch(db, self.work, self.docs, {"1": "docs/one.md"})
+
+        def files(query):
+            return {p["file"] for p in search({"query": query})["passages"]}
+
+        path = self.work / "notes"
+        path.mkdir()
+        file = path / "helper.md"
+        file.write_text("гранат " * 900)
+        self.assertEqual(files("малахит гранат"), {"docs/one.md", "/workspace/notes/helper.md"})
+        file.write_text("сапфир")
+        self.assertFalse(files("гранат"))
+        self.assertEqual(files("сапфир"), {"/workspace/notes/helper.md"})
+        file = file.rename(self.work / "new")
+        self.assertEqual(files("сапфир"), {"/workspace/new"})
+        file.unlink()
+        (self.root / "outside").write_text("секрет")
+        file.symlink_to(self.root / "outside")
+        (path / "binary").write_bytes(b"\xff")
+        self.assertEqual(files("секрет сапфир малахит"), {"docs/one.md"})
+
+    def test_errors_do_not_count(self):
+        agents = Mock()
+        agents.run.side_effect = [APIError(502, "failure"), {"answer": " "}]
+        delegate = Delegation(agents, self.opts, None, self.root)
+        for args in (None, {}, {"tasks": [""]}, {"tasks": ["x"] * 11}):
+            self.assertIn("error", delegate(args))
+        self.assertEqual(delegate({"tasks": ["one", "two"]})["remaining"], 20)
+
+    def test_invalid_export(self):
+        final = self.work / "final"
+        final.mkdir()
+        (self.work / "llms.txt").write_text("guide")
+        with self.assertRaises(APIError):
+            collect_outputs(self.work, set())
+        (final / "link").symlink_to(self.work / "llms.txt")
+        with self.assertRaises(APIError):
+            collect_outputs(self.work, set())
+
+    @patch.dict("os.environ", SANDBOXES="read,write")
+    @patch("natural_rag.agent_sandbox.agent.Sandbox")
+    @patch("natural_rag.agent_sandbox.agent.complete")
+    def test_sessions(self, complete, connect):
+        self.enterContext(patch.object(Agents, "workspace", self.work))
+        read = Mock(return_value={"ok": True})
+
+        def write(request):
+            if "reset" in request:
+                return {"ok": True}
+            readme = self.work / "README.md"
+            if not readme.exists():
+                self.assertFalse((self.work / "llms.txt").exists())
+                readme.write_text("todo")
+                (self.work / "helper.md").write_text("помощь")
+            else:
+                self.assertEqual(readme.read_text(), "todo")
+                (self.work / "llms.txt").write_text("guide")
+                (self.work / "final/topic.md").write_text("answer")
+            return {"exit_code": 0}
+
+        connect.side_effect = [read, Mock(side_effect=write)]
+        batch = ("run_subagents", {"tasks": [str(i) for i in range(10)]})
+
+        def model(opts, messages, tools, **kwargs):
+            names = [tool["function"]["name"] for tool in tools]
+            last = messages[-1]
+            if opts.llm_model == "qwen":
+                self.assertEqual(names, ["bash", "search"])
+                if last["role"] == "user":
+                    return completion(("search", {"query": "помощь"}))
+                self.assertIn("/workspace/helper.md", last["content"])
+                return completion(answer="found")
+            self.assertEqual(names, ["bash", "search", "run_subagents"])
+            if last["role"] == "user":
+                if "10 more" in last["content"]:
+                    return completion(batch)
+                return completion(("bash", {"command": "prepare"}), ("search", {"query": "малахит"}))
+            if "docs/one.md" in last["content"]:
+                return completion(batch)
+            return completion(answer="done")
+
+        complete.side_effect = model
+        with AgentServer(self.opts) as server:
+            server.build(dict(params={}, documents=self.docs))
+        self.assertEqual(read.call_count, 40)
+        self.assertEqual((self.opts.index_dir / "llms.txt").read_text(), "guide")
+        self.assertEqual([d["text"] for d in read_documents(self.opts.index_dir)], ["answer"])
+        for session in ("01", "02"):
+            trace = self.root / "rocsub" / session
+            self.assertEqual(json.loads((trace / "session.json").read_text())["completed"], 20)
+            self.assertEqual(len(list(trace.glob("task-*.json"))), 20)

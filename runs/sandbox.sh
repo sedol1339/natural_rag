@@ -3,10 +3,18 @@ start_sandboxes() {
   local mode modes
   IFS=, read -ra modes <<< "$SANDBOXES"
   engine_docker_args+=(--env "SANDBOXES=$SANDBOXES")
+  if [[ ${SANDBOX_SHARED_WORKSPACE:-0} == 1 ]]; then
+    mkdir -m 700 "$runtime_dir/workspace" || return
+    engine_docker_args+=(--mount "type=bind,src=$runtime_dir/workspace,dst=/workspace")
+  fi
   for mode in "${modes[@]}"; do
     case $mode in
       read) start_sandbox read "${SANDBOX_TOOLS:-bash}" "$index_dir" ,readonly || return ;;
       write)
+        if [[ ${SANDBOX_SHARED_WORKSPACE:-0} == 1 ]]; then
+          start_sandbox write "${SANDBOX_WRITE_TOOLS:-bash}" "$index_dir" ,readonly || return
+          continue
+        fi
         mkdir -m 700 "$runtime_dir/workspace" || return
         engine_docker_args+=(--mount "type=bind,src=$runtime_dir/workspace,dst=/workspace")
         start_sandbox write "${SANDBOX_WRITE_TOOLS:-bash}" "$runtime_dir/workspace" "" || return ;;
@@ -21,6 +29,11 @@ start_sandbox() {
   local quota cpu=() extra=()
   if [[ $name == read && -n ${INDEX_SOURCES[/roc]:-} ]]; then
     extra+=(--mount "type=bind,src=${INDEX_SOURCES[/roc]}/docs,dst=/corpus/roc,readonly")
+  fi
+  if [[ ${SANDBOX_SHARED_WORKSPACE:-0} == 1 ]]; then
+    local access=,readonly
+    if [[ $name == write ]]; then access=; fi
+    extra+=(--mount "type=bind,src=$runtime_dir/workspace,dst=/workspace$access")
   fi
   quota=$(docker info --format '{{.CPUCfsQuota}}') || return
   if [[ $quota == true ]]; then cpu=(--cpus 1); fi

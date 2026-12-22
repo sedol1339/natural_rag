@@ -99,7 +99,8 @@ class Agents:
         self.resources.close()
 
     def run(self, *, sandbox, system, prompt, model=None, max_steps=None, max_calls=None,
-            options=None, background=(), debug=True, require_first_tool=False, server_tools=()):
+            options=None, background=(), debug=True, require_first_tool=False, server_tools=(),
+            pending_work=None, max_tool_result_chars=None):
         """Start a fresh session. Only the write workspace persists between sessions."""
         opts = copy(options if options is not None else self.options)
         if model is not None:
@@ -116,7 +117,7 @@ class Agents:
         messages.extend({"role": "user", "content": text} for text in background)
         messages.append({"role": "user", "content": prompt})
         worker = self.sandboxes[sandbox]
-        if not server_tools:
+        if not server_tools and pending_work is None and max_tool_result_chars is None:
             return run_agent(opts, worker, messages, debug=debug, require_first_tool=require_first_tool)
 
         schemas = [schema(name) for name in opts.tools]
@@ -134,11 +135,12 @@ class Agents:
             return handler(request["args"]) if handler else worker(request)
 
         return run_agent(opts, dispatch, messages, debug=debug, tool_schemas=schemas,
-                         require_first_tool=require_first_tool)
+                         require_first_tool=require_first_tool, pending_work=pending_work,
+                         max_tool_result_chars=max_tool_result_chars)
 
 
 def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None,
-              max_tool_result_chars=None):
+              max_tool_result_chars=None, pending_work=None):
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
@@ -167,6 +169,10 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
             answer = msg.get("content")
             if answer is not None and not isinstance(answer, str):
                 raise APIError(502, "invalid model answer")
+            if not final and pending_work and (reminder := pending_work()):
+                messages.append({"role": "assistant", "content": answer or ""})
+                messages.append({"role": "user", "content": reminder})
+                continue
             empty = answer is None or not answer.strip()
             result = {"answer": "" if empty else answer}
             if debug:
