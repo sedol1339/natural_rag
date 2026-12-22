@@ -9,7 +9,7 @@ import numpy as np
 
 from components.bm25 import BM25Server
 from components.dense import DenseServer
-from components.agent import AgentServer
+from components.agent import AgentServer, SYSTEM, THOROUGH_SEARCH
 
 
 class DenseAgentTest(unittest.TestCase):
@@ -74,12 +74,15 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertEqual(sum(len(c.kwargs["body"]["documents"]) for c in post.call_args_list), 12)
                 self.assertEqual(json.loads(run.call_args.kwargs["background"][0].split("\n", 1)[1]), context)
                 self.assertTrue(run.call_args.kwargs["require_first_tool"])
+                self.assertEqual(run.call_args.kwargs["system"], SYSTEM)
                 self.assertFalse(run.call_args.kwargs["server_tools"])
                 self.assertEqual(len(server.search({"query": "Document"})["passages"]), 5)
                 for args in (None, {}, {"query": " "}, {"query": "x", "top_k": True},
                              {"query": "x", "top_k": 0}, {"query": "x", "top_k": 11}):
                     self.assertIn("error", server.search(args))
 
+            opts.thorough_search = True
+            opts.require_first_tool = False
             opts.bm25_search = True
             opts.max_steps, opts.max_calls = 4, 3
             embed.side_effect = [np.array([[1, 0]])]
@@ -91,6 +94,9 @@ class DenseAgentTest(unittest.TestCase):
                                     for tool in [*searches, call]] + [{"choices": [{"message": {"content": "ok"}}]}]
             with AgentServer(opts) as server, patch.object(server, "rerank", side_effect=lambda q, m, k: m[:k]):
                 result = server.answer(dict(index_id=index["index_id"], question="9 10", params={}))
+                first = complete.call_args_list[-4]
+                self.assertEqual(first.args[1][0]["content"], SYSTEM + "\n" + THOROUGH_SEARCH)
+                self.assertEqual(first.kwargs["tool_choice"], "auto")
                 trace = result["extra"]
                 self.assertEqual(trace["tools"], ["bash", "search"])
                 self.assertEqual(trace["steps"][0]["tools"][0]["result"]["passages"], [])

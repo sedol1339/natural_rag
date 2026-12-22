@@ -31,6 +31,17 @@ files. Commands have separate shells. Narrow searches when output is truncated.
 If evidence is insufficient, say so. Return the final answer as plain text."""
 
 
+THOROUGH_SEARCH = """Break the question into the facts, conditions and comparisons needed for a complete answer.
+Treat the initial passages as leads. Before answering, use a targeted follow-up search or
+read the surrounding text in the source files to check what the passages may have missed.
+Search separately for unresolved parts using alternate names and terms found in the documents.
+For lists and rules, look for additional cases, exceptions and limits. Check conflicting claims
+in context, including which dates or versions they apply to.
+Stop when each part is supported or further targeted searches yield no new evidence.
+Answer each part directly. Include relevant qualifications and identify any remaining gaps.
+Do not describe the search process unless asked."""
+
+
 SEARCH = {"type": "function", "function": {
     "name": "search",
     "description": "Search the full corpus by keywords using BM25. Returns ranked passages with file paths "
@@ -204,6 +215,8 @@ class AgentServer(EngineServer):
             except Exception as exc:
                 raise APIError(502, f"Agent retrieval failed ({type(exc).__name__})") from exc
         system = SYSTEM
+        if getattr(self.options, "thorough_search", False):
+            system += "\n" + THOROUGH_SEARCH
         if not self.options.no_description and self.manifest.get("agent_description"):
             system += "\n" + self.manifest["agent_description"]
         if self.options.roc:
@@ -249,6 +262,8 @@ def main(argv):
     parser.add_argument("--guide-steps", type=int, default=32)
     parser.add_argument("--roc-iterations", type=int, help="Bash sessions after guide generation")
     parser.add_argument("--tools", type=tool_names, required=True)
+    parser.add_argument("--thorough-search", action="store_true",
+                        help="Prompt the agent to investigate gaps and verify coverage before answering")
     parser.add_argument("--require-first-tool", action="store_true")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--llm-model", default="gpt-4o-mini")
