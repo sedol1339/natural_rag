@@ -221,7 +221,7 @@ stop_rest_api и run_rest_api.
 AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub bl_tiny
 ```
 
-По умолчанию Kimi проводит 20 сессий по 64 шага (`AGENT_ROC_ITERATIONS`
+По умолчанию Kimi проводит 8 сессий по 64 шага (`AGENT_ROC_ITERATIONS`
 и `AGENT_GUIDE_STEPS`). Перед первой сессией введение не генерируется.
 В начале каждой сессии промпт просит прочитать или создать `/workspace/README.md`.
 После каждой сессии движок проверяет наличие `README.md`, а после последней
