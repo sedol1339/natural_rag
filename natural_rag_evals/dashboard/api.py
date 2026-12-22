@@ -85,7 +85,23 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
     }
 
 
-def run_summary(run: Run) -> dict:
+def config_descriptions(results: Results) -> dict[str, str]:
+    descriptions = {}
+    for path in (PROJECT_ROOT / "engines").glob("*/configs/*.sh"):
+        if path.stem not in results.runs:
+            continue
+        try:
+            source = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            logging.warning("Cannot read config %s", path, exc_info=True)
+            continue
+        match = re.search(r"^CONFIG_DESCRIPTION='([^']*)'[ \t]*$", source, re.MULTILINE)
+        if match:
+            descriptions[path.stem] = match[1]
+    return descriptions
+
+
+def run_summary(run: Run, description: str | None = None) -> dict:
     cells = {}
     for i in sorted(run.answers | run.scores.keys()):
         cells[i] = {
@@ -97,6 +113,7 @@ def run_summary(run: Run) -> dict:
         }
     return {
         "config": run.directory.name,
+        "description": description,
         "index_done": run.index_done,
         "answers_done": run.answers_done,
         "evals_done": run.evals_done,
@@ -118,13 +135,14 @@ def summary(results: Results) -> dict:
         name: [config for config in dict.fromkeys(configs) if config in results.runs]
         for name, configs in config_groups.items()
     }
+    descriptions = config_descriptions(results)
     grouped = {config for configs in groups.values() for config in configs}
     for config in results.runs:
         if config not in grouped:
             groups.setdefault("Ungrouped", []).append(config)
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
-        "runs": [run_summary(run) for run in results.runs.values()],
+        "runs": [run_summary(run, descriptions.get(name)) for name, run in results.runs.items()],
         "config_groups": groups,
     }
 

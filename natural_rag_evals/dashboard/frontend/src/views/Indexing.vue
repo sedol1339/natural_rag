@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { LogContext, Summary, Run, RequestInfo } from '../types'
 import { link, type Selection } from '../router'
 import { duration } from '../time'
+import ConfigHelp from '../components/ConfigHelp.vue'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
 import RequestRange from '../components/logs/RequestRange.vue'
 import RequestTable from '../components/logs/RequestTable.vue'
@@ -35,7 +36,10 @@ function select(run: Run) {
       <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Nodes</th><th title="Includes parallel edges">Edges</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
       <tbody>
         <tr v-for="run in data.runs" :key="run.config" :class="{ current: selection.run === run }" @click="select(run)">
-          <th><a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a></th>
+          <th>
+            <ConfigHelp :description="run.description" />
+            <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a>
+          </th>
           <td>
             {{ run.index.status ?? '—' }}
             <span class="completion" :class="{ done: run.index_done }">{{ run.index_done ? 'Complete' : 'Unconfirmed' }}</span>

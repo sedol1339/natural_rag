@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { link, type Selection } from '../router'
 import type { Summary, Score, Run, TimingSummary } from '../types'
+import ConfigHelp from './ConfigHelp.vue'
 import { timings } from '../api'
 
 const props = defineProps<{ data: Summary; selection: Selection }>()
@@ -192,7 +193,9 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
         </tr>
         <template v-for="run in group.runs" :key="run.config">
           <tr>
-            <th scope="row" :title="run.config">{{ run.config }}</th>
+            <th scope="row" :title="run.config">
+              <ConfigHelp :description="run.description" />{{ run.config }}
+            </th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"
                 :style="{ backgroundColor: timeColor(run.index.duration_ms, indexRange) }"

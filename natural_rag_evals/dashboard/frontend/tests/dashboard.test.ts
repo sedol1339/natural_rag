@@ -9,7 +9,7 @@ import { dialogue } from '../src/components/logs/steps.ts'
 
 const config = 'a & b'
 const run = {
-  config, mean: 0.5, index_done: true, index: { requests: 0 },
+  config, description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
     1: { has_answer: true, score: { actual: -2, maximum: 2 }, has_log: true },
@@ -18,7 +18,7 @@ const run = {
 }
 const data = { schema_version: 2, dataset: 'Example', questions: [0,1,2],
   config_groups: { Dense: [config], Graph: ['second'] }, runs: [
-  run, { ...run, config: 'second', cells: { 1: run.cells[1] } },
+  run, { ...run, config: 'second', description: null, cells: { 1: run.cells[1] } },
 ] }
 
 test('round trip, sparse results and invalid selections', () => {
@@ -120,7 +120,9 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   find('.index-table tbody tr:first-child a').click()
   await wait(20)
   assert.equal(window.location.hash, link('indexing', run))
-  assert.equal(find('.current th').textContent, config)
+  assert.equal(find('.current th a').textContent, config)
+  assert.equal(find('.current th .config-help').title, run.description)
+  assert.equal(find('.index-table tbody tr:last-child .config-help'), null)
   window.location.hash = '#/results?config=missing'
   await wait(20)
   assert.match(find('[role=alert]').textContent, /missing/)
@@ -611,6 +613,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
     return { answer: 'A', verdicts: null, timing: { first_token_offset_ms: 0 } }
   })
   await wait(20)
+  assert.equal(find('.matrix .config-help').title, run.description)
   assert.equal(requests.includes('api/timings.json'), false)
   find('.table-switch button:last-child').click()
   await wait(30)
@@ -618,6 +621,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Median'])
   const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
   assert.equal(rows.length, 5)
+  assert.equal(rows[0].querySelector('.config-help').title, run.description)
   assert.equal(rows[3].outerHTML, rows[2].outerHTML)
   assert.equal(rows[4].outerHTML, rows[0].outerHTML)
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')

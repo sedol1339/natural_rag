@@ -34,6 +34,17 @@ class DashboardTest(unittest.TestCase):
         if done:
             (directory / ".done").touch()
 
+    def test_config_descriptions(self):
+        project = self.generated / "project"
+        path = project / "engines/example/configs/plain.sh"
+        path.parent.mkdir(parents=True)
+        self.write_stage("plain", "answers", {"answer": "test"})
+        results = scan("small", self.dataset, self.generated)
+        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+            self.assertIsNone(summary(results)["runs"][0]["description"])
+            path.write_text("CONFIG_NAME=plain\nCONFIG_DESCRIPTION='First\nSecond'\nexit 1\n")
+            self.assertEqual(summary(results)["runs"][0]["description"], "First\nSecond")
+
     def test_config_groups(self):
         project = self.generated / "project"
         path = project / "engines" / "config_groups.json"
