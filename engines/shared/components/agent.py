@@ -31,7 +31,9 @@ files. Commands have separate shells. Narrow searches when output is truncated.
 If evidence is insufficient, say so. Return the final answer as plain text."""
 
 
-THOROUGH_SEARCH = """For complex, ambiguous, or open-ended questions—as well as those
+THOROUGH_SEARCH = """Note that if you receive auto-retrieved passages, THE RETRIEVAL RESULT MAY BE
+IMCOMPLETE, important details may be missed, and the corpus needs to be investigated further.
+Also, for complex, ambiguous, or open-ended questions—as well as those
 requiring a list—conduct a more thorough search to ensure all necessary points are
 included, while keeping the final response concise. Strive to discern the underlying
 intent behind each question and, where appropriate, provide additional details that
