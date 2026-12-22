@@ -9,6 +9,7 @@ export interface Cell {
 export interface Run {
   config: string
   description: string | null
+  judge: string | null
   index_done: boolean
   answers_done: boolean
   evals_done: boolean

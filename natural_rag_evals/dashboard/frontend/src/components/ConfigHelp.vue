@@ -5,7 +5,7 @@ let closeActive: (() => void) | undefined
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref } from 'vue'
 
-defineProps<{ config: string; description: string | null }>()
+defineProps<{ config: string; description: string | null; judge: string | null }>()
 const visible = ref(false)
 const tooltip = ref<HTMLElement>()
 
@@ -53,6 +53,10 @@ async function show(event: MouseEvent) {
          @mouseenter="cancelHide" @mouseleave="scheduleHide">
       <p><strong>{{ config }}</strong></p>
       <p v-for="(line, index) in description.split(/\r?\n/)" :key="index">{{ line }}</p>
+      <template v-if="judge">
+        <hr>
+        <p><em>Judged by {{ judge }}</em></p>
+      </template>
     </div>
   </Teleport>
 </template>
@@ -85,6 +89,11 @@ async function show(event: MouseEvent) {
   font: 14px/1.45 system-ui, sans-serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.config-tooltip hr {
+  margin: 0.6em 0;
+  border: 0;
+  border-top: 1px solid #dce2e8;
 }
 .config-tooltip p {
   margin: 0;

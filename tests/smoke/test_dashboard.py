@@ -45,14 +45,37 @@ class DashboardTest(unittest.TestCase):
             path.write_text("CONFIG_NAME=plain\nCONFIG_DESCRIPTION='First\nSecond'\nexit 1\n")
             self.assertEqual(summary(results)["runs"][0]["description"], "First\nSecond")
 
+    def test_judge_variants_inherit_base_description_without_base_run(self):
+        project = self.generated / "project"
+        path = project / "engines/example/configs/plain.sh"
+        path.parent.mkdir(parents=True)
+        path.write_text("CONFIG_DESCRIPTION='Base description'\n")
+        (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: default
+judge_suffixes:
+  _judgeAstra: astra
+descriptions:
+  oracle: Reference answer
+""")
+        for config in ("oracle", "oracle_judgeAstra", "plain_judgeAstra", "plain_judgeAstra_extra"):
+            self.write_stage(config, "answers", {"answer": "test"})
+        results = scan("small", self.dataset, self.generated)
+        with patch("natural_rag_evals.dashboard.api.PROJECT_ROOT", project):
+            runs = summary(results)["runs"]
+        self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
+            "oracle": ("Reference answer", "default"),
+            "oracle_judgeAstra": ("Reference answer", "astra"),
+            "plain_judgeAstra": ("Base description", "astra"),
+            "plain_judgeAstra_extra": (None, "default"),
+        })
+
     def test_config_groups(self):
         project = self.generated / "project"
-        path = project / "engines" / "config_groups.json"
+        path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({
-            "Dense": ["dense_512", "missing", "bm25"],
-            "Graph": ["lightrag", "hipporag"],
-        }))
+        path.write_text("""config_groups:
+  Dense: [dense_512, missing, bm25]
+  Graph: [lightrag, hipporag]
+""")
         expected = {
             "Dense": ["dense_512", "bm25"],
             "Graph": ["lightrag", "hipporag"],
@@ -67,9 +90,12 @@ class DashboardTest(unittest.TestCase):
 
     def test_config_in_multiple_groups(self):
         project = self.generated / "project"
-        path = project / "engines" / "config_groups.json"
+        path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
-        path.write_text(json.dumps({"Dense": ["dense_512"], "Comparison": ["dense_512"]}))
+        path.write_text("""config_groups:
+  Dense: [dense_512]
+  Comparison: [dense_512]
+""")
         for config in ("dense_512", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)

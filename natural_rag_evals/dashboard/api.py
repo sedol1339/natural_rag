@@ -7,6 +7,8 @@ from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 
+import yaml
+
 from natural_rag.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 from natural_rag_evals.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifacts, local_file
 from natural_rag_evals.dashboard.graph_stats import graph_stats
@@ -85,10 +87,10 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
     }
 
 
-def config_descriptions(results: Results) -> dict[str, str]:
+def config_descriptions(configs: set[str]) -> dict[str, str]:
     descriptions = {}
     for path in (PROJECT_ROOT / "engines").glob("*/configs/*.sh"):
-        if path.stem not in results.runs:
+        if path.stem not in configs:
             continue
         try:
             source = path.read_text(encoding="utf-8")
@@ -101,7 +103,14 @@ def config_descriptions(results: Results) -> dict[str, str]:
     return descriptions
 
 
-def run_summary(run: Run, description: str | None = None) -> dict:
+def resolve_config(name: str, metainfo: dict) -> tuple[str, str | None]:
+    for suffix, judge in metainfo.get("judge_suffixes", {}).items():
+        if name.endswith(suffix):
+            return name.removesuffix(suffix), judge
+    return name, metainfo.get("default_judge")
+
+
+def run_summary(run: Run, description: str | None = None, judge: str | None = None) -> dict:
     cells = {}
     for i in sorted(run.answers | run.scores.keys()):
         cells[i] = {
@@ -114,6 +123,7 @@ def run_summary(run: Run, description: str | None = None) -> dict:
     return {
         "config": run.directory.name,
         "description": description,
+        "judge": judge,
         "index_done": run.index_done,
         "answers_done": run.answers_done,
         "evals_done": run.evals_done,
@@ -129,13 +139,15 @@ def run_summary(run: Run, description: str | None = None) -> dict:
 
 
 def summary(results: Results) -> dict:
-    path = PROJECT_ROOT / "engines/config_groups.json"
-    config_groups = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    path = PROJECT_ROOT / "engines/dashboard_metainfo.yaml"
+    metainfo = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
     groups = {
         name: [config for config in dict.fromkeys(configs) if config in results.runs]
-        for name, configs in config_groups.items()
+        for name, configs in metainfo.get("config_groups", {}).items()
     }
-    descriptions = config_descriptions(results)
+    resolved = {name: resolve_config(name, metainfo) for name in results.runs}
+    descriptions = config_descriptions({base for base, _ in resolved.values()})
+    descriptions.update(metainfo.get("descriptions", {}))
     grouped = {config for configs in groups.values() for config in configs}
     for config in results.runs:
         if config not in grouped:
@@ -143,7 +155,10 @@ def summary(results: Results) -> dict:
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "question_count": len(results.dataset.questions), "rubric_questions": results.rubric_questions,
-        "runs": [run_summary(run, descriptions.get(name)) for name, run in results.runs.items()],
+        "runs": [
+            run_summary(results.runs[name], descriptions.get(base), judge)
+            for name, (base, judge) in resolved.items()
+        ],
         "config_groups": groups,
     }
 

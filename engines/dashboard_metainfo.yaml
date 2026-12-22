@@ -1,0 +1,91 @@
+default_judge: openai/gpt-6-luna
+
+judge_suffixes:
+  _judgeAstra: openai/gpt-6.3-astra
+  _judgeFlash: google/gemini-3-flash-preview
+  _judgeQwen: qwen/qwen3.6-35b-a3b
+
+descriptions:
+  oracle: Вместо генерации ответа подставляется первый непустой эталонный ответ на вопрос.
+
+config_groups:
+  Dense/BM25 (Qwen 3.6 35B):
+    - bm25
+    - bm25_rerank
+    - dense_1024
+    - dense_128
+    - dense_256
+    - dense_512
+    - dense_512_ND
+    - dense_512_ND_llms
+    - dense_512_rerank
+    - dense_512_bm25_rerank
+    - dense_512_bm25_rerank_llms
+    - dense_512_bm25_rerank_top30
+    - dense_512_roc_rerank
+    - dense_512_bm25_roc_rerank
+    - dense_512_bm25_roc_rerank_top30
+  Graph (Qwen 3.6 35B):
+    - fast_graphrag
+    - hipporag
+    - ragu_local_8k
+    - ragu_local_12k
+    - ragu_local_30k
+    - lightrag_local
+    - lightrag_global
+    - lightrag_hybrid
+    - lightrag_hybrid_llms
+    - lightrag_hybrid_roc
+    - nano_graphrag
+    - nano_graphrag_local
+    - wikontic
+  Agent (Qwen 3.6 35B):
+    - agent_grep_thinking
+    - agent_python_thinking
+    - agent_bash_thinking
+    - agent_bash_tools
+    - agent_bash_tools_llms
+    - agent_bash_thinking_llms
+  Custom (Qwen 3.6 35B):
+    - hierarchical
+  Graph + Agent (Qwen 3.6 35B):
+    - graph_agent_lightrag
+    - graph_agent_lightrag_llms
+  Graph + Dense/BM25 (Qwen 3.6 35B):
+    - nano_graphrag_comb
+    - lightrag_mix
+    - lightrag_mix_rerank
+    - lightrag_hybrid_comb
+  Agent + Dense/BM25 (Qwen 3.6 35B):
+    - agent_dense_bash_thinking_llms
+    - agent_dense_bash_tools
+    - agent_dense_bash_tools_llms
+    - agent_dense_bash_tools_roc
+    - agent_dense_grep_tools_llms
+    - agent_comb_bash_tools
+    - agent_comb_bash_tools_bm25
+    - agent_comb_bash_thinking
+    - agent_comb_bash_thinking_bm25
+  Reference (other models):
+    - nocorpus_claude_opus_5_5
+    - nocorpus_gemini_4_carbon
+    - nocorpus_gpt_6_2_sol
+    - nocorpus_gpt_6_3_astra
+    - nocorpus_gpt_6_luna
+    - nocorpus_kimi_k3_1_pro
+    - agent_deepseek_4.1_bash
+    - agent_deepseek_4.1_bash_llms
+    - agent_gpt_6_2_sol_bash_llms
+    - agent_gpt_6_2_sol_bash_llms_ND
+    - agent_gpt_6_3_astra_bash_llms
+    - agent_gpt_6_3_astra_bash_roc
+    - agent_gpt_6_3_astra_bash_roc_ND
+    - agent_qwen3_5_9b_bash
+    - agent_qwen3_5_9b_bash_llms
+  Oracle and custom judge:
+    - oracle
+    - oracle_judgeAstra
+    - agent_dense_bash_tools
+    - agent_dense_bash_tools_judgeAstra
+    - agent_dense_bash_tools_judgeFlash
+    - agent_dense_bash_tools_judgeQwen

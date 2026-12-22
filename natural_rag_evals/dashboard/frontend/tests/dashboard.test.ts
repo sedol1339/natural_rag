@@ -9,7 +9,7 @@ import { dialogue } from '../src/components/logs/steps.ts'
 
 const config = 'a & b'
 const run = {
-  config, description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
+  config, judge: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
     1: { has_answer: true, score: { actual: 0, maximum: 2 }, has_log: true },
@@ -55,7 +55,8 @@ async function checkConfigHelp(window, icon) {
   icon.dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
   assert.equal(tooltip().querySelector('p:first-child > strong').textContent, config)
-  const lines = [config, ...run.description.split('\n')]
+  const lines = [config, ...run.description.split('\n'), 'Judged by ' + run.judge]
+  assert.equal(tooltip().querySelector('hr + p > em').textContent, lines.at(-1))
   assert.deepEqual(Array.from(tooltip().querySelectorAll('p'), p => p.textContent), lines)
   icon.dispatchEvent(new window.MouseEvent('mouseleave'))
   await wait(20)
@@ -619,7 +620,7 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 test('timings table shows TTFT, medians and an independent index duration scale', async () => {
   const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'], Comparison: ['third', config] }, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
-    { ...run, config: 'third', description: 'Third description' },
+    { ...run, config: 'third', description: 'Third description', judge: 'openai/gpt-6.3-astra' },
     { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
@@ -641,9 +642,9 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   next.dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
   assert.equal(window.document.querySelectorAll('[role=tooltip]').length, 1)
-  assert.equal(find('[role=tooltip] p:last-child').textContent, 'Third description')
+  assert.equal(find('[role=tooltip] hr + p > em').textContent, 'Judged by openai/gpt-6.3-astra')
   await wait(250)
-  assert.equal(find('[role=tooltip] p:last-child').textContent, 'Third description')
+  assert.equal(find('[role=tooltip] hr + p > em').textContent, 'Judged by openai/gpt-6.3-astra')
   await checkConfigHelp(window, first)
   assert.equal(requests.includes('api/timings.json'), false)
   find('.table-switch button:last-child').click()

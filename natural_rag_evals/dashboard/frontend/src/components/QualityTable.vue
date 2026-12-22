@@ -194,7 +194,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
         <template v-for="run in group.runs" :key="run.config">
           <tr>
             <th scope="row" :title="run.config">
-              <ConfigHelp :config="run.config" :description="run.description" />{{ run.config }}
+              <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />{{ run.config }}
             </th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"
