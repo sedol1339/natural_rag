@@ -73,16 +73,6 @@ NanoGraphRAG выполняет поиск в штатном режиме `local
 runs/all_experiments.sh nano_graphrag_comb bl_medium
 ```
 
-## Глобальный поиск
-
-Конфиг `nano_graphrag_global` использует готовый индекс `nano_graphrag` и
-режим `global` с map-reduce по саммари сообществ. Кэш LLM отключён
-для работы с готовым индексом в режиме read-only.
-
-```bash
-runs/all_experiments.sh nano_graphrag_global bl_medium
-```
-
 ## Визуализация графа эксперимента
 
 `analysis/render_graph.py` читает `index/storage/graph_chunk_entity_relation.graphml`
