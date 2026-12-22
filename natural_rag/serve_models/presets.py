@@ -13,7 +13,8 @@ def qwen_args(*, thinking=False, tools=False):
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
-        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768", "--max-num-seqs", "1",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
         "--enable-prefix-caching", "--enable-prompt-tokens-details",
         "--default-chat-template-kwargs",
         '{"enable_thinking":true}' if thinking else '{"enable_thinking":false}',

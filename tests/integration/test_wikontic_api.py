@@ -161,6 +161,19 @@ class WikonticAPITest(unittest.TestCase):
             self.stop_server(server, thread)
         self.assertEqual(self.events[3:], [("open", False), ("answer", "What?", None, 2), ("close", False)])
 
+    def test_dynamic_batch_size(self):
+        self.settings.batch_size = 8
+        server, thread, client = self.start_server()
+        try:
+            for size in (True, 0, -1, 1.5):
+                with self.assertRaisesRegex(EngineHTTPError, "400.*batch_size"):
+                    client.build(DOCUMENTS, {"batch_size": size})
+            for params, expected in (({}, 8), ({"batch_size": 1}, 1), ({"mode": "structured"}, 1)):
+                client.build(DOCUMENTS, params)
+                self.assertEqual(self.manifest["params"]["batch_size"], expected)
+        finally:
+            self.stop_server(server, thread)
+
     def test_build_can_return_document_timings(self):
         server, thread, client = self.start_server()
         try:
@@ -217,12 +230,17 @@ class WikonticAPITest(unittest.TestCase):
         pending = json.loads(staging_path.read_bytes())
         self.assertEqual(pending.pop("redirect_only_document_ids"), ["redirect"])
         # A staging manifest written by an older server has no redirect metadata.
+        pending["params"].pop("batch_size")
+        self.settings.batch_size = 8
         pending["build_settings"] = {"llm_model": "previous-model"}
         staging_path.write_text(json.dumps(pending))
         self.incomplete = False
         server, thread, client = self.start_server()
         try:
+            with self.assertRaisesRegex(EngineHTTPError, "400.*batch_size"):
+                client.build(documents, {"resume": True, "batch_size": 8})
             built = client.build(documents, {"resume": True})
+            self.assertEqual(self.manifest["params"]["batch_size"], 1)
             self.assertEqual(built["index_id"], pending["index_id"])
             self.assertEqual(built["count"], 3)
             self.assertEqual(client.health()["state"], "ready")

@@ -46,6 +46,19 @@ try:
     from wikontic.utils.dynamic_aligner import Aligner as DynamicAligner
     from wikontic.utils.structured_aligner import Aligner as StructuredAligner
 
+    class _LoggingExtractor(LLMTripletExtractor):
+        """Keep debug logging bound to each worker's own extractor."""
+
+        def get_completion(self, *args: Any, **kwargs: Any) -> Any:
+            result = super().get_completion(*args, **kwargs)
+            shape = type(result).__name__
+            if isinstance(result, list) and result:
+                shape += f"[{type(result[0]).__name__}]"
+            elif isinstance(result, dict):
+                shape += f"{sorted(result)[:8]}"
+            logger.info("LLM reply shape=%s value=%.400r", shape, result)
+            return result
+
     _WIKONTIC_AVAILABLE = True
 except ImportError:
     _WIKONTIC_AVAILABLE = False
@@ -113,6 +126,7 @@ class WikonticPipeline:
         normalize_llm_replies: bool = True,
         initialize_collections: bool = True,
         *,
+        batch_size: int = 1,
         agent_description: str | None = None,
     ):
         if not _WIKONTIC_AVAILABLE:
@@ -241,7 +255,8 @@ class WikonticPipeline:
 
         # ── LLM Extractor ──────────────────────────────────────────
         logger.info("Initializing LLMTripletExtractor (model=%s)", self.model)
-        self.extractor = LLMTripletExtractor(
+        extractor_cls = _LoggingExtractor if debug_llm else LLMTripletExtractor
+        self.extractor = extractor_cls(
             api_key=resolved_api_key,
             model=self.model,
             proxy=resolved_proxy,
@@ -264,8 +279,6 @@ class WikonticPipeline:
         if normalize_llm_replies:
             self._normalize_entity_replies()
             self._normalize_triplet_replies()
-        if debug_llm:
-            self._log_llm_replies()
 
         # ── Aligner & Inference ────────────────────────────────────
         if mode == "structured":
@@ -292,7 +305,15 @@ class WikonticPipeline:
                 triplets_db=self.triplets_db,
                 device=self.device,
             )
-            self.inference = InferenceWithDB(
+            inference_cls = InferenceWithDB
+            options = {}
+            if batch_size > 1:
+                from components.batched_inference import BatchedInferenceWithDB
+
+                inference_cls = BatchedInferenceWithDB
+                options["batch_size"] = batch_size
+            self.inference = inference_cls(
+                **options,
                 extractor=self.extractor,
                 aligner=self.aligner,
                 triplets_db=self.triplets_db,
@@ -525,31 +546,6 @@ class WikonticPipeline:
                     return None
             triplets.extend(rows)
         return triplets
-
-    def _log_llm_replies(self) -> None:
-        """Log the parsed shape of every Wikontic LLM reply.
-
-        ``LLMTripletExtractor.get_completion`` runs the reply through
-        ``extract_json`` and returns a dict, a list — or the raw string when
-        parsing fails, with no validation either way. Callers then index it as
-        a dict (``e["entity"]``), so a differently shaped reply blows up deep
-        inside Wikontic with a bare ``string indices must be integers``. This
-        records what the model actually returned so the mismatch is visible.
-        """
-        original = self.extractor.get_completion
-
-        def logged(*args: Any, **kwargs: Any) -> Any:
-            result = original(*args, **kwargs)
-            shape = type(result).__name__
-            if isinstance(result, list) and result:
-                shape += f"[{type(result[0]).__name__}]"
-            elif isinstance(result, dict):
-                shape += f"{sorted(result)[:8]}"
-            logger.info("LLM reply shape=%s value=%.400r", shape, result)
-            return result
-
-        self.extractor.get_completion = logged  # type: ignore[method-assign]
-        logger.info("LLM reply debug logging enabled")
 
     # ── storage helpers ────────────────────────────────────────────
 

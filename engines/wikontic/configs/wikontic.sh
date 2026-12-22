@@ -40,7 +40,8 @@ run_rest_api() {
   local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   prepare_rest_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" || return
-  serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
+  local batch_size=${WIKONTIC_BATCH_SIZE:-8}
+  LLM_MAX_NUM_SEQS="$batch_size" serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
   if [[ -z $qdrant_url ]]; then
     start_wikontic_qdrant || { stop_rest_api 1; return 1; }
   else
@@ -48,6 +49,7 @@ run_rest_api() {
   fi
 
   start_engine \
+    --batch-size "$batch_size" \
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --llm-model "$llm" --answer-model "$llm" --qdrant-url "$qdrant_url"
 }

@@ -67,13 +67,19 @@ def validate_params(params, defaults):
     return result
 
 
-def build_params(params):
+def build_params(params, batch_size=1):
     if not isinstance(params, dict):
         raise ValueError("params must be an object")
     if params.get("scope", "corpus") != "corpus":
         raise ValueError("scope must be corpus")
     defaults = BUILD_DEFAULTS | ({"scope": "corpus"} if "scope" in params else {})
-    return validate_params(params, defaults)
+    defaults["batch_size"] = batch_size if params.get("mode", "dynamic") == "dynamic" else 1
+    result = validate_params(params, defaults)
+    if result["batch_size"] < 1:
+        raise ValueError("batch_size must be positive")
+    if result["mode"] == "structured" and result["batch_size"] != 1:
+        raise ValueError("batch_size > 1 requires dynamic mode")
+    return result
 
 
 def open_pipeline(settings, manifest, *, building):
@@ -81,6 +87,7 @@ def open_pipeline(settings, manifest, *, building):
 
     return WikonticPipeline(
         **{key: manifest["params"][key] for key in BUILD_DEFAULTS},
+        batch_size=manifest["params"].get("batch_size", 1) if building else 1,
         api_key=settings.openai_api_key,
         base_url=settings.openai_base_url,
         model=settings.llm_model if building else settings.answer_model,
@@ -160,7 +167,7 @@ class WikonticServer(EngineServer):
         for key, value in (("document_timings", include_timings), ("resume", resume)):
             if type(value) is not bool:
                 raise ValueError(f"invalid type for {key}")
-        params = build_params(requested_params)
+        params = build_params(requested_params, getattr(self.settings, "batch_size", 1))
         timings = DocumentTimings() if include_timings else None
         manifest = create_manifest(
             ENGINE_VERSION, params, raw_documents, scope="corpus",
@@ -176,6 +183,10 @@ class WikonticServer(EngineServer):
             if not self.staging_path.is_file():
                 raise ValueError("Wikontic has no pending index to resume")
             staged = parse_json(self.staging_path.read_bytes())
+            previous_size = staged["params"].get("batch_size", 1)
+            if requested_params.get("batch_size", previous_size) != previous_size:
+                raise ValueError("resume requires the original batch_size")
+            manifest["params"]["batch_size"] = previous_size
             manifest["index_id"] = staged["index_id"]
             manifest["collection_prefix"] = staged["collection_prefix"]
         elif self.staging_path.exists():
@@ -273,6 +284,7 @@ class WikonticServer(EngineServer):
 
 def main():
     parser = server_parser(__doc__)
+    parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--qdrant-url", default=os.environ.get("WIKONTIC_QDRANT_URL"))
     parser.add_argument("--qdrant-timeout", type=int, default=os.environ.get("WIKONTIC_QDRANT_TIMEOUT", "120"))
     parser.add_argument("--hf-model-path", type=Path, default=os.environ.get("HF_MODEL_PATH"))
@@ -288,6 +300,8 @@ def main():
     args.qdrant_api_key = os.environ.get("WIKONTIC_QDRANT_API_KEY")
     if not args.openai_api_key or not args.qdrant_url or args.hf_model_path is None:
         parser.error("set OPENAI_API_KEY, WIKONTIC_QDRANT_URL and HF_MODEL_PATH")
+    if args.batch_size < 1:
+        parser.error("--batch-size must be positive")
     if args.qdrant_timeout < 1:
         parser.error("--qdrant-timeout must be positive")
     args.hf_model_path = args.hf_model_path.expanduser().resolve()
