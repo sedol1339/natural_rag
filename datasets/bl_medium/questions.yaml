@@ -610,7 +610,7 @@
     - When unlocking the false Dungeon Door
   - doc_id: Barrishee
   text: If I flee to the previous Sludgeon layer, will I be out of reach for the metallic
-    mechaincal beast boss that appeared when I tried to open the door?
+    mechanical beast boss that appeared when I tried to open the door?
 - eval_rules:
     rubrics:
       '0':
