@@ -52,7 +52,7 @@ class JudgeAnswersTest(unittest.TestCase):
         self.answers_dir.mkdir()
         self.evals_dir = root / "evals"
 
-    def evaluate(self, questions, answers, replies, status=0, *, base_url="https://api.openai.com/v1"):
+    def evaluate(self, questions, answers, replies, status=0, *, base_url="https://api.openai.com/v1", extra_args=()):
         (self.dataset / "questions.yaml").write_text(json.dumps(questions), encoding="utf-8")
         for index, answer in answers.items():
             (self.answers_dir / f"{index}.json").write_text(json.dumps(answer), encoding="utf-8")
@@ -80,7 +80,7 @@ class JudgeAnswersTest(unittest.TestCase):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
                 "--out", str(self.evals_dir), "--judge-model", "test-judge",
-                "--concurrency", "1", "--api-key", "test-secret", "--base-url", base_url,
+                "--concurrency", "1", "--api-key", "test-secret", "--base-url", base_url, *extra_args,
             ]), status, stderr.getvalue())
         if replies:
             self.assertEqual(client.call_args.kwargs["max_retries"], 0)
@@ -99,6 +99,8 @@ class JudgeAnswersTest(unittest.TestCase):
             system, user = request["messages"]
             self.assertEqual(system["role"], "system")
             self.assertIn("# Example", system["content"])
+            self.assertNotIn("{agent_description}", system["content"])
+            self.assertNotIn("None", system["content"])
             self.assertNotIn("Your current question to evaluate", system["content"])
             self.assertEqual(user["role"], "user")
             prompt = user["content"]
@@ -132,6 +134,26 @@ class JudgeAnswersTest(unittest.TestCase):
             saved = json.loads((self.evals_dir / f"{index}.json").read_text())
             self.assertEqual(saved["answer"], answers[index]["answer"])
             self.assertEqual(saved["rubric_evals"], verdict)
+
+    def test_agent_description_in_judge_system_prompt(self):
+        description = "Answer in {language}.\nUse the wiki."
+        (self.dataset / "agent_description.txt").write_text(description, encoding="utf-8")
+        for trimmed in (False, True):
+            if trimmed:
+                (self.dataset / "eval_class.txt").write_text(
+                    RAGAnswerAndEvalsWithTrimmedAnswer.__name__, encoding="utf-8",
+                )
+            for skip in (False, True):
+                with self.subTest(trimmed=trimmed, skip=skip):
+                    def reply(**request):
+                        system, user = request["messages"]
+                        self.assertEqual(system["content"].count(description), int(not skip))
+                        self.assertNotIn("{agent_description}", system["content"])
+                        self.assertNotIn(description, user["content"])
+                        return completion(VERDICT)
+
+                    self.evaluate([question(0)], {0: {"answer": "Answer"}}, [reply],
+                                  extra_args=("--no-agent-description",) if skip else ())
 
     def test_dataset_can_select_trimmed_answer_evaluation(self):
         class_name = RAGAnswerAndEvalsWithTrimmedAnswer.__name__

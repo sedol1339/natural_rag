@@ -188,7 +188,14 @@ class RubricEvaluated(BaseModel):
 
 HAIKU_5_5 = "anthropic/claude-haiku-5.5"
 
-_RUBRIC_SYSTEM_PROMPT = """Evaluate the system answer using the rubrics below.
+_RUBRIC_SYSTEM_PROMPT = """You are judge for evaluating the quality of an assistant's
+response. The assistant which was guided by the following policy:
+
+{agent_description}
+
+# Your goal as a judge
+
+Evaluate the system answer using the rubrics below.
 Use the reference answers as background. For each rubric, decide whether its text
 applies to the system answer. A penalty rubric gets decision=true if the answer
 contains the mistake described in that rubric. The scores will be calculated separately.
@@ -198,7 +205,7 @@ superfluous)" they apply to the direct answer to the user's question, because
 their goal is to penalize false answers to the main question. So, they should
 not be applied to extraneous additions to the main answer.
 
-# Example
+# Example evaluation
 
 For example, the question is: "What are the strong bosses in the game?"
 
@@ -248,7 +255,8 @@ class RAGAnswerAndEvals(BaseModel):
     ))
 
     async def evaluate(
-        self, question: Question, *, client: AsyncOpenAI, model: str, max_completion_tokens: int | None = None,
+        self, question: Question, *, client: AsyncOpenAI, model: str,
+        max_completion_tokens: int | None = None, agent_description: str | None = None,
     ) -> None:
         """Evaluate this answer against the question's rubrics and update it in place."""
         rules = question.eval_rules
@@ -258,6 +266,7 @@ class RAGAnswerAndEvals(BaseModel):
         references = [str(ref) for ref in [
             *question.reference_answers, *(question.metadata.get("answer_aliases") or []),
         ] if str(ref).strip()]
+        system_prompt = _RUBRIC_SYSTEM_PROMPT.format(agent_description=agent_description or "")
         user_prompt = _RUBRIC_USER_PROMPT.format(
             question=question.text,
             references=json.dumps(references, ensure_ascii=False),
@@ -274,7 +283,7 @@ class RAGAnswerAndEvals(BaseModel):
         response = await client.chat.completions.create(
             model=model,
             messages=[
-                {"role": "system", "content": _RUBRIC_SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
             response_format={
@@ -305,10 +314,14 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
     TRIM_ANSWER_NOTE: ClassVar[str] = "... (The answer was trimmed. Treat this excerpt as the full answer.)"
 
     async def evaluate(
-        self, question: Question, *, client: AsyncOpenAI, model: str, max_completion_tokens: int | None = None,
+        self, question: Question, *, client: AsyncOpenAI, model: str,
+        max_completion_tokens: int | None = None, agent_description: str | None = None,
     ) -> None:
         if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
             self.answer = (
                 self.answer[:self.TRIM_ANSWER_SYMBOLS] + self.TRIM_ANSWER_NOTE
             )
-        await super().evaluate(question, client=client, model=model, max_completion_tokens=max_completion_tokens)
+        await super().evaluate(
+            question, client=client, model=model, max_completion_tokens=max_completion_tokens,
+            agent_description=agent_description,
+        )
