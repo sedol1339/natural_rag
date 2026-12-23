@@ -159,6 +159,22 @@ class JudgeAnswersTest(unittest.TestCase):
                     self.evaluate([question(0)], {0: {"answer": "Answer"}}, [reply],
                                   extra_args=("--no-agent-description",) if skip else ())
 
+    def test_eval_class_overrides_dataset_for_one_run(self):
+        config = self.dataset / "eval_class.txt"
+        config.write_text(RAGAnswerAndEvalsWithTrimmedAnswer.__name__, encoding="utf-8")
+        answer = "x" * 1200 + "Include this tail"
+
+        def reply(**request):
+            self.assertIn(f"System answer: {answer}\n\nRubrics:", request["messages"][1]["content"])
+            return completion(VERDICT)
+
+        self.evaluate([question(0)], {0: {"answer": answer}}, [reply],
+                      extra_args=("--eval-class", "RAGAnswerAndEvals"))
+        dataset = RAGDataset.load_from_dir(self.dataset, load_texts=False)
+        self.assertIs(dataset.eval_class, RAGAnswerAndEvalsWithTrimmedAnswer)
+        results = load_eval_results(self.evals_dir, self.answers_dir, dataset)
+        self.assertEqual(results[0].answer, answer)
+
     def test_dataset_can_select_trimmed_answer_evaluation(self):
         class_name = RAGAnswerAndEvalsWithTrimmedAnswer.__name__
         (self.dataset / "eval_class.txt").write_text(class_name + "\n", encoding="utf-8")

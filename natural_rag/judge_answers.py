@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from natural_rag.datasets.data import HAIKU_5_5, Question, RAGAnswerAndEvals, RubricsEvaluated
-from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.datasets.dataset import EVAL_CLASSES, RAGDataset
 from natural_rag.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag import QUESTION_INDEX_HEADER
 from natural_rag.serve_models.client import recording
@@ -92,6 +92,8 @@ async def judge_all(
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_dataset_arguments(p)
     add_answers_argument(p)
+    p.add_argument("--eval-class", choices=sorted(EVAL_CLASSES),
+                   help="Override the dataset's evaluation class for this run")
     p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", HAIKU_5_5))
     base_url = os.getenv("OPENAI_BASE_URL")
     p.add_argument("--base-url", default=base_url, required=not base_url,
@@ -121,7 +123,7 @@ def evaluate(args: argparse.Namespace) -> int:
         args.dataset_path, load_texts=False, include_agent_description=args.include_agent_description,
     )
     questions = dataset.questions
-    eval_class = dataset.eval_class
+    eval_class = EVAL_CLASSES[args.eval_class] if args.eval_class else dataset.eval_class
 
     answers: dict[int, RAGAnswerAndEvals] = {}
     missing: list[int] = []

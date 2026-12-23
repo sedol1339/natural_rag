@@ -254,7 +254,10 @@ running the judge through the proxy.
 Set the evaluation class by name in `eval_class.txt` in the dataset root.
 Without this file, the default is `RAGAnswerAndEvals`. The `bl*` datasets
 use `RAGAnswerAndEvalsWithTrimmedAnswer`, which trims long answers to 1,200
-characters and adds a note for the judge before evaluation. To register
+characters and adds a note for the judge before evaluation. Pass
+`--eval-class RAGAnswerAndEvals` to `natural_rag evaluate` to evaluate full
+answers for one run without changing the dataset. The option accepts any
+registered class and takes precedence over `eval_class.txt`. To register
 another subclass, add it to `EVAL_CLASSES` in
 `natural_rag/datasets/dataset.py`.
 
