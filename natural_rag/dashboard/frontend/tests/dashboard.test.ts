@@ -836,3 +836,40 @@ test('corpus opens on a source, preserves plain text and restores direct links',
   assert.equal(direct.window.location.hash, link('results', run, 0))
   direct.window.close()
 })
+
+test('Pareto selects the first allowed group, uses rubric medians and connects only improvements', async () => {
+  const snapshot = { ...data,
+    pareto_excluded_groups: ['Excluded'],
+    config_groups: { Excluded: [config, 'oracle'], Dense: [config, 'slow'], Graph: [config, 'second', 'tie', 'missing', 'unrated'] },
+    runs: [...data.runs, ...['oracle', 'slow', 'tie', 'missing', 'unrated'].map(name =>
+      ({ ...run, config: name, mean: name === 'unrated' ? null : name === 'tie' ? 0.8 : 0.5 }))],
+  }
+  const { window, find, requests } = mount('../static', '#/pareto', file => {
+    if (file === 'api/summary.json') return snapshot
+    return { runs: {
+      [config]: [0, 3000, 90000], second: [2000, 2000], tie: [2000, 2000],
+      slow: [3000, 3000], oracle: [0, 0], missing: [1000, null], unrated: [1000, 1000],
+    } }
+  })
+  await wait(20)
+  assert.deepEqual(requests, ['api/summary.json', 'api/timings.json'])
+  assert.equal(find('nav [aria-current]').textContent, 'Pareto')
+  const dots = [...window.document.querySelectorAll('svg circle')]
+  assert.equal(dots.length, 4)
+  assert.equal(dots[0].parentElement.getAttribute('href'), link('results', run))
+  assert.match(dots[0].textContent, /a & b · Dense · Mean 0.500 · Median TTFT 1.50 s/)
+  assert.equal(dots[0].getAttribute('fill'), dots[1].getAttribute('fill'))
+  assert.notEqual(dots[0].getAttribute('fill'), dots[2].getAttribute('fill'))
+  const coords = dot => [dot.getAttribute('cx'), dot.getAttribute('cy')].join(',')
+  assert.equal(find('polyline').getAttribute('points'), [coords(dots[0]), coords(dots[3])].join(' '))
+  assert.doesNotMatch(find('aside').textContent, /Excluded/)
+  window.close()
+})
+
+test('Pareto handles an empty dataset', async () => {
+  const { window, find } = mount('../static', '#/pareto', file =>
+    file === 'api/summary.json' ? { ...data, runs: [], questions: [] } : { runs: {} })
+  await wait(20)
+  assert.match(find('main').textContent, /No eligible pipelines/)
+  window.close()
+})

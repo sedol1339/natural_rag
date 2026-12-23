@@ -32,6 +32,7 @@ export interface Summary {
   question_count: number
   questions: number[]
   runs: Run[]
+  pareto_excluded_groups?: string[]
   config_groups?: Record<string, string[]>
 }
 export interface TimingSummary { runs: Record<string, Record<number, number | null>> }

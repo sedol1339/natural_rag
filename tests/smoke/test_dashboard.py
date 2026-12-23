@@ -75,6 +75,7 @@ descriptions:
         path.write_text("""config_groups:
   Dense: [dense_512, missing, bm25]
   Graph: [lightrag, hipporag]
+pareto_excluded_groups: [Graph]
 """)
         expected = {
             "Dense": ["dense_512", "bm25"],
@@ -86,7 +87,9 @@ descriptions:
                 self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
-            self.assertEqual(list(summary(results)["config_groups"].items()), list(expected.items()))
+            snapshot = summary(results)
+        self.assertEqual(list(snapshot["config_groups"].items()), list(expected.items()))
+        self.assertEqual(snapshot["pareto_excluded_groups"], ["Graph"])
 
     def test_config_in_multiple_groups(self):
         project = self.generated / "project"

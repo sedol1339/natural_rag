@@ -2,7 +2,7 @@ import type { Summary, Run, LogContext } from '../types'
 
 export const INDEX_PAGE_SIZE = 1000
 
-export type Tab = 'results' | 'indexing'
+export type Tab = 'results' | 'indexing' | 'pareto'
 export interface LogRoute extends LogContext { request: number; message: number }
 export type RequestStage = 'index' | 'inference' | 'waterfall'
 export interface CorpusRoute { doc?: string; highlight: boolean }
@@ -43,6 +43,7 @@ export function resolve(data: Summary, hash: string): Selection {
 }
 
 function resolvePage(data: Summary, path: string, params: URLSearchParams): Selection {
+  if (path === '/pareto') return { tab: 'pareto' }
   const pathname = path || '/'
   const tab = pathname === '/indexing' || (pathname === '/' && !data.questions.length)
     ? 'indexing' : 'results'

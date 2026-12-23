@@ -8,6 +8,10 @@ judge_suffixes:
 descriptions:
   oracle: Uses the first non-empty reference answer for each question instead of generating an answer.
 
+pareto_excluded_groups:
+  - Oracle and custom judge
+  - Long context (other models)
+
 config_groups:
   Dense/BM25 (Qwen 3.6 35B):
     - bm25

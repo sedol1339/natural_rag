@@ -5,6 +5,7 @@ import { INDEX_PAGE_SIZE, corpusLink, link, resolve, type LogRoute } from './rou
 import CorpusModal from './components/CorpusModal.vue'
 import LogsModal from './components/logs/LogsModal.vue'
 import type { LogContext, RequestInfo, Summary } from './types'
+import Pareto from './views/Pareto.vue'
 import Results from './views/Results.vue'
 import Indexing from './views/Indexing.vue'
 
@@ -163,6 +164,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <a :href="link('indexing', selection.run)" :aria-current="selection.tab === 'indexing' ? 'page' : undefined">Indexing</a>
       <a :href="link('results', selection.run && Object.keys(selection.run.cells).length ? selection.run : undefined, selection.question)"
          :aria-current="selection.tab === 'results' ? 'page' : undefined">Inference &amp; Evaluation</a>
+      <a :href="link('pareto')" :aria-current="selection.tab === 'pareto' ? 'page' : undefined">Pareto</a>
     </nav>
   </header>
   <main>
@@ -171,6 +173,7 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
       <p v-if="selection.error" role="alert">{{ selection.error }} <a v-if="selection.run" :href="link(selection.tab, selection.run, selection.question, undefined, selection.requestStage)">Return to result</a>
         <a v-else href="#/">Reset selection</a></p>
       <Indexing v-if="selection.tab === 'indexing'" :data :selection :rows="inferenceRun ? inferenceRows : indexRows" :error="inferenceRun ? inferenceError : indexError" :inference-count="inferenceCount" v-model:offset="indexOffset" v-model:inference-offset="inferenceOffset" @logs="openLogs" />
+      <Pareto v-else-if="selection.tab === 'pareto'" :data />
       <Results v-else @source="openCorpus" :data :selection :rows="resultRows" :request-error="resultError" @logs="openLogs" />
     </template>
     <p v-else>Loading results…</p>

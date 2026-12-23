@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { link, type Selection } from '../router'
-import type { Summary, Score, Run, TimingSummary } from '../types'
+import type { Summary, Score, Run } from '../types'
 import ConfigHelp from './ConfigHelp.vue'
-import { timings } from '../api'
+import { medianTTFT, useTimings } from '../timings'
 
 const props = defineProps<{ data: Summary; selection: Selection }>()
 const viewport = ref<HTMLElement>()
 const showTimings = ref(false)
-const timingData = shallowRef<TimingSummary>()
-const timingError = ref('')
+const { timingData, timingError } = useTimings(() => showTimings.value)
 const visibleRuns = computed(() => props.data.runs.filter(run => Object.keys(run.cells).length))
 
 const groups = computed(() => {
@@ -18,19 +17,6 @@ const groups = computed(() => {
   return Object.entries(configs).map(([name, members]) => ({
     name, runs: members.map(config => runsByConfig.get(config)).filter(run => run !== undefined),
   })).filter(group => group.runs.length)
-})
-
-watch(showTimings, async (show, _, cleanup) => {
-  if (!show || timingData.value) return
-  const controller = new AbortController()
-  cleanup(() => controller.abort())
-  timingError.value = ''
-  try {
-    const result = await timings(controller.signal)
-    if (!controller.signal.aborted) timingData.value = result
-  } catch (e) {
-    if (!controller.signal.aborted) timingError.value = String(e)
-  }
 })
 
 function ttft(run: Run, question: number) {
@@ -47,12 +33,8 @@ function timeRange(values: number[]) {
     [Math.min(min, value), Math.max(max, value)], [values[0], values[0]])
 }
 
-const timingMedians = computed(() => Object.fromEntries(visibleRuns.value.map(run => {
-  const values = measurements(run, props.data.rubric_questions).sort((a, b) => a - b)
-  if (!values.length || values.length !== props.data.rubric_questions.length) return [run.config, null]
-  const middle = Math.floor(values.length / 2)
-  return [run.config, values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2]
-})))
+const timingMedians = computed(() => Object.fromEntries(visibleRuns.value.map(run =>
+  [run.config, medianTTFT(timingData.value, run.config, props.data.rubric_questions)])))
 const ttftRange = computed(() => timeRange(visibleRuns.value.flatMap(run => measurements(run, props.data.questions))))
 const indexRange = computed(() => timeRange(visibleRuns.value
   .map(run => run.index.duration_ms).filter(value => value != null)))
