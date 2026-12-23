@@ -349,6 +349,34 @@ class DemoAPITest(unittest.TestCase):
                     self.assertIn(f"infer question {i} ok", log)
                     self.assertNotIn("/v1/index", log)
 
+    def test_infer_continues_after_answer_error_when_enabled(self):
+        original_answer = self.server_class.answer
+        api_error = self.api_error_class
+
+        def answer(server, request):
+            if request["question"] == self.questions[0]["text"]:
+                raise api_error(502, "tool call minimum not reached")
+            return original_answer(server, request)
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            answers = root / "answers"
+            with self.server(root / "index") as port:
+                self.cli("index", port, FIXTURE, answers)
+                with patch.object(self.server_class, "answer", answer):
+                    summary = self.cli("infer", port, FIXTURE, answers, "--continue-on-answer-error")
+                self.assertIn("1 questions failed", summary)
+                failed = json.loads((answers / "0.json").read_text())
+                self.assertEqual(failed["answer"], "")
+                self.assertEqual(failed["extra"]["answer_error"]["status"], 502)
+                self.assertIn("tool call minimum not reached", (answers / "0" / "infer.log").read_text())
+                self.assertEqual(json.loads((answers / "1.json").read_text())["answer"],
+                                 self.questions[1]["reference_answers"][0])
+                self.assertTrue((answers / ".done").is_file())
+                error = self.cli("infer", port, FIXTURE, root / "bad-params", "--continue-on-answer-error",
+                                 "--params", '{"unknown_option": true}', status=1)
+                self.assertIn("HTTP 400", error)
+
     def test_infer_restarts_after_an_answer_failure(self):
         answer_requests = []
         engine_answer = self.server_class.answer

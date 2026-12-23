@@ -26,6 +26,7 @@ stage() {
 
 source runs/common.sh
 unset USE_INDEX REPLACE_INDEX INDEX_ONLY
+INFER_ARGS=()
 source "${configs[0]}"
 [[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME does not match $1" >&2; exit 2; }
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
@@ -34,6 +35,7 @@ case ${configs[0]} in
   engines/shared/configs/agent_*|engines/shared/configs/longcontext_*|engines/graph_agent/configs/*) infer_args=(--answer-timeout 2400) ;;
   engines/nocorpus/*) infer_args=(--answer-timeout 300) ;;
 esac
+infer_args+=("${INFER_ARGS[@]}")
 
 start_at=${RUNNER_START_AT:-index}
 [[ $start_at == index || $start_at == infer ]] || exit 2

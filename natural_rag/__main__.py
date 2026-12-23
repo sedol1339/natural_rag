@@ -14,7 +14,7 @@ from typing import Any
 
 from natural_rag.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag.serve_models.client import logged_first_token, recording, set_directory
-from natural_rag.rest_api_rag.client import EngineAPIError, EngineClient
+from natural_rag.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError
 from natural_rag.index_sources import owners, manifest_path
 from natural_rag.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag.judge_answers import add_evaluation_arguments, evaluate
@@ -211,6 +211,8 @@ def run_http_command(args: argparse.Namespace) -> None:
     if selected is not None:
         manifest["question_indices"] = selected
     manifest["question_params_fingerprint"] = fingerprint(question_params)
+    if args.continue_on_answer_error:
+        manifest["continue_on_answer_error"] = True
 
     answers_dir = args.answers_dir
     target = answers_dir.resolve()
@@ -219,6 +221,7 @@ def run_http_command(args: argparse.Namespace) -> None:
             or dataset_path.is_relative_to(target) or target.is_relative_to(dataset_path)):
         raise ValueError("--answers-dir must be a dedicated output directory")
     answers_dir.mkdir(parents=True, exist_ok=True)
+    failed_questions = 0
     with lock_output(answers_dir / ".infer.lock"):
         with recording("infer"):
             prepare_run(answers_dir, manifest)
@@ -226,8 +229,15 @@ def run_http_command(args: argparse.Namespace) -> None:
                 try:
                     params = args.params | question_params.get(str(i), {})
                     set_directory(f"infer/{i}/raw")
-                    with record_request(answers_dir / str(i) / "infer.log", f"infer question {i}") as timing:
-                        result = client.answer(index_id, question.text, params)
+                    try:
+                        with record_request(answers_dir / str(i) / "infer.log", f"infer question {i}") as timing:
+                            result = client.answer(index_id, question.text, params)
+                    except EngineHTTPError as exc:
+                        if not args.continue_on_answer_error or not 500 <= exc.status < 600:
+                            raise
+                        print(f"infer: Question {i}: {exc}; continuing with an empty answer", file=sys.stderr, flush=True)
+                        result = {"answer": "", "extra": {"answer_error": {"status": exc.status, "message": str(exc)}}}
+                        failed_questions += 1
                     ready = result.get("answer_ready_at")
                     first = logged_first_token(i, result["answer"])
                     if not valid_first_token(first, timing, ready):
@@ -247,6 +257,8 @@ def run_http_command(args: argparse.Namespace) -> None:
                     raise ValueError(f"Question {i}: {exc}") from exc
         (answers_dir / ".done").touch(exist_ok=False)
     print(f"{len(questions)} answers")
+    if failed_questions:
+        print(f"{failed_questions} questions failed with an engine error")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -269,6 +281,8 @@ def main(argv: list[str] | None = None) -> int:
         if command == "infer":
             add_answers_argument(subcommand)
             subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
+            subcommand.add_argument("--continue-on-answer-error", action="store_true",
+                                    help="Save an empty answer on per-question HTTP 5xx errors and continue")
             selection = subcommand.add_mutually_exclusive_group()
             selection.add_argument("--limit-questions", type=parse_limit)
             selection.add_argument("--question-indices", nargs="+", type=int,

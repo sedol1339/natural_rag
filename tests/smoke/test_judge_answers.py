@@ -364,9 +364,11 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertFalse(self.evals_dir.exists())
 
     def test_scores_confirmed_empty_completion_without_calling_the_judge(self):
-        self.evaluate([question(0)], {
+        self.evaluate([question(0), question(1)], {
             0: {"answer": "", "extra": {"empty_completion": "length"}},
+            1: {"answer": "", "extra": {"answer_error": {"status": 502, "message": "tool call minimum not reached"}}},
         }, [])
-        verdict = json.loads((self.evals_dir / "0.json").read_text())["rubric_evals"]
-        self.assertEqual({key: value["decision"] for key, value in verdict["rubrics"].items()},
-                         {"reward": False, "penalty": False})
+        for i in range(2):
+            verdict = json.loads((self.evals_dir / f"{i}.json").read_text())["rubric_evals"]
+            self.assertEqual({key: value["decision"] for key, value in verdict["rubrics"].items()},
+                             {"reward": False, "penalty": False})

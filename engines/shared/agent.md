@@ -47,7 +47,7 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | agent_bash_tools | Bash, Qwen with thinking disabled, mandatory first tool call |
 | agent_dense_bash_tools | Same as agent_bash_tools, with the top ten Dense chunks before the first Bash call |
 | agent_comb_bash_thinking_bm25 | Dense + BM25 with reranking, Bash and search, thinking enabled, tool_choice=auto |
-| agent_comb_bash_thinking_3calls_bm25 | Same retrieval, with at least three tool calls before answering (`--min-calls 3`) |
+| agent_comb_bash_thinking_3calls_bm25 | Same retrieval, with at least three tool calls before answering (`--min-calls 3`). The inference CLI records per-question HTTP 5xx failures as empty answers and continues. |
 | agent_comb30_bash_thinking_bm25 | Same as agent_comb_bash_thinking_bm25, with 100 candidates per retriever and 30 chunks after reranking |
 | agent_qwen4_comb_bash_thinking_bm25 | Same retrieval and tools with local Qwen4 FP8, high thinking, and a 4096-token limit per step. Qwen4 uses 85% of VRAM by default. |
 | [agent_comb_rocsub_bash_thinking_bm25](configs/agent_comb_rocsub_bash_thinking_bm25.sh) | Same as agent_comb_bash_thinking_bm25, with final ROCsub documents and the guide before the search results |

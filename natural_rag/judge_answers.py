@@ -132,7 +132,7 @@ def evaluate(args: argparse.Namespace) -> int:
         if not rules or not rules.rubrics:
             continue
         saved = load_answer(args.answers_dir, index)
-        if saved is None or (not saved.answer and not saved.is_empty_completion):
+        if saved is None or (not saved.answer and not (saved.is_empty_completion or saved.is_failed_answer)):
             missing.append(index)
             continue
         answers[index] = eval_class(

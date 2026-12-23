@@ -26,6 +26,7 @@ python() {
       touch "$OUTPUT_DIR/index/.done" ;;
     infer)
       echo infer >> events
+      printf '%s\n' "$@" > infer-args
       mkdir -p "$ANSWERS_DIR"
       touch "$ANSWERS_DIR/.done" ;;
   esac
@@ -112,3 +113,7 @@ class IndexModesTest(unittest.TestCase):
     def test_ordinary_index_keeps_one_container(self):
         self.launch("")
         self.assertEqual((self.root / "events").read_text().splitlines(), ["index", "infer", "stop"])
+
+    def test_config_inference_arguments(self):
+        self.launch(INPUTS + "\nINFER_ARGS=(--continue-on-answer-error)")
+        self.assertIn("--continue-on-answer-error", (self.root / "infer-args").read_text().splitlines())

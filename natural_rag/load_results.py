@@ -21,6 +21,11 @@ class SavedAnswer(BaseModel):
     def is_empty_completion(self) -> bool:
         return isinstance(self.extra, dict) and self.extra.get("empty_completion") in ("length", "stop")
 
+    @property
+    def is_failed_answer(self) -> bool:
+        error = self.extra.get("answer_error") if isinstance(self.extra, dict) else None
+        return isinstance(error, dict) and type(error.get("status")) is int and 500 <= error["status"] < 600
+
 
 def load_answer(answers_dir: Path, index: int) -> SavedAnswer | None:
     try:
