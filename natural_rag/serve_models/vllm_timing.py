@@ -7,8 +7,8 @@ import time
 
 def with_first_token(builder):
     @wraps(builder)
-    def build(metrics, num_generation_tokens):
-        result = builder(metrics, num_generation_tokens)
+    def build(metrics, num_generation_tokens, *args, **kwargs):
+        result = builder(metrics, num_generation_tokens, *args, **kwargs)
         # EngineCoreOutputs.timestamp uses time.monotonic() on this host.
         # The stock time_to_first_token_ms starts at scheduling, after queueing.
         first = getattr(metrics, "first_token_ts", 0)
@@ -21,7 +21,7 @@ def with_first_token(builder):
 
 
 class FirstTokenMiddleware:
-    """Install once per API process via vLLM's --middleware entry point (0.34)."""
+    """Install once per API process via vLLM's --middleware entry point."""
 
     def __init__(self, app):
         from vllm.entrypoints.openai.chat_completion import serving

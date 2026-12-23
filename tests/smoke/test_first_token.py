@@ -67,6 +67,12 @@ class FirstTokenTest(unittest.TestCase):
                     for client in proxy.clients.values():
                         client.close()
 
+    def test_first_content_timestamp_is_forwarded(self):
+        build = vllm_timing.with_first_token(lambda stats, count, **kw: SimpleNamespace(**kw))
+        metrics = build(SimpleNamespace(first_token_ts=1), 2, first_content_token_ts=2)
+        self.assertEqual(metrics.first_content_token_ts, 2)
+        self.assertTrue(metrics.first_token_at.endswith("+00:00"))
+
     def test_engine_clock_to_utc(self):
         build = vllm_timing.with_first_token(lambda stats, count: SimpleNamespace())
         with patch.object(vllm_timing, "time", time=lambda: 100, monotonic=lambda: 25):

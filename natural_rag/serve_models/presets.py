@@ -30,6 +30,20 @@ def qwen_args(*, thinking=False, tools=False):
     return args
 
 
+def qwen4_args():
+    return [
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.94",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "1048576",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--max-num-batched-tokens", "8192",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--engram-config", '{"cpu_offload":true}',
+        "--disable-flashinfer-autotune", "--reasoning-parser", "qwen4",
+        "--default-chat-template-kwargs", '{"reasoning_effort":"off","enable_thinking":false}',
+        "--trust-remote-code",
+    ]
+
+
 def gte_args():
     return [
         "--dtype", "float16",
@@ -60,9 +74,14 @@ class Preset:
     role: str
     port: int
     args: Callable[[], list[str]]
+    qwen4: bool = False
 
 
 PRESETS = {
+    ("vllm", "Qwen4-35B-A3B-FP8"): Preset(
+        model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
+        args=qwen4_args, qwen4=True,
+    ),
     ("vllm", "Qwen3.6-35B-A3B-BF16"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000, args=qwen_args,
     ),
@@ -128,5 +147,7 @@ def resolve_model(backend, name, proxy_port, *, alias=None):
                 gpus=os.getenv(f"{role}_GPUS", os.getenv("CUDA_VISIBLE_DEVICES", "0")), args=args)
     if role == "RERANKER":
         data["rerank"] = True
+    if preset.qwen4:
+        data["qwen4"] = True
     Spec.parse(data, proxy_port)
     return data

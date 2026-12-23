@@ -39,6 +39,20 @@ class PresetTest(unittest.TestCase):
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
         self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
+    def test_qwen4_fp8(self):
+        name = "Qwen4-35B-A3B-FP8"
+        (self.root / name).mkdir()
+        model = resolve_model("vllm", name, 8100)
+        self.assertEqual(model["model"], "Qwen4-35B-A3B")
+        self.assertEqual(model["path"], str(self.root / name))
+        args = model["args"]
+        self.assertEqual(args[args.index("--max-model-len") + 1], "1048576")
+        self.assertEqual(args[args.index("--engram-config") + 1], '{"cpu_offload":true}')
+        self.assertIn("--enable-prefix-caching", args)
+        self.assertNotIn("--speculative-config", args)
+        os.environ["LLM_CONTEXT_SIZE"] = "620000"
+        self.assertIn("620000", resolve_model("vllm", name, 8100)["args"])
+
     def test_agent_overrides(self):
         del os.environ["MODELS_DIR"]
         os.environ.update(LLM_MODEL_PATH=str(self.root), LLM_GPUS="2", LLM_CONTEXT_SIZE="4096")

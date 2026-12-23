@@ -26,6 +26,7 @@ class Spec:
     args: tuple[str, ...]
     backend: str = "local"
     rerank: bool = False
+    qwen4: bool = False
 
     @classmethod
     def parse(cls, data, proxy_port):
@@ -42,7 +43,7 @@ class Spec:
         if any(arg.split("=")[0].replace("_", "-") in reserved for arg in args):
             raise ValueError("Сетевые параметры и имя модели задаёт прокси")
         return cls(data["model"], str(path), port, data["gpus"], tuple(args), data["backend"],
-                   rerank=data.get("rerank") is True)
+                   rerank=data.get("rerank") is True, qwen4=data.get("qwen4") is True)
 
 
 @dataclass
@@ -85,6 +86,13 @@ class LocalModel:
                 *spec.args,
             ]
         else:
+            if spec.qwen4:
+                # The A100 host shares PyTorch with 0.34 and overlays only the nightly packages.
+                packages = Path(os.getenv("QWEN4_VLLM_PACKAGES", "~/qwen4-600k/packages")).expanduser()
+                if packages.is_dir():
+                    env["PYTHONPATH"] = os.pathsep.join((str(packages), env["PYTHONPATH"]))
+                # FirstTokenMiddleware needs the Python API server.
+                env["VLLM_USE_RUST_FRONTEND"] = "0"
             command = [os.getenv("VLLM_BIN", "vllm"), "serve", spec.path,
                        "--host", "127.0.0.1", "--port", str(port),
                        "--served-model-name", spec.model, "--enable-per-request-metrics",

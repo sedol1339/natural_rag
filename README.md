@@ -117,6 +117,39 @@ Python-пакет. Для просмотра достаточно базовых
 По умолчанию выбираются последние доступные ревизии. Ссылки из вопросов
 должны указывать на документы, входящие в выбранный срез.
 
+## Qwen4 FP8 и TTFT
+
+Для одной свободной A100 80 ГБ используйте пресет `Qwen4-35B-A3B-FP8`.
+Он читает веса из `$MODELS_DIR/Qwen4-35B-A3B-FP8`, держит n-gram embeddings
+в закреплённой RAM и включает кеширование префикса. По умолчанию окно
+составляет 1 048 576 токенов, активен один запрос, thinking отключён.
+Настройки можно изменить через `LLM_CONTEXT_SIZE`, `LLM_MAX_NUM_SEQS`
+и `LLM_GPU_MEMORY_UTILIZATION` (по умолчанию 0.94).
+
+На Yandex Cloud для Qwen4 установлена vLLM `0.36.0rc1.dev679+gaeb679f1c`
+поверх окружения `VLLM_BIN`. Прокси добавляет `~/qwen4-600k/packages`
+в `PYTHONPATH` только при запуске этого пресета. Другой каталог задаётся
+через `QWEN4_VLLM_PACKAGES` в окружении службы прокси. Если каталога нет,
+сам `VLLM_BIN` должен поддерживать Qwen4. Перед запуском освободите GPU,
+в том числе остановите отдельный сервер на порту 8044, если он работает.
+
+```bash
+source .venv/bin/activate
+export MODELS_DIR=/mnt/rag-data/models
+source runs/common.sh
+export OUTPUT_DIR=$(mktemp -d)
+serve_models vllm Qwen4-35B-A3B-FP8
+curl -fsS "$LLM_PROXY_URL/v1/chat/completions" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen4-35B-A3B","messages":[{"role":"user","content":"2+2?"}],"stream":false,"max_tokens":32}'
+stop_models
+```
+
+Для одного варианта ответа (`n=1`) поле `metrics.time_to_first_token_ms`
+показывает время от назначения запроса планировщиком до первого токена.
+Метка `metrics.first_token_at` в UTC позволяет учесть также ожидание
+в очереди при расчёте TTFT от момента отправки запроса.
+
 ## Контракт REST API
 
 `POST /v1/index` принимает JSON с `documents`, `params` и необязательным

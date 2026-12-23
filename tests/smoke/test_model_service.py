@@ -30,6 +30,13 @@ if llama:
     assert args[args.index('--model') + 1] == '/models/shared.gguf'
 name_arg = '--alias' if llama else '--served-model-name'
 name = args[args.index(name_arg) + 1]
+if name == 'long-context':
+    assert '--enable-per-request-metrics' in args
+    assert args[args.index('--middleware') + 1] == 'natural_rag.serve_models.vllm_timing.FirstTokenMiddleware'
+    assert os.environ['VLLM_USE_RUST_FRONTEND'] == '0'
+    assert os.environ['PYTHONPATH'].split(os.pathsep)[0] == os.environ['QWEN4_VLLM_PACKAGES']
+elif not llama:
+    assert os.environ['QWEN4_VLLM_PACKAGES'] not in os.environ['PYTHONPATH'].split(os.pathsep)
 Path(name).write_text(str(os.getpid()))
 if name == 'broken':
     sys.exit(1)
@@ -74,6 +81,7 @@ class ModelServiceTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        (self.root / "nightly").mkdir()
         binary = self.root / "vllm"
         binary.write_text(FAKE)
         binary.chmod(0o700)
@@ -82,6 +90,7 @@ class ModelServiceTest(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         self.env = dict(os.environ, XDG_RUNTIME_DIR=tmp.name, LLM_PROXY_PORT=str(port),
+                        QWEN4_VLLM_PACKAGES=str(self.root / "nightly"),
                         VLLM_BIN=str(binary), PYTHONPATH=str(Path.cwd()), LLM_MODEL_PATH=tmp.name, EMBEDDING_MODEL_PATH=tmp.name,
                         OUTPUT_DIR=tmp.name, OPENROUTER_KEY="dummy", LLM_PROXY_ROOT="",
                         LLM_PROXY_CACHE_PATH="",
@@ -166,6 +175,10 @@ class ModelServiceTest(unittest.TestCase):
         self.assertEqual(record["endpoint"], "/v1/rerank")
         self.assertEqual(record["request"]["body"], request)
         self.assertEqual(record["response"]["status"], 200)
+
+    def test_qwen4_alias_with_timing(self):
+        self.shell("serve_models vllm Qwen4-35B-A3B-FP8 --alias long-context")
+        self.wait_file("long-context")
 
     def test_local_presets(self):
         for name in ("Qwen3.6-35B-A3B", "gte-multilingual-base"):
