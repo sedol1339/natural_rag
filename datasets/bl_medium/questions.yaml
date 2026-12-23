@@ -542,8 +542,9 @@
     - They will also spawn when an
     - <Infestation>
   text: "Is it true that silk production requires constant farming of pheromone thorax
-    from mobs outside? So the process can't be self-sustaining, like farming, if I don't
-    have a looting enchantment on my weapon?"
+    from mobs outside? So the process can't be self-sustaining, like farming? I don't
+    have a looting enchantment, and I have tested that splitting infestations does NOT
+    increase total drops count."
 - eval_rules:
     rubrics:
       '1':
@@ -853,7 +854,7 @@
     loc:
     - <List of Dyes>
   text: I have found several growable plants in sludgeon, and they seem very similar.
-    Among them, there is one that is the most valuable according to some criterion.
+    Among them, is there one that is the most valuable?
 - eval_rules:
     rubrics:
       '0':
@@ -1015,7 +1016,8 @@
         rubric: Mention using Pheromone Thorax on a Weedwood Bush.
         score: 1
       '2':
-        rubric: Mention using Syrmorite Shears to transport Weedwood Bush.
+        rubric: Mention using Syrmorite Shears to transport Weedwood Bush
+          (that is, harvest it without destroying to place near home).
         score: 1
   metadata:
     reasoning_type: factual reasoning

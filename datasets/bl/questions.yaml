@@ -375,7 +375,7 @@
     loc:
     - Right clicking with a Staff of the Mist Walker
   text: What's the fun in exploring the world if you're constantly getting stuck in
-    the mud? How to make the exploring comfortable in general?
+    the mud? How to make the exploring comfortable in general? List all the methods briefly.
 - metadata:
     reasoning_type: out of scope
   text: Why doesn't the game pause when I press ESC, and I get killed?
@@ -1386,8 +1386,9 @@
     - They will also spawn when an
     - <Infestation>
   text: "Is it true that silk production requires constant farming of pheromone thorax
-    from mobs outside? So the process can't be self-sustaining, like farming, if I don't
-    have a looting enchantment on my weapon?"
+    from mobs outside? So the process can't be self-sustaining, like farming? I don't
+    have a looting enchantment, and I have tested that splitting infestations does NOT
+    increase total drops count."
 - eval_rules:
     rubrics:
       '0':
@@ -1395,13 +1396,14 @@
           Purifier.
         score: 2
       '1':
-        rubric: Optionally mention low bowstring tension (a standard Minecraft mechanic).
-        score: 2
+        rubric: Optionally mention low bowstring tension (a standard Minecraft
+          mechanic - you should fully draw your bow before shooting).
+        score: 1
       '2':
         rubric: Mention a Weakbow Draught.
         score: 1
       '3':
-        rubric: Wrongly mention other reasons besides corrosion and a Weakbow Draught.
+        rubric: Wrongly mention other reasons not listed in other criteria.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2430,7 +2432,7 @@
     loc:
     - <List of Dyes>
   text: I have found several growable plants in sludgeon, and they seem very similar.
-    Among them, there is one that is the most valuable according to some criterion.
+    Among them, is there one that is the most valuable?
 - eval_rules:
     rubrics:
       '0':
@@ -2806,7 +2808,8 @@
         rubric: Mention using Pheromone Thorax on a Weedwood Bush.
         score: 1
       '2':
-        rubric: Mention using Syrmorite Shears to transport Weedwood Bush.
+        rubric: Mention using Syrmorite Shears to transport Weedwood Bush
+          (that is, harvest it without destroying to place near home).
         score: 1
   metadata:
     reasoning_type: factual reasoning
@@ -2997,7 +3000,7 @@
         score: 1
       '1':
         rubric: Optionally clarify that this is the 4th floor, not the 3rd.
-        score: 1
+        score: 0
       '2':
         rubric: Optionally mention monster spawners or Glowing Betweenstone Tile on
           the actual 3rd floor.
@@ -3080,9 +3083,12 @@
         rubric: Clarify that underwater generation is most common in Sludge Plains biome.
         score: 1
       '3':
-        rubric: Mention that Middle Gems can be found in the Sludgeon and Chiromaw
-          Matriarch Nests.
-        score: 1
+        rubric: Optionally mention that Middle Gems can be found in the Sludgeon and
+          Chiromaw Matriarch Nests.
+        score: 0
+        metadata:
+          comment: This is not the easiest way because it requires entering
+            difficult dungeons or fighting a boss.
   metadata:
     reasoning_type: factual wide
   reference_answers:
@@ -3569,7 +3575,7 @@
         score: 1
       '3':
         rubric: Optionally mention Tar Pool Dungeon
-        score: 1
+        score: 0
         metadata:
           comment: Worth mentioning, but is not a "naturally spawning" mob, spawns
             inside a structure.
