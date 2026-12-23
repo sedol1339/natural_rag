@@ -21,6 +21,7 @@ from natural_rag.rest_api_rag.protocol import validate_agent_description, valida
 from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
 
 from components.corpus import document_paths, filename, write_documents
+from components.retrieval.passages import RERANK_CANDIDATES
 from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint
 
 SYSTEM = """Answer the user's question in their language using evidence from the corpus.
@@ -205,6 +206,7 @@ class AgentServer(EngineServer):
                 context = retrieve(
                     self.retriever, self.dense_index, question, self.options.dense_top_k,
                     bm25=self.bm25, rerank=self.rerank,
+                    rerank_candidates=getattr(self.options, "rerank_candidates", RERANK_CANDIDATES),
                 )
             except Exception as exc:
                 raise APIError(502, f"Agent retrieval failed ({type(exc).__name__})") from exc
@@ -248,6 +250,8 @@ def main(argv):
     parser.add_argument("--bm25-dir", type=Path)
     parser.add_argument("--bm25-search", action="store_true", help="Expose BM25 search during agent inference")
     parser.add_argument("--rerank-model")
+    parser.add_argument("--rerank-candidates", type=int, default=RERANK_CANDIDATES,
+                        help="Retrieval depth before reranking, raised to dense_top_k if needed")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--rocsub-dir", type=Path, help="Build a combined agent index from ROCsub outputs")
     parser.add_argument("--roc", action="store_true")
@@ -290,6 +294,8 @@ def main(argv):
             parser.error("--rocsub-dir and --index-dir must be separate directories")
     if args.dense_top_k is not None and args.dense_top_k < 1:
         parser.error("dense-top-k must be positive")
+    if args.rerank_candidates < 1:
+        parser.error("--rerank-candidates must be positive")
     if args.dense_top_k is not None or args.rocsub_dir:
         args.openai_api_key = os.getenv("OPENAI_API_KEY")
         validate_dense_arguments(parser, args)
