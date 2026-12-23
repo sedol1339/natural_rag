@@ -420,7 +420,11 @@ class DemoAPITest(unittest.TestCase):
                 manifest = json.loads((answers / "run.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["index_id"], replacement["index_id"])
 
-            async def judge_correct(answers, questions, *_, max_completion_tokens):
+            policy = "Use only facts from the wiki."
+            (dataset / "agent_description.txt").write_text(policy, encoding="utf-8")
+
+            async def judge_correct(answers, questions, *_, max_completion_tokens, agent_description):
+                self.assertEqual(agent_description, policy)
                 self.assertEqual(max_completion_tokens, 256)
                 for index, entry in answers.items():
                     self.assertEqual(questions[index].reference_answers, [entry.answer])
