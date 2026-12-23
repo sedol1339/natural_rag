@@ -100,7 +100,7 @@ class JudgeAnswersTest(unittest.TestCase):
             self.assertEqual(system["role"], "system")
             self.assertIn("# Example", system["content"])
             self.assertNotIn("{agent_description}", system["content"])
-            self.assertNotIn("None", system["content"])
+            self.assertIn("(no assistant policy were provided)", system["content"])
             self.assertNotIn("Your current question to evaluate", system["content"])
             self.assertEqual(user["role"], "user")
             prompt = user["content"]
@@ -147,7 +147,11 @@ class JudgeAnswersTest(unittest.TestCase):
                 with self.subTest(trimmed=trimmed, skip=skip):
                     def reply(**request):
                         system, user = request["messages"]
+                        fallback = "(no assistant policy were provided)"
                         self.assertEqual(system["content"].count(description), int(not skip))
+                        self.assertEqual(system["content"].count(fallback), int(skip))
+                        policy = fallback if skip else description
+                        self.assertIn(f"{policy}\n\n# Your goal as a judge", system["content"])
                         self.assertNotIn("{agent_description}", system["content"])
                         self.assertNotIn(description, user["content"])
                         return completion(VERDICT)

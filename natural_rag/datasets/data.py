@@ -266,7 +266,9 @@ class RAGAnswerAndEvals(BaseModel):
         references = [str(ref) for ref in [
             *question.reference_answers, *(question.metadata.get("answer_aliases") or []),
         ] if str(ref).strip()]
-        system_prompt = _RUBRIC_SYSTEM_PROMPT.format(agent_description=agent_description or "")
+        system_prompt = _RUBRIC_SYSTEM_PROMPT.format(
+            agent_description=agent_description or "(no assistant policy were provided)",
+        )
         user_prompt = _RUBRIC_USER_PROMPT.format(
             question=question.text,
             references=json.dumps(references, ensure_ascii=False),
