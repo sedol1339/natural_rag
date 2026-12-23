@@ -142,18 +142,24 @@ class Agents:
 
 def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=False, tool_schemas=None,
               max_tool_result_chars=None, pending_work=None, return_messages=False):
+    min_calls = getattr(options, "min_calls", 0)
+    if not 0 <= min_calls <= options.max_calls:
+        raise ValueError("expected 0 <= min_calls <= max_calls")
     started = perf_counter()
     if sandbox({"reset": True}) != {"ok": True}:
         raise APIError(503, "sandbox reset failed")
     tools = [schema(name) for name in options.tools] if tool_schemas is None else tool_schemas
     trace = []
     calls = 0
+    executed_calls = 0
     steps = options.max_steps
     for step in range(steps):
         final = step == steps - 1 or calls >= options.max_calls
         if final:
+            if executed_calls < min_calls:
+                raise APIError(502, "tool call minimum not reached before the agent budget was exhausted")
             messages.append({"role": "user", "content": "Give your final answer now using available evidence."})
-        required = require_first_tool and step == 0 and not final
+        required = not final and (executed_calls < min_calls or (require_first_tool and step == 0))
         response = complete(options, messages, [] if final else tools,
                             tool_choice="required" if required else "auto")
         choice = response["choices"][0]
@@ -204,6 +210,7 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
                     result = {"error": "invalid JSON arguments"}
                 else:
                     result = sandbox({"name": func["name"], "args": args})
+                    executed_calls += 1
             content = json.dumps(result, ensure_ascii=False)
             if max_tool_result_chars is not None and len(content) > max_tool_result_chars:
                 content = content[:max_tool_result_chars - 4] + " ..."

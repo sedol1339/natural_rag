@@ -144,6 +144,34 @@ class AgentTest(unittest.TestCase):
             run_agent(opts, Mock(return_value={"ok": True}), [{"role": "user", "content": "question"}],
                       require_first_tool=True)
 
+    @patch("natural_rag.agent_sandbox.agent.complete")
+    def test_minimum_tool_calls(self, complete):
+        opts = Namespace(tools=["bash"], max_steps=5, min_calls=3, max_calls=5, llm_model="test")
+        calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
+                 for i in range(3)]
+        answer = {"choices": [{"message": {"content": "done"}}]}
+        prompt = {"role": "user", "content": "question"}
+        for batches in ([calls[:1], calls[1:2], calls[2:]], [calls]):
+            complete.reset_mock()
+            complete.side_effect = [
+                {"choices": [{"message": {"tool_calls": batch}}]} for batch in batches
+            ] + [answer]
+            sandbox = Mock(return_value={"ok": True})
+            result = run_agent(opts, sandbox, [prompt])
+            self.assertEqual(result["answer"], "done")
+            self.assertEqual(sandbox.call_count, 4)
+            self.assertEqual([c.kwargs["tool_choice"] for c in complete.call_args_list],
+                             ["required"] * len(batches) + ["auto"])
+
+        complete.side_effect = [answer]
+        with self.assertRaisesRegex(APIError, "required tool"):
+            run_agent(opts, Mock(return_value={"ok": True}), [prompt])
+
+        opts.max_steps = 2
+        complete.side_effect = [{"choices": [{"message": {"tool_calls": calls[:1]}}]}]
+        with self.assertRaisesRegex(APIError, "tool call minimum"):
+            run_agent(opts, Mock(return_value={"ok": True}), [prompt])
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_restart(self, answer, sandbox):

@@ -273,6 +273,7 @@ def main(argv):
     parser.add_argument("--max-completion-tokens", type=int, help="Token limit per answer-model completion")
     parser.add_argument("--sandbox-socket", default="/read-ipc/agent.sock")
     parser.add_argument("--max-steps", type=int, default=16)
+    parser.add_argument("--min-calls", type=int, default=0, help="Minimum tool calls before answering")
     parser.add_argument("--max-calls", type=int, default=24)
     parser.add_argument("--model-timeout", type=int, default=120)
     args = parser.parse_args(argv)
@@ -312,6 +313,8 @@ def main(argv):
             parser.error("guide generation requires >= 2 guide steps")
     if args.max_steps < 2 or args.max_calls < 1 or args.model_timeout < 1:
         parser.error("expected max-steps >= 2 and positive limits")
+    if not 0 <= args.min_calls <= args.max_calls:
+        parser.error("expected 0 <= --min-calls <= --max-calls")
     if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
         parser.error("--max-completion-tokens must be positive")
     run_server(lambda: AgentServer(args))
