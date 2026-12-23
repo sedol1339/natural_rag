@@ -203,11 +203,11 @@ class JudgeAnswersTest(unittest.TestCase):
                     response = client.post("/admin/logging/root", json={"root": str(requests)})
                     self.assertEqual(response.json(), {"root": str(requests)})
                     response = client.post("/admin/models", json={
-                        "model": "test-judge", "backend": "openrouter",
+                        "model": "anthropic/claude-haiku-5.5", "backend": "openrouter",
                         "api_key": "upstream", "proxy": upstream_proxy,
                     })
                     self.assertEqual(response.status_code, 200)
-                    self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "test-judge")
+                    self.assertEqual(client.get("/v1/models").json()["data"][0]["id"], "anthropic/claude-haiku-5.5")
                     for options in (
                         {},
                         {"response_format": {"type": "json_object"}},
@@ -215,7 +215,7 @@ class JudgeAnswersTest(unittest.TestCase):
                         {"response_format": {"type": "json_schema", "json_schema": {"strict": True}},
                          "provider": {"require_parameters": False}},
                     ):
-                        body = {"model": "test-judge", **options}
+                        body = {"model": "anthropic/claude-haiku-5.5", **options}
                         self.assertEqual(client.post("/v1/chat/completions", json=body).status_code, 200)
                         self.assertEqual(upstream_bodies[-1], body)
                     response = client.post("/admin/logging", json={
@@ -238,7 +238,7 @@ class JudgeAnswersTest(unittest.TestCase):
                 ):
                     self.assertEqual(main([
                         "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
-                        "--out", str(self.evals_dir), "--judge-model", "test-judge",
+                        "--out", str(self.evals_dir),
                         "--base-url", url + "/v1",
                         "--concurrency", "2",
                     ]), 0)
@@ -280,6 +280,8 @@ class JudgeAnswersTest(unittest.TestCase):
             self.assertEqual(files[0].name, f"000001-{record['request_id']}.json.gz")
             body = record["request"]["body"]
             self.assertIn(f"Question {index}", body["messages"][1]["content"])
+            self.assertEqual(body["reasoning_effort"], "medium")
+            self.assertNotIn("temperature", body)
             self.assertEqual(body["provider"], {"require_parameters": True})
             self.assertEqual(record["response"]["body"]["usage"], {"total_tokens": 123})
 

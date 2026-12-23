@@ -186,6 +186,8 @@ class RubricEvaluated(BaseModel):
     ))
 
 
+HAIKU_5_5 = "anthropic/claude-haiku-5.5"
+
 _RUBRIC_SYSTEM_PROMPT = """Evaluate the system answer using the rubrics below.
 Use the reference answers as background. For each rubric, decide whether its text
 applies to the system answer. A penalty rubric gets decision=true if the answer
@@ -262,8 +264,11 @@ class RAGAnswerAndEvals(BaseModel):
             answer=self.answer,
             rules=rules.model_dump_json(),
         )
-        # Keep GPT-6 Luna and Astra requests compatible with structured-output routing.
-        sampling_options = {} if model in {"openai/gpt-6-luna", "openai/gpt-6.3-astra"} else {"temperature": 0}
+        sampling_options = {}
+        if model == HAIKU_5_5:
+            sampling_options["reasoning_effort"] = "medium"
+        elif model not in {"openai/gpt-6-luna", "openai/gpt-6.3-astra"}:
+            sampling_options["temperature"] = 0
         if max_completion_tokens is not None:
             sampling_options["max_completion_tokens"] = max_completion_tokens
         response = await client.chat.completions.create(

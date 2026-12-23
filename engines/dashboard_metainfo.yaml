@@ -1,4 +1,4 @@
-default_judge: openai/gpt-6-luna
+default_judge: anthropic/claude-haiku-5.5 (reasoning medium)
 
 judge_suffixes:
   _judgeAstra: openai/gpt-6.3-astra
@@ -72,9 +72,13 @@ config_groups:
     - agent_comb_bash_thinking_bm25
     - agent_comb_bash_thinking_plus_bm25
     - agent_comb_rocsub_bash_thinking_bm25
-  Reference (other models):
-    - longcontext_qwen4_post_thinking
+  Long context (other models):
+    - agent_qwen4_comb_bash_thinking_bm25
+    - longcontext_qwen4_pre
+    - longcontext_qwen4_post
     - longcontext_qwen4_pre_thinking
+    - longcontext_qwen4_post_thinking
+    - longcontext_subq_post
     - nocorpus_gpt_6_luna
     - nocorpus_gpt_6_2_sol
     - nocorpus_gpt_6_3_astra

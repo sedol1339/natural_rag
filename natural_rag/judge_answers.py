@@ -11,7 +11,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from natural_rag.datasets.data import Question, RAGAnswerAndEvals, RubricsEvaluated
+from natural_rag.datasets.data import HAIKU_5_5, Question, RAGAnswerAndEvals, RubricsEvaluated
 from natural_rag.datasets.dataset import RAGDataset
 from natural_rag.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag import QUESTION_INDEX_HEADER
@@ -92,7 +92,7 @@ async def judge_all(
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_dataset_arguments(p)
     add_answers_argument(p)
-    p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", "gpt-4o-mini"))
+    p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", HAIKU_5_5))
     base_url = os.getenv("OPENAI_BASE_URL")
     p.add_argument("--base-url", default=base_url, required=not base_url,
                    help="OpenAI-compatible judge endpoint (or set OPENAI_BASE_URL)")
