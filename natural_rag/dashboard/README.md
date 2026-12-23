@@ -1,7 +1,7 @@
 # Dashboard · Python HTTP + Vue 3 / TypeScript
 
 Each process serves one dataset. Paths below are relative to this package, or
-to `frontend/src/` for Vue. See [AGENTS.md](../../AGENTS.md#как-найти-готовые-результаты)
+to `frontend/src/` for Vue. See [AGENTS.md](../../AGENTS.md#finding-completed-results)
 for artifact formats.
 
 ## Data flow
@@ -69,7 +69,7 @@ counts for visible cells.
 The dashboard writes updated cache entries atomically. It rebuilds corrupted
 caches and caches with an older format. If you edit results by hand without
 updating the flag, remove the cache as described under
-[Cache invalidation for individual results](../../AGENTS.md#кэши-при-точечном-пересчёте-готовых-результатов).
+[Cache invalidation for individual results](../../AGENTS.md#cache-invalidation-for-individual-results).
 If you replace index logs by hand, remove `dashboard_summary.json` from the
 owner's run directory.
 

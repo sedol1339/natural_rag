@@ -258,5 +258,5 @@ characters and adds a note for the judge before evaluation. To register
 another subclass, add it to `EVAL_CLASSES` in
 `natural_rag/datasets/dataset.py`.
 
-See the [results section](AGENTS.md#как-найти-готовые-результаты) for the
+See the [results section](AGENTS.md#finding-completed-results) for the
 completion markers for all three stages.

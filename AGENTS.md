@@ -1,177 +1,180 @@
-# AGENTS.md — инструкция для агентов, работающих с natural_rag
+# AGENTS.md — Instructions for agents working on natural_rag
 
-Рабочий язык проекта — русский. Это исследовательский фреймворк для
-сравнения GraphRAG-движков и безграфовых бейзлайнов на QA-бенчмарках.
+Russian is the project's working language. This research framework compares
+GraphRAG engines and baselines without graphs on QA benchmarks.
 
-Все команды запускаются из корня репозитория.
+Run all commands from the repository root.
 
-## Карта репозитория
+## Repository layout
 
-| Путь | Назначение |
+| Path | Purpose |
 |---|---|
-| `natural_rag/datasets/` | Независимый от движков пакет: модели данных (`data.py`), загрузка YAML-датасетов (`dataset.py`), реестр бенчмарков (`benchmarks.py`) |
-| `natural_rag/rest_api_rag/` | Общий HTTP-клиент (`client.py`) и HTTP-сервер (`server.py`), оба на стандартной библиотеке |
-| `natural_rag/` | CLI для индексации и инференса, атомарная запись артефактов, оценка, отчёты и дашборд |
-| `natural_rag/serve_models/` | Прокси моделей и управление серверами llama.cpp и vLLM |
-| `engines/` | Адаптеры, канонические раннеры, локальные утилиты конкретных движков; организационный каталог, не Python-пакет |
-| [`runs/`](runs/) | Запуск эксперимента, дашборд очереди, Bash-функции и пути к результатам |
-| `examples/` | Запускаемые примеры общего HTTP-клиента |
-| `datasets/` | YAML-бенчмарки: `corpus_info.yaml`, `questions.yaml`, `docs/` |
-| `notebooks/` | Ноутбуки подготовки BL-корпуса |
-| `legacy/` | Исходные вопросы BL до чистки |
-| `generated/` | Выводы прогонов (gitignored) в явно заданных каталогах |
+| `natural_rag/datasets/` | Engine-independent data models (`data.py`), YAML dataset loading (`dataset.py`), and benchmark registry (`benchmarks.py`) |
+| `natural_rag/rest_api_rag/` | Shared HTTP client (`client.py`) and server (`server.py`), both using the Python standard library |
+| `natural_rag/` | CLI for indexing and inference, atomic artifact writes, evaluation, reports, and the dashboard |
+| `natural_rag/serve_models/` | Model proxy and management of llama.cpp and vLLM servers |
+| `engines/` | Adapters, canonical runners, and engine-specific utilities. This directory organizes files outside the Python package. |
+| [`runs/`](runs/) | Experiment launcher, queue dashboard, Bash functions, and result paths |
+| `examples/` | Runnable examples of the shared HTTP client |
+| `datasets/` | YAML benchmarks with `corpus_info.yaml`, `questions.yaml`, and `docs/` |
+| `notebooks/` | Notebooks for preparing the BL corpus |
+| `legacy/` | Original BL questions before cleanup |
+| `generated/` | Run outputs in explicitly configured directories, ignored by Git |
 
-Начало работы, датасеты, оценка и отчёты, HTTP-контракт и подключение своего
-сервера описаны в корневом README. Запуск и параметры движка описаны в
-`engines/<engine>/README.md`, полные списки CLI-флагов доступны через
-`--help`. Диагностика прогонов описана в `engines/<engine>/analysis/README.md`,
-если у движка есть отдельная инструкция.
-`plan.md` служит планом миграции. Рабочие команды поддерживайте в README
-и запускаемых примерах.
+The root README covers getting started, datasets, evaluation and reports, the
+HTTP contract, and connecting your own server. See `engines/<engine>/README.md`
+for engine setup and parameters, and use `--help` for the full list of CLI flags.
+See `engines/<engine>/analysis/README.md` for run diagnostics when the engine
+has a dedicated guide. `plan.md` contains the migration plan. Keep working
+commands current in the READMEs and runnable examples.
 
-## Организация движков, импорты и запуск
+## Engine layout, imports, and entry points
 
-Точка входа HTTP-сервера каждого движка — `engines/<engine>/serve.py`.
-В каталоге движка используйте следующую структуру:
+Each engine's HTTP entry point is `engines/<engine>/serve.py`. Use the following
+structure in the engine directory.
 
-- `components/` — Python-модули, которые использует текущий сервер напрямую
-  или через другие модули, включая код построения индекса и ответов.
-- `configs/` — подключаемые через `source` Bash-конфиги экспериментов.
-- `analysis/` — скрипты и вспомогательные модули для анализа прогонов
-  и их артефактов, например для отчётов о качестве поиска.
-- `extensions/` — отдельные инструменты за пределами текущего серверного
-  пайплайна, например скрипты обучения моделей.
+- `components/` holds Python modules used directly or indirectly by the
+  current server, including index building and answer generation.
+- `configs/` holds Bash experiment configs loaded via `source`.
+- `analysis/` holds scripts and helper modules for analyzing runs and their
+  artifacts, such as retrieval quality reports.
+- `extensions/` holds standalone tools outside the current server pipeline,
+  such as model training scripts.
 
-Создавайте эти подкаталоги по мере появления соответствующего кода.
-При переносе серверных модулей обновляйте импорты, `Dockerfile` и `.dockerignore`.
+Create these subdirectories as their code is added. When moving server modules,
+update imports, `Dockerfile`, and `.dockerignore`.
 
-`engines/` не является Python-пакетом: не создавайте `engines/__init__.py`, не
-используйте импорты `engines.<engine>...` и не добавляйте его в setuptools.
-Запускайте сервер по пути `engines/<engine>/serve.py`. Внутри сценария
-импортируйте модули движка из `components` без относительных импортов.
+Keep `engines/` outside the Python package. Do not create `engines/__init__.py`,
+use `engines.<engine>...` imports, or add it to setuptools. Run the server by
+its path, `engines/<engine>/serve.py`, and import engine modules from
+`components` without relative imports.
 
-Используйте абсолютные импорты общих модулей из
-`natural_rag.rest_api_rag` и `natural_rag.utils`.
+Use absolute imports for shared modules from `natural_rag.rest_api_rag` and
+`natural_rag.utils`.
 
-CLI оценки использует `natural_rag.datasets` и `natural_rag.rest_api_rag`. Серверные адаптеры
-наследуют `EngineServer` и реализуют `health()`, `build(request)` и
-`answer(request)`. Общий код не импортирует конкретные движки.
+The evaluation CLI uses `natural_rag.datasets` and `natural_rag.rest_api_rag`.
+Server adapters inherit from `EngineServer` and implement `health()`,
+`build(request)`, and `answer(request)`. Keep engine-specific imports out of
+shared code.
 
-## Запуск движков и прогон датасетов
+## Running engines on datasets
 
-Для индексации и инференса выполните [runs/all_experiments.sh](runs/all_experiments.sh) CONFIG [DATASET].
-Этапы можно выполнять отдельно в одном сеансе Bash.
+For indexing and inference, run
+[`runs/all_experiments.sh`](runs/all_experiments.sh) `CONFIG [DATASET]`.
+You can also run the stages separately in one Bash session.
 
-1. Скрипт запускает прокси моделей, выбирает датасет и подключает конфиг
-   движка. `runs/set_paths.sh` задаёт пути для этой пары датасета и конфига.
-2. Функция `run_rest_api` из конфига регистрирует модели в прокси, запускает
-   движок в Docker и ждёт готовности HTTP API. Прокси направляет запросы
-   движка к локальным моделям в llama.cpp и vLLM или в OpenRouter.
-3. Через HTTP API клиент `natural_rag` передаёт движку документы для
-   построения индекса (`index`), затем задаёт вопросы и сохраняет ответы
-   (`infer`). Между этапами раннер копирует индекс на VPS и проверяет
-   `index/.done`. С готовым индексом пропустите `index`.
-4. Раннер копирует ответы на VPS и освобождает A100. На VPS
-   `runs/runner/evaluate.sh` подключает судью через отдельный прокси.
-   Команда `evaluate` читает сохранённые ответы и передаёт
-   их судье для проверки по рубрикам датасета. Дашборд проверяет
-   [готовность каждой стадии](#как-найти-готовые-результаты) отдельно.
+1. The script starts the model proxy, selects a dataset, and sources the engine
+   config. `runs/set_paths.sh` sets paths for the dataset and config.
+2. The config's `run_rest_api` function registers models with the proxy, starts
+   the engine in Docker, and waits for the HTTP API to become ready. The proxy
+   routes engine requests to local models in llama.cpp or vLLM, or to OpenRouter.
+3. The `natural_rag` CLI uses the HTTP API to send documents to the engine for
+   indexing (`index`), then asks questions and saves answers (`infer`). Between
+   stages, the runner copies the index to the VPS and checks `index/.done`.
+   Skip `index` if you already have a completed index.
+4. The runner copies answers to the VPS and releases the A100. On the VPS,
+   `runs/runner/evaluate.sh` connects the judge through a separate proxy.
+   `evaluate` reads the saved answers and sends them to the judge for grading
+   against the dataset rubrics. The dashboard checks
+   [completion for each stage](#finding-completed-results) independently.
 
-Для команд CLI указывайте `--dataset "$DATASET_NAME"` для имени из реестра
-или `--dataset-path` для каталога.
-Для смоука передайте одинаковый `--limit-docs N` в `index` и `infer`,
-а для ограничения числа ответов — `--limit-questions N` в `infer`.
+For CLI commands, pass `--dataset "$DATASET_NAME"` to select a registry entry or
+`--dataset-path` to select a directory. For smoke runs, pass the same
+`--limit-docs N` to `index` and `infer`. To cap the number of answers, pass
+`--limit-questions N` to `infer`.
 
-## Как добавить конфиг эксперимента
+## Adding an experiment config
 
-Сначала прочитайте [сценарий экспериментов](runs/all_experiments.sh) и
-[общие функции](runs/common.sh).
-Сверьте флаги, имена переменных и пути внутри контейнера с `serve.py`,
-`Dockerfile` и README целевого движка.
+First read the [experiment script](runs/all_experiments.sh) and the
+[shared functions](runs/common.sh). Check flags, variable names, and container
+paths against the target engine's `serve.py`, `Dockerfile`, and README.
 
-1. Создайте `engines/<engine>/configs/<CONFIG_NAME>.sh`. Имя файла без
-   расширения `.sh` должно совпадать со значением `CONFIG_NAME`. При `source`
-   задайте уникальный для репозитория `CONFIG_NAME` и определите функцию
-   `run_rest_api`. Запускайте
-   процессы только при вызове функции. Используйте `local` для её переменных,
-   чтобы настройки не переходили в следующий эксперимент в том же сеансе Bash.
-2. В `run_rest_api` вызовите `prepare_rest_api "$image" || return`,
-   подготовьте модели и завершите функцию вызовом
-   `start_engine` с аргументами сервера. Возвращайте ошибки промежуточных
-   шагов через `|| return`, в том числе при ручном запуске без `set -e`.
-   - Один вызов `serve_models` регистрирует одну модель. Для локальных
-     моделей укажите бэкенд и имя пресета из
+1. Create `engines/<engine>/configs/<CONFIG_NAME>.sh`. The filename without
+   `.sh` must match `CONFIG_NAME`. When sourced, the file must set a
+   repository-wide unique `CONFIG_NAME` and define `run_rest_api`. Start
+   processes only when that function is called. Declare its variables with
+   `local` so settings do not leak into the next experiment in the same Bash
+   session.
+2. In `run_rest_api`, call `prepare_rest_api "$image" || return`, prepare the
+   models, and finish by calling `start_engine` with the server arguments.
+   Propagate failures from intermediate steps with `|| return`, including
+   during manual runs without `set -e`.
+   - Each call to `serve_models` registers one model. For local models,
+     specify a backend and a preset name from
      [serve_models/presets.py](natural_rag/serve_models/presets.py).
-     Например, `serve_models vllm Qwen3.6-35B-A3B-BF16 || return`, затем
+     For example, call `serve_models vllm Qwen3.6-35B-A3B-BF16 || return`, then
      `serve_models vllm gte-multilingual-base-FP16 || return`.
-     Для llama.cpp используйте `serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M || return`.
-     Движку передавайте имя из поля `model` или заданный через `--alias` алиас.
-     Для вызова инструментов Qwen в vLLM используйте пресет
-     `Qwen3.6-35B-A3B-BF16-thinking`.
-   - Поле `path` пресета задаёт каталог vLLM или файл GGUF относительно
-     `MODELS_DIR`. Несколько пресетов могут указывать один путь.
-     Для переопределения используйте `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS`
-     и аналогичные `EMBEDDING_*`. Для одновременного запуска двух пресетов
-     одной модели задайте разные порты и алиасы.
-   - Для OpenRouter задайте `OPENROUTER_KEY`, затем вызовите
-     `serve_models openrouter "$model" || return` с полным ID провайдера
-     и модели. Зарегистрируйте также вспомогательные модели.
-     Для исходящих запросов к OpenRouter можно задать `OPENROUTER_PROXY`.
-   - Передайте движку `"$LLM_PROXY_URL/v1"` как базовый URL для генерации
-     и эмбеддингов. `start_engine` передаёт контейнеру ключ-заглушку для SDK.
-3. Модели и параметры индексации и поиска задавайте при старте контейнера.
-   Если целевой сервер принимает настройки только в HTTP-запросе, добавьте
-   серверные значения по умолчанию с проверкой при старте. Явные параметры
-   запроса должны сохранять приоритет.
-4. Переиспользуйте общие функции для Docker, ожидания готовности API на
-   `127.0.0.1:8080`, остановки через `stop_rest_api` и очистки при ошибке.
-   Общую для движков логику поддерживайте в `runs/common.sh`.
+     For llama.cpp, use `serve_models llamacpp Qwen3.6-35B-A3B-Q4_K_M || return`.
+     Pass the engine the name in the `model` field or the alias set with
+     `--alias`. To use Qwen tool calling in vLLM, use the
+     `Qwen3.6-35B-A3B-BF16-thinking` preset.
+   - The preset's `path` field identifies a vLLM directory or a GGUF file
+     relative to `MODELS_DIR`. Multiple presets may share a path. To override
+     settings, use `LLM_MODEL_PATH`, `LLM_PORT`, `LLM_GPUS`, and their
+     `EMBEDDING_*` equivalents. To run two presets for the same model at the
+     same time, give them different ports and aliases.
+   - For OpenRouter, set `OPENROUTER_KEY` and call
+     `serve_models openrouter "$model" || return` with the full provider and
+     model ID. Register auxiliary models as well. You can set
+     `OPENROUTER_PROXY` for outbound requests to OpenRouter.
+   - Pass `"$LLM_PROXY_URL/v1"` to the engine as the base URL for generation
+     and embeddings. `start_engine` passes a placeholder key to the container
+     for the SDK.
+3. Configure models and indexing and retrieval parameters when the container
+   starts. If the target server only accepts settings in HTTP requests, add
+   server-side defaults and validate them at startup. Explicit request
+   parameters must keep precedence.
+4. Reuse shared functions for Docker, for waiting until the API on
+   `127.0.0.1:8080` is ready, for stopping with `stop_rest_api`, and for
+   cleanup on error. Keep logic shared by engines in `runs/common.sh`.
 
-В [runs/all_experiments.sh](runs/all_experiments.sh) оставляйте этапы
-отдельными командами, которые можно выполнить вручную. Подключите
-`runs/common.sh` один раз. [Дашборд запусков](runs/runner/README.md) находит конфиги автоматически.
-Для готовых индексов задавайте массив одной строкой, например
-`USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`. Указывайте прямых
-владельцев и разные пути в контейнере. Для конфигов без инференса и оценки
-задавайте `INDEX_ONLY=1`. См. [общие индексы](engines/shared/README.md).
+Keep the stages in [runs/all_experiments.sh](runs/all_experiments.sh) as
+separate commands that can be run manually. Source `runs/common.sh` once.
+The [experiment dashboard](runs/runner/README.md) discovers configs
+automatically. For completed indexes, declare the array on one line, for
+example `USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`. Specify each
+index's direct owner and use distinct container paths. Set `INDEX_ONLY=1`
+for configs that skip inference and evaluation. See
+[shared indexes](engines/shared/README.md).
 
-Пути вычисляет `set_paths.sh` относительно `generated/$DATASET_NAME/$CONFIG_NAME`.
-Индекс храните в `INDEX_DIR` (`/index` в контейнере), кэш, логи и временные
-файлы движка — в отдельном `WORK_DIR` (`/work`). Оба каталога сохраняются
-после остановки. Для `infer` и `evaluate` передавайте `--answers "$ANSWERS_DIR"`,
-для вердиктов — `--out "$EVAL_DIR"` (каталог `evals/`). Сохраняйте
-каталог ответов и его содержимое при старте `infer`, включая запуск через
-скрипты экспериментов. `infer` атомарно записывает ответы выбранных вопросов
-по исходным номерам, сохраняя ответы на остальные вопросы. `evaluate`
-обновляет вердикты. Для сохранения результатов нескольких вариантов задавайте
-разные `CONFIG_NAME`.
+`set_paths.sh` sets paths relative to `generated/$DATASET_NAME/$CONFIG_NAME`.
+Keep the index in `INDEX_DIR` (`/index` in the container) and the engine's
+cache, logs, and temporary files in a separate `WORK_DIR` (`/work`). Both
+directories persist after shutdown. For `infer` and `evaluate`, pass
+`--answers "$ANSWERS_DIR"`. For verdicts, pass `--out "$EVAL_DIR"` (the
+`evals/` directory). Keep the answers directory and its contents when starting
+`infer`, including when running through experiment scripts. `infer` writes
+answers for the selected questions atomically using their original numbers.
+It preserves the other answers. `evaluate` updates verdicts. Use different
+`CONFIG_NAME` values to keep results for multiple variants.
 
-## HTTP-прокси моделей и логи
+## HTTP model proxy and logs
 
-Все абсолютные метки времени в отладочных логах и артефактах прогона
-записывайте в UTC в формате ISO 8601 с явным смещением `+00:00`.
-Это относится к `started_at` в логах HTTP-прокси и к `started_at` и
-`finished_at` в `answers/<i>.json`. Относительные тайминги, например
-`timing_ms` в логе прокси, измеряйте монотонными часами.
+Write all absolute timestamps in debug logs and run artifacts in ISO 8601 UTC
+with an explicit `+00:00` offset. This applies to `started_at` in HTTP
+proxy logs and `started_at` and `finished_at` in `answers/<i>.json`.
+Measure relative timings, such as `timing_ms` in proxy logs, with a monotonic
+clock.
 
-`source runs/common.sh` задаёт адрес демона `natural_rag.serve_models`
-на `127.0.0.1:${LLM_PROXY_PORT:-8100}`. Демон управляет серверами llama.cpp и vLLM,
-регистрирует маршруты по полю JSON `model` и подставляет ключи.
-Управление моделями и смена корня логов требуют локального ключа службы.
-Выполняйте `index` и `infer` в той же оболочке, чтобы они получили настройки.
-`stop_rest_api` останавливает движок и по умолчанию вызывает `stop_models`,
-который снимает маршруты и останавливает локальные серверы моделей. Служба остаётся запущенной.
-`source runs/serve_judge.sh` регистрирует модель через `serve_models` и задаёт
-`JUDGE_ARGS`. После оценки вызовите `stop_models`.
-Для бэкенда OpenRouter экспортируйте `OPENROUTER_KEY` перед регистрацией модели.
-При необходимости задайте `OPENROUTER_PROXY` для соединения с OpenRouter.
+`source runs/common.sh` sets the address of the `natural_rag.serve_models`
+daemon to `127.0.0.1:${LLM_PROXY_PORT:-8100}`. The daemon manages llama.cpp
+and vLLM servers, registers routes by the JSON `model` field, and supplies
+API keys. Model management and changes to the log root require the local
+service key. Run `index` and `infer` in the same shell so they inherit the
+settings. `stop_rest_api` stops the engine and calls `stop_models` by
+default. `stop_models` removes routes and stops local model servers. The
+proxy service stays up. `source runs/serve_judge.sh` registers the model
+through `serve_models` and sets `JUDGE_ARGS`. Call `stop_models` after
+evaluation. For the OpenRouter backend, export `OPENROUTER_KEY` before
+registering the model. Set `OPENROUTER_PROXY` if the connection to OpenRouter
+requires it.
 
-### Подготовка Qwen3.6-35B-A3B BF16 + MTP на GPU-сервере
+### Setting up Qwen3.6-35B-A3B BF16 + MTP on a GPU server
 
-На сервере нужны драйвер NVIDIA, vLLM в отдельном Python-окружении,
-Docker для движков и диск с моделями. На Yandex Cloud используйте
-`/mnt/rag-data/models`. Для весов BF16 нужно около 72 ГБ места на диске.
-Скачивайте их напрямую с Hugging Face.
+The server needs an NVIDIA driver, vLLM in a separate Python environment,
+Docker for the engines, and a disk for model weights. On Yandex Cloud, use
+`/mnt/rag-data/models`. The BF16 weights need about 72 GB of disk space.
+Download them directly from Hugging Face.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
@@ -180,18 +183,19 @@ uvx --from huggingface_hub hf download Qwen/Qwen3.6-35B-A3B \
   --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B"
 ```
 
-Пресет `Qwen3.6-35B-A3B` запускает vLLM через `VLLM_BIN`
-с нативными весами BF16 и встроенной головой MTP на три speculative tokens.
-По умолчанию используются GPU 0, контекст 32768, один активный запрос
-и отключённый thinking. Размер контекста задаёт `LLM_CONTEXT_SIZE`.
-По умолчанию vLLM резервирует долю GPU `0.92` для Qwen и `0.05` для эмбеддера.
-Для конфигов с эмбеддером подготовьте веса в `$MODELS_DIR/gte-multilingual-base`.
+The `Qwen3.6-35B-A3B` preset uses `VLLM_BIN` to start vLLM with native
+BF16 weights and the built-in MTP head for three speculative tokens. It
+defaults to GPU 0, a 32768-token context, one active request, and disabled
+thinking. Set the context size with `LLM_CONTEXT_SIZE`. By default, vLLM
+reserves a fraction of GPU memory of `0.92` for Qwen and `0.05` for the
+embedder. For configs that use the embedder, prepare weights in
+`$MODELS_DIR/gte-multilingual-base`.
 
-При запуске нового эксперимента `runs/runner` сам обновляет код на Yandex Cloud
-и перезапускает `natural-rag-models@8100.service`.
-Если он запускается без systemd, остановите старый процесс перед запуском
-нового. Обычный запуск модели выполняется через конфиг эксперимента.
-Для отдельной проверки прокси без запуска движка из корня репозитория:
+When starting a new experiment, `runs/runner` updates the code on Yandex Cloud
+and restarts `natural-rag-models@8100.service`. If running the proxy without
+systemd, stop the old process before starting the new one. Normally, the
+experiment config starts the model. To test the proxy on its own, run the
+following from the repository root.
 
 ```bash
 source .venv/bin/activate
@@ -203,157 +207,159 @@ serve_models vllm Qwen3.6-35B-A3B-BF16
 curl -fs "$LLM_PROXY_URL/v1/models"
 curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
   -H 'Content-Type: application/json' \
-  -d '{"model":"Qwen3.6-35B-A3B","messages":[{"role":"user","content":"Ответь одним словом: столица России?"}],"stream":false,"max_tokens":64}'
+  -d '{"model":"Qwen3.6-35B-A3B","messages":[{"role":"user","content":"Answer in one word. What is the capital of Russia?"}],"stream":false,"max_tokens":64}'
 stop_models
 ```
 
-Следите за загрузкой в другом терминале через
-`tail -f generated/vllm-8000.log`. Прокси передаёт OpenAI-совместимые
-запросы с JSON Schema и сохраняет `metrics.first_token_at` в HTTP-логах.
+Watch model loading in another terminal with `tail -f generated/vllm-8000.log`.
+The proxy forwards OpenAI-compatible requests with JSON Schema and saves
+`metrics.first_token_at` in HTTP logs.
 
-Каталог логов выбирает CLI. Перед сборкой индекса он отправляет
-`POST /admin/logging` с `{"directory":"index/raw"}`, перед каждым вопросом
-инференса передаёт `{"directory":"infer/42/raw"}` с исходным номером вопроса.
-Команда `evaluate` при работе через локальный прокси очищает каталог
-`requests/evaluate/` после проверки ответов и задаёт шаблон
-`evaluate/{header:X-Natural-RAG-Question-Index}/raw`. Прокси раскрывает компоненты `{header:Имя-Заголовка}`
-отдельно для каждого HTTP-запроса, в том числе при параллельной оценке.
-Пути отсчитываются от `generated/$DATASET_NAME/$CONFIG_NAME/requests/`.
-Повторный запуск очищает подкаталог своего этапа. Значение `null` в поле
-`directory` завершает запись. Прокси фиксирует путь при приёме запроса,
-дожидается завершения записей при переключении и сохраняет каждую попытку
-в отдельный JSON.gz с телами запроса и ответа, выбранными заголовками,
-статусом, ошибками, UTC-временем и смещениями в миллисекундах.
-Логи эмбеддингов выключены по умолчанию. Для включения задайте
-`LLM_LOG_EMBEDDINGS=full` перед запуском. Вызовы инструментов видны в
-`tool_calls`, результаты — в последующих сообщениях. Агент также записывает
-длительность обработки вызовов в debug.
+The CLI chooses the log directory. Before indexing, it sends
+`POST /admin/logging` with `{"directory":"index/raw"}`. Before each inference
+question, it sends `{"directory":"infer/42/raw"}` with the original question
+number. When using the local proxy, `evaluate` checks the answers, clears
+`requests/evaluate/`, and sets the
+`evaluate/{header:X-Natural-RAG-Question-Index}/raw` template. The proxy
+expands `{header:Header-Name}` components for each HTTP request individually,
+including during parallel evaluation. Paths are relative to
+`generated/$DATASET_NAME/$CONFIG_NAME/requests/`. Rerunning a stage clears
+its subdirectory. A value of `null` in `directory` stops recording. The proxy
+captures the path when it accepts the request and waits for pending writes
+when switching directories. It saves each attempt in a separate JSON.gz file
+with the request and response bodies, selected headers, status, errors, UTC
+timestamps, and millisecond offsets. Embedding logs are off by default. To
+enable them, set `LLM_LOG_EMBEDDINGS=full` before running. Tool calls appear in
+`tool_calls` and their results in subsequent messages. The agent also records
+the time spent processing tool calls in debug output.
 
-Общий каталог допускает параллельные запросы внутри одного вопроса.
-Завершайте фоновые обращения к моделям до возврата ответа движка.
-Для параллельного инференса вопросов потребуется передавать идентификатор
-трассировки от CLI через движок в каждый запрос к модели и связывать его
-с каталогом в прокси.
+A shared directory supports concurrent requests within one question. Finish
+background model requests before the engine returns its answer. Running
+inference for several questions in parallel will require propagating a trace
+ID from the CLI through the engine to each model request and mapping it to a
+directory in the proxy.
 
-Эксперименты используют `stream=false`. Время первых байтов измеряется
-отдельно от TTFT. Для TTFT нужен показатель от сервера модели, например
-в JSON или заголовке `X-TTFT-Ms`. При добавлении streaming пересылайте
-SSE по мере поступления, сохраняйте события с монотонными смещениями,
-учитывайте разрывы соединения и собирайте фрагменты `tool_calls` по индексу.
+Experiments use `stream=false`. Measure time to first byte separately from
+TTFT. TTFT requires a metric from the model server, for example in JSON or the
+`X-TTFT-Ms` header. If you add streaming, forward SSE events as they arrive,
+save events with monotonic offsets, handle disconnects, and assemble
+`tool_calls` fragments by index.
 
-## Как найти готовые результаты
+## Finding completed results
 
-Ищите `generated/` в корне репозитория на машине, где выполнялся прогон.
-Файлы в нём исключены из Git. В каталоге `generated/<датасет>/<конфиг>/`
-каждый этап создаёт свой пустой флаг после успешной записи результатов.
-При повторном запуске этап удаляет свой прежний флаг. `index` строит индекс
-с нуля, а `infer` сохраняет накопленные ответы.
+Look in `generated/` at the repository root on the machine that ran the
+experiment. Git ignores these files. Each stage creates its own empty
+completion marker under `generated/<dataset>/<config>/` after successfully
+writing its results. Rerunning a stage removes its previous marker. `index`
+builds the index from scratch, and `infer` preserves prior answers.
 
-Для копирования всего `generated/` с Yandex Cloud на VPS используйте
-`/home/oleg/workdir/yascp`, для отдельных прогонов — `rsync -a`.
-Сохраняйте симлинки между результатами, в том числе относительные ссылки
-на общие индексы. Не используйте `scp -r` и `rsync -L` для переноса результатов.
-`yascp` копирует содержимое каталогов датасетов, вынесенных симлинками
-на диск данных сервера, и сохраняет симлинки внутри этих каталогов.
+To copy the entire `generated/` tree from Yandex Cloud to the VPS, use
+`/home/oleg/workdir/yascp`. For individual runs, use `rsync -a`. Preserve
+symlinks between results, including relative links to shared indexes. Do not
+use `scp -r` or `rsync -L` to transfer results. `yascp` copies the contents of
+dataset directories linked to the server's data disk and preserves symlinks
+inside those directories.
 
-| Этап | Флаг | Где лежит результат |
+| Stage | Completion marker | Result location |
 |---|---|---|
 | `index` | `index/.done` | `index/` |
-| `infer` | `answers/.done` | `answers/<номер>.json` с ответом, дополнительными данными и временем запроса |
-| `evaluate` | `evals/.done` | `evals/<номер>.json` с вердиктом по рубрике |
+| `infer` | `answers/.done` | `answers/<i>.json` with the answer, extra data, and request timing |
+| `evaluate` | `evals/.done` | `evals/<i>.json` with the rubric verdict |
 
-В штатном запуске CLI записывает рядом с `index/` файлы `index.log` и
-`index_timing.json`. JSON содержит `started_at` и `finished_at` в UTC и
-`status` запроса индексации. Для каждого обработанного вопроса CLI пишет
-`answers/<номер>/infer.log`. В логах сохраняются вывод движка за время
-запроса и итог запроса на стороне CLI. Повторный запрос обновляет только
-свой лог. При ручном запуске CLI передайте `index --run-dir <каталог>`.
-Вывод движка включается при запуске через `runs/common.sh`.
+In a normal run, the CLI writes `index.log` and `index_timing.json` next to
+`index/`. The JSON contains UTC `started_at` and `finished_at` timestamps
+and the indexing request's `status`. For each processed question, the CLI
+writes `answers/<i>/infer.log`. Logs capture engine output during the
+request and the outcome as seen by the CLI. Repeating a request updates only
+its own log. When running the CLI manually, pass `index --run-dir <directory>`.
+Launching through `runs/common.sh` enables engine output capture.
 
-Для прогона с `use_index.txt` проверяйте `index/.done` у каждого владельца
-из этого файла. У `INDEX_ONLY=1` достаточно своего `index/.done`.
-Остальным конфигам для завершения нужны также `answers/.done` и `evals/.done`.
+For a run with `use_index.txt`, check `index/.done` for every owner listed in
+the file. For `INDEX_ONLY=1`, the run's own `index/.done` is sufficient. Other
+configs also need `answers/.done` and `evals/.done` to count as complete.
 
-Запускайте [дашборд](natural_rag/dashboard/README.md) из корня проекта
-командой `python -m natural_rag.dashboard --dataset bl_medium`.
-При запросе сводки он заново просматривает только `generated/<датасет>/`.
-Для индексации достаточно каталога прогона с артефактами индексации.
-Отсутствие `index/.done` означает, что завершение не подтверждено.
-В таблицу качества попадают файлы ответов при наличии `answers/.done`
-и вердикты при наличии `evals/.done`. Без исходного ответа дашборд
-может показать текст из оценки. Номера вопросов сохраняются с нуля.
-При обновлении страницы меняются данные прогонов. Для перечитывания
-вопросов и правил перезапустите сервер.
+Start the [dashboard](natural_rag/dashboard/README.md) from the project root
+with `python -m natural_rag.dashboard --dataset bl_medium`. Each summary
+request rescans only `generated/<dataset>/`. The indexing view can show a run
+as soon as its directory has indexing artifacts. Completion requires an
+`index/.done` marker. The quality table includes answer files when
+`answers/.done` exists and verdicts when `evals/.done` exists. The dashboard
+can show answer text from the evaluation when the original answer is missing.
+Question numbers remain zero-based. Refresh the page to reload run data.
+Restart the server to reload questions and rubrics.
 
-Интерфейс Vue находится в `natural_rag/dashboard/frontend/`.
-После изменений запустите `npm --prefix natural_rag/dashboard/frontend run build`
-и тесты фронтенда. Коммитьте обновлённый `dashboard/static/` вместе с исходниками.
+The Vue interface lives in `natural_rag/dashboard/frontend/`. After frontend
+changes, run `npm --prefix natural_rag/dashboard/frontend run build` and the
+frontend tests. Commit updated `dashboard/static/` files with the sources.
 
-Флаг относится к последнему успешному запуску своей стадии. После пересборки
-индекса выполните `infer` для всех вопросов и заново запустите `evaluate`,
-чтобы вердикты соответствовали новым ответам.
+A marker corresponds to the stage's last successful run. After rebuilding an
+index, run `infer` for all questions and rerun `evaluate` so the verdicts
+reflect the new answers.
 
-### Кэши при точечном пересчёте готовых результатов
+### Cache invalidation for individual results
 
-После записи исправленных файлов и до обновления дашборда удалите кэши
-из `generated/<датасет>/<конфиг>/` на каждой машине, где заменили результаты.
-Если пересчёт или копирование сохраняет прежний `mtime` флага `.done`,
-применяйте эти правила даже при замене одного вопроса.
+After writing corrected files and before refreshing the dashboard, delete the
+caches from `generated/<dataset>/<config>/` on each machine where you replaced
+results. If recomputing or copying results preserves the `.done` marker's
+`mtime`, follow these rules even if you replaced only one question.
 
-| Что заменили, добавили или удалили вручную | Какие файлы удалить, если они есть |
+| Files manually replaced, added, or removed | Cache files to delete if present |
 |---|---|
-| `answers/i.json` или архивы `requests/infer/i/raw/` | `dashboard_summary.json` и `infer_ttft.json` |
-| Только `answers/i/infer.log` | `dashboard_summary.json` |
-| Только `evals/i.json` или архивы `requests/evaluate/i/raw/` | `dashboard_summary.json` |
+| `answers/i.json` or archives under `requests/infer/i/raw/` | `dashboard_summary.json` and `infer_ttft.json` |
+| Only `answers/i/infer.log` | `dashboard_summary.json` |
+| Only `evals/i.json` or archives under `requests/evaluate/i/raw/` | `dashboard_summary.json` |
 
-При изменении текста ответа пересчитайте и его оценку. Если изменили обе
-стадии, удалите оба кэша после завершения всех правок. `index_ttft.json`
-и `graph_stats.json` для этих изменений оставьте на месте.
-При штатном перезапуске с новым временем соответствующего `.done` сводка
-обновляется автоматически. При прежнем `answers/.done` и том же наборе
-ответов таблица Timings читает готовый `infer_ttft.json` без проверки архивов.
-При новом `answers/.done` она проверяет времена ответа, имя, размер
-и время изменения последнего архива. Если при замене эти признаки могли
-сохраниться, удалите `infer_ttft.json` даже при новом `answers/.done`.
+If you change an answer's text, re-evaluate it. If you change both stages,
+delete both caches after all edits. Keep `index_ttft.json` and
+`graph_stats.json` for these changes. On a normal rerun, an updated
+`.done` timestamp refreshes the summary automatically. With the same
+`answers/.done` timestamp and set of answers, the Timings table uses
+`infer_ttft.json` directly without checking the archives. With a new
+`answers/.done` timestamp, it checks answer times and the name, size, and
+modification time of the last archive. If replacing results may have
+preserved those attributes, delete `infer_ttft.json` even with a new
+`answers/.done` timestamp.
 
-## Бенчмарки
+## Benchmarks
 
-Реестр — `natural_rag/datasets/benchmarks.py` (имя → путь, язык, количества,
-флаги). Таблицу выводит `python -m natural_rag.datasets.benchmarks`. Загрузка датасета:
-`RAGDataset.load_from_dir(path)` — YAML-каталог с `corpus_info.yaml`,
-`questions.yaml` и `docs/`.
+The registry lives in `natural_rag/datasets/benchmarks.py`. It maps names to
+paths, languages, counts, and flags. Run
+`python -m natural_rag.datasets.benchmarks` to print the table.
+`RAGDataset.load_from_dir(path)` loads a YAML dataset directory containing
+`corpus_info.yaml`, `questions.yaml`, and `docs/`.
 
-## Установка
+## Installation
 
-Python ≥3.12. Корневой `uv sync --locked` ставит HTTP-клиент, работу с
-датасетами и дашборд. Extras `judge` и `notebooks` устанавливаются по задаче.
-Для запуска дашборда Node.js не нужен.
+Use Python 3.12 or later. Run `uv sync --locked` from the repository root to
+install support for the HTTP client, datasets, and dashboard. Add the `judge`
+and `notebooks` extras as needed. The dashboard runs without Node.js.
 
-На VPS общий кэш uv находится в `/home/oleg/.cache/uv`. В файловой песочнице
-Codex он доступен только для чтения. Если команда использует этот кэш
-(`uv sync`, `uv run`, `uv python list --only-installed`), запускайте её сразу
-с `sandbox_permissions: "require_escalated"`. Даже при `--offline` uv
-создаёт временные файлы и блокировки в кэше. Если все зависимости уже в кэше,
-используйте `--offline`, чтобы не обращаться к сети.
+On the VPS, the shared uv cache is at `/home/oleg/.cache/uv`. It is read-only
+in the Codex filesystem sandbox. Run commands that use it, such as `uv sync`,
+`uv run`, and `uv python list --only-installed`, with
+`sandbox_permissions: "require_escalated"` from the start. uv creates
+temporary files and locks in the cache even with `--offline`. When all
+dependencies are already cached, use `--offline` to avoid network access.
 
-Держите окружения движков отдельно. У HTTP-серверов собственные lock-файлы,
-инструкции по запуску лежат в README движков. При прямом запуске
-`serve.py` в отдельном окружении добавьте корень репозитория в `PYTHONPATH`.
-Для Docker передавайте `--build-context rest_api_rag=./natural_rag/rest_api_rag`.
+Keep engine environments separate. The HTTP servers have their own lock files,
+and the engine READMEs provide launch instructions. When running `serve.py`
+directly in a separate environment, add the repository root to `PYTHONPATH`.
+For Docker, pass `--build-context rest_api_rag=./natural_rag/rest_api_rag`.
 
-## Нормы работы
+## Working practices
 
-- **Перед длинным прогоном**: назвать цену в GPU-часах и риск; смоук на
-  bl_tiny обязателен.
-- **Preflight до платных ответов**: сначала проверить бандл/индекс и префиксы
-  без API, затем подобрать безопасный hop depth, затем запускать генерацию.
-  Порядок и команды ищите в документации используемого движка.
-- **CRLF**: `.gitattributes` держит LF для `*.sh`.
-- **Ответственный LLM-ответчик один на все движки** (gpt-4o-mini),
-  судья — anthropic/claude-haiku-5.5 (reasoning medium): так изолируется качество
-  построения графа.
-- **Проверки кода без счёта**: `python -m unittest discover -s tests/smoke`.
-  Smoke-тесты поднимают локальные HTTP-серверы на `127.0.0.1`. В сетевой
-  песочнице Codex запускайте эту команду сразу с
-  `sandbox_permissions: "require_escalated"`, иначе открытие сокета может
-  завершиться с `PermissionError: [Errno 1] Operation not permitted`.
+- **Long runs** require stating the cost in GPU-hours and the risk beforehand
+  and running a smoke test on `bl_tiny`.
+- **Preflight for paid answer generation** starts by checking the bundle or
+  index and prefixes without API calls. Then choose a safe hop depth before
+  starting generation. See the engine documentation for the procedure and
+  commands.
+- **Line endings** stay LF for `*.sh` through `.gitattributes`.
+- **Model selection** uses one LLM to answer questions across all engines
+  (gpt-4o-mini) and anthropic/claude-haiku-5.5 (medium reasoning) as the judge.
+  This isolates differences in graph construction quality.
+- **Code checks without API charges** use
+  `python -m unittest discover -s tests/smoke`. The smoke tests start local
+  HTTP servers on `127.0.0.1`. In the Codex network sandbox, run the command
+  with `sandbox_permissions: "require_escalated"` from the start to avoid
+  `PermissionError: [Errno 1] Operation not permitted` when opening a socket.

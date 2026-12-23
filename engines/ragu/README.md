@@ -80,7 +80,7 @@ requires recorded decision model probabilities. See the
 
 Search an existing index with the same embedding model used to build it.
 The [local RAGU config](configs/ragu_local_30k.sh) starts
-`gte-multilingual-base` through the [model proxy](../../AGENTS.md#http-прокси-моделей-и-логи).
+`gte-multilingual-base` through the [model proxy](../../AGENTS.md#http-model-proxy-and-logs).
 
 If the embedding service runs separately on port 8002, pass these settings
 to the server.
