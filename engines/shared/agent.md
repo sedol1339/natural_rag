@@ -46,6 +46,7 @@ stop_rest_api
 | agent_bash_tools | bash, Qwen без thinking, первый вызов инструмента обязателен |
 | agent_dense_bash_tools | как agent_bash_tools, с топ-10 чанков Dense до первого вызова Bash |
 | agent_comb_bash_thinking_bm25 | Dense + BM25 с реранкингом, Bash и search, thinking включён, tool_choice=auto |
+| agent_qwen4_comb_bash_thinking_bm25 | Та же схема с локальной Qwen4 FP8, thinking high и лимитом 4096 токенов на шаг. Для Qwen4 по умолчанию выделяется 85% VRAM. |
 | [agent_comb_rocsub_bash_thinking_bm25](configs/agent_comb_rocsub_bash_thinking_bm25.sh) | как agent_comb_bash_thinking_bm25, с итоговыми документами ROCsub и введением перед результатами поиска |
 | [agent_comb_bash_thinking_plus_bm25](configs/agent_comb_bash_thinking_plus_bm25.sh) | как agent_comb_bash_thinking_bm25, с расширенным системным промптом для проверки источников и полноты ответа (`--thorough-search`) |
 | agent_comb_bash_tools | как agent_bash_tools, с топ-10 чанков Dense + BM25 после реранкинга |
@@ -95,8 +96,8 @@ stop_rest_api
 
 Для нового варианта создайте файл в `configs/` по образцу
 [agent_dense_bash_tools_roc.sh](configs/agent_dense_bash_tools_roc.sh).
-Первый аргумент `run_agent_api` выбирает локальный пресет Qwen (`thinking`
-или `tools`) либо содержит полный ID модели OpenRouter. По умолчанию доступен
+Первый аргумент `run_agent_api` выбирает локальную Qwen3.6 (`thinking`
+или `tools`), локальную `Qwen4-35B-A3B` с thinking либо содержит полный ID модели OpenRouter. По умолчанию доступен
 Bash. Флаг `--tools` принимает список инструментов через запятую.
 `--dense-top-k N` подключает эмбеддер, `--guide-dir /llms` подключает введение,
 `--guide-dir /roc --roc` добавляет введение и сводки. Прочие флаги передаются серверу.

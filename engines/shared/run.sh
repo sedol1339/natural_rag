@@ -9,6 +9,7 @@ run_agent_api() {
     thinking|tools)
       serve_models vllm "Qwen3.6-35B-A3B-BF16-$model" || return
       model=Qwen3.6-35B-A3B ;;
+    Qwen4-35B-A3B) serve_models vllm "$model-FP8-thinking" || return ;;
     *) serve_models openrouter "$model" || return ;;
   esac
   while (( $# )); do
@@ -34,7 +35,10 @@ run_agent_api() {
 run_longcontext_api() {
   local model=$1 position=$2
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
-  serve_models openrouter "$model" || return
+  case $model in
+    Qwen4-35B-A3B) serve_models vllm "$model-FP8" || return ;;
+    *) serve_models openrouter "$model" || return ;;
+  esac
   start_engine --adapter longcontext --llm-model "$model" --openai-base-url "$LLM_PROXY_URL/v1" \
     --guide-dir /llms --question-position "$position"
 }

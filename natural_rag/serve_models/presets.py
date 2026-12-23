@@ -30,8 +30,8 @@ def qwen_args(*, thinking=False, tools=False):
     return args
 
 
-def qwen4_args():
-    return [
+def qwen4_args(*, thinking=False):
+    args = [
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.94",
         "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "1048576",
         "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
@@ -39,9 +39,14 @@ def qwen4_args():
         "--enable-prefix-caching", "--enable-prompt-tokens-details",
         "--engram-config", '{"cpu_offload":true}',
         "--disable-flashinfer-autotune", "--reasoning-parser", "qwen4",
-        "--default-chat-template-kwargs", '{"reasoning_effort":"off","enable_thinking":false}',
+        "--default-chat-template-kwargs",
+        '{"reasoning_effort":"high","enable_thinking":true}' if thinking
+        else '{"reasoning_effort":"off","enable_thinking":false}',
         "--trust-remote-code",
     ]
+    if thinking:
+        args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "qwen4"])
+    return args
 
 
 def gte_args():
@@ -81,6 +86,10 @@ PRESETS = {
     ("vllm", "Qwen4-35B-A3B-FP8"): Preset(
         model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
         args=qwen4_args, qwen4=True,
+    ),
+    ("vllm", "Qwen4-35B-A3B-FP8-thinking"): Preset(
+        model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
+        args=lambda: qwen4_args(thinking=True), qwen4=True,
     ),
     ("vllm", "Qwen3.6-35B-A3B-BF16"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000, args=qwen_args,

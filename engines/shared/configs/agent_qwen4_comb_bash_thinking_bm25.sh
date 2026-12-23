@@ -1,6 +1,6 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_qwen4_comb_bash_thinking_bm25
-CONFIG_DESCRIPTION='Model (inference): Qwen4-35B-A3B via OpenRouter
+CONFIG_DESCRIPTION='Model (inference): Qwen4-35B-A3B FP8 via local vLLM
 Model (rerank): Qwen3-Reranker-0.6B
 Model (embeddings): gte-multilingual-base
 Inference:
@@ -10,5 +10,6 @@ Inference:
 USE_INDEX=(plain:/index dense_512:/dense bm25:/bm25)
 
 run_rest_api() {
-  run_agent_api qwen/qwen4-35b-a3b --max-completion-tokens 4096 --bm25-search --dense-top-k 10 --bm25-dir /bm25 --rerank-model Qwen3-Reranker-0.6B
+  local LLM_GPU_MEMORY_UTILIZATION=${LLM_GPU_MEMORY_UTILIZATION:-0.85}
+  run_agent_api Qwen4-35B-A3B --max-completion-tokens 4096 --bm25-search --dense-top-k 10 --bm25-dir /bm25 --rerank-model Qwen3-Reranker-0.6B
 }

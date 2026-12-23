@@ -50,6 +50,16 @@ class PresetTest(unittest.TestCase):
         self.assertEqual(args[args.index("--engram-config") + 1], '{"cpu_offload":true}')
         self.assertIn("--enable-prefix-caching", args)
         self.assertNotIn("--speculative-config", args)
+        self.assertNotIn("--enable-auto-tool-choice", args)
+        self.assertIn('{"reasoning_effort":"off","enable_thinking":false}', args)
+        agent = resolve_model("vllm", name + "-thinking", 8100)
+        self.assertEqual(agent["model"], model["model"])
+        self.assertEqual(agent["path"], model["path"])
+        self.assertTrue(agent["qwen4"])
+        tools = agent["args"]
+        self.assertIn('{"reasoning_effort":"high","enable_thinking":true}', tools)
+        self.assertIn("--enable-auto-tool-choice", tools)
+        self.assertEqual(tools[tools.index("--tool-call-parser") + 1], "qwen4")
         os.environ["LLM_CONTEXT_SIZE"] = "620000"
         self.assertIn("620000", resolve_model("vllm", name, 8100)["args"])
 

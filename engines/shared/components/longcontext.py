@@ -57,7 +57,7 @@ class LongContextServer(EngineServer):
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "user", "content": self.prompt(question)}],
-                extra_body={"plugins": [{"id": "web", "enabled": False}]},
+                extra_body={"plugins": [{"id": "web", "enabled": False}]} if "/" in self.model else None,
             )
         except OpenAIError as exc:
             raise APIError(502, f"Chat completion failed ({type(exc).__name__})") from exc
