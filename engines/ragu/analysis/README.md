@@ -1,16 +1,16 @@
-# Диагностика сохранённого индекса RAGU
+# Diagnosing a saved RAGU index
 
-## Визуализация графа эксперимента
+## Visualizing the experiment graph
 
-`render_graph.py` читает `index/storage/knowledge_graph.gml` и строит SVG
-с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от числа соседей.
-Подписи видны у самых связных узлов. Названия всех сущностей и типы отношений
-доступны при наведении. Параллельные отношения между одной парой узлов
-объединяются в одну стрелку с перечислением типов отношений. `--labels`
-управляет числом подписей.
+`render_graph.py` reads `index/storage/knowledge_graph.gml` and renders an
+SVG using the Graphviz force-directed layout (`sfdp`). Node size depends on
+the number of neighbors. The most connected nodes have visible labels.
+Hover to see any entity name or relationship type. Parallel relationships
+between a pair of nodes are merged into one arrow that lists the
+relationship types. Use `--labels` to control the number of labels.
 
-Для запуска нужны NetworkX (входит в зависимости окружения RAGU) и Graphviz.
-Команды выполняются из корня репозитория.
+The script requires NetworkX, included in the RAGU environment, and
+Graphviz. Run the commands from the repository root.
 
 ```bash
 sudo apt-get install graphviz
@@ -18,5 +18,5 @@ engines/ragu/.venv/bin/python engines/ragu/analysis/render_graph.py \
   --index-dir generated/bl_medium/ragu_local_30k/index
 ```
 
-Результат по умолчанию сохраняется в `graph.svg` рядом с `index/`.
-Другой путь можно задать через `--output`.
+By default, the script saves the result as `graph.svg` next to `index/`.
+Use `--output` to choose another path.

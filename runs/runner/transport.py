@@ -139,7 +139,7 @@ class Remote:
         try:
             proc = sp.run([*self.ssh, self.target, cmd], input=data, capture_output=True, timeout=45)
         except sp.TimeoutExpired as exc:
-            raise Offline("Таймаут SSH") from exc
+            raise Offline("SSH connection timed out") from exc
         if proc.returncode:
             error = Offline if proc.returncode == 255 else RuntimeError
             raise error(proc.stderr.decode(errors="replace").strip() or f"ssh: {proc.returncode}")
@@ -152,13 +152,13 @@ class Remote:
         try:
             self.command(STOP, job["token"] + ("-index" if index else ""))
         except RuntimeError as exc:
-            raise Offline(f"Не удалось подтвердить остановку запуска: {exc}") from exc
+            raise Offline(f"Could not confirm that the run stopped: {exc}") from exc
 
     def inventory(self):
         probe = """
             set -e
             cd "$HOME/workdir/natural_rag"
-            flock -n .git/ya.lock true || { echo "Сервер занят другим запуском или ya" >&2; exit 1; }
+            flock -n .git/ya.lock true || { echo "The server is busy with another run or ya" >&2; exit 1; }
             python3 -c "$1"
         """
         return json.loads(self.command(probe, INVENTORY))
@@ -170,7 +170,7 @@ class Remote:
         for name, digest in dependencies(job):
             source = checked_path(queue.generated, dataset, name)
             if not input_ready(source) or fingerprint(source) != digest:
-                raise RuntimeError(f"Входной индекс {name} на VPS изменился")
+                raise RuntimeError(f"Input index {name} has changed on the VPS")
             if ready.get(f"{dataset}/{name}") != digest:
                 # rsync -R preserves only the path following /./
                 sources.append(f"{source.parent}/./{name}/index")
@@ -181,15 +181,15 @@ class Remote:
         cmd = ["rsync", "-aR", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                *sources, f"{self.target}:{staging}/"]
         with queue.log(job).open("a") as log:
-            print("Передаю входные индексы с VPS на A100:", *sources, file=log, flush=True)
+            print("Copying input indexes from the VPS to the A100:", *sources, file=log, flush=True)
             if code := run_process(queue, job, cmd, stdout=log):
-                raise RuntimeError(f"Передача входных индексов: rsync, код {code}")
+                raise RuntimeError(f"Input index transfer failed: rsync exited with code {code}")
 
     def upload_index(self, queue, job):
         source = checked_path(queue.generated, job["dataset"], job["config"])
         index = source / "index"
         if not flags(source)[0] or (source / "requests").is_symlink():
-            raise RuntimeError("Индекс с VPS недоступен")
+            raise RuntimeError("The index from the VPS is unavailable")
         staging = f"workdir/natural_rag/generated/{job['dataset']}/.runner-incoming/{job['token']}"
         if job["base"]:
             # The worker already has all verified owners. Resume old link-based runs
@@ -198,7 +198,7 @@ class Remote:
                          staging, *bases(job["base"]))
             return
         if index.is_symlink() or owners(source):
-            raise RuntimeError("Неизвестный общий индекс")
+            raise RuntimeError("Unknown shared index")
         self.command('mkdir -p -- "$1"', staging)
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                "--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
@@ -206,9 +206,9 @@ class Remote:
                "--exclude=/dashboard_summary.json",
                str(source) + "/", f"{self.target}:{staging}/"]
         with queue.log(job).open("a") as log:
-            print("Передаю сохранённый индекс с VPS на A100", file=log, flush=True)
+            print("Copying the saved index from the VPS to the A100", file=log, flush=True)
             if code := run_process(queue, job, cmd, stdout=log):
-                raise RuntimeError(f"Передача индекса: rsync, код {code}")
+                raise RuntimeError(f"Index transfer failed: rsync exited with code {code}")
 
     def follow(self, queue, job, *, index_only=False):
         log = queue.log(job)
@@ -226,7 +226,7 @@ class Remote:
             if header == b"missing":
                 launch_stage = "infer" if phase == "continue" else "deploy"
                 if offset.exists() or job["stage"] != launch_stage:
-                    raise RuntimeError("На A100 отсутствует состояние запуска. Повторный запуск запрещён")
+                    raise RuntimeError("Run state is missing on the A100. This run cannot be restarted")
                 inputs = active_inputs(job)
                 if inputs and phase != "continue":
                     self.upload_inputs(queue, job)
@@ -244,7 +244,7 @@ class Remote:
                 details = [f"{details[0]}/{BENCHMARKS[job['dataset']].questions}"]
             queue.progress[job["id"]] = " ".join(details) if status == "running" else ""
             if stage not in STAGES[:-2]:
-                raise RuntimeError("Неизвестный этап на A100")
+                raise RuntimeError("Unknown stage on the A100")
             if phase == "continue":
                 stage = "infer"
             if stage != job["stage"] and job["stage"] not in ("copy_index", "copy"):
@@ -261,9 +261,9 @@ class Remote:
             if status == "0":
                 return int(size)
             if status == "lost":
-                raise RuntimeError("Служба A100 остановилась без кода выхода. Проверьте блокировку и журнал systemd")
+                raise RuntimeError("The A100 service stopped without recording an exit code. Check the lock and the systemd journal")
             if status != "running":
-                raise RuntimeError(f"Этап {stage} завершился с кодом {status}")
+                raise RuntimeError(f"Stage {stage} exited with code {status}")
             time.sleep(4)
 
     def transfer(self, queue, job, size, *, index_only=False):
@@ -284,7 +284,7 @@ class Remote:
         # any engine files updated on shutdown, e.g. SQLite journals.
         reuse = not index_only and index_ready
         if not reuse and size - partial > shutil.disk_usage(root).free:
-            raise RuntimeError(f"Недостаточно места на VPS, требуется {size} байт")
+            raise RuntimeError(f"Insufficient space on the VPS. Required: {size} bytes")
         path = f"workdir/natural_rag/generated/{dataset}/{name}/"
         cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                *(["--link-dest=" + str(dest.resolve())] if reuse else []),
@@ -297,7 +297,7 @@ class Remote:
                 if not code:
                     break
                 if attempt == 2:
-                    raise RuntimeError(f"rsync: код {code}")
+                    raise RuntimeError(f"rsync exited with code {code}")
                 time.sleep(5)
         with queue.running(job):
             previous = publish(incoming, dest, job, index_only=index_only)
@@ -308,44 +308,44 @@ class Remote:
 def clear_previous(queue, job):
     dest = checked_path(queue.generated, job["dataset"], job["config"])
     if (flags(dest)[0] if job["index_only"] else all(flags(dest))) and not job["confirmed"]:
-        raise RuntimeError("На VPS уже есть готовый результат")
+        raise RuntimeError("A completed result already exists on the VPS")
     queue.clear_dependents(job)
     if not dest.exists():
         return
     with queue.log(job).open("a") as out:
-        print(f"Удаляю прежний результат на VPS: {dest}", file=out)
+        print(f"Removing the previous result on the VPS: {dest}", file=out)
     shutil.rmtree(dest)
 
 
 def publish(incoming, dest, job, *, index_only=False):
     """Return the old directory for cleanup outside the queue transaction."""
     if (incoming / ".runner-id").read_text().strip() != job["token"]:
-        raise RuntimeError("На A100 результаты другого запуска")
+        raise RuntimeError("The results on the A100 belong to a different run")
     if job["base"]:
         if (owners(incoming) != bases(job["base"]) or (incoming / "index").exists()
                 or (incoming / "index").is_symlink()):
-            raise RuntimeError("Неверный список общих индексов")
+            raise RuntimeError("Invalid list of shared indexes")
         for name, digest in dependencies(job):
             base = dest.parent / name
             if (not (base / "index/.done").is_file() or (base / "index").is_symlink()
                     or fingerprint(base) != digest):
-                raise RuntimeError(f"Общий индекс {name} изменился")
+                raise RuntimeError(f"Shared index {name} has changed")
     elif owners(incoming) or (incoming / "index").is_symlink() or not flags(incoming)[0]:
-        raise RuntimeError("Не получен готовый индекс")
+        raise RuntimeError("No completed index was received")
     if dest.is_symlink() or (incoming / "answers").is_symlink():
-        raise RuntimeError("Небезопасный путь к результату")
+        raise RuntimeError("Unsafe result path")
     if index_only:
         if (incoming / "answers").exists() or (incoming / "evals").exists():
-            raise RuntimeError("В копии индекса обнаружены ответы или оценки")
+            raise RuntimeError("The index copy contains answers or evaluations")
     elif not flags(incoming)[1]:
-        raise RuntimeError("Копирование ответов не подтверждено")
+        raise RuntimeError("The answer copy could not be verified")
     if not dest.exists():
         incoming.rename(dest)
         return
     marker = dest / ".runner-id"
     same_run = marker.is_file() and marker.read_text().strip() == job["token"]
     if index_only or flags(dest)[1] or (job["start_at"] != "infer" and not same_run):
-        raise RuntimeError("Во время прогона на VPS появился другой результат")
+        raise RuntimeError("A different result appeared on the VPS during the run")
     previous = incoming.with_name(job["token"] + ".previous")
     dest.rename(previous)
     try:

@@ -1,17 +1,19 @@
-# Диагностика сохранённого индекса Wikontic
+# Diagnosing a saved Wikontic index
 
-## Визуализация графа эксперимента
+## Visualizing the experiment graph
 
-`render_graph.py` читает триплеты по namespace из `index/manifest.json` и
-строит SVG с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от числа
-соседей. Подписи видны у самых связных узлов. Названия всех сущностей и
-типы отношений доступны при наведении. Параллельные отношения между одной
-парой узлов объединяются в одну стрелку с перечислением типов отношений.
-`--labels` управляет числом подписей. Оформление SVG общее с RAGU и FastGraphRAG.
+`render_graph.py` reads triplets from the namespace in
+`index/manifest.json` and renders an SVG using the Graphviz force-directed
+layout (`sfdp`). Node size depends on the number of neighbors. The most
+connected nodes have visible labels. Hover to see any entity name or
+relationship type. Parallel relationships between a pair of nodes are
+merged into one arrow that lists the relationship types. Use `--labels`
+to control the number of labels. The SVG uses the same styling as RAGU
+and FastGraphRAG.
 
-Для работающей базы укажите `--qdrant-url` или `WIKONTIC_QDRANT_URL`.
-Для сохранённой базы остановите контейнер, чтобы хранилище открывал один процесс,
-и укажите бинарник той же версии Qdrant, с которой создан индекс.
+For a running database, set `--qdrant-url` or `WIKONTIC_QDRANT_URL`.
+For a saved database, stop the container so only one process opens the
+storage, and use the same Qdrant binary version that created the index.
 
 ```bash
 python engines/wikontic/analysis/render_graph.py \
@@ -19,24 +21,25 @@ python engines/wikontic/analysis/render_graph.py \
   --qdrant-bin /path/to/qdrant
 ```
 
-Результат по умолчанию сохраняется в `graph.svg` рядом с `index/`.
+By default, the result is saved as `graph.svg` next to `index/`.
 
-## Проверки индекса
+## Index checks
 
-Подготовьте бандл с манифестом и хранилищем Qdrant. Команды выполняйте из
-корня проекта в Bash на Ubuntu. Для каждого бандла
-повторяйте эти проверки до первого платного запроса.
+Prepare a bundle with a manifest and Qdrant storage. Run the commands
+from the repository root in Bash on Ubuntu. Repeat these checks for each
+bundle before making the first paid request.
 
-## Подготовка
+## Preparation
 
-В отдельном окружении для диагностики установите зависимости. Возьмите ту же ревизию
-Contriever, что использовалась для индексации. Другая версия может изменить
-поиск без видимой ошибки. Пример предполагает копию весов в `models/contriever`.
+Install the diagnostic dependencies in a separate environment. Use the same
+Contriever revision as at indexing time, since a different version can
+silently change retrieval. The example assumes a copy of the weights at
+`models/contriever`.
 
 ```bash
 python -m pip install -e . -r engines/wikontic/analysis/requirements.txt tiktoken
 export HF_MODEL_PATH="$PWD/models/contriever"
-export WIKONTIC_DEVICE=cuda  # или cpu
+export WIKONTIC_DEVICE=cuda  # or cpu
 export QDRANT_BIN="$PWD/qdrant"
 curl -fLO https://github.com/qdrant/qdrant/releases/download/v1.18.3/qdrant-x86_64-unknown-linux-musl.tar.gz
 tar xzf qdrant-x86_64-unknown-linux-musl.tar.gz
@@ -44,62 +47,66 @@ chmod +x "$QDRANT_BIN"
 "$QDRANT_BIN" --version
 ```
 
-Скрипты сами запускают и останавливают Qdrant. Не открывайте одно хранилище
-двумя процессами. Если бандл упакован, распакуйте его в отдельный каталог.
+The scripts start and stop Qdrant themselves. Use only one process per
+storage directory. If the bundle is archived, extract it to a separate
+directory.
 
 ```bash
-bundle="${BUNDLE_DIR:?Укажите путь к распакованному бандлу}"
+bundle="${BUNDLE_DIR:?Set the path to the extracted bundle}"
 analysis_dir=engines/wikontic/analysis
 ```
 
-## 1. Проверить граф
+## 1. Validate the graph
 
 ```bash
 python "$analysis_dir/validate_index.py" --bundle "$bundle"
 ```
 
-При ненулевом коде остановитесь. Проверьте `manifest.json`, каталог
-`qdrant_storage/<RUN_ID>/`, лог `validate_qdrant.log` и покрытие справочников.
-Даже при `failures=0` у графа может отсутствовать часть `entity_aliases`.
+Stop if the command exits with a nonzero status. Check `manifest.json`,
+the `qdrant_storage/<RUN_ID>/` directory, the `validate_qdrant.log` file,
+and lookup coverage. The graph can still be missing some `entity_aliases`
+with `failures=0`.
 
-Если потеряны именно алиасы, оцените объём восстановления на копии бандла.
+If aliases are missing, estimate the scope of the recovery on a copy
+of the bundle.
 
 ```bash
 python engines/wikontic/extensions/backfill_entity_aliases.py --bundle "$bundle" --dry-run
 ```
 
-Без `--dry-run` скрипт изменяет индекс. Он добавляет имена сущностей из триплетов
-как собственные алиасы. Так нельзя восстановить утраченные варианты написания.
-Отметьте восстановление в отчёте и повторите валидацию.
+Omitting `--dry-run` modifies the index. The script adds entity names from
+triplets as their own aliases. Lost spelling variants remain unrecoverable
+with this method. Record the recovery in the report and rerun validation.
 
-## 2. Подобрать глубину обхода
+## 2. Choose a hop depth
 
 ```bash
 python "$analysis_dir/measure_hop_depth.py" --bundle "$bundle"
 ```
 
-Обычный режим включает в промпт все достигнутые триплеты. Увеличение глубины на общем графе может исчерпать окно модели. Проверьте
-столбец `ХАБ` вместе с p90 для разных размеров начальной группы сущностей.
-Например, в одном прогоне на глубине 2 один узел `cancer` дал 116 007 токенов.
+The default mode includes every reached triplet in the prompt. A greater
+depth on a shared graph can exhaust the model's context window. Check the
+`HUB` column and p90 at different seed set sizes. In one run at depth 2,
+for example, a single node named `cancer` yielded 116,007 tokens.
 
-Скрипт оставляет 16 384 из 128 000 токенов под ответ. Сверьте бюджет со своей
-моделью. Если ни одна глубина не прошла проверку, скрипт всё равно предлагает
-глубину 1. При превышении бюджета на первом шаге остановитесь.
+The script reserves 16,384 of 128,000 tokens for the answer. Check the
+budget against your model. If every depth fails the check, the script
+still suggests depth 1. Stop if the first hop already exceeds the budget.
 
-## Прогон датасета
+## Running the dataset
 
-Запустите [HTTP-сервер Wikontic](../README.md) с HTTP-манифестом и
-соответствующим Qdrant storage. Для старого бандла без HTTP-манифеста
-соберите индекс из исходного датасета через `natural_rag index`.
-Проверьте `ready` в `GET /v1/health` и укажите глубину из результатов
-диагностики в JSON-параметрах запроса.
+Start the [Wikontic HTTP server](../README.md) with the HTTP manifest and
+matching Qdrant storage. For an older bundle without an HTTP manifest,
+build the index from the original dataset using `natural_rag index`.
+Check that `GET /v1/health` returns `ready` and pass the measured hop
+depth in the JSON request parameters.
 
 ```bash
 python -m natural_rag infer --url http://127.0.0.1:8080 \
-  --dataset-path "${DATASET_PATH:?Укажите путь к исходному датасету}" \
-  --answers-dir "${ANSWERS_DIR:?Укажите каталог ответов}" \
-  --params "{\"hop_depth\":${HOP_DEPTH:?Укажите проверенную глубину},\"debug\":true}"
+  --dataset-path "${DATASET_PATH:?Set the path to the source dataset}" \
+  --answers-dir "${ANSWERS_DIR:?Set the answers directory}" \
+  --params "{\"hop_depth\":${HOP_DEPTH:?Set the validated hop depth},\"debug\":true}"
 ```
 
-Для оценки используйте `natural_rag evaluate` с тем же датасетом
-и каталогом ответов. При смене глубины задайте новый `--answers-dir`.
+For evaluation, run `natural_rag evaluate` with the same dataset and
+answers directory. Set a new `--answers-dir` when changing the depth.

@@ -1,4 +1,4 @@
-# Подключайте через source после runs/common.sh и runs/set_paths.sh.
+# Source this script after runs/common.sh and runs/set_paths.sh.
 
 JUDGE_MODEL_NAME=anthropic/claude-haiku-5.5
 serve_models openrouter "$JUDGE_MODEL_NAME" || return

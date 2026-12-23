@@ -89,21 +89,21 @@ class IndexModesTest(unittest.TestCase):
             (self.dataset / name).rename(self.dataset / (name + "_removed"))
         self.launch(DERIVED, start="infer")
         self.assertEqual((self.root / "events").read_text().splitlines(), ["index", "stop", "infer", "stop"])
-        self.launch(DERIVED, error="Нет готового индекса")
+        self.launch(DERIVED, error="No completed index")
 
     def test_invalid_build_stops_before_docker(self):
         self.launch("REPLACE_INDEX=1", error="REPLACE_INDEX")
         self.launch(INPUTS + "\nREPLACE_INDEX=2", error="REPLACE_INDEX")
-        self.launch(DERIVED.replace("/roc", "/output"), error="Некорректный USE_INDEX")
+        self.launch(DERIVED.replace("/roc", "/output"), error="Invalid USE_INDEX")
         (self.dataset / "roc/index/.done").unlink()
-        self.launch(DERIVED, error="Нет готового индекса")
+        self.launch(DERIVED, error="No completed index")
         self.assertFalse((self.root / "containers").exists())
         self.assertFalse(self.output.exists())
 
     def test_shared_checkpoint_and_ownership_guard(self):
         self.launch(INPUTS, checkpoint=True)
         self.assertEqual((self.output / "use_index.txt").read_text(), "plain\nroc\n")
-        self.launch(DERIVED, error="принадлежит другому конфигу")
+        self.launch(DERIVED, error="belongs to another config")
         self.assertFalse((self.root / "containers").exists())
         self.launch(INPUTS, start="infer")
         self.assertEqual((self.root / "events").read_text().splitlines(), ["infer", "stop"])

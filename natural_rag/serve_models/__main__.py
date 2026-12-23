@@ -101,7 +101,7 @@ class Proxy(ThreadingHTTPServer):
 
     def check_root(self, data):
         if data.get("root") and str(self.recorder.root) != data["root"]:
-            raise ValueError("Прокси обслуживает другой каталог запросов")
+            raise ValueError("The proxy is serving a different request directory")
 
     def configure(self, data):
         with self.routes_lock:
@@ -137,7 +137,7 @@ class Proxy(ThreadingHTTPServer):
     def register(self, data):
         with self.routes_lock:
             if self.closing or self.cancelled.is_set():
-                raise RuntimeError("Остановка моделей")
+                raise RuntimeError("Model shutdown in progress")
             self.check_root(data)
             self.reap()
             self._register(data)
@@ -155,7 +155,7 @@ class Proxy(ThreadingHTTPServer):
             if model in self.routes:
                 if model in self.local_models and self.local_models[model].spec == spec:
                     return
-                raise ValueError("Модель уже зарегистрирована с другими параметрами")
+                raise ValueError("The model is already registered with different parameters")
             instance = LocalModel.launch(spec, self.clients["local"], self.cancelled)
             self.local_models[model] = instance
             url = f"http://127.0.0.1:{instance.port}/v1"

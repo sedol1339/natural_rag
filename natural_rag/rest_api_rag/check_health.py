@@ -16,9 +16,9 @@ def main() -> None:
     try:
         health = EngineClient(args.url).health()
         if args.require_ready and health["state"] != "ready":
-            raise ValueError("Индекс не готов. Сначала завершите индексацию.")
+            raise ValueError("The index is not ready. Complete indexing first.")
         if health["state"] == "ready" and health["params"] != json.loads(args.index_params):
-            raise ValueError(f"параметры готового индекса отличаются от ожидаемых: {health['params']}")
+            raise ValueError(f"The completed index has unexpected parameters: {health['params']}")
     except (EngineAPIError, ValueError) as exc:
         raise SystemExit(str(exc)) from exc
 

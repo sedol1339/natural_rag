@@ -1,5 +1,5 @@
 unset INDEX_ONLY USE_INDEX REPLACE_INDEX AGENT_DATASET_ARGS DENSE_DATASET_ARGS
-# Конфиги выбирают модель и алгоритмы. Подготовка Docker общая для движков.
+# Configs select the model and algorithms. Docker setup is shared across engines.
 run_agent_api() {
   local model=$1 args=()
   local SANDBOXES=read SANDBOX_TOOLS=bash

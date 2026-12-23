@@ -50,7 +50,7 @@ def dependencies(job):
 def checked_path(root, dataset, config):
     directory = root / dataset / config
     if directory.parent.is_symlink() or directory.is_symlink() or (directory.exists() and not directory.is_dir()):
-        raise Conflict("Небезопасный путь к результату")
+        raise Conflict("Unsafe result path")
     return directory
 
 
@@ -104,12 +104,12 @@ def remove(path):
 
 def delete_results(directory: Path, scope):
     if not directory.is_dir():
-        raise Conflict("На VPS нет результата для удаления")
+        raise Conflict("No results to delete on the VPS")
     if scope == "all":
         remove(directory)
         return
     if (directory / "requests").is_symlink():
-        raise Conflict("Каталог requests не должен быть ссылкой")
+        raise Conflict("The requests directory must not be a symlink")
     remove(directory / "evals")
     remove(directory / "requests/evaluate")
     remove(directory / "dashboard_summary.json")

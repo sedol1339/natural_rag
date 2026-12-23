@@ -461,7 +461,7 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(failed["status"], "failed")
         self.assertTrue(failed["finished"])
         self.assertTrue(failed["copy_invalidated"])
-        self.assertIn("Принудительно", failed["error"])
+        self.assertIn("Marked as failed", failed["error"])
         with self.assertRaises(Conflict):
             restarted.retry_copy(number)
         with self.assertRaises(JobInactive):

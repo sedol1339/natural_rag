@@ -1,137 +1,138 @@
 # Natural RAG
 
-- [`natural_rag/datasets/`](natural_rag/datasets/) — код для работы с датасетами с рубриками.
-- [`datasets/`](datasets/) — датасеты с документами, вопросами и рубриками для оценки ответов.
-- [`engines/`](engines/) — RAG-движки с единым REST API.
-- [`natural_rag/`](natural_rag/) — CLI для запуска движков и оценки ответов, прокси моделей и дашборд.
-- [`examples/`](examples/) — примеры прогонов.
-- [Общие индексы и комбинированный поиск](engines/shared/README.md)
-- [`runs/all_experiments.sh`](runs/all_experiments.sh) — запуск экспериментов с локальными моделями и Docker.
-- [`tests/`](tests/) — тесты проекта.
+- [`natural_rag/datasets/`](natural_rag/datasets/) — support for datasets with evaluation rubrics.
+- [`datasets/`](datasets/) — documents, questions, and answer evaluation rubrics.
+- [`engines/`](engines/) — RAG engines with a common REST API.
+- [`natural_rag/`](natural_rag/) — CLI for running engines and evaluating answers, model proxy, and dashboard.
+- [`examples/`](examples/) — example runs.
+- [Shared indexes and combined retrieval](engines/shared/README.md)
+- [`runs/all_experiments.sh`](runs/all_experiments.sh) — experiments with local models and Docker.
+- [`tests/`](tests/) — project tests.
 
-Natural RAG сравнивает качество ответов RAG-движков на датасетах из общего
-[реестра](natural_rag/datasets/benchmarks.py). Обёртки для GraphRAG-движков и
-[древовидный](engines/hierarchical/README.md), [векторный](engines/shared/dense.md),
-[лексический BM25](engines/shared/bm25.md),
-[агентский](engines/shared/agent.md) бейзлайны и [бейзлайн без корпуса](engines/nocorpus/README.md) предоставляют
-один REST API для индексации документов и ответов на вопросы. LLM-судья
-оценивает ответы по рубрикам датасета.
+Natural RAG compares answer quality across RAG engines on datasets from a
+[shared registry](natural_rag/datasets/benchmarks.py). The GraphRAG wrappers and
+the [tree-based](engines/hierarchical/README.md), [dense](engines/shared/dense.md),
+[lexical BM25](engines/shared/bm25.md), [agent-based](engines/shared/agent.md), and
+[no-corpus](engines/nocorpus/README.md) baselines expose the same REST API for
+indexing documents and answering questions. An LLM judge evaluates answers
+against the dataset rubrics.
 
-## Запуск эксперимента
+## Running an experiment
 
-Для полного прогона используйте [дашборд запусков](runs/runner/README.md).
-Раннер копирует готовый индекс с A100 на VPS до начала инференса.
-Если инференс прервётся, нажмите **Продолжить**, чтобы использовать
-сохранённый индекс. После переноса ответов раннер освобождает A100
-и ставит оценку Luna в отдельную очередь на VPS.
+For the full pipeline, use the [experiment dashboard](runs/runner/README.md).
+The runner copies the completed index from the A100 server to the VPS before
+inference. If inference stops, click **Resume** to reuse the saved index. Once
+the runner copies the answers, it releases the A100 and queues Luna evaluation
+separately on the VPS.
 
-Для ручной индексации и инференса из корня проекта с активным окружением
-`.venv`, настроенным прокси моделей и собранным образом движка выполните
+To run indexing and inference manually, activate `.venv`, configure the model
+proxy, and build the engine image. Then run this command from the repo root.
 
 ```bash
 runs/all_experiments.sh dense_128 bl_tiny
 ```
 
-Первый аргумент — имя файла из `engines/*/configs/` без `.sh`. Второй —
-датасет из реестра, по умолчанию `bl_medium`. Скрипт заканчивает работу
-после инференса. Для конфигов с вызовами OpenRouter нужен ключ, запросы
-платные. Параметры моделей и сборки описаны в README движков.
+The first argument is a filename from `engines/*/configs/` without the `.sh`
+extension. The second is a dataset from the registry and defaults to
+`bl_medium`. The script ends after inference. Configs that use OpenRouter
+require an API key and incur request charges. See the engine READMEs for model
+settings and build instructions.
 
-## Проверка вопросов BL через Astra 6.3
+## Reviewing BL questions with Astra 6.3
 
-Из корня проекта в активированном окружении выполните
+From the repo root with the environment activated, run the relevant command.
 
 ```bash
-runs/bl_analysis.sh --dry-run               # проверить исходные данные без Docker и API
-runs/bl_analysis.sh --dry-run --question 5  # вывести английский промпт
-runs/bl_analysis.sh --question 5            # платная проверка одного вопроса
-runs/bl_analysis.sh --limit-questions 10    # до 10 новых вопросов за запуск
-runs/bl_analysis.sh                         # все оставшиеся вопросы с эталоном
+runs/bl_analysis.sh --dry-run               # check inputs without Docker or API calls
+runs/bl_analysis.sh --dry-run --question 5  # print the English prompt
+runs/bl_analysis.sh --question 5            # review one question with paid API calls
+runs/bl_analysis.sh --limit-questions 10    # review up to 10 new questions per run
+runs/bl_analysis.sh                         # review all remaining questions with a reference answer
 ```
 
-Скрипт читает `datasets/bl/` и каталоги `answers/`, `evals/` обоих прогонов
-`agent_gpt_6_3_astra_bash_roc` и `agent_gpt_6_3_astra_bash_roc_ND` в `generated/bl/`.
-Для платного запуска нужны экспортированный `OPENROUTER_KEY`, прокси моделей
-на отдельном порту (по умолчанию 8112, меняется через `BL_ANALYSIS_PORT`),
-готовые индексы `plain` и `roc` и образ песочницы
+The script reads `datasets/bl/` and the `answers/` and `evals/` directories
+from both `agent_gpt_6_3_astra_bash_roc` and `agent_gpt_6_3_astra_bash_roc_ND` in
+`generated/bl/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
+on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
+completed `plain` and `roc` indexes, and the sandbox image
 (`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).
-Скрипт сам запускает прокси. Для каждого вопроса он открывает новый диалог
-и очищает временные файлы в изолированной bash-песочнице.
+The script starts the proxy. For each question, it opens a new conversation and
+clears temporary files in the isolated Bash sandbox.
 
-В `generated/bl_analysis/answers/<номер>.json` лежат оценка `score` от 1 до 5
-и пояснение `explanation`. Номера исходные, с нуля. Повторный запуск пропускает
-вопросы с готовым JSON до сборки промптов. Они не расходуют лимит
-`--limit-questions`. Повтор той же команды берёт следующую порцию вопросов.
-Для просмотра любого промпта, включая уже обработанный, используйте
-`--dry-run --question <номер>`. После изменения входных данных перенесите устаревшие
-результаты в другой каталог перед повторным запуском.
-В `generated/bl_analysis/requests/infer/<номер>/raw/` после успешной проверки
-остаётся один JSON.gz с последним запросом, историей инструментов и ответом.
+Each `generated/bl_analysis/answers/<i>.json` file contains a `score` from 1 to 5
+and an `explanation`. The file uses the original zero-based question number.
+On rerun, the script skips questions with existing result files before building
+prompts. Skipped questions do not count toward `--limit-questions`. Repeating
+the command processes the next batch. Use `--dry-run --question <i>` to inspect
+any prompt, including one for an already reviewed question. If the inputs
+change, move stale results to another directory before rerunning.
+After a successful review, `generated/bl_analysis/requests/infer/<i>/raw/`
+contains one JSON.gz archive with the final request, tool history, and response.
 
-## Дашборд результатов
+## Results dashboard
 
-Для просмотра одного датасета запустите из корня репозитория
+To view a dataset, run this command from the repo root.
 
 ```bash
 uv run --locked python -m natural_rag.dashboard --dataset bl_medium
 ```
 
-Откройте [локальный дашборд](http://127.0.0.1:8051/). Сервер читает
-`generated/bl_medium/<конфиг>/` напрямую. Готовый интерфейс входит в
-Python-пакет. Для просмотра достаточно базовых зависимостей.
+Open the [local dashboard](http://127.0.0.1:8051/). The server reads
+`generated/bl_medium/<config>/` directly. The Python package includes the built
+frontend. The base dependencies are sufficient to view it.
 
-- На вкладке **Indexing** выберите конфиг, чтобы увидеть время индексации и лог движка.
-- На вкладке **Inference & Evaluation** выберите ячейку таблицы, чтобы открыть
-  вопрос, ответ, тайминги и вердикты судьи. Вопросы нумеруются с нуля.
-  Ответы без оценки можно просматривать, в Mean они не входят.
-- Откройте записанные LLM-запросы кнопкой соответствующей стадии.
-  Адрес страницы сохраняет выбранную попытку и шаг диалога.
+- In **Indexing**, select a config to see indexing time and the engine log.
+- In **Inference & Evaluation**, select a table cell to view the question,
+  answer, timings, and judge verdicts. Question numbers start at zero.
+  You can view unscored answers, and Mean excludes them.
+- Use the button for a stage to open its recorded LLM requests. The page URL
+  stores the selected attempt and conversation step.
 
-После нового прогона обновите страницу. При изменении вопросов или рубрик
-перезапустите сервер. [Описание дашборда и API](natural_rag/dashboard/README.md)
-содержит примеры ссылок и команды сборки интерфейса.
+Refresh the page after a new run. Restart the server after changing questions
+or rubrics. The [dashboard and API documentation](natural_rag/dashboard/README.md)
+includes example URLs and instructions for building the frontend.
 
-## Формат датасета
+## Dataset format
 
-- `corpus_info.yaml` перечисляет документы. Поле `id` задаёт имя документа
-  без расширения, а `source_ext` задаёт расширение исходника вместе с точкой.
-- `questions.yaml` содержит вопросы. В `relevant[].doc_id` указывают `id`
-  документа из `corpus_info.yaml`.
-- `docs/` содержит тексты `<id>.md` или `<id>.txt`. При наличии обоих
-  файлов загрузчик выбирает Markdown.
-- Необязательный каталог `sources/` содержит исходники `<id><source_ext>`.
-  Для их загрузки передайте `load_sources=True`.
-- Необязательный файл `agent_description.txt` содержит инструкции для агента.
+- `corpus_info.yaml` lists documents. The `id` field is the document name
+  without an extension. The `source_ext` field includes the leading dot.
+- `questions.yaml` contains questions. Set `relevant[].doc_id` to an `id`
+  from `corpus_info.yaml`.
+- `docs/` contains document text in `<id>.md` or `<id>.txt`. The loader
+  prefers Markdown when both files exist.
+- The optional `sources/` directory contains original files named
+  `<id><source_ext>`. Pass `load_sources=True` to load them.
+- The optional `agent_description.txt` contains instructions for the agent.
 
-Для хранения ревизий добавьте суффикс ` # YYYY-MM-DDTHH-MM-SSZ_<номер ревизии>`
-перед расширением. Например, файлы `docs/Moss # 2019-03-31T02-14-13Z_23675.md`
-и `sources/Moss # 2019-03-31T02-14-13Z_23675.html` относятся к одной ревизии
-документа с `id: Moss`. Время указывают в UTC.
+To store revisions, append ` # YYYY-MM-DDTHH-MM-SSZ_<revision number>` before
+the extension. For example, `docs/Moss # 2019-03-31T02-14-13Z_23675.md` and
+`sources/Moss # 2019-03-31T02-14-13Z_23675.html` belong to the same revision of
+the document with `id: Moss`. Use UTC timestamps.
 
-`RAGDataset.load_from_dir(path, snapshot_date="2019-03-31")` выбирает
-последнюю ревизию каждого документа к концу указанного дня по UTC. При
-одинаковом времени выбирается больший числовой номер ревизии. Загрузчик берёт
-текст и исходник выбранной ревизии, если соответствующие файлы есть.
-Документ входит в срез с даты своей первой ревизии. Файлы без суффикса
-используются для документов без ревизий и доступны на любую дату.
-По умолчанию выбираются последние доступные ревизии. Ссылки из вопросов
-должны указывать на документы, входящие в выбранный срез.
+`RAGDataset.load_from_dir(path, snapshot_date="2019-03-31")` selects the latest
+revision of each document available by the end of the given day in UTC. If
+timestamps match, it selects the higher numeric revision number. It loads the
+text and source for that revision when the respective files exist. A document
+first appears in snapshots on the date of its first revision. Files without
+suffixes are used for unversioned documents and are available on every date.
+By default, the loader selects the latest available revisions. References in
+questions must point to documents included in the selected snapshot.
 
-## Qwen4 FP8 и TTFT
+## Qwen4 FP8 and TTFT
 
-Для одной свободной A100 80 ГБ используйте пресет `Qwen4-35B-A3B-FP8`.
-Он читает веса из `$MODELS_DIR/Qwen4-35B-A3B-FP8`, держит n-gram embeddings
-в закреплённой RAM и включает кеширование префикса. По умолчанию окно
-составляет 1 048 576 токенов, активен один запрос, thinking отключён.
-Настройки можно изменить через `LLM_CONTEXT_SIZE`, `LLM_MAX_NUM_SEQS`
-и `LLM_GPU_MEMORY_UTILIZATION` (по умолчанию 0.94).
+Use the `Qwen4-35B-A3B-FP8` preset on a single available 80 GB A100. It loads
+weights from `$MODELS_DIR/Qwen4-35B-A3B-FP8`, keeps n-gram embeddings in pinned
+RAM, and enables prefix caching. It defaults to a 1,048,576-token context window
+and one active request, with thinking disabled. The `LLM_CONTEXT_SIZE`,
+`LLM_MAX_NUM_SEQS`, and `LLM_GPU_MEMORY_UTILIZATION` (default `0.94`)
+environment variables control these settings.
 
-На Yandex Cloud для Qwen4 установлена vLLM `0.36.0rc1.dev679+gaeb679f1c`
-поверх окружения `VLLM_BIN`. Прокси добавляет `~/qwen4-600k/packages`
-в `PYTHONPATH` только при запуске этого пресета. Другой каталог задаётся
-через `QWEN4_VLLM_PACKAGES` в окружении службы прокси. Если каталога нет,
-сам `VLLM_BIN` должен поддерживать Qwen4. Перед запуском освободите GPU,
-в том числе остановите отдельный сервер на порту 8044, если он работает.
+On Yandex Cloud, Qwen4 uses vLLM `0.36.0rc1.dev679+gaeb679f1c` over the
+`VLLM_BIN` environment. The proxy adds `~/qwen4-600k/packages` to
+`PYTHONPATH` only when launching this preset. Set `QWEN4_VLLM_PACKAGES` in
+the proxy service environment to use a different directory. If the directory is
+absent, `VLLM_BIN` itself must support Qwen4. Free the GPU before starting,
+including stopping the separate server on port 8044 if it is running.
 
 ```bash
 source .venv/bin/activate
@@ -145,112 +146,117 @@ curl -fsS "$LLM_PROXY_URL/v1/chat/completions" \
 stop_models
 ```
 
-Для одного варианта ответа (`n=1`) поле `metrics.time_to_first_token_ms`
-показывает время от назначения запроса планировщиком до первого токена.
-Метка `metrics.first_token_at` в UTC позволяет учесть также ожидание
-в очереди при расчёте TTFT от момента отправки запроса.
+For a single completion (`n=1`), `metrics.time_to_first_token_ms` measures
+the interval from scheduling the request to producing its first token. The UTC
+timestamp `metrics.first_token_at` lets you include queue time when measuring
+TTFT from the time the request was sent.
 
-## Контракт REST API
+## REST API contract
 
-`POST /v1/index` принимает JSON с `documents`, `params` и необязательным
-`agent_description`. После проверки запроса сервер закрывает открытый индекс,
-полностью очищает содержимое настроенного `--index-dir` и строит индекс с
-новым `index_id`. Передавайте выделенный каталог для индекса. После успешной
-записи сервер создаёт `index/.done` в раскладке эксперимента и возвращает
-`index_id`, `count` и, если поддерживается, `index_seconds`. После сбоя
-повторный запрос начинает сборку с нуля.
+`POST /v1/index` accepts a JSON request with `documents`, `params`, and an
+optional `agent_description`. After validating the request, the server closes
+the open index, clears the configured `--index-dir`, and builds an index
+with a new `index_id`. Use a dedicated index directory. After writing the
+index successfully, the server creates `index/.done` in the experiment
+directory and returns `index_id`, `count`, and `index_seconds` where
+supported. Retrying after a failure starts the build from scratch.
 
-Общий SQLite-кэш запросов к моделям включён по умолчанию. Файл хранится в
+The shared SQLite cache for model requests is enabled by default. It lives at
 `${XDG_CACHE_HOME:-$HOME/.cache}/natural-rag/model-cache.sqlite3`.
-Чтобы выбрать другой путь, задайте его при старте прокси, например
+To override the path, set it when starting the proxy, for example
 `LLM_PROXY_CACHE_PATH=/mnt/rag-data/model-cache.sqlite3 python -m natural_rag.serve_models`.
-Для службы systemd задайте `LLM_PROXY_CACHE_PATH` в
-`~/.config/natural-rag/models.env` и перезапустите службу между прогонами.
-При запуске через `runs/common.sh` без systemd экспортируйте переменную
-до запуска демона. Пустое значение `LLM_PROXY_CACHE_PATH` отключает кэш.
+For the systemd service, set `LLM_PROXY_CACHE_PATH` in
+`~/.config/natural-rag/models.env` and restart the service between runs.
+When using `runs/common.sh` without systemd, export the variable before
+starting the daemon. An empty `LLM_PROXY_CACHE_PATH` disables the cache.
 
-Для генераций OpenRouter прокси может запрашивать `/generation` по ID
-ответа и добавлять оценку TTFT из `latency` в `metrics.first_token_at`.
-По умолчанию функция выключена. Включить её можно параметром `--openrouter-ttft`
-при запуске прокси или переменной `LLM_PROXY_OPENROUTER_TTFT=1` в его окружении.
-Прокси повторяет запрос статистики при HTTP 404 с интервалом до двух секунд
-в течение 30 секунд.
-При попадании в кэш и недоступности статистики TTFT не добавляется.
+For OpenRouter generations, the proxy can query `/generation` by response ID
+and use `latency` to estimate `metrics.first_token_at`. This is off by default.
+Enable it with the proxy's `--openrouter-ttft` flag or set
+`LLM_PROXY_OPENROUTER_TTFT=1` in its environment. On HTTP 404, the proxy retries
+the statistics request for 30 seconds, with up to two seconds between attempts.
+If the response comes from the cache and statistics are unavailable, the proxy
+omits TTFT.
 
-Файл общий для всех запросов через этот прокси, включая эмбеддинги,
-инференс и оценку через локальный прокси. Ответы сохраняются до отправки
-клиенту. Ключ учитывает эндпоинт, тело запроса и настройки маршрута модели.
-Ошибки модели запрашиваются повторно. Если веса заменили по прежнему
-пути, укажите другой файл кэша.
+The file is shared by all requests through the proxy, including embeddings,
+inference, and evaluation through the local proxy. The proxy stores responses
+before sending them to the client. The cache key includes the endpoint, request
+body, and model route settings. The proxy makes a new request after a model
+error. If you replace model weights at the same path, select a different cache
+file.
 
-После сбоя перезапустите движок и повторите обычную команду `index`.
-Движок заново собирает индекс, а прокси возвращает сохранённые ответы на
-совпадающие запросы, в том числе после перезапуска самого прокси.
-Если после `Ctrl+C` движок ещё строит индекс, сначала остановите его
-через `stop_rest_api`. Для длинной индексации `--index-timeout 0` отключает
-таймаут CLI.
+After a failure, restart the engine and rerun the usual `index` command.
+The engine rebuilds the index, and the proxy reuses stored responses for
+matching requests, including after a proxy restart. If the engine is still
+building the index after `Ctrl+C`, stop it with `stop_rest_api` first.
+For long builds, `--index-timeout 0` disables the CLI timeout.
 
-`GET /v1/health` возвращает `ready` и `index_id`, когда индекс открыт, или
-`empty`, если готового индекса нет. `POST /v1/answer` принимает `index_id`,
-`question` и `params`. После пересборки старый `index_id` перестаёт действовать.
+`GET /v1/health` returns `ready` and `index_id` when an index is open, or
+`empty` when there is no completed index. `POST /v1/answer` accepts
+`index_id`, `question`, and `params`. Rebuilding invalidates the old
+`index_id`.
 
-Успешный ответ `POST /v1/answer` содержит строковое поле `answer`,
-метку `answer_ready_at` и необязательное поле `extra` с любым JSON-значением.
-Например, Dense передаёт найденные фрагменты со скорами в `extra.context`,
-а агент передаёт трассировку вызовов инструментов в `extra`.
+A successful `POST /v1/answer` response includes a string `answer`, an
+`answer_ready_at` timestamp, and an optional `extra` field that accepts any
+JSON value. Dense puts retrieved chunks and their scores in `extra.context`.
+The agent returns a tool-call trace in `extra`.
 
-`infer` сохраняет результат в `answers/<i>.json`, где `i` — исходный
-индекс вопроса с нуля. В файле есть `answer`, `extra` (либо `null`, если
-движок его опустил) и метки времени в ISO 8601 UTC с явным смещением `+00:00`.
+`infer` saves the result in `answers/<i>.json`, where `i` is the original
+zero-based question index. The file contains `answer`, `extra` (or `null`
+if the engine omitted it), and ISO 8601 UTC timestamps with an explicit
+`+00:00` offset.
 
-- `started_at` — CLI отправляет запрос движку.
-- `first_token_at` — время первого выходного токена по логам прокси или `null`.
-  Разность с `started_at` даёт End-to-end TTFT, включая поиск и очередь.
-  Первый токен может быть служебным или относиться к reasoning.
-- `answer_ready_at` — сервер движка получил полный ответ до сериализации JSON.
-- `finished_at` — CLI получил и разобрал ответ.
+- `started_at` records when the CLI sends the request to the engine.
+- `first_token_at` is the time of the first output token from proxy logs, or
+  `null`. Subtracting `started_at` gives end-to-end TTFT, including retrieval
+  and queueing. The first token may be a control or reasoning token.
+- `answer_ready_at` records when the engine server has the full answer,
+  before JSON serialization.
+- `finished_at` records when the CLI has received and parsed the response.
 
-Оба API работают без стриминга. При запуске vLLM прокси включает
-`--enable-per-request-metrics` и расширение для vLLM 0.34.0. Оно добавляет
-в `metrics` ответа Chat Completions метку `first_token_at`, переводя
-монотонное время `RequestStateStats.first_token_ts` в UTC на том же хосте.
-Штатный `time_to_first_token_ms` отсчитывается от планирования.
-При обновлении vLLM проверьте совместимость расширения с внутренней функцией
-`build_per_request_timing_metrics`. После обновления прокси перезапустите
-службу `natural-rag-models@8100.service` между экспериментами.
+Indexing and answering both use non-streaming responses. When starting vLLM, the proxy
+enables `--enable-per-request-metrics` and loads an extension for vLLM 0.34.0.
+The extension adds `first_token_at` to `metrics` in Chat Completions responses
+by converting the monotonic `RequestStateStats.first_token_ts` to UTC on the
+same host. The standard `time_to_first_token_ms` starts at scheduling.
+When upgrading vLLM, check that the extension still works with the internal
+`build_per_request_timing_metrics` function. After updating the proxy,
+restart `natural-rag-models@8100.service` between experiments.
 
-Локальные конфиги запускают `Qwen3.6-35B-A3B` в vLLM с весами BF16 из
-`$MODELS_DIR/Qwen3.6-35B-A3B` и встроенным MTP (3 speculative tokens).
-По умолчанию обрабатывается один запрос одновременно, контекст составляет
-32768 токенов. `LLM_CONTEXT_SIZE` задаёт размер контекста, а
-`LLM_GPU_MEMORY_UTILIZATION` задаёт долю памяти GPU (по умолчанию `0.92`).
-Прокси прогревает модель при запуске и сохраняет вывод vLLM в
+Local configs run `Qwen3.6-35B-A3B` in vLLM with BF16 weights from
+`$MODELS_DIR/Qwen3.6-35B-A3B` and built-in MTP (3 speculative tokens).
+By default, the server processes one request at a time and uses a 32,768-token
+context. `LLM_CONTEXT_SIZE` sets the context size, and
+`LLM_GPU_MEMORY_UTILIZATION` sets the fraction of GPU memory (default `0.92`).
+The proxy warms up the model at startup and saves vLLM output to
 `generated/vllm-<port>.log`.
 
-Для запросов, выполненных через llama.cpp, время первого токена
-оценивается по времени получения HTTP-заголовков за вычетом
-`timings.predicted_ms`; в логе указывается `metrics.first_token_source`.
+For llama.cpp requests, the proxy estimates the first token time by subtracting
+`timings.predicted_ms` from the time it receives the HTTP headers. The log
+records the source in `metrics.first_token_source`.
 
-CLI оценивает TTFT по логам прокси. Он ищет в логах вопроса единственный
-успешный ответ модели с тем же текстом после удаления краевых пробелов.
-Метка берётся только у вызова локальной модели. При отсутствии метки или
-неоднозначности CLI сохраняет `null`. В дашборде для TTFT временно
-отображается `0 ms`.
+The CLI estimates TTFT from the proxy logs. It looks for a unique successful
+model response in the question's logs whose text matches after trimming leading
+and trailing whitespace. It takes the timestamp only from a local model call.
+If the timestamp is missing or the match is ambiguous, the CLI saves `null`.
+The dashboard currently shows `0 ms` for these cases.
 
-### Оценка ответов
+### Answer evaluation
 
-`evaluate` читает эти JSON-файлы и сохраняет в
-`evals/<i>.json` объект с оценённым ответом, полем `rubric_evals` и
-дополнительными полями класса, если они есть.
+`evaluate` reads these JSON files and saves an object in `evals/<i>.json`
+with the evaluated answer, `rubric_evals`, and any additional fields provided
+by the evaluation class.
 
-Для `evaluate` укажите OpenAI-совместимый адрес судьи через `--base-url`
-или `OPENAI_BASE_URL`. Пример запуска судьи через прокси см.
-в [скрипте оценки на VPS](runs/runner/evaluate.sh).
+Set the judge's OpenAI-compatible URL with `--base-url` or `OPENAI_BASE_URL`.
+See the [VPS evaluation script](runs/runner/evaluate.sh) for an example of
+running the judge through the proxy.
 
-Класс оценки задаётся именем в `eval_class.txt` в корне датасета. Без файла
-используется `RAGAnswerAndEvals`. Датасеты `bl*` выбирают
-`RAGAnswerAndEvalsWithTrimmedAnswer`, который перед оценкой обрезает длинный
-ответ до 1200 символов и добавляет пометку для судьи. Чтобы подключить новый
-подкласс, добавьте его в `EVAL_CLASSES` в `natural_rag/datasets/dataset.py`.
+Set the evaluation class by name in `eval_class.txt` in the dataset root.
+Without this file, the default is `RAGAnswerAndEvals`. The `bl*` datasets
+use `RAGAnswerAndEvalsWithTrimmedAnswer`, which trims long answers to 1,200
+characters and adds a note for the judge before evaluation. To register
+another subclass, add it to `EVAL_CLASSES` in
+`natural_rag/datasets/dataset.py`.
 
-Файлы завершения всех трёх стадий описаны в [разделе о результатах](AGENTS.md#как-найти-готовые-результаты).
+See the [results section](AGENTS.md#как-найти-готовые-результаты) for the
+completion markers for all three stages.

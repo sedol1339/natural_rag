@@ -240,5 +240,5 @@ __marimo__/
 
 .mimosa/
 
-# Очередь и логи дашборда
+# Dashboard queue and logs
 /runs/runner/state/

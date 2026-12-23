@@ -84,11 +84,11 @@ def draw_stats(
 ) -> None:
     axis.set(xlim=(0, 1), ylim=(0, 1))
     axis.set_axis_off()
-    axis.set_title("Статистика", loc="left", fontsize=12, fontweight="bold")
+    axis.set_title("Corpus statistics", loc="left", fontsize=12, fontweight="bold")
     docs_x, tokens_x, questions_x = 0.40, 0.64, 0.98
-    axis.text(docs_x, 0.84, "MD-файлы", ha="right", color="#455a69")
-    axis.text(tokens_x, 0.84, "Токены", ha="right", color="#455a69")
-    axis.text(questions_x, 0.84, "Вопросы\nс критериями", ha="right", color="#455a69")
+    axis.text(docs_x, 0.84, "MD files", ha="right", color="#455a69")
+    axis.text(tokens_x, 0.84, "Tokens", ha="right", color="#455a69")
+    axis.text(questions_x, 0.84, "Questions\nwith rubrics", ha="right", color="#455a69")
 
     axis.hlines([0.79, 0.35], xmin=0, xmax=questions_x, color="#dce3e8")
     for y, (name, documents, tokens, questions) in zip((0.69, 0.56, 0.43), stats, strict=True):
@@ -97,9 +97,9 @@ def draw_stats(
         axis.text(tokens_x, y, format_count(tokens), ha="right", va="center")
         axis.text(questions_x, y, format_count(questions), ha="right", va="center")
 
-    axis.text(0, 0.24, "Правки полной версии", va="center")
+    axis.text(0, 0.24, "Full corpus revisions", va="center")
     axis.text(questions_x, 0.24, format_count(edits), ha="right", va="center")
-    axis.text(0, 0.07, f"Токенизация · {TOKEN_ENCODING}", fontsize=9, color="#455a69")
+    axis.text(0, 0.07, f"Tokenization · {TOKEN_ENCODING}", fontsize=9, color="#455a69")
 
 
 def plot_bl_history(
@@ -121,18 +121,18 @@ def plot_bl_history(
     fig.get_layout_engine().set(w_pad=0.23, h_pad=0.20)
     FigureCanvasAgg(fig)
     stats_axis, axis = fig.subplots(1, 2)
-    fig.suptitle("Корпус The Betweenlands", fontsize=17, fontweight="bold")
+    fig.suptitle("The Betweenlands Corpus", fontsize=17, fontweight="bold")
     draw_stats(stats_axis, stats, edits)
 
     color = "#1d5e91"
     axis.step(days, sizes, where="post", linewidth=1.8, color=color)
     axis.set_title(
-        "Размер корпуса по ревизиям",
+        "Corpus size over time",
         loc="left", fontsize=12, fontweight="bold",
     )
     axis.margins(y=0.10)
     axis.set_ylim(bottom=0)
-    axis.set_ylabel("Токены")
+    axis.set_ylabel("Tokens")
     axis.yaxis.set_major_locator(MaxNLocator(nbins=4, integer=True))
     axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: format_count(value)))
     axis.grid(axis="y", color="#dce3e8")
@@ -144,7 +144,7 @@ def plot_bl_history(
     axis.xaxis.set_major_locator(YearLocator(2))
     axis.xaxis.set_major_formatter(DateFormatter("%Y"))
     axis.set_xlim(min(days[0], days[-1] - timedelta(days=1)), days[-1])
-    axis.set_xlabel(f"Дата (UTC) · последняя правка {days[-1]:%d.%m.%Y}")
+    axis.set_xlabel(f"Date (UTC) · last revision {days[-1]:%d.%m.%Y}")
     fig.savefig(output_path, dpi=160)
     return output_path
 

@@ -1,9 +1,9 @@
 # LightRAG
 
-## HTTP-сервер в Docker
+## HTTP server in Docker
 
-Из корня репозитория соберите образ и запустите пример с новым индексом.
-Для клиента используется окружение корневого проекта.
+From the repository root, build the image and run the example with a new
+index. Run the client in the root project's environment.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
@@ -13,53 +13,55 @@ DATASET_PATH=datasets/bl_tiny INDEX_DIR=generated/light-01/bl_tiny/index \
   ANSWERS_DIR=generated/light-01/bl_tiny/answers bash examples/lightrag.sh
 ```
 
-Перед запуском заполните `.env.lightrag`. Серверу нужны `OPENAI_API_KEY`,
-`OPENAI_BASE_URL`, `LLM_MODEL`, `EMBED_MODEL` и `EMBEDDING_DIM` вашего
-OpenAI-совместимого провайдера. `EMBED_BASE_URL` нужен, если у эмбеддера
-отдельный адрес. Адреса должны быть доступны из контейнера.
-`LLM_CACHE=false` отключает кэш
-ответов, `MAX_PARALLEL_INSERT` задаёт параллелизм индексации.
+Before running the example, fill in `.env.lightrag`. The server needs
+`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`, `EMBED_MODEL`, and
+`EMBEDDING_DIM` for your OpenAI-compatible provider. Set `EMBED_BASE_URL`
+if the embedding provider has a separate endpoint. All endpoints must
+be reachable from the container. `LLM_CACHE=false` disables the response
+cache, and `MAX_PARALLEL_INSERT` sets indexing concurrency.
 
-Пример публикует порт 8080 на localhost, монтирует
-`generated/light-01/bl_tiny/index` в `/index`, строит индекс, записывает
-ответы. Для оценки используйте общий LLM-судью. Укажите пути через
-`DATASET_PATH`, `INDEX_DIR` и `ANSWERS_DIR`. Переменные
-`LIGHTRAG_PORT`, `LIGHTRAG_ENV_FILE` и `LIGHTRAG_QUERY_PARAMS`
-позволяют переопределить значения примера.
+The example publishes port 8080 on localhost, mounts
+`generated/light-01/bl_tiny/index` at `/index`, builds the index, and
+writes answers. Use the shared LLM judge for evaluation. Set the paths
+with `DATASET_PATH`, `INDEX_DIR`, and `ANSWERS_DIR`. The variables
+`LIGHTRAG_PORT`, `LIGHTRAG_ENV_FILE`, and `LIGHTRAG_QUERY_PARAMS` override
+the example's defaults.
 
-- `GET /v1/health` сообщает `empty` или `ready`. После успешной сборки
-  `ready` содержит постоянный ID индекса, версию движка и отпечаток корпуса.
-- `POST /v1/index` принимает `params: {}`, корпус и необязательное поле
-  `agent_description` в одном JSON-запросе размером до 16 МиБ. Движок
-  сохраняет описание в манифесте и добавляет его в системный промпт
-  генерации ответа.
-- `POST /v1/answer` принимает `params: {"query_mode":"hybrid","debug":false}`.
-  Доступны `naive`, `local`, `global`, `hybrid` и `mix`. С пустыми
-  `params` используется `QUERY_MODE`, по умолчанию `naive`. При `debug=true`
-  ответ содержит доступный retrieval-контекст и длительность генерации;
-  общий клиент сохраняет объект в поле `extra` файла `answers/<i>.json`.
+- `GET /v1/health` reports `empty` or `ready`. After a successful build,
+  the `ready` response includes a persistent index ID, the engine version,
+  and the corpus fingerprint.
+- `POST /v1/index` accepts `params: {}`, the corpus, and an optional
+  `agent_description` in one JSON request of up to 16 MiB. The engine saves
+  the description in the manifest and adds it to the system prompt for
+  generating the answer.
+- `POST /v1/answer` accepts `params: {"query_mode":"hybrid","debug":false}`.
+  The available modes are `naive`, `local`, `global`, `hybrid`, and `mix`.
+  Empty `params` use `QUERY_MODE`, which defaults to `naive`. With
+  `debug=true`, the response includes available retrieval context and
+  generation time. The shared client stores the object in `extra` in
+  `answers/<i>.json`.
 
-Для повторного использования запустите контейнер с тем же томом и теми
-же настройками моделей, `QUERY_MODE` и `LLM_CACHE`.
-Вызовите `python -m natural_rag infer` с URL сервера, тем же датасетом
-и нужным `--params`. Для нового набора параметров укажите новый
-`--answers-dir`. Для пересборки вызовите `python -m natural_rag index`.
-Сервер очистит каталог перед сборкой.
-Серверный адаптер находится в [`engines/lightrag/serve.py`](serve.py).
+To reuse the index, start the container with the same volume, model settings,
+`QUERY_MODE`, and `LLM_CACHE`. Run `python -m natural_rag infer` with
+the server URL, the same dataset, and the desired `--params`. Use a new
+`--answers-dir` for a new set of parameters. To rebuild, run
+`python -m natural_rag index`. The server clears the directory before
+building. The server adapter is in [`engines/lightrag/serve.py`](serve.py).
 
-Сквозной HTTP-тест проверяет собранный образ на Linux с фиксированными
-ответами моделей. Запустите из корня репозитория.
+The end-to-end HTTP test checks the built image on Linux with fixed model
+responses. Run it from the repository root.
 
 ```bash
 NATURAL_RAG_LIGHTRAG_IMAGE=natural-rag-lightrag \
   python -m unittest discover -s tests/integration -p test_lightrag_api.py
 ```
 
-## Альтернативные режимы ретрива
+## Alternative retrieval modes
 
-Конфиги `lightrag_local`, `lightrag_global` и `lightrag_mix` используют
-готовый индекс `lightrag_hybrid` того же датасета и отличаются режимом поиска.
-Внутренний LLM-кэш отключён для работы с индексом в режиме read-only.
+The `lightrag_local`, `lightrag_global`, and `lightrag_mix` configs use an
+existing `lightrag_hybrid` index for the same dataset with different query
+modes. They disable the internal LLM cache so the index can be opened
+read-only.
 
 ```bash
 runs/all_experiments.sh lightrag_local bl_medium
@@ -67,52 +69,52 @@ runs/all_experiments.sh lightrag_global bl_medium
 runs/all_experiments.sh lightrag_mix bl_medium
 ```
 
-Конфиг `lightrag_mix_rerank` дополнительно подключает Qwen3-Reranker-0.6B
-через `--native-rerank-model`. LightRAG ранжирует объединённые текстовые
-чанки графового и векторного ретрива перед формированием контекста ответа.
+The `lightrag_mix_rerank` config also enables Qwen3-Reranker-0.6B via
+`--native-rerank-model`. LightRAG ranks the combined text chunks from graph
+and vector retrieval before assembling the answer context.
 
 ```bash
 runs/all_experiments.sh lightrag_mix_rerank bl_medium
 ```
 
-## Инференс с llms.txt
+## Inference with llms.txt
 
-Конфиг `lightrag_hybrid_llms` использует готовые индексы `lightrag_hybrid` и `llms`
-одного датасета. Флаг `--guide-dir /llms` добавляет содержимое `llms.txt`
-к описанию корпуса в промпте генерации ответа. Внутренний LLM-кэш отключён
-для работы с индексом в режиме read-only.
+The `lightrag_hybrid_llms` config uses existing `lightrag_hybrid` and `llms`
+indexes for the same dataset. `--guide-dir /llms` appends the contents of
+`llms.txt` to the corpus description in the answer generation prompt. The
+internal LLM cache is disabled so the index can be opened read-only.
 
 ```bash
 runs/all_experiments.sh lightrag_hybrid_llms bl_medium
 ```
 
-## Инференс с комбинированным ретривом
+## Inference with combined retrieval
 
-Конфиг `lightrag_hybrid_comb` использует четыре готовых индекса одного датасета
-(`plain`, `dense_512`, `bm25`, `lightrag_hybrid`). Для исходного вопроса выполняется
-dense и BM25-поиск с RRF, затем Qwen3-Reranker-0.6B ранжирует до 30 кандидатов.
-Лучшие 10 пассажей с путями файлов из plain-индекса добавляются в
-`QueryParam.user_prompt` вместе с описанием корпуса. LightRAG выполняет
-свой поиск в режиме hybrid и генерирует ответ. Пассажи сохраняются
-в `extra.context` ответа.
+The `lightrag_hybrid_comb` config uses four existing indexes for the same
+dataset (`plain`, `dense_512`, `bm25`, and `lightrag_hybrid`). Dense and
+BM25 search with RRF run on the original question, and Qwen3-Reranker-0.6B
+ranks up to 30 candidates. The top 10 passages, with paths from the plain
+index, are added to `QueryParam.user_prompt` alongside the corpus description.
+LightRAG performs its own search in hybrid mode and generates an answer.
+The response stores the passages in `extra.context`.
 
 ```bash
 runs/all_experiments.sh lightrag_hybrid_comb bl_medium
 ```
 
-## Индексация с ROC
+## Indexing with ROC
 
-Конфиг `lightrag_hybrid_roc` использует готовые индексы `llms` и `roc` того же
-датасета. При `POST /v1/index` флаг `--roc-dir /roc` добавляет к переданным
-документам все саммари из каталога ROC. Файл `llms.txt` из `/llms`
-сохраняется в новом индексе и используется при генерации ответа.
-После сборки собственный индекс содержит всё необходимое для инференса.
+The `lightrag_hybrid_roc` config uses existing `llms` and `roc` indexes
+for the same dataset. On `POST /v1/index`, `--roc-dir /roc` adds all
+summaries from the ROC directory to the request documents. The new index
+stores `llms.txt` from `/llms` and uses it when generating answers. Once built,
+the index contains everything needed for inference.
 
 ```bash
 runs/all_experiments.sh lightrag_hybrid_roc bl_medium
 ```
 
-## Проверка перенесённого индекса
+## Checking a relocated index
 
 ```bash
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
@@ -120,24 +122,25 @@ PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_i
   --index-dir generated/bl_tiny/lightrag_hybrid/index \
   --make-dirs
 
-# Полный probe требует живой embedder и LLM
+# The full probe requires running embedding and LLM endpoints
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
   --index-dir generated/bl_tiny/lightrag_hybrid/index \
   --probe
 ```
 
-Offline-проверка ищет `graph_chunk_entity_relation.graphml`, `vdb_entities.json`,
-`vdb_relationships.json` и `vdb_chunks.json`.
+The offline check looks for `graph_chunk_entity_relation.graphml`,
+`vdb_entities.json`, `vdb_relationships.json`, and `vdb_chunks.json`.
 
-## Визуализация графа эксперимента
+## Visualizing the experiment graph
 
-`analysis/render_graph.py` читает `index/graph_chunk_entity_relation.graphml`
-и строит SVG с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от
-числа соседей, подписи видны у самых связных узлов. При наведении доступны
-названия всех сущностей и ключевые слова отношений.
+`analysis/render_graph.py` reads `index/graph_chunk_entity_relation.graphml`
+and renders an SVG using the Graphviz force-directed layout (`sfdp`). Node
+size depends on the number of neighbors, and the most connected nodes
+have visible labels. Hover to see any entity name or relationship keyword.
 
-Для запуска нужны NetworkX (входит в зависимости окружения LightRAG) и Graphviz.
+The script requires NetworkX, included in the LightRAG environment,
+and Graphviz.
 
 ```bash
 sudo apt-get install graphviz
@@ -145,5 +148,6 @@ engines/lightrag/.venv/bin/python engines/lightrag/analysis/render_graph.py \
   --index-dir generated/bl_medium/lightrag_hybrid/index
 ```
 
-Результат сохраняется в `graph.svg` рядом с `index/`. Параметр `--output`
-задаёт другой путь, `--labels` управляет числом подписей (по умолчанию 30).
+The result is saved as `graph.svg` next to `index/`. Use `--output` to
+choose a different path and `--labels` to control the number of labels
+(defaults to 30).

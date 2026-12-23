@@ -18,7 +18,7 @@ def run(queue, remote, job):
     if not job["revision"]:
         branch = sp.check_output(["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
         if branch != "oleg":
-            raise RuntimeError("На VPS нужна ветка oleg")
+            raise RuntimeError("The VPS checkout must be on the oleg branch")
         sha = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
         with queue.log(job).open("ab") as log:
             log.write(f"=== deploy ===\n{sha}\n".encode())
@@ -26,7 +26,7 @@ def run(queue, remote, job):
             cmd = ["git", "push", "origin", f"{sha}:refs/heads/oleg"]
             if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log,
                                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}):
-                raise RuntimeError(f"git push: код {code}")
+                raise RuntimeError(f"git push exited with code {code}")
         if job['start_at'] == 'index':
             clear_previous(queue, job)
         queue.update(job, revision=sha)
@@ -46,7 +46,7 @@ def copy_stage(queue, remote, job, *, index_only):
     stage = "copy_index" if index_only else "copy"
     queue.update(job, stage=stage)
     with queue.log(job).open("a") as log:
-        print(f"\n=== {stage} ===\nrsync -a, {size} байт", file=log)
+        print(f"\n=== {stage} ===\nrsync -a, {size} bytes", file=log)
     remote.transfer(queue, job, size, index_only=index_only)
 
 
@@ -56,15 +56,15 @@ def evaluate(queue, job):
         queue.finish_cancel(job)
         return
     if not all(flags(directory)[:2]):
-        raise RuntimeError("На VPS нет готового индекса или ответов")
+        raise RuntimeError("The VPS is missing a completed index or answers")
     if (directory / "evals/.done").is_file():
         queue.evaluated(job)  # Restart after the CLI committed its results.
         return
     if any((directory / item).is_symlink() for item in ("evals", "answers", "requests", "requests/evaluate")):
-        raise RuntimeError("Небезопасный путь к файлам оценки")
+        raise RuntimeError("Unsafe path to the evaluation files")
     settings = dotenv_values(Path.home() / ".config/natural-rag/openrouter.env", interpolate=False)
     if not settings.get("OPENROUTER_KEY"):
-        raise RuntimeError("Задайте OPENROUTER_KEY в ~/.config/natural-rag/openrouter.env на VPS")
+        raise RuntimeError("Set OPENROUTER_KEY in ~/.config/natural-rag/openrouter.env on the VPS")
     env = dict(os.environ, PATH=f"{Path(sys.executable).parent}:{os.environ['PATH']}",
                OPENROUTER_KEY=settings["OPENROUTER_KEY"], PYTHONUNBUFFERED="1")
     if settings.get("OPENROUTER_PROXY"):
@@ -83,7 +83,7 @@ def evaluate(queue, job):
         code = run_process(queue, job, cmd, cwd=ROOT, env=env, stdout=sp.PIPE,
                            text=True, errors="replace", consume=consume)
     if code or not all(flags(directory)):
-        raise RuntimeError("Не удалось завершить оценку на VPS. Ответы сохранены")
+        raise RuntimeError("Evaluation on the VPS did not finish. Answers were saved")
     queue.evaluated(job)
 
 
@@ -113,7 +113,7 @@ class Workers:
                         self.threads[host] = worker
                         worker.start()
             except Exception:
-                logging.exception("Проверьте .env")
+                logging.exception("Check .env")
             time.sleep(5)
 
     def loop(self, host):
@@ -154,7 +154,7 @@ class Workers:
                     continue
                 with queue.running(job):
                     self.hosts[host] = dict(state="busy", ready=self.hosts.get(host, {}).get("ready", {}))
-                logging.info("Запуск #%s %s на %s", job["id"], job["config"], host)
+                logging.info("Starting run #%s %s on %s", job["id"], job["config"], host)
                 run(queue, remote, job)
                 refresh = 0
             except JobInactive:
@@ -165,11 +165,11 @@ class Workers:
                 refresh = 0
                 time.sleep(15)
             except Exception as exc:
-                logging.exception("Ошибка на %s", host)
+                logging.exception("Run failed on %s", host)
                 refresh = 0
                 if job:
                     with queue.log(job).open("a") as out:
-                        print(f"\nОшибка: {exc}", file=out)
+                        print(f"\nError: {exc}", file=out)
                     try:
                         queue.update(job, status="failed", error=str(exc), finished=now())
                     except JobInactive:

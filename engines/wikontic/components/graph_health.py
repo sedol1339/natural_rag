@@ -76,26 +76,26 @@ class GraphHealth:
         issues: list[str] = []
         if self.missing_collections:
             issues.append(
-                "коллекции отсутствуют или пусты: " + ", ".join(self.missing_collections)
+                "missing or empty collections: " + ", ".join(self.missing_collections)
             )
         if not self.triplets:
-            issues.append("в графе нет триплетов")
+            issues.append("the graph contains no triplets")
         if self.missing_documents:
             sample = ", ".join(repr(doc_id) for doc_id in self.missing_documents[:5])
             issues.append(
-                f"документы без триплетов ({len(self.missing_documents)}): {sample}"
+                f"documents without triplets ({len(self.missing_documents)}): {sample}"
             )
         if self.distinct_entities and self.entity_coverage < min_coverage:
             issues.append(
-                f"покрытие сущностей {self.entity_coverage:.1%} "
-                f"({self.entity_alias_labels} из {self.distinct_entities}) — "
-                f"линковка вопроса видит только эту долю графа"
+                f"entity coverage is {self.entity_coverage:.1%} "
+                f"({self.entity_alias_labels} of {self.distinct_entities}). "
+                "Entity linking can only match this share of graph entities"
             )
         if (self.check_property_aliases and self.distinct_relations
                 and self.property_coverage < min_coverage):
             issues.append(
-                f"покрытие отношений {self.property_coverage:.1%} "
-                f"({self.property_alias_labels} из {self.distinct_relations})"
+                f"relation coverage is {self.property_coverage:.1%} "
+                f"({self.property_alias_labels} of {self.distinct_relations})"
             )
         return issues
 
@@ -110,15 +110,15 @@ class GraphHealth:
         notes: list[str] = []
         if self.wiped_collection_evidence:
             notes.append(
-                f"{self.wiped_collection_evidence} исключений вида 'larger than "
-                f"allowed': во время индексации коллекцию удаляли и не смогли "
-                f"перезалить. Покрытие сейчас в норме, значит справочник был "
-                f"восстановлен — алиасы частично реконструированы, а не исходные"
+                f"{self.wiped_collection_evidence} 'larger than allowed' exceptions. "
+                "The collection was deleted during indexing and could not be "
+                "repopulated. The current coverage indicates that the alias "
+                "directory was repaired with partially reconstructed aliases"
             )
         elif self.swallowed_exceptions:
             notes.append(
-                f"{self.swallowed_exceptions} исключений проглочено при "
-                f"индексации; загляните в filtered_triplets"
+                f"{self.swallowed_exceptions} exceptions were suppressed during "
+                "indexing. See filtered_triplets"
             )
         return notes
 

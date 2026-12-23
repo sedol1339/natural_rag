@@ -53,9 +53,9 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=12,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), tiny slice",
-            notes="Набор для smoke-теста: полный цикл индексация+ответы "
-                  "занимает ~20 минут на одном GPU. Используется "
-                  "чек-лист-оценка, не LLM-судья.",
+            notes="Smoke-test dataset. The full indexing and inference cycle "
+                  "takes about 20 minutes on one GPU. Evaluation uses "
+                  "a checklist instead of an LLM judge.",
         ),
         Benchmark(
             name="bl_medium",
@@ -74,7 +74,7 @@ BENCHMARKS: dict[str, Benchmark] = {
             questions=138,
             in_repo=True,
             source="The Betweenlands mod wiki (custom corpus), full",
-            notes="Готовится ноутбуками из notebooks/.",
+            notes="Prepared with the notebooks in notebooks/.",
         ),
     ]
 }
@@ -91,8 +91,8 @@ def get_benchmark(name: str) -> Benchmark:
 def _main() -> None:
     """Print the registry as a Markdown table."""
     header = (
-        "| Бенчмарк | Язык | Документов | Вопросов | "
-        "В репо | Источник |"
+        "| Benchmark | Language | Documents | Questions | "
+        "In repository | Source |"
     )
     print(header)
     print("|---|---|---|---|---|---|")
@@ -101,7 +101,7 @@ def _main() -> None:
         questions = str(b.questions) if b.in_repo else "—"
         print(
             f"| `{b.name}` | {b.language} | {docs} | {questions} | "
-            f"{'да' if b.in_repo else 'вручную'} | {b.source} |"
+            f"{'yes' if b.in_repo else 'manual'} | {b.source} |"
         )
 
 

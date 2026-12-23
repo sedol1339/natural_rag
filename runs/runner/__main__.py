@@ -19,7 +19,7 @@ def settings():
     env = dotenv_values(HERE / ".env", interpolate=False)
     hosts = {str(IPv4Address(item.strip())) for item in env["A100_IPS"].split(",") if item.strip()}
     if not env.get("DASHBOARD_KEY") or len(env["DASHBOARD_KEY"]) < 24:
-        raise ValueError("Задайте случайный DASHBOARD_KEY длиной от 24 символов")
+        raise ValueError("Set DASHBOARD_KEY to a random value at least 24 characters long")
     return hosts, env
 
 
@@ -100,7 +100,7 @@ def create_app(queue, workers, key):
         if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "config", "scope")):
             abort(400)
         if data.get("confirmed") is not True:
-            raise Conflict("Подтвердите удаление результатов")
+            raise Conflict("Confirm deletion of the results")
         try:
             queue.delete(data["dataset"], data["config"], data["scope"], dependents=data.get("dependents"))
         except ValueError as exc:
@@ -116,7 +116,7 @@ def create_app(queue, workers, key):
     def force_fail(number):
         data = request.get_json()
         if not isinstance(data, dict) or data.get("confirmed") is not True:
-            raise Conflict("Подтвердите принудительное завершение задания")
+            raise Conflict("Confirm marking the job as failed")
         queue.force_fail(number, workers.can_force)
         return jsonify(ok=True)
 

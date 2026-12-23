@@ -1,20 +1,21 @@
-# Калибровка decision model через Brier
+# Calibrating the decision model with Brier loss
 
-Команды запускаются из корня репозитория.
-[Примеры запуска вариантов RAGU](../README.md#эксперименты-с-decision-model).
+Run the commands from the repository root.
+See [Examples of running RAGU variants](../README.md#decision-model-experiments).
 
-Вариант без рассуждения из OpenJev-RLCD (arXiv 2609.38850): первый токен
-«да/нет» decision model дообучается Brier loss в виде LoRA-адаптера. Базовая
-модель продолжает отвечать, адаптер только выбирает контекст.
+This is the variant without reasoning from OpenJev-RLCD (arXiv 2609.38850).
+A LoRA adapter is fine-tuned with Brier loss on the decision model's first
+yes/no token. The base model still generates the answer, and the adapter
+only selects context.
 
-1. Подготовьте JSONL с промптами и метками. Положительная метка соответствует
-   чанку из gold-документа вопроса или извлечённым из такого чанка ребру
-   или сущности. Скрипт читает поля `question`, `messages`, `label` и опциональное
-   `p_yes` для сверки с кэшем vLLM.
+1. Prepare JSONL with prompts and labels. A positive label corresponds to a
+   chunk from a question's gold document or an edge or entity extracted from
+   such a chunk. The script reads `question`, `messages`, `label`, and
+   optional `p_yes` for cross-checking against the vLLM cache.
 
-2. Обучите адаптер. Нужны GPU, torch, `transformers<5`, `peft`.
-   При наличии `p_yes` скрипт сверяет P(Y) с кэшем vLLM. Расхождение больше
-   примерно 0.02 означает несовпадение промпта или шаблона.
+2. Train the adapter. You need a GPU, torch, `transformers<5`, and `peft`.
+   If `p_yes` is present, the script checks P(Y) against the vLLM cache.
+   A discrepancy of more than about 0.02 indicates a prompt or template mismatch.
 
    ```bash
    python engines/ragu/extensions/train_brier_readout.py \
@@ -24,10 +25,12 @@
      --out adapters/meno-brier
    ```
 
-3. Поднимите vLLM с `--enable-lora --max-lora-rank 16 --lora-modules
-   meno-brier=<путь>`. Запустите ответы с `--decision-model-name meno-brier`
-   и `--assistant-model-name meno-lite-0.1`. Порог выбирается на dev.
+3. Start vLLM with `--enable-lora --max-lora-rank 16 --lora-modules
+   meno-brier=<path>`. Generate answers with `--decision-model-name meno-brier`
+   and `--assistant-model-name meno-lite-0.1`. Select the threshold on the
+   development set.
 
-Обучение и проверка должны использовать разные вопросы, лучше разные датасеты.
-Не пересэмплируйте позитивы: это ломает калибровку. Метки слабые — «из нужного
-абзаца» не равно «нужно для ответа».
+Use different questions for training and validation, preferably from
+different datasets. Preserve the positive sampling rate to keep the model
+calibrated. The labels are weak because a chunk from the target paragraph
+may still be unnecessary to answer the question.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Запускается одним воркером на VPS, не требует GPU и Docker.
+# Runs in a single worker on the VPS and requires neither a GPU nor Docker.
 set -euo pipefail
 DATASET_NAME=$1
 export LLM_PROXY_PORT=8111

@@ -1,4 +1,4 @@
-# Общие функции запуска из корня репозитория в Bash.
+# Shared Bash functions for running experiments from the repository root.
 source natural_rag/bash_scripts/engine_server.sh
 source "${BASH_SOURCE[0]%/*}/sandbox.sh"
 
@@ -10,7 +10,7 @@ export LLM_PROXY_CACHE_PATH=${LLM_PROXY_CACHE_PATH-${XDG_CACHE_HOME:-$HOME/.cach
 
 prepare_rest_api() {
   if [[ -n ${engine_container:-} ]]; then
-    printf 'Сначала вызовите stop_rest_api.\n' >&2
+    printf 'Call stop_rest_api first.\n' >&2
     return 1
   fi
   engine_image=$1
@@ -18,18 +18,18 @@ prepare_rest_api() {
   local security
   security=$(docker info --format '{{json .SecurityOptions}}') || return
   docker_user_args=()
-  # В rootless Docker UID 0 контейнера соответствует пользователю хоста.
+  # With rootless Docker, container UID 0 maps to the host user.
   if [[ $security != *name=rootless* ]]; then
     docker_user_args=(--user "$(id -u):$(id -g)")
   fi
-  command -v curl >/dev/null || { printf 'Нужен curl.\n' >&2; return 1; }
-  # Не принять за запущенный движок чужой сервер на том же порту.
+  command -v curl >/dev/null || { printf 'curl is required.\n' >&2; return 1; }
+  # Check that another server is not already listening on the engine port.
   python -c 'import socket, sys; socket.create_server(("127.0.0.1", int(sys.argv[1]))).close()' "$ENGINE_PORT" || return
 
-  index_dir=$(realpath -m -- "${INDEX_DIR:?Подключите runs/set_paths.sh}") || return
-  work_dir=$(realpath -m -- "${WORK_DIR:?Подключите runs/set_paths.sh}") || return
+  index_dir=$(realpath -m -- "${INDEX_DIR:?Source runs/set_paths.sh}") || return
+  work_dir=$(realpath -m -- "${WORK_DIR:?Source runs/set_paths.sh}") || return
   if [[ $work_dir/ == "${index_dir%/}/"* || $index_dir/ == "${work_dir%/}/"* ]]; then
-    printf 'INDEX_DIR и WORK_DIR должны быть отдельными, невложенными каталогами.\n' >&2
+    printf 'INDEX_DIR and WORK_DIR must be separate, non-nested directories.\n' >&2
     return 1
   fi
   mkdir -p -- "$index_dir" "$work_dir" || return
@@ -52,7 +52,7 @@ start_llm_proxy() {
       systemctl --user start "natural-rag-models@$LLM_PROXY_PORT.service" || return
     else
       mkdir -p generated || return
-      # Отдельная сессия без дескрипторов терминала и ключей клиента.
+      # Start a separate session without terminal descriptors or client keys.
       env -u OPENAI_API_KEY -u OPENROUTER_KEY -u OPENROUTER_PROXY \
         -u LLM_PROXY_ROOT -u LLM_PROXY_LOG_DIRECTORY \
         VLLM_BIN="${VLLM_BIN:-vllm}" VLLM_STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-2700}" \
@@ -61,7 +61,7 @@ start_llm_proxy() {
     fi
     until curl --noproxy '*' -fs --max-time 2 -o /dev/null "$LLM_PROXY_URL/admin/health"; do
       if (( SECONDS >= deadline )); then
-        printf 'Не удалось запустить прокси на %s\n' "$LLM_PROXY_URL" >&2
+        printf 'Failed to start the proxy at %s\n' "$LLM_PROXY_URL" >&2
         return 1
       fi
       sleep 0.1
@@ -72,7 +72,7 @@ start_llm_proxy() {
 configure_llm_proxy() {
   local root
   start_llm_proxy || return
-  root=$(realpath -m -- "${OUTPUT_DIR:?Подключите runs/set_paths.sh}/requests") || return
+  root=$(realpath -m -- "${OUTPUT_DIR:?Source runs/set_paths.sh}/requests") || return
   mkdir -p -- "$root" || return
   LLM_PROXY_ROOT="$root" LLM_LOG_EMBEDDINGS=${LLM_LOG_EMBEDDINGS:-off} \
     python -m natural_rag.serve_models.control logging/root || return
@@ -82,7 +82,7 @@ configure_llm_proxy() {
 serve_models() {
   configure_llm_proxy || return
   (
-    # Передать в Python также переменные текущего сеанса Bash без export.
+    # Pass Bash session variables to Python even if they are not exported.
     export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
     export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
     export RERANKER_MODEL_PATH RERANKER_PORT RERANKER_GPUS RERANKER_GPU_MEMORY_UTILIZATION
@@ -101,7 +101,7 @@ start_engine() {
   local -a mounts=("${INDEX_MOUNTS[@]}")
   local destination=/index
   if [[ ${INDEX_MODE:-own} == replace ]]; then
-    # /index может занимать входной индекс. Переопределяем --index-dir из ENTRYPOINT.
+    # An input index may use /index. Pass --index-dir to override the ENTRYPOINT default.
     destination=/output
     set -- "$@" --index-dir "$destination"
   fi
@@ -113,7 +113,7 @@ start_engine() {
   if [[ -n ${SANDBOXES:-} ]]; then
     start_sandboxes || { stop_rest_api 1; return 1; }
   fi
-  # Сеть хоста даёт контейнеру доступ к локальным API моделей.
+  # Host networking lets the container reach the local model APIs.
   docker create --name "$engine_container" --network host "${docker_user_args[@]}" \
     "${engine_docker_args[@]}" \
     --env OPENAI_API_KEY --env EMBED_API_KEY \
@@ -136,7 +136,7 @@ start_engine() {
     server_pid=$!
   fi
   export NATURAL_RAG_SERVER_LOG="$server_log"
-  printf 'Лог движка: tail -f %q\n' "$server_log" >&2
+  printf 'Engine log: tail -f %q\n' "$server_log" >&2
   local deadline=$((SECONDS + 60))
   while kill -0 "$server_pid" 2>/dev/null && (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null "http://127.0.0.1:$ENGINE_PORT/v1/health"; then
@@ -144,7 +144,7 @@ start_engine() {
     fi
     sleep 0.1
   done
-  printf 'Сервер движка не запустился.\n' >&2
+  printf 'The engine server failed to start.\n' >&2
   stop_rest_api 1
   return 1
 }

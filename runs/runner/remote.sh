@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Копируется через SSH до git fetch. Запускается в отдельной user unit.
+# Copied over SSH before git fetch and run in a separate user unit.
 set -euo pipefail
 export RUNNER_STATE=${0%/*}
 exec >>"$RUNNER_STATE/log" 2>&1
-trap 'rc=$?; echo "Код завершения $rc"; echo "$rc" > "$RUNNER_STATE/exit.tmp"; mv "$RUNNER_STATE/exit.tmp" "$RUNNER_STATE/exit"' EXIT
+trap 'rc=$?; echo "Exit code $rc"; echo "$rc" > "$RUNNER_STATE/exit.tmp"; mv "$RUNNER_STATE/exit.tmp" "$RUNNER_STATE/exit"' EXIT
 cd "$HOME/workdir/natural_rag"
 commit=$1 engine=$2 config=$3 dataset=$4 confirmed=$5 base=$6 inputs=$7 manifest=$8
 phase=$9 token=${10}
@@ -17,22 +17,22 @@ stage() {
 }
 
 if [[ $phase == continue ]]; then stage infer; else stage deploy; fi
-[[ $(git branch --show-current) == oleg ]] || { echo 'Нужна ветка oleg'; exit 1; }
-git diff --quiet HEAD -- || { echo 'В облачном репозитории есть изменения'; exit 1; }
+[[ $(git branch --show-current) == oleg ]] || { echo 'The checkout must be on the oleg branch'; exit 1; }
+git diff --quiet HEAD -- || { echo 'The cloud checkout has uncommitted changes'; exit 1; }
 if [[ $phase != continue ]]; then
     git fetch origin oleg
     git merge-base --is-ancestor "$commit" FETCH_HEAD
     git merge --ff-only "$commit"
     uv sync --locked --inexact
 fi
-[[ $(git rev-parse HEAD) == "$commit" ]] || { echo 'На A100 другой коммит'; exit 1; }
+[[ $(git rev-parse HEAD) == "$commit" ]] || { echo 'The A100 checkout is on a different commit'; exit 1; }
 echo "HEAD $commit"
 source .venv/bin/activate
 export MODELS_DIR=/mnt/rag-data/models VLLM_BIN="$HOME/.local/bin/vllm"
 if [[ -f $HOME/.config/natural-rag/openrouter.env ]]; then
     source "$HOME/.config/natural-rag/openrouter.env"
 fi
-# Маршрут задаётся при регистрации OpenRouter, локальные HTTP-запросы идут напрямую.
+# OpenRouter registration configures the route. Local HTTP requests connect directly.
 export OPENROUTER_PROXY=${OPENROUTER_PROXY:-http://127.0.0.1:17890}
 if [[ $phase != continue ]]; then
     systemctl --user restart natural-rag-models@8100.service
@@ -55,7 +55,7 @@ complete() {
 [[ -f engines/$engine/configs/$config.sh && -f datasets/$dataset/questions.yaml ]]
 verify_input() {
     local dir=$1 file=$1/manifest.json
-    [[ -f $dir/.done && ! -L $dir ]] || { echo "Нет готового $dir"; exit 1; }
+    [[ -f $dir/.done && ! -L $dir ]] || { echo "No completed result at $dir"; exit 1; }
     if [[ ! -f $file ]]; then file=$dir/index/manifest.json; fi
     echo "$2  $file" | sha256sum -c -
 }
@@ -66,7 +66,7 @@ if [[ $inputs != - ]]; then
     for i in "${!sources[@]}"; do
         owner=$root/${sources[i]}
         staged=$incoming/${sources[i]}/index
-        [[ ! -L $owner ]] || { echo "Небезопасный путь $owner"; exit 1; }
+        [[ ! -L $owner ]] || { echo "Unsafe path $owner"; exit 1; }
         if [[ $phase != continue && -d $staged ]]; then
             verify_input "$staged" "${hashes[i]}"
             mkdir -p "$owner"
@@ -87,19 +87,19 @@ if [[ $inputs != - ]]; then
     if [[ -d $incoming ]]; then rmdir "$incoming"; fi
 fi
 if [[ -L $out || ( -e $out && ! -d $out ) ]]; then
-    echo "Небезопасный путь $out"; exit 1
+    echo "Unsafe path $out"; exit 1
 fi
 prepare_output() {
     if [[ $confirmed != 1 ]] && { [[ -f $out/answers/.done ]] ||
         { [[ -f $out/index/.done ]] && grep -qx INDEX_ONLY=1 "engines/$engine/configs/$config.sh"; }; }; then
-        echo "На A100 уже есть готовый $config. Подтвердите перезапуск."; exit 1
+        echo "A completed result for $config already exists on the A100. Confirm the rerun."; exit 1
     fi
     saved=$root/.runner-incoming/$token
     if [[ $phase == infer ]]; then
-        index_ready "$saved" || { echo "Не получен индекс с VPS"; exit 1; }
+        index_ready "$saved" || { echo "The index was not received from the VPS"; exit 1; }
     fi
     if [[ -d $out ]]; then
-        echo "Удаляю $out"
+        echo "Removing $out"
         rm -rf -- "$out"
     fi
     if [[ $phase == infer ]]; then
@@ -111,9 +111,9 @@ prepare_output() {
 }
 
 if [[ $phase == continue ]]; then
-    # Вторая служба использует тот же индекс на A100, без очистки и загрузки.
+    # The second service reuses the same index on the A100 without clearing or uploading it.
     [[ $(cat "$out/.runner-id") == "$token" ]] && index_ready "$out" || {
-        echo "Не найден индекс текущего запуска"; exit 1
+        echo "The index for the current run was not found"; exit 1
     }
 else
     prepare_output

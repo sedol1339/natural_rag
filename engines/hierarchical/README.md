@@ -1,20 +1,20 @@
 # Hierarchical
 
-Безграфовый tree-structured RAG.
+Graph-free, tree-structured RAG.
 
-## Запуск эксперимента
+## Running an experiment
 
-Конфиг [`hierarchical`](configs/hierarchical.sh) запускает локальную
-`Qwen3.6-35B-A3B` через vLLM для построения дерева и генерации ответов.
-Эмбеддинги рассчитывает `gte-multilingual-base` через vLLM (как в dense). Для запуска выполните
-`runs/all_experiments.sh hierarchical`.
+The [`hierarchical`](configs/hierarchical.sh) config launches a local
+`Qwen3.6-35B-A3B` model through vLLM to build the tree and generate answers.
+The `gte-multilingual-base` model computes embeddings through vLLM, as in
+the dense baseline. Run `runs/all_experiments.sh hierarchical` to start.
 
-## HTTP-сервер
+## HTTP server
 
-Образ фиксирует Python 3.12 и CPU-окружение Linux x86_64. Модели доступны через OpenAI-совместимые API.
-Задайте `OPENAI_BASE_URL` и `OPENAI_API_KEY` в `.env.hierarchical` для API
-модели и выполните команды из корня
-репозитория.
+The image pins Python 3.12 and a Linux x86_64 CPU environment. The models
+are available over OpenAI-compatible APIs. Set `OPENAI_BASE_URL` and
+`OPENAI_API_KEY` for the model API in `.env.hierarchical`, then run these
+commands from the repository root.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-hierarchical engines/hierarchical
@@ -24,23 +24,23 @@ docker run --rm --env-file .env.hierarchical -p 127.0.0.1:8080:8080 \
   -v "$index:/index" natural-rag-hierarchical
 ```
 
-Сервер принимает `OPENAI_BASE_URL` и `OPENAI_API_KEY`, `LLM_MODEL` для
-сборки дерева (по умолчанию `Qwen3.6-35B-A3B`),
-`ANSWER_MODEL` для ответов (по умолчанию `Qwen3.6-35B-A3B`) и
-`MAX_COMPLETION_TOKENS` для обоих вызовов (по умолчанию 16384).
-Модель сборки должна поддерживать структурированные ответы по JSON Schema.
-Для эмбеддингов задайте `EMBED_MODEL` (по умолчанию `gte-multilingual-base`),
-`EMBED_BASE_URL` (по умолчанию `OPENAI_BASE_URL`) и `EMBED_API_KEY`
-(при общем URL используется `OPENAI_API_KEY`).
+The server accepts `OPENAI_BASE_URL` and `OPENAI_API_KEY`, `LLM_MODEL` for
+building the tree (defaults to `Qwen3.6-35B-A3B`), `ANSWER_MODEL` for
+answers (defaults to `Qwen3.6-35B-A3B`), and `MAX_COMPLETION_TOKENS`
+for both calls (defaults to 16384). The tree-building model must support
+structured output using JSON Schema. For embeddings, set `EMBED_MODEL`
+(defaults to `gte-multilingual-base`), `EMBED_BASE_URL` (defaults to
+`OPENAI_BASE_URL`), and `EMBED_API_KEY` (uses `OPENAI_API_KEY` when the URL
+is shared).
 
-Во втором терминале проверьте состояние индекса. После сборки ожидается
-`state=ready`.
+In another terminal, check the index state. Expect `state=ready` after
+the build.
 
 ```bash
 curl -fsS http://127.0.0.1:8080/v1/health
 ```
 
-Затем запустите клиент.
+Then run the client.
 
 ```bash
 data=(--dataset-path datasets/bl_tiny)
@@ -52,54 +52,58 @@ python -m natural_rag evaluate "${data[@]}" --base-url https://api.openai.com/v1
   --answers-dir "$answers" --out generated/hierarchical-http/bl_tiny/evals
 ```
 
-Для `POST /v1/index` передаётся пустой объект параметров. Необязательное
-поле `agent_description` из запроса сохраняется в индексе и добавляется
-в системный промпт при генерации ответа. `POST /v1/answer`
-принимает целый положительный `top_k` (по умолчанию 15) и необязательный
-`debug`. Клиент сохраняет контекст с записями дерева и скорами совпадений;
-при `debug=true` те же записи, скоры и длительность также попадают в
-поле `extra.debug` файла `answers/<i>.json`. При перезапуске с тем же каталогом
-сервер читает `index.json`, сохраняет ID и заново вычисляет эмбеддинги
-записей. Если у вас сохранился только `entries.pkl`, пересоберите индекс
-из датасета через `natural_rag index`. При индексации сервер сохраняет
-снимки дерева после каждого обработанного документа в `index/dump_stages/step_NNNN.txt`,
-а журналы — в соседних `step_NNNN.log`. Нумерация начинается с нуля.
-При повторной индексации сервер очистит каталог перед сборкой.
-Серверный адаптер находится в [`engines/hierarchical/serve.py`](serve.py).
+Send an empty parameters object to `POST /v1/index`. The engine saves the
+optional `agent_description` from the request in the index and adds it to
+the system prompt when generating the answer. `POST /v1/answer` accepts a
+positive integer `top_k` (defaults to 15) and optional `debug`. The client
+saves the context with tree entries and match scores. With `debug=true`,
+the same entries, scores, and timing are also written to `extra.debug` in
+`answers/<i>.json`. On restart with the same directory, the server reads
+`index.json`, keeps the ID, and recomputes the entry embeddings. If you have
+only `entries.pkl`, rebuild the index from the dataset using
+`natural_rag index`. During indexing, the server saves a tree snapshot after
+processing each document as `index/dump_stages/step_NNNN.txt`, with adjacent
+`step_NNNN.log` files. Numbering starts at zero. The server clears the
+directory before rebuilding the index.
+The server adapter is in [`engines/hierarchical/serve.py`](serve.py).
 
-## Отбор контекста при инференсе
+## Context selection during inference
 
-1. Для каждой записи индексируются отдельные эмбеддинги названия (`name`),
-   краткого описания (`summary`), полного текста (`text`) и каждого ключевого
-   слова из `keywords`. Поле `parent` задаёт связь в дереве.
-2. Эмбеддинг вопроса сравнивается со всеми векторами по косинусному сходству.
-   Скор записи равен максимальному сходству по её полям. По этому скору
-   выбираются до `top_k` уникальных записей без порога сходства.
-3. К первым 15 записям добавляются все предки до корня. Каждый узел
-   учитывается один раз. Служебный `<root>` в число записей не входит.
-4. Оставшиеся места до 30 заполняются по тому же рейтингу. Кандидаты —
-   ещё не выбранные прямые дети узлов из шага 3, включая детей предков
-   и все записи верхнего уровня (детей `<root>`). Дети добавленных на этом
-   шаге узлов в отборе не участвуют.
+1. Each entry has separate embeddings for its name (`name`), summary
+   (`summary`), full text (`text`), and each keyword from `keywords`.
+   The `parent` field defines its position in the tree.
+2. The engine compares the question embedding with every vector using
+   cosine similarity. An entry's score is the highest similarity across its
+   fields. The engine selects up to `top_k` unique entries by score, with
+   no similarity threshold.
+3. For the first 15 entries, the engine adds every ancestor up to the root.
+   Each node counts once. The synthetic `<root>` is excluded from the count.
+4. The engine fills the remaining slots up to 30 using the same ranking.
+   Eligible entries are the direct children of nodes selected in step 3
+   that have yet to be selected. This includes children of ancestors and all
+   top-level entries (children of `<root>`). Children of nodes added in this
+   step are ineligible.
 
-При явном `top_k` вместо 15 и 30 используются `top_k` и `2 × top_k`.
-Например, если к 15 совпадениям добавились 6 предков, остаётся место для
-9 детей. Если кандидатов меньше, берутся все. Если после шага 3 записей
-уже 30 или больше, все пути сохраняются целиком и шаг 4 пропускается.
+An explicit `top_k` replaces 15 and 30 with `top_k` and `2 × top_k`.
+For example, if the 15 matches add six ancestors, nine slots remain for
+children. If fewer candidates are available, the engine takes them all.
+If step 3 already produced 30 entries or more, the engine keeps every
+path intact and skips step 4.
 
-Модель получает вопрос и дерево. Как в `dump_stages/step_NNNN.txt`,
-заголовок узла содержит `name` и `summary`. При инференсе под заголовком
-также выводится полный `text`. Пример фрагмента дерева
+The model receives the question and the tree. Each node heading contains
+`name` and `summary`, as in `dump_stages/step_NNNN.txt`. During inference
+the full `text` also appears below the heading. A sample tree excerpt
+follows.
 
 ```text
 <root>
-└── Музеи: Музеи города
-    В городе работают два музея.
+└── Museums: City museums
+    The city has two museums.
     ├── (1 more child entries not shown)
-    └── Планетарий: Часы работы
-        Планетарий открыт с 10 до 18 часов ежедневно.
+    └── Planetarium: Opening hours
+        The planetarium is open daily from 10:00 to 18:00.
 ```
 
-В `extra.matches` сохраняются совпадения обоих этапов со скорами
-без записей, добавленных только как предки. В `extra.context` сохраняются
-полные записи всех узлов в порядке обхода дерева.
+`extra.matches` stores matches from both selection stages with their scores,
+excluding entries added solely as ancestors. `extra.context` stores the
+full entries for all nodes in tree traversal order.

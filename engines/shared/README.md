@@ -1,44 +1,46 @@
-# Общие индексы
+# Shared indexes
 
-Один образ `natural-rag-shared` запускает [Dense](dense.md), [BM25](bm25.md)
-и [агентов](agent.md). Сборка из HEAD из корня проекта и локальная проверка
-с заглушкой моделей на `bl_tiny` выполняются так.
+A single `natural-rag-shared` image runs [Dense](dense.md), [BM25](bm25.md),
+and [agents](agent.md). From the repository root, build from HEAD and run
+the local smoke test with stub models on `bl_tiny`.
 
 ```bash
 bash runs/runner/build.sh shared
 .venv/bin/python engines/shared/smoke.py
 ```
 
-| Конфиг | Содержимое индекса | Инференс |
+| Config | Index contents | Inference |
 |---|---|---|
-| plain | Исходные UTF-8 файлы в docs/ и catalog.jsonl | Только построение |
-| bm25 | passages.sqlite3 с FTS5 по чанкам | BM25 |
-| dense_128, dense_256, dense_512, dense_1024 | Чанки и векторы для указанного размера окна | Dense |
-| dense_512_roc_rerank | Чанки и векторы исходных документов и сводок ROC | Dense и реранкер |
-| dense_512_bm25_roc_rerank | Чанки, векторы и FTS5 исходных документов и сводок ROC | Dense + BM25, реранкер, top-10 |
-| dense_512_bm25_roc_rerank_top30 | Чанки, векторы и FTS5 исходных документов и сводок ROC | Dense + BM25, реранкер, top-30 |
-| llms | llms.txt | Только построение |
-| roc | llms.txt, docs/autosummary_*.txt и каталог сводок | Только построение |
-| [rocsub](agent.md#rocsub) | llms.txt и итоговые документы Kimi K3 с локальными сабагентами Qwen | Только построение |
+| plain | Original UTF-8 files in docs/ and catalog.jsonl | Indexing only |
+| bm25 | passages.sqlite3 with FTS5 over chunks | BM25 |
+| dense_128, dense_256, dense_512, dense_1024 | Chunks and vectors for the specified window size | Dense |
+| dense_512_roc_rerank | Chunks and vectors for original documents and ROC summaries | Dense and reranking |
+| dense_512_bm25_roc_rerank | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 10 |
+| dense_512_bm25_roc_rerank_top30 | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 30 |
+| llms | llms.txt | Indexing only |
+| roc | llms.txt, docs/autosummary_*.txt, and a summary catalog | Indexing only |
+| [rocsub](agent.md#rocsub) | llms.txt and final documents from Kimi K3 with local Qwen subagents | Indexing only |
 
-Все индексы также содержат манифест и флаг готовности. У Dense манифест
-лежит в `index/index/manifest.json`, у остальных в `index/manifest.json`.
-Для `llms` и `roc` нужен `OPENROUTER_KEY`. Оба строят введение независимо.
-При инференсе с готовым введением вызовов модели для его подготовки нет.
+All indexes also contain a manifest and a completion marker. Dense stores
+its manifest at `index/index/manifest.json`, and the others use
+`index/manifest.json`. Both `llms` and `roc` require `OPENROUTER_KEY` and
+build the guide independently. Inference reuses the saved guide without
+model calls to prepare it.
 
-`longcontext_qwen4_post` и `longcontext_qwen4_pre` используют готовые
-`plain` и `llms` и [локальную Qwen4 FP8](../../README.md#qwen4-fp8-и-ttft)
-с отключённым thinking. В `post` вопрос идёт после корпуса, поэтому vLLM
-может переиспользовать весь общий префикс. В `pre` вопрос также стоит перед
-корпусом, и при смене вопроса корпус приходится обрабатывать заново.
-Варианты `longcontext_qwen4_post_thinking` и `longcontext_qwen4_pre_thinking`
-сохраняют соответствующий порядок блоков и включают `reasoning_effort=high`.
+`longcontext_qwen4_post` and `longcontext_qwen4_pre` use the existing
+`plain` and `llms` indexes and [local Qwen4 FP8](../../README.md#qwen4-fp8-and-ttft)
+with thinking disabled. In `post`, the question follows the corpus, so
+vLLM can reuse the whole shared prefix. In `pre`, the question also
+appears before the corpus, so the corpus must be processed again whenever
+the question changes. The `longcontext_qwen4_post_thinking` and
+`longcontext_qwen4_pre_thinking` variants keep the corresponding block
+order and enable `reasoning_effort=high`.
 
-## Пример
+## Example
 
-Сначала постройте отсутствующие индексы на том же датасете. В окружении
-проекта с настроенными моделями запустите следующие команды.
-У первых двух конфигов `RUNNER_INDEX_ONLY=1` пропускает ответы.
+First build any missing indexes for the same dataset. Run the following in
+the project environment with the models configured. For the first two
+configs, `RUNNER_INDEX_ONLY=1` skips answer generation.
 
 ```bash
 RUNNER_INDEX_ONLY=1 runs/all_experiments.sh dense_512 bl_tiny
@@ -47,38 +49,41 @@ runs/all_experiments.sh llms bl_tiny
 runs/all_experiments.sh dense_512_bm25_rerank_llms bl_tiny
 ```
 
-В [последнем конфиге](configs/dense_512_bm25_rerank_llms.sh) задано
-`USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`.
-Каждая пара задаёт имя владельца и абсолютный путь в контейнере.
-Указывайте прямых владельцев индексов, по одному разу, одной строкой.
-Раннер проверяет готовность каждого индекса и монтирует каталоги только для чтения.
-В `generated/bl_tiny/dense_512_bm25_rerank_llms/use_index.txt` остаются три имени
-в порядке объявления, каждое на своей строке. Логи и тайминги остаются у владельцев.
-Ответы сохраняют ID всех индексов в `answers/run.json`.
+The [last config](configs/dense_512_bm25_rerank_llms.sh) defines
+`USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`. Each pair specifies
+the owner's name and an absolute container path. List each direct owner
+once on a single line. The runner checks that each index is ready and
+mounts the directories read-only. The three names are saved in declaration
+order, one per line, in
+`generated/bl_tiny/dense_512_bm25_rerank_llms/use_index.txt`. Logs and
+timings stay with the owners. Answers record all index IDs in `answers/run.json`.
 
-`bm25_rerank` использует `bm25`. Варианты `dense_512_*` без ROC используют `dense_512`
-и подключают `bm25` и `llms` согласно имени. Варианты ND исключают описание
-датасета из промпта ответа. Общее введение остаётся тем же.
-Агенты используют `plain`, варианты с Dense также подключают `dense_512`.
-Варианты с введением читают `llms`, вариант ROC получает введение и сводки
-из `roc`. У этих агентов векторы относятся только к исходным документам.
+`bm25_rerank` uses `bm25`. The `dense_512_*` variants without ROC use
+`dense_512` and mount `bm25` and `llms` as indicated by their names.
+ND variants omit the dataset description from the answer prompt and keep
+the same guide. Agents use `plain`, and Dense variants also mount
+`dense_512`. Variants with a guide read `llms`, and the ROC variant gets
+the guide and summaries from `roc`. For these agents, vectors cover the
+original documents only.
 
-`bm25_rocsub` и `dense_512_rocsub` используют готовый индекс
-`agent_comb_rocsub_bash_thinking_bm25` по исходным документам и справочникам ROCsub.
-Первый выбирает до 10 фрагментов по BM25, второй — по близости векторов.
-Оба передают фрагменты модели напрямую, без реранкера и `llms.txt`.
+`bm25_rocsub` and `dense_512_rocsub` use the existing
+`agent_comb_rocsub_bash_thinking_bm25` index over the original documents
+and ROCsub reference material. The first selects up to ten fragments by
+BM25 score, and the second by vector similarity. Both pass the fragments
+directly to the model, without reranking or `llms.txt`.
 
-## Построение собственного индекса из готовых
+## Building an index from existing indexes
 
-В [dense_512_roc_rerank](configs/dense_512_roc_rerank.sh) заданы
+[`dense_512_roc_rerank`](configs/dense_512_roc_rerank.sh) sets the
+following variables.
 
 ```bash
 USE_INDEX=(plain:/index roc:/roc)
 REPLACE_INDEX=1
 ```
 
-Для запуска подготовьте `plain` и `roc` на том же датасете. Если они уже
-построены, выполните только последнюю команду. Создание `roc` использует OpenRouter.
+Prepare `plain` and `roc` on the same dataset. If both already exist,
+run only the last command. Building `roc` uses OpenRouter.
 
 ```bash
 runs/all_experiments.sh plain bl_tiny
@@ -86,14 +91,15 @@ runs/all_experiments.sh roc bl_tiny
 runs/all_experiments.sh dense_512_roc_rerank bl_tiny
 ```
 
-При сборке входные индексы доступны только для чтения. Путь `/output` в
-контейнере зарезервирован для собственного `index/`. Конфиг передаёт движку
-пути к источникам только при `INDEX_MODE=replace`. Перед инференсом раннер
-открывает новый контейнер с готовым индексом в `/index`. Файл `use_index.txt`
-не создаётся. Входные индексы остаются у владельцев. Подробности см. в
-[описании Dense](dense.md) и [инструкции раннера](../../runs/runner/README.md).
+The runner mounts source indexes read-only during the build. The container
+reserves `/output` for the config's own `index/`. The config passes
+source paths to the engine only when `INDEX_MODE=replace`. Before
+inference, the runner opens a new container with the finished index at
+`/index`. It skips creating `use_index.txt`. Source indexes remain with
+their owners. See [Dense](dense.md) and the
+[runner README](../../runs/runner/README.md) for details.
 
-Старые прогоны с симлинками доступны в дашборде. При повторном запуске
-через очередь проверьте список зависимых результатов перед заменой индекса.
-При ручном запуске каталог с прежним собственным индексом защищён от
-перезаписи списком источников.
+Older runs with symbolic links remain available in the dashboard. When
+rerunning through the queue, check the list of dependent results before
+replacing the index. On a manual run, the source list cannot overwrite
+the directory containing the previous standalone index.

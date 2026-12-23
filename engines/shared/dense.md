@@ -1,100 +1,108 @@
 # Dense RAG
 
-Безграфовый бейзлайн для QA. Движок разбивает исходный текст на окна по 512
-токенов `cl100k_base` с перекрытием 64, добавляет заголовок к тексту для
-эмбеддинга и отправляет чанки батчами по 32. При запросе NumPy вычисляет
-точный cosine similarity с каждым чанком. Генератор получает первые 10
-фрагментов по умолчанию. По умолчанию индексация выполняется без генеративной LLM.
+Graph-free QA baseline. The engine splits source text into windows of 512
+`cl100k_base` tokens with an overlap of 64, prepends the title to the text
+for embedding, and sends chunks in batches of 32. At query time, NumPy
+computes exact cosine similarity with each chunk. By default, the generator
+receives the top ten fragments and indexing uses no generative LLM.
 
-## Настройки моделей
+## Model settings
 
-По умолчанию обе модели используют OpenAI API и `OPENAI_API_KEY`.
-Эмбеддер — `text-embedding-3-small`, генератор — `gpt-4o-mini`.
+By default, both models use the OpenAI API and `OPENAI_API_KEY`. The
+embedding model is `text-embedding-3-small`, and the generator is
+`gpt-4o-mini`.
 
-### Локальные модели
+### Local models
 
-Для запуска через vLLM с MTP для LLM см. [конфигурацию Dense](configs/dense_512.sh)
-и [сценарий экспериментов](../../runs/all_experiments.sh).
+See the [Dense config](configs/dense_512.sh) and the
+[experiment script](../../runs/all_experiments.sh) to run with vLLM and
+enable MTP for the LLM.
 
-Если отдельный OpenAI-совместимый сервер обслуживает Qwen3-Embedding
-на порту 8002, задайте `EMBED_BASE_URL=http://127.0.0.1:8002/v1`,
-`EMBED_API_KEY=local` и `EMBED_MODEL=Qwen/Qwen3-Embedding-0.6B`.
-Укажите отдельный каталог индекса. Для сравнения с GraphRAG оставьте
-`OPENAI_API_KEY` и общий генератор `gpt-4o-mini`.
+If a separate OpenAI-compatible server hosts Qwen3-Embedding on port 8002,
+set `EMBED_BASE_URL=http://127.0.0.1:8002/v1`, `EMBED_API_KEY=local`, and
+`EMBED_MODEL=Qwen/Qwen3-Embedding-0.6B`. Use a separate index directory.
+To compare with GraphRAG, keep `OPENAI_API_KEY` and the shared
+`gpt-4o-mini` generator.
 
-Для полностью локального режима укажите также `OPENAI_BASE_URL` (например,
-`http://127.0.0.1:11434/v1` для Ollama), `OPENAI_API_KEY` (для Ollama
-подойдёт `local`) и `ANSWER_MODEL` с именем установленной модели.
-Для Qwen3-Embedding движок автоматически добавляет инструкцию к запросу.
-Её можно переопределить через `EMBED_QUERY_PREFIX`, например для сервера,
-который сам добавляет префикс, передайте пустую строку.
+For a fully local run, also set `OPENAI_BASE_URL` (for example
+`http://127.0.0.1:11434/v1` for Ollama), `OPENAI_API_KEY` (`local` works
+for Ollama), and `ANSWER_MODEL` to the installed model name. For
+Qwen3-Embedding, the engine automatically prepends an instruction to the
+query. Override it with `EMBED_QUERY_PREFIX`. Use an empty string if
+the server adds the prefix itself.
 
-### Прогон
+### Running an experiment
 
-Конфиг [dense_512_rerank](configs/dense_512_rerank.sh) запускает
-Qwen3-Reranker-0.6B через vLLM на порту 8004. Подготовьте веса в
-`$MODELS_DIR/Qwen3-Reranker-0.6B`:
+The [`dense_512_rerank` config](configs/dense_512_rerank.sh) starts
+Qwen3-Reranker-0.6B through vLLM on port 8004. Put the weights in
+`$MODELS_DIR/Qwen3-Reranker-0.6B`.
 
 ```bash
 uvx --from huggingface_hub hf download Qwen/Qwen3-Reranker-0.6B \
   --local-dir "$MODELS_DIR/Qwen3-Reranker-0.6B"
 ```
 
-Для запуска выполните `runs/all_experiments.sh dense_512_rerank`. При прямом запуске
-сервера флаг `--rerank-model` указывает модель на том же прокси, что и генератор.
-Dense отбирает 30 кандидатов по cosine, отправляет их в `/v1/rerank`
-батчами до 4 пар и передаёт 10 лучших генератору. Параметр запроса `top_k`
-переопределяет итоговое число чанков. При `top_k > 30` пул кандидатов
-расширяется до `top_k`. Прокси записывает запросы реранкера в логи инференса.
-В `extra.context` хранятся исходный cosine score и `rerank_score`.
-Реранкинг использует готовый dense-индекс с теми же настройками индексации.
+Run `runs/all_experiments.sh dense_512_rerank` to start. When running the
+server directly, use `--rerank-model` to name a model on the same proxy
+as the generator. Dense selects 30 candidates by cosine similarity, sends
+them to `/v1/rerank` in batches of up to four pairs, and passes the top ten
+to the generator. The request's `top_k` overrides the final chunk count.
+When `top_k > 30`, the candidate pool expands to `top_k`. The proxy logs
+reranker requests in the inference logs. `extra.context` stores the
+original cosine score and `rerank_score`. Reranking uses the existing Dense
+index with the same indexing settings.
 
-[Конфиг dense_512_roc_rerank](configs/dense_512_roc_rerank.sh) строит единый
-индекс по оригиналам из `plain` и сводкам из `roc`. При сборке передайте
-серверу вместе `--plain-dir /index --roc-dir /roc --index-dir /output`.
-Dense сверяет манифесты с датасетом и читает документы по двум `catalog.jsonl`.
-Введение `llms.txt` в индекс и промпт не попадает. Реранкер получает кандидатов
-из общего поиска. У сводок в `extra.context` сохраняются ID с префиксом `roc:`.
+The [`dense_512_roc_rerank` config](configs/dense_512_roc_rerank.sh)
+builds one index over original documents from `plain` and summaries from
+`roc`. For the build, pass `--plain-dir /index --roc-dir /roc --index-dir /output`
+to the server together. Dense checks the manifests against the dataset and
+reads documents from the two `catalog.jsonl` files. The engine excludes
+`llms.txt` from the index and prompt. The reranker receives candidates
+from the combined search. Summary IDs in `extra.context` have the `roc:` prefix.
 
-В манифесте `index/index/manifest.json` поле `index_sources` хранит ID
-обоих входных индексов, `roc_documents` — число сводок. Поле `corpus_fingerprint`
-описывает исходный датасет, а `indexed_corpus_fingerprint` — документы вместе
-со сводками. Для инференса достаточно собственного индекса. Команды запуска
-приведены в [инструкции по общим индексам](README.md).
+In `index/index/manifest.json`, `index_sources` stores the IDs of both
+input indexes, and `roc_documents` stores the number of summaries.
+`corpus_fingerprint` describes the original dataset, while
+`indexed_corpus_fingerprint` includes the documents and summaries. The
+resulting index is self-contained for inference. See the
+[shared index instructions](README.md) for launch commands.
 
-[Конфиг dense_512_bm25_rerank](configs/dense_512_bm25_rerank.sh) включает
-`--bm25-dir /bm25`. Dense и BM25 отбирают до 30 кандидатов каждый из одних и
-тех же чанков. Сервер объединяет выдачи с помощью Reciprocal Rank Fusion
-(сумма `1 / (60 + rank)` по выдачам, позиции с единицы) и передаёт 30 лучших
-кандидатов реранкеру. При `top_k > 30` лимиты увеличиваются до `top_k`.
-В `extra.context` поле `score` содержит оценку RRF, а `dense_score` и
-`bm25_score` присутствуют для тех выдач, в которые попал чанк.
-Сервер открывает готовую базу SQLite из `bm25` только для чтения и проверяет
-совместимость корпуса, токенизатора, размера окна и перекрытия с `dense_512`.
-После подготовки обоих индексов выполните `runs/all_experiments.sh dense_512_bm25_rerank`.
+The [`dense_512_bm25_rerank` config](configs/dense_512_bm25_rerank.sh)
+enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
+from the same chunks. The server combines their results with Reciprocal
+Rank Fusion, summing `1 / (60 + rank)` across lists with ranks starting at
+one, and passes the top 30 candidates to the reranker. For `top_k > 30`,
+the limits rise to `top_k`. In `extra.context`, `score` is the RRF score,
+and `dense_score` and `bm25_score` are present for the respective lists
+that returned the chunk. The server opens the existing SQLite database
+from `bm25` read-only and checks that its corpus, tokenizer, window size,
+and overlap match `dense_512`. After preparing both indexes, run
+`runs/all_experiments.sh dense_512_bm25_rerank`.
 
-[Конфиг dense_512_bm25_rerank_top30](configs/dense_512_bm25_rerank_top30.sh)
-задаёт `--rerank-candidates 100 --top-k 30`. Dense и BM25 возвращают до 100
-чанков каждый. После RRF реранкер оценивает до 100 лучших чанков и передаёт
-30 лучших в LLM. Явный `top_k` в запросе имеет приоритет над `--top-k`.
-Запуск — `runs/all_experiments.sh dense_512_bm25_rerank_top30`.
+The [`dense_512_bm25_rerank_top30` config](configs/dense_512_bm25_rerank_top30.sh)
+sets `--rerank-candidates 100 --top-k 30`. Dense and BM25 each return up
+to 100 chunks. After RRF, the reranker scores up to 100 of the best
+chunks and passes the top 30 to the LLM. A request's explicit `top_k`
+takes precedence over `--top-k`. Run
+`runs/all_experiments.sh dense_512_bm25_rerank_top30` to start.
 
-[Конфиги dense_512_bm25_roc_rerank](configs/dense_512_bm25_roc_rerank.sh) и
-[dense_512_bm25_roc_rerank_top30](configs/dense_512_bm25_roc_rerank_top30.sh)
-используют параметры поиска и реранкинга соответствующих вариантов без ROC
-по исходным документам и сводкам из `plain` и `roc`. Флаг `--build-bm25` сохраняет `passages.sqlite3` рядом с
-векторами и манифестом Dense, используя те же чанки. Для инференса достаточно
-собственного индекса. Запуск после подготовки `plain` и `roc` —
-`runs/all_experiments.sh dense_512_bm25_roc_rerank` или
+The [`dense_512_bm25_roc_rerank`](configs/dense_512_bm25_roc_rerank.sh) and
+[`dense_512_bm25_roc_rerank_top30`](configs/dense_512_bm25_roc_rerank_top30.sh)
+configs apply the search and reranking settings of their non-ROC
+counterparts to source documents and summaries from `plain` and `roc`.
+`--build-bm25` writes `passages.sqlite3` alongside the Dense vectors and
+manifest using the same chunks. The resulting index is self-contained for
+inference. After preparing `plain` and `roc`, run
+`runs/all_experiments.sh dense_512_bm25_roc_rerank` or
 `runs/all_experiments.sh dense_512_bm25_roc_rerank_top30`.
 
-[Конфиг dense_512_bm25_rerank_llms](configs/dense_512_bm25_rerank_llms.sh)
-подключает [готовое введение](README.md) из `llms/index/llms.txt`.
-Qwen получает его в контексте перед чанками после реранкинга.
-Используются те же настройки поиска, что и в `dense_512_bm25_rerank`.
+The [`dense_512_bm25_rerank_llms` config](configs/dense_512_bm25_rerank_llms.sh)
+loads a [prepared guide](README.md) from `llms/index/llms.txt`. Qwen receives
+it before the reranked chunks in context. The search settings match those
+in `dense_512_bm25_rerank`.
 
-Для отдельного сервера Dense с собственным индексом выполните из корня проекта
-следующие команды.
+For a standalone Dense server with its own index, run these commands
+from the repository root.
 
 ```bash
 data=(--dataset-path datasets/bl_tiny)
@@ -104,18 +112,18 @@ python -m natural_rag infer "${data[@]}" "${api[@]}" \
   --answers generated/bl_tiny/dense_512/answers --params '{"top_k":10}'
 ```
 
-`GET /v1/health` сообщает о состоянии индекса. После сборки в каталоге
-хранятся нормализованные векторы `float32`, тексты чанков с ID исходных
-документов и манифест. Перезапуск с тем же каталогом загружает векторы без
-повторного эмбеддинга. При смене эмбеддера, его адреса, префикса или
-параметров разбиения укажите новый каталог индекса. `--chunk-size` и
-`--chunk-overlap` задают окно исходного текста в токенах до добавления
-заголовка к эмбеддингу. Если аварийное завершение оставило `index.tmp`,
-повторите сборку в новом пустом каталоге.
+`GET /v1/health` reports the index state. After the build, the directory
+contains normalized `float32` vectors, chunk text with source document
+IDs, and a manifest. Restarting with the same directory loads the vectors
+without recomputing embeddings. Use a new index directory if the embedding
+model, endpoint, query prefix, or chunking settings change. `--chunk-size`
+and `--chunk-overlap` set the source text window in tokens before adding
+the title for embedding. If an interrupted build left an `index.tmp`,
+repeat the build in a new empty directory.
 
-`POST /v1/index` принимает `params: {}` и необязательное поле
-`agent_description`. Движок сохраняет описание в индексе и добавляет его
-в системный промпт при генерации ответа. Параметры `POST /v1/answer` —
-`top_k` и `debug`. В `extra.context` передаются найденные фрагменты,
-их заголовки, ID документов и cosine scores. При `debug=true`
-`extra.debug.answer_seconds` содержит длительность обработки на сервере.
+`POST /v1/index` accepts `params: {}` and optional `agent_description`.
+The engine saves the description in the index and adds it to the system
+prompt when generating answers. `POST /v1/answer` accepts `top_k` and
+`debug`. `extra.context` returns the retrieved fragments, their titles,
+document IDs, and cosine scores. With `debug=true`,
+`extra.debug.answer_seconds` contains the server processing time.

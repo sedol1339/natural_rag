@@ -1,13 +1,13 @@
 # NanoGraphRAG
 
-## HTTP-сервер
+## HTTP server
 
-В env-файле задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
-`EMBED_MODEL` и `EMBEDDING_DIM`. Для отдельного адреса эмбеддера задайте
-`EMBED_BASE_URL`. Адреса провайдеров должны быть доступны из контейнера.
-В конфиге `nano_graphrag` включён `--vllm-embedding-truncation`: vLLM обрезает
-длинные входы эмбеддера справа до лимита контекста модели.
-Из корня репозитория запустите сервер с пустым каталогом индекса.
+In the env file, set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
+`EMBED_MODEL`, and `EMBEDDING_DIM`. Set `EMBED_BASE_URL` for a separate
+embedding endpoint. The provider endpoints must be reachable from the container.
+The `nano_graphrag` config enables `--vllm-embedding-truncation`, so vLLM
+truncates long embedding inputs from the right to the model's context limit.
+Start the server with an empty index directory from the repository root.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
@@ -20,7 +20,7 @@ docker run --rm --name natural-rag-nano-graphrag \
   -p 127.0.0.1:8083:8080 -v "$index:/index" natural-rag-nano-graphrag
 ```
 
-В другом терминале запустите общий клиент.
+In another terminal, run the shared client.
 
 ```bash
 client=(python -m natural_rag)
@@ -32,56 +32,57 @@ api=(--url http://127.0.0.1:8083)
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/nano-http-01/bl_tiny/evals
 ```
 
-- `GET /v1/health` возвращает `empty` или `ready`. В состоянии `ready` ответ
-  включает ID, версию движка и отпечаток корпуса.
-- `POST /v1/index` принимает один запрос до 16 МиБ с `params: {}`
-  и необязательным полем `agent_description`. Движок сохраняет описание
-  в манифесте и добавляет его в системные промпты при ответе.
-- `POST /v1/answer` принимает ID, вопрос и необязательные параметры
-  `query_mode` (`local` по умолчанию, `naive` или `global`) и `debug`.
-  Все три режима используют один серверный индекс. Серверный режим по
-  умолчанию задаёт `--query-mode`; параметр запроса имеет приоритет. При `debug=true` сервер
-  возвращает доступный retrieval-контекст и длительность, а клиент сохраняет
-  их в поле `extra` файла `answers/<i>.json`.
+- `GET /v1/health` returns `empty` or `ready`. In the `ready` state,
+  the response includes the index ID, engine version, and corpus fingerprint.
+- `POST /v1/index` accepts a single request of up to 16 MiB with
+  `params: {}` and optional `agent_description`. The engine saves the
+  description in the manifest and adds it to the system prompts when answering.
+- `POST /v1/answer` accepts the index ID, a question, and optional
+  `query_mode` (`local` by default, `naive`, or `global`) and `debug`.
+  All three modes use the same server-side index. `--query-mode` sets
+  the server default and the request parameter takes precedence. With
+  `debug=true`, the server returns the available retrieval context and
+  timing. The client saves those details in `extra` in `answers/<i>.json`.
 
-Для повторного использования индекса запустите сервер с тем же томом,
-версией движка и настройками моделей, затем выполните `infer`.
-Для пересборки вызовите `python -m natural_rag index`.
-Сервер очистит каталог перед сборкой.
-Серверный адаптер находится в [`engines/nano_graphrag/serve.py`](serve.py).
+To reuse the index, start the server with the same volume, engine version,
+and model settings, then run `infer`. To rebuild, run
+`python -m natural_rag index`. The server clears the directory before
+building. The server adapter is in [`engines/nano_graphrag/serve.py`](serve.py).
 
-Словарь `o200k_base` загружается при сборке образа.
+The image build downloads the `o200k_base` vocabulary.
 
-Сквозной тест проверяет собранный образ с общим клиентом и локальным
-OpenAI-совместимым провайдером с фиксированными ответами.
+The end-to-end test checks the built image with the shared client and a
+local OpenAI-compatible provider that returns fixed responses.
 
 ```bash
 NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
   python -m unittest discover -s tests/integration -p test_nano_graphrag_api.py
 ```
 
-## Инференс с комбинированным ретривом
+## Inference with combined retrieval
 
-Конфиг `nano_graphrag_comb` использует готовые индексы `plain`, `dense_512`,
-`bm25` и `nano_graphrag` одного датасета. Dense и BM25-поиск с RRF
-возвращают до 30 кандидатов, Qwen3-Reranker-0.6B отбирает 10 пассажей.
-Пассажи добавляются в пользовательский промпт LLM вместе с исходным вопросом.
-NanoGraphRAG выполняет поиск в штатном режиме `local` (или в явно заданном
-режиме `query_mode`). Пассажи сохраняются в `extra.context` ответа.
+The `nano_graphrag_comb` config uses existing `plain`, `dense_512`,
+`bm25`, and `nano_graphrag` indexes for the same dataset. Dense and BM25
+search with RRF return up to 30 candidates, and Qwen3-Reranker-0.6B selects
+10 passages. The passages are added to the LLM user prompt alongside the
+original question. NanoGraphRAG searches in its default `local` mode or
+the mode explicitly specified in `query_mode`. The response stores the
+passages in `extra.context`.
 
 ```bash
 runs/all_experiments.sh nano_graphrag_comb bl_medium
 ```
 
-## Визуализация графа эксперимента
+## Visualizing the experiment graph
 
-`analysis/render_graph.py` читает `index/storage/graph_chunk_entity_relation.graphml`
-и строит SVG с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от
-числа соседей, подписи видны у самых связных узлов. При наведении доступны
-названия всех сущностей и текстовые описания отношений. Связи отображаются
-без стрелок, поскольку NanoGraphRAG сохраняет неориентированный граф.
+`analysis/render_graph.py` reads `index/storage/graph_chunk_entity_relation.graphml`
+and renders an SVG using the Graphviz force-directed layout (`sfdp`). Node
+size depends on the number of neighbors, and the most connected nodes have
+visible labels. Hover to see any entity name or relationship description.
+Edges are drawn without arrows because NanoGraphRAG stores an undirected graph.
 
-Для запуска нужны NetworkX (входит в зависимости окружения NanoGraphRAG) и Graphviz.
+The script requires NetworkX, included in the NanoGraphRAG environment,
+and Graphviz.
 
 ```bash
 sudo apt-get install graphviz
@@ -89,5 +90,6 @@ engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/analysis/render_gra
   --index-dir generated/bl_medium/nano_graphrag/index
 ```
 
-Результат сохраняется в `graph.svg` рядом с `index/`. Параметр `--output`
-задаёт другой путь, `--labels` управляет числом подписей (по умолчанию 30).
+The result is saved as `graph.svg` next to `index/`. Use `--output` to
+choose a different path and `--labels` to control the number of labels
+(defaults to 30).

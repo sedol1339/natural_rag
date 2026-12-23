@@ -25,13 +25,13 @@ start_wikontic_qdrant() {
   qdrant_url=http://$address
   while (( SECONDS < deadline )); do
     if curl --noproxy '*' -fs --max-time 2 -o /dev/null "$qdrant_url/readyz"; then
-      printf 'Qdrant для Wikontic доступен по %s\n' "$qdrant_url" >&2
+      printf 'Qdrant for Wikontic is available at %s\n' "$qdrant_url" >&2
       return 0
     fi
     [[ $(docker inspect --format '{{.State.Running}}' "$container") == true ]] || break
     sleep 1
   done
-  printf 'Qdrant не запустился (%s).\n' "$container" >&2
+  printf 'Qdrant failed to start (%s).\n' "$container" >&2
   docker logs --tail 40 "$container" >&2
   return 1
 }

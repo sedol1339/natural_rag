@@ -1,22 +1,24 @@
 # RAGU
 
-GraphRAG-движок с HTTP-сервером. Датасеты прогоняются через `python -m natural_rag`.
+GraphRAG engine with an HTTP server. Run datasets through `python -m natural_rag`.
 
-Все команды запускаются из корня репозитория.
+Run all commands from the repository root.
 
-## HTTP-сервер
+## HTTP server
 
-Точка входа сервера — [`engines/ragu/serve.py`](serve.py).
-Аргументы `--index-params` и `--query-params` принимают JSON-объекты с
-настройками индексации и поиска по умолчанию. Сервер проверяет их при
-старте. Параметры запроса (`--params` клиента) имеют приоритет по каждому
-ключу верхнего уровня. Готовый индекс открывается с параметрами из манифеста.
+The server entry point is [`engines/ragu/serve.py`](serve.py).
+`--index-params` and `--query-params` accept JSON objects with default
+indexing and search settings. The server validates them at startup.
+Request parameters (the client's `--params`) take precedence for each
+top-level key. An existing index opens with the settings from its manifest.
 
-Соберите образ и запустите сервер с пустым каталогом
-индекса. HTTP принимает корпус одним запросом до 16 МиБ. В `.env.ragu` задайте `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
-`BUILDER_MODEL_NAME`, `ASSISTANT_MODEL_NAME`, `EMBEDDING_MODEL_NAME` и
-`EMBEDDING_DIM`. Опциональный `DECISION_MODEL_NAME` использует тот же LLM endpoint
-и требует поддержки `logprobs` у провайдера. Адреса должны быть доступны из контейнера.
+Build the image and start the server with an empty index directory. The
+HTTP API accepts the corpus in one request of up to 16 MiB. Set
+`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_BASE_URL`,
+`BUILDER_MODEL_NAME`, `ASSISTANT_MODEL_NAME`, `EMBEDDING_MODEL_NAME`,
+and `EMBEDDING_DIM` in `.env.ragu`. The optional `DECISION_MODEL_NAME`
+uses the same LLM endpoint and requires provider support for `logprobs`.
+The endpoints must be reachable from the container.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-ragu engines/ragu
@@ -25,22 +27,21 @@ docker run --rm --env-file .env.ragu -p 127.0.0.1:8080:8080 \
   -v "$PWD/generated/ragu-http-index:/index" natural-rag-ragu
 ```
 
-Сервер использует `graph-ragu` **0.1.0** из
-форка [`XieN-N/RAGU`](https://github.com/XieN-N/RAGU); точная ревизия указана в
-[`pyproject.toml`](pyproject.toml). Она отличается от тега `v0.1.0` основного
-репозитория `RaguTeam/RAGU`, в частности содержит decision model.
-`LLM_CACHE` и `LLM_DEBUG_CACHE`, если заданы, должны указывать за пределы каталога
-индекса.
+The server uses `graph-ragu` **0.1.0** from the
+[`XieN-N/RAGU`](https://github.com/XieN-N/RAGU) fork. The exact revision is
+pinned in [`pyproject.toml`](pyproject.toml). This revision includes the
+decision model and differs from the upstream `RaguTeam/RAGU` tag `v0.1.0`.
+If set, `LLM_CACHE` and `LLM_DEBUG_CACHE` must point outside the index directory.
 
 ```bash
 curl -fsS http://127.0.0.1:8080/v1/health
 ```
 
-`GET /v1/health` возвращает `empty` перед сборкой и `ready` с постоянным ID
-после сборки. При перезапуске с тем же каталогом ID сохраняется. Если индекс
-был создан старым CLI без HTTP-манифеста, соберите его заново командой
-`natural_rag index` на сервере с новым пустым каталогом. Файлы индекса
-HTTP хранятся в подкаталоге `storage/`.
+`GET /v1/health` returns `empty` before the build and `ready` with a
+persistent index ID after the build. Restarting with the same directory
+preserves the ID. If an older CLI created the index without an HTTP
+manifest, rebuild it with `natural_rag index` on a server with a new
+empty index directory. The HTTP index files are stored under `storage/`.
 
 ```bash
 client=(python -m natural_rag)
@@ -53,35 +54,36 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/ragu-http-run/demo/evals
 ```
 
-| Операция | Параметры `--params` |
+| Operation | `--params` options |
 |---|---|
-| `POST /v1/index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), `use_llm_summarization` (`true`). Используется простой чанкер. |
-| `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `always_answer`, `reason_first`, `save_context`, `debug`. Для графовых режимов доступны `use_chunks` и `use_summary`. |
-| `POST /v1/answer` с decision | `decision_options` с полями `DecisionParams`, например `select_hops` или `select_threshold`, и `decision_constraint`, `decision_prompt`, `decision_stub`. Для контроля по косинусу передайте `"decision_stub":"cosine"`. |
+| `POST /v1/index` | `simple_chunk_size` (2048), `simple_chunk_overlap` (0), and `use_llm_summarization` (`true`). Uses the simple chunker. |
+| `POST /v1/answer` | `query_engine` (`local`, `query_plan`, `naive`, `decision`, `query_plan_decision`), `qa_top_k`, `context_budget`, `always_answer`, `reason_first`, `save_context`, and `debug`. Graph modes also support `use_chunks` and `use_summary`. |
+| `POST /v1/answer` with a decision model | `decision_options` with `DecisionParams` fields such as `select_hops` and `select_threshold`, plus `decision_constraint`, `decision_prompt`, and `decision_stub`. Pass `"decision_stub":"cosine"` for a cosine similarity control. |
 
-`POST /v1/index` принимает опциональную строку `agent_description` на верхнем
-уровне JSON. CLI `index` читает её из `agent_description.txt` в корне датасета.
-RAGU сохраняет описание в манифесте и использует его для подготовки поисковых
-запросов и генерации ответов. В режимах без планировщика подготовка запроса
-требует одного дополнительного вызова LLM. Если запрос изменился, RAGU пишет его
-в поле `extra.search_query` файла ответа для replay. Чтобы применить описание к
-готовому индексу, соберите индекс в новом пустом каталоге.
+`POST /v1/index` accepts the optional top-level JSON string
+`agent_description`. The `index` CLI reads it from `agent_description.txt`
+in the dataset root. RAGU saves the description in the manifest and uses it
+to prepare search queries and generate answers. In modes without a planner,
+query preparation takes one additional LLM call. If the query changes,
+RAGU stores it in `extra.search_query` in the answer file for replay.
+To apply a description to an existing index, rebuild it in a new empty directory.
 
-Сборка возвращает `index_seconds` и сохраняет его в манифесте. По умолчанию
-поле `extra` в `answers/<i>.json` содержит контекст, `context_tokens`,
-`answer_seconds`, метрики retrieval и `raw_answer` при `reason_first`.
-При `debug=true` фрагменты, метрики и длительность сохраняются также в
-`extra.debug`, в том числе при `save_context=false`. Для replay нужны также
-записанные вероятности decision-модели. Пример сквозной проверки есть в
-[тесте RAGU HTTP](../../tests/integration/test_ragu_api.py).
+Indexing returns `index_seconds` and saves it in the manifest. By default,
+the `extra` field in `answers/<i>.json` contains context, `context_tokens`,
+`answer_seconds`, retrieval metrics, and `raw_answer` when `reason_first`
+is enabled. With `debug=true`, fragments, metrics, and timing are also
+stored in `extra.debug`, including when `save_context=false`. Replay also
+requires recorded decision model probabilities. See the
+[RAGU HTTP test](../../tests/integration/test_ragu_api.py) for an end-to-end example.
 
-## OpenAI-совместимый эмбеддер на своей машине
+## Self-hosted OpenAI-compatible embedding model
 
-Для поиска по готовому индексу используйте ту же модель эмбеддингов,
-что и при сборке. [Локальная конфигурация RAGU](configs/ragu_local_30k.sh)
-запускает `gte-multilingual-base` через [прокси моделей](../../AGENTS.md#http-прокси-моделей-и-логи).
+Search an existing index with the same embedding model used to build it.
+The [local RAGU config](configs/ragu_local_30k.sh) starts
+`gte-multilingual-base` through the [model proxy](../../AGENTS.md#http-прокси-моделей-и-логи).
 
-Если эмбеддер запущен отдельно на порту 8002, передайте серверу параметры
+If the embedding service runs separately on port 8002, pass these settings
+to the server.
 
 ```text
 --embed-base-url http://127.0.0.1:8002/v1
@@ -89,11 +91,11 @@ RAGU сохраняет описание в манифесте и использ
 --embedding-dim 768
 ```
 
-## Эксперименты с decision model
+## Decision model experiments
 
-Запустите сервер с `DECISION_MODEL_NAME=gpt-4o-mini` и проиндексируйте датасет
-по инструкции выше. Варианты используют один HTTP-индекс и отдельные каталоги
-ответов.
+Start the server with `DECISION_MODEL_NAME=gpt-4o-mini` and index the dataset
+as described above. The variants share one HTTP index and use separate
+answer directories.
 
 ```bash
 dataset=datasets/bl_tiny
@@ -115,62 +117,65 @@ python -m natural_rag evaluate --dataset-path "$dataset" \
   --out "$output/dm_h2p30_na/evals"
 ```
 
-| Вариант | Параметры запроса |
+| Variant | Request parameters |
 |---|---|
 | `base` | `query_engine: local` |
-| `base_na` | `base` с `always_answer: true` |
-| `base800` | `base` с `context_budget: 800` |
+| `base_na` | `base` with `always_answer: true` |
+| `base800` | `base` with `context_budget: 800` |
 | `dm` | `query_engine: decision` |
-| `dm_h2p30` | `dm` с `select_hops: 2` и `select_pool_chunks: 30` в `decision_options` |
-| `dm_h2p30_na` | `dm_h2p30` с `always_answer: true` |
-| `aug_h2` | `dm_h2p30` с `select_keep_seed_context: true` в `decision_options` |
-| `*_r` | Тот же вариант с `reason_first: true` |
+| `dm_h2p30` | `dm` with `select_hops: 2` and `select_pool_chunks: 30` in `decision_options` |
+| `dm_h2p30_na` | `dm_h2p30` with `always_answer: true` |
+| `aug_h2` | `dm_h2p30` with `select_keep_seed_context: true` in `decision_options` |
+| `*_r` | The same variant with `reason_first: true` |
 
-Повторный `infer` очищает каталог ответов и генерирует их с нуля.
+Running `infer` again clears the answer directory and generates fresh answers.
 
-Варианты `cosine` (`--selector cosine`) и `ppr_dm`/`ppr_nodm`
-(`--ppr-chunks 5`) относятся к старым флагам `LocalSearchEngine`. Для их
-воспроизведения нужны коммит `14bbcd8` этого репозитория и `7662b7e` форка RAGU.
+The `cosine` (`--selector cosine`) and `ppr_dm`/`ppr_nodm`
+(`--ppr-chunks 5`) variants use older `LocalSearchEngine` flags. To
+reproduce them, use commit `14bbcd8` of this repository and `7662b7e`
+of the RAGU fork.
 
-[Калибровка decision model через Brier](extensions/README.md).
+[Calibrating the decision model with Brier loss](extensions/README.md).
 
-## Прогоны BL
+## BL runs
 
-[Визуализация сохранённого графа](analysis/README.md).
+[Visualizing the saved graph](analysis/README.md).
 
-Команда `runs/all_experiments.sh ragu_local_30k` подключает
-[`ragu_local_30k`](configs/ragu_local_30k.sh). `Qwen3.6-35B-A3B` строит граф
-и отвечает на вопросы. Режим `local` выполняет графовый поиск напрямую.
-Эмбеддер — `gte-multilingual-base`. Обе модели запускаются через vLLM. Для LLM включён MTP.
+`runs/all_experiments.sh ragu_local_30k` loads
+[`ragu_local_30k`](configs/ragu_local_30k.sh). `Qwen3.6-35B-A3B` builds
+the graph and answers questions. The `local` mode searches the graph
+directly. The embedding model is `gte-multilingual-base`. Both models
+run through vLLM. MTP is enabled for the LLM.
 
-### Другие конфигурации из прошлых прогонов
+### Other configurations from previous runs
 
-У этих вариантов пока нет отдельных скриптов в `configs/`. Режим
-`query_plan` планирует подзапросы и передаёт их графовому поиску.
+These variants have no dedicated scripts in `configs/` yet. The
+`query_plan` mode plans subqueries and passes them to graph search.
 
-| Конфигурация | Поиск | LLM для графа и ответов | Эмбеддер | Источник |
+| Configuration | Search mode | Graph and answer LLM | Embedding model | Source |
 |---|---|---|---|---|
-| `gigachat_query_plan` | `query_plan` | `gigachat-3.1-lightning` на `http://127.0.0.1:8000/v1` | `gte-multilingual-base` на `http://127.0.0.1:8002/v1` | Slurm-команда для `bl_tiny` в `cascade/README.md` на ревизии `4f45f65` |
-| `local` | `local` | `qwen/qwen3-vl-8b-instruct` через `https://api.vsellm.ru/v1` | `/data` на `http://127.0.0.1:8080/v1` | Смоук на `bl_tiny` из `runs/test_all.py` в ветке `main` |
-| `query_plan` | `query_plan` | `qwen/qwen3-vl-8b-instruct` через `https://api.vsellm.ru/v1` | `/data` на `http://127.0.0.1:8080/v1` | Инференс по готовому индексу из `README.md` в ветке `main` |
+| `gigachat_query_plan` | `query_plan` | `gigachat-3.1-lightning` at `http://127.0.0.1:8000/v1` | `gte-multilingual-base` at `http://127.0.0.1:8002/v1` | Slurm command for `bl_tiny` in `cascade/README.md` at revision `4f45f65` |
+| `local` | `local` | `qwen/qwen3-vl-8b-instruct` via `https://api.vsellm.ru/v1` | `/data` at `http://127.0.0.1:8080/v1` | Smoke test on `bl_tiny` from `runs/test_all.py` on `main` |
+| `query_plan` | `query_plan` | `qwen/qwen3-vl-8b-instruct` via `https://api.vsellm.ru/v1` | `/data` at `http://127.0.0.1:8080/v1` | Inference on an existing index from `README.md` on `main` |
 
-Оба варианта Qwen использовали индекс
-`generated/ragu-experiments/<датасет>/qwen/index` и соседние каталоги
-`local/answers` и `query_plan/answers`. Имя модели эмбеддера в запросах —
-`/data`, чекпойнт в исходных командах не указан. Для нового сценария
-эмбеддеру нужен другой порт, поскольку 8080 занят сервером движка.
+Both Qwen variants used the index at
+`generated/ragu-experiments/<dataset>/qwen/index` with adjacent
+`local/answers` and `query_plan/answers` directories. The embedding model
+name in requests was `/data`, and the original commands did not specify a
+checkpoint. For a new run, put the embedding service on another port
+since 8080 is used by the engine server.
 
-Во всех трёх вариантах размер чанка составлял 2048 символов, перекрытие — 0,
-LLM-суммаризация была включена. Размерность эмбеддингов — 768, батч — 32.
-При поиске использовались `qa_top_k=20`, `use_chunks=true` и `use_summary=false`.
+All three variants used a chunk size of 2048 characters, zero overlap, and
+LLM summarization. Embedding dimension was 768, and batch size was 32.
+Search used `qa_top_k=20`, `use_chunks=true`, and `use_summary=false`.
 
-## Формат ответа
+## Answer format
 
-`always_answer: true` убирает разрешение на отказ. При `reason_first: true`
-в `answer` файла `answers/<i>.json` сохраняется финальный Answer, а полный
-текст с Thought попадает в `extra.raw_answer`.
+`always_answer: true` disables abstention. With `reason_first: true`,
+`answer` in `answers/<i>.json` stores the final Answer, and
+`extra.raw_answer` stores the full text including Thought.
 
-## Оценка ответов
+## Answer evaluation
 
-Для BL и других датасетов используйте общую команду
-[`python -m natural_rag evaluate`](../../README.md#оценка-llm-судьёй).
+For BL and other datasets, use the shared
+[`python -m natural_rag evaluate`](../../README.md#answer-evaluation) command.

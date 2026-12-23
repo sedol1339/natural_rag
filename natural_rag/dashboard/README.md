@@ -1,203 +1,239 @@
 # Dashboard · Python HTTP + Vue 3 / TypeScript
 
-Один процесс обслуживает один датасет. Пути ниже относительно этого пакета,
-для Vue — относительно `frontend/src/`. Формат артефактов см. в
-[AGENTS.md](../../AGENTS.md#как-найти-готовые-результаты).
+Each process serves one dataset. Paths below are relative to this package, or
+to `frontend/src/` for Vue. See [AGENTS.md](../../AGENTS.md#как-найти-готовые-результаты)
+for artifact formats.
 
-## Поток данных
+## Data flow
 
 1. `__main__.py` → `server.py:create_server` → `Dashboard` → `discovery.py:load_dataset`.
-   Вопросы и правила загружаются один раз без текстов корпуса. После их изменения перезапусти сервер.
-2. `App.vue` при монтировании запрашивает `api/summary.json`.
-   `Dashboard.lookup` под блокировкой выполняет `scan` по `generated/<dataset>/<config>/`.
-   `api.py:summary` отдаёт конфиги, флаги, разреженные `cells`, оценки и счётчики архивов без распаковки.
-   Для обновления результатов достаточно перезагрузить страницу.
-   Таблицы Quality и Timings группируют конфиги по `config_groups` из сводки.
-   Группы задаются в разделе `config_groups` файла [engines/dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
-   Порядок групп и строк внутри них соответствует порядку ключей и списков YAML.
-   В каждой группе перечислены точные имена конфигов. Конфиг может входить в несколько групп и отображается в каждой из них.
-   Остальные конфиги попадают в Ungrouped в конце таблицы. Правила перечитываются при обновлении страницы.
-   В Indexing, Quality и Timings наведи курсор на `?` перед именем конфига.
-   Поле `runs[].description` берётся из `CONFIG_DESCRIPTION='…'` в
-   `engines/<engine>/configs/<config>.sh` при каждом запросе сводки.
-   Раздел `descriptions` в YAML позволяет задать описание вручную, например для `oracle`.
-   Под описанием выводится *Judged by* с моделью из `runs[].judge`.
-   По умолчанию используется `default_judge`. Если имя заканчивается на суффикс из
-   `judge_suffixes`, судья берётся из этого правила, а описание ищется по имени без суффикса.
-   Например, `oracle_judgeAstra` наследует описание `oracle` даже без базового прогона.
-   Допускаются переносы строк. Если описания нет, знак скрыт.
-3. `router/index.ts` разрешает hash по сводке. `views/Indexing.vue` выбирает конфиг,
-   `views/Results.vue` — конфиг и вопрос через `components/QualityTable.vue`.
-   Карточки зависят только от этой пары. При смене выбора отменяй устаревшие запросы.
-4. `App.vue` загружает список запросов выбранной конфигурации индексации для
-   `views/Indexing.vue` и список инференса выбранного вопроса для `views/Results.vue`.
-   Обе вкладки используют `components/logs/RequestTable.vue` и передают загруженный
-   список в `components/logs/LogsModal.vue`. Для оценки и инференса из общего
-   списка на вкладке Indexing окно самостоятельно загружает список. Полные сообщения
-   загружаются только для выбранной попытки. `steps.ts` в том же каталоге разворачивает сообщения, описания инструментов (`tools`), вызовы инструментов и первый вариант ответа.
-   Непустой массив `tools` отображается отдельным шагом после начальных system/developer-сообщений.
-   Поля `reasoning_content`, `reasoning`, `thinking` и `reasoning_details` отображаются
-   шагами thinking перед содержимым сообщения и его вызовами инструментов.
-   `Dialogue.vue` переключает шаги без HTTP. Если содержимое шага целиком состоит
-   из JSON-объекта или массива (в том числе в блоке кода Markdown), кнопка Pretty JSON
-   показывает его с отступами в два пробела. Original возвращает исходный текст.
+   The server loads questions and rules once, leaving the corpus documents on disk.
+   Restart the server after changing them.
+2. On mount, `App.vue` requests `api/summary.json`.
+   `Dashboard.lookup` calls `scan` on `generated/<dataset>/<config>/` while holding a lock.
+   `api.py:summary` returns configs, completion flags, sparse `cells`, scores,
+   and archive counts without unpacking the archives.
+   Reload the page to refresh the results.
+   The Quality and Timings tables group configs by `config_groups` in the summary.
+   Define groups in the `config_groups` section of [engines/dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
+   Group and row order follow the order of the YAML keys and lists.
+   Each group lists exact config names. A config can appear in multiple groups.
+   The remaining configs appear at the end of the table under Ungrouped.
+   Reloading the page also reloads the grouping rules.
+   In Indexing, Quality, and Timings, hover over the `?` before the config name.
+   Each summary request reads `runs[].description` from `CONFIG_DESCRIPTION='…'`
+   in `engines/<engine>/configs/<config>.sh`.
+   The YAML `descriptions` section can supply a description, for example for `oracle`.
+   *Judged by* appears below the description with the model from `runs[].judge`.
+   The judge defaults to `default_judge`. If the name ends in a suffix from
+   `judge_suffixes`, the matching rule supplies the judge and the description
+   lookup uses the name without the suffix.
+   For example, `oracle_judgeAstra` inherits the description of `oracle` even
+   if there is no base run.
+   Descriptions can contain line breaks. The icon is hidden when there is no description.
+3. `router/index.ts` resolves the URL hash against the summary.
+   `views/Indexing.vue` selects a config, and `views/Results.vue` selects a
+   config and question via `components/QualityTable.vue`.
+   Cards depend only on that pair. Cancel stale requests when the selection changes.
+4. `App.vue` loads the indexing request list for the selected config in
+   `views/Indexing.vue` and the inference request list for the selected question
+   in `views/Results.vue`. Both tabs use `components/logs/RequestTable.vue` and
+   pass the loaded list to `components/logs/LogsModal.vue`. For evaluation and
+   inference opened from the combined list in Indexing, the modal loads the
+   request list itself. Full messages load only for the selected attempt.
+   `steps.ts` in the same directory expands the messages, tool descriptions
+   (`tools`), tool calls, and the first response choice.
+   A nonempty `tools` array appears as a separate step after the initial system
+   and developer messages.
+   The `reasoning_content`, `reasoning`, `thinking`, and `reasoning_details` fields
+   appear as thinking steps before the message content and its tool calls.
+   `Dialogue.vue` switches steps without making HTTP requests. When a step
+   consists entirely of a JSON object or array, including inside a Markdown code
+   block, Pretty JSON formats it with two-space indentation. Original restores
+   the source text.
 
-## Кэш сводки
+## Summary cache
 
-Первый запрос API сканирует прогоны. Каждый запрос `api/summary.json` повторяет
-сканирование, используя `generated/<датасет>/<конфиг>/dashboard_summary.json`.
-Для завершённых стадий кэш хранит число архивов, наличие логов и ответов,
-а также баллы по вопросам. Позиция в массиве `questions` равна номеру вопроса.
-Секции `index`, `inference` и `evaluation` обновляются независимо по времени
-изменения соответствующего `.done` в наносекундах. Для оценок проверяется
-также хеш правил, для индекса — пути к артефактам. Счётчики общих индексов
-читаются у владельцев и суммируются. Без флага результаты стадии игнорируются,
-а доступные счётчики логов для видимых ячеек вычисляются заново.
+The first API request scans the runs. Each request to `api/summary.json` scans
+them again using `generated/<dataset>/<config>/dashboard_summary.json`.
+For completed stages, the cache stores archive counts, whether logs and answers
+exist, and scores by question. The position in the `questions` array is the
+question number.
+The `index`, `inference`, and `evaluation` sections refresh independently based
+on the corresponding `.done` modification time in nanoseconds. Evaluation
+also checks the rule hash, and indexing checks artifact paths. Counts for shared
+indexes are read from their owners and added together. If a stage has no
+completion flag, the dashboard skips its results and recalculates available log
+counts for visible cells.
 
-Кэш записывается атомарно при изменениях. Повреждённый или устаревший формат
-пересоздаётся. При ручных правках без обновления флага удалите кэш по
-[инструкции для точечного пересчёта](../../AGENTS.md#кэши-при-точечном-пересчёте-готовых-результатов).
-При ручной замене логов индекса удалите `dashboard_summary.json` у владельца.
+The dashboard writes updated cache entries atomically. It rebuilds corrupted
+caches and caches with an older format. If you edit results by hand without
+updating the flag, remove the cache as described under
+[Cache invalidation for individual results](../../AGENTS.md#кэши-при-точечном-пересчёте-готовых-результатов).
+If you replace index logs by hand, remove `dashboard_summary.json` from the
+owner's run directory.
 
-## Просмотр корпуса
+## Corpus browser
 
-Нажми на название датасета в шапке, чтобы открыть список документов слева
-и исходный текст выбранного документа справа. Кнопка с именем документа в
-Relevant sources открывает его с подсветкой всех совпадений для текущего
-вопроса и прокручивает текст к первому. Пример прямой ссылки
+Click the dataset name in the header to open the document list on the left and
+the selected document's source text on the right. Click a document name under
+Relevant sources to highlight every match for the current question and scroll to
+the first one. A direct link looks like
 `#/results?config=dense_512&question=1&logs=corpus&doc=Basic+Guide+to+Survival&highlight=1`.
-Без `highlight=1` текст показывается без подсветки. Смена документа обновляет
-`doc` через replaceState. «Назад» возвращает к исходному экрану.
+Omit `highlight=1` to show plain text without highlighting. Selecting a different
+document updates `doc` via `replaceState`. Back returns to the original screen.
 
-`components/CorpusModal.vue` запрашивает отсортированные ID через
-`api/corpus.json`, затем по номеру документа с нуля загружает
-`api/corpus/n.json` или `api/corpus/n/i.json` для вопроса i.
-Сервер читает только выбранный файл из `docs/`. Для смены состава корпуса
-или ревизии перезапусти сервер. При открытом сетевом доступе тексты корпуса
-тоже доступны без авторизации.
+`components/CorpusModal.vue` requests sorted document IDs from `api/corpus.json`,
+then uses the zero-based document number to request `api/corpus/n.json` or
+`api/corpus/n/i.json` for question `i`. The server reads only the selected file
+from `docs/`. Restart the server after changing the corpus contents or revision.
+When the server is accessible over the network, corpus text is also available
+without authentication.
 
-`api.py:document_card` объединяет пересекающиеся совпадения. Числовые
-диапазоны задаются в символах Python, правая граница исключается.
-Поиск строк учитывает Markdown-выделение звёздочками, пробельные символы
-и заголовки вида `<Title>` и `[Title]`. Ненайденные фрагменты перечислены
-над текстом. Интерфейс выводит текст без интерпретации HTML и Markdown.
+`api.py:document_card` merges overlapping matches. Numeric ranges use Python
+character offsets and exclude the end offset. String matching accounts for
+Markdown emphasis with asterisks, whitespace, and headings such as `<Title>` and
+`[Title]`. Unmatched excerpts appear above the source text. The interface renders
+the source as plain text.
 
-## Контракт и инварианты
+## API contract and invariants
 
-- API v2. При изменении полей сверяй `api.py`, `logs.py`, `server.py` с `types/index.ts` и `api/index.ts`.
-  Пути относительные. Для `R = api/runs/<encoded-config>` карточки — `api/questions/i.json` и `R/i.json`,
-  логи движка — `R/index.txt` и `R/i.txt`. Список попыток — `R/S.json`, детали — `R/S/k.json`,
-  где `S` принимает одно из значений `index`, `i/inference`, `i/evaluation`.
-  Вкладка Indexing waterfall (`requests=waterfall`) загружает
-  `R/index/waterfall.json` со всеми временами запросов без превью сообщений.
-  Начало оси — начало первого запроса по UTC; длительности берутся из
-  `timing_ms.finished`, TTFT — разность `response.body.metrics.first_token_at`
-  и времени начала запроса. При отсутствии валидного TTFT полная длительность
-  показывается серым, при отсутствии начала или длительности запрос пропускается.
-  При первом открытии дашборд сохраняет эти данные в `index_ttft.json` в
-  каталоге прогона. Повторные запросы читают кэш после проверки списка архивов,
-  их размеров и времени изменения. Для принудительного пересчёта удалите файл.
-  Списки `index.json` и `i/inference.json` дополнительно возвращают входные и выходные токены из
-  `usage` и до четырёх превью сообщений (включая первый ответ модели, если
-  есть место). Длина каждого превью ограничена 320 символами. Карточка ответа показывает до трёх превью.
-  Кнопка Waterfall переключает таблицу инференса на график из HTML-строк.
-  Списки с превью дополнительно возвращают поле `waterfall` с абсолютным
-  началом запроса в миллисекундах Unix, полной длительностью и TTFT от
-  начала запроса (как для индексации). Карточка ответа возвращает
-  `started_at_ms` — начало обработки вопроса, от которого строится ось.
-  При отсутствии этого времени ось начинается с первого запроса.
-  End-to-end TTFT отмечается вертикальной линией на графике.
-  Интерфейс загружает `index/pages/<offset>.json` с порциями до 1000 запросов,
-  где `offset` начинается с 0. Номера попыток в маршрутах просмотра по-прежнему
-  начинаются с 1.
-- В таблице Indexing поля `index.graph.nodes` и `index.graph.edges` показывают число
-  узлов и всех рёбер, включая параллельные. В HippoRAG учитываются также узлы
-  чанков. Если нет готового графа, `index.graph` равен `null`, в таблице стоят прочерки.
-  При запросе сводки `graph_stats.py` читает GraphML, GML или список рёбер igraph
-  и сохраняет результат в `generated/<dataset>/<config>/graph_stats.json`.
-  Для общего индекса у каждого конфига свой кэш. Изменение пути, размера или
-  времени модификации файла графа либо времени `index/.done` вызывает пересчёт.
-  Для принудительного пересчёта удалите файл кэша.
-  Для Wikontic источником служит коллекция `triplets`, ревизию определяет
-  `index/manifest.json`. Для первого подсчёта нужны скрипт из `engines/wikontic/analysis/`
-  и совместимый `qdrant` в PATH или путь к нему в `QDRANT_BIN`. Скрипт запускает
-  локальный Qdrant на временной копии коллекции. Без бинарника доступен только кэш.
-- `i` — исходный номер с 0. Флаги `.done` независимы. Различай отсутствие ячейки,
-  `has_answer=false`, `score=null` и нулевой балл. `scores.py` учитывает штрафы в числителе.
-  Если сумма баллов после штрафов отрицательная, скор вопроса равен нулю с исходным знаменателем.
-  Mean — среднее долей по вопросам датасета с непустым набором рубрик. При пропуске оценки или нулевом знаменателе у любого из этих вопросов таблица показывает прочерк.
-- `api.py:answer_card` выделяет хвост только для класса с обрезкой при совпадении префикса и маркера.
-  `timings.py` вычисляет время готовности ответа по `started_at` и
-  `answer_ready_at`. При отсутствии метки дашборд показывает прочерк.
-  Модуль `ttft_calculation.py` измеряет End-to-end TTFT от `started_at` в `answers/i.json`
-  до `response.body.metrics.first_token_at` в последнем архиве `requests/infer/i/raw/`
-  в порядке `logs.py`. Это предполагает, что последний вызов генерирует итоговый ответ.
-  Если метки нет или она вне времени обработки вопроса, показывается прочерк.
-  Карточка ответа показывает входные и выходные токены каждого запроса
-  в таблице инференса. Счётчики последнего вызова хранятся вместе с TTFT в том же кэше.
-  При открытии карточки или таблицы Timings результат в миллисекундах сохраняется по номеру вопроса
-  в `generated/<dataset>/<config>/infer_ttft.json`.
-  Таблица Timings запрашивает `api/timings.json` при первом открытии.
-  После полного расчёта поле `_batch` хранит версию, время изменения `answers/.done`
-  в наносекундах и номера ответов. При совпадении этих данных таблица читает
-  TTFT из кэша без обхода ответов и архивов, включая вопросы без запросов.
-  При первом открытии со старым кэшем или смене флага сервер проверяет времена
-  ответов, имя, размер и время изменения последнего архива для каждого вопроса.
-  Карточка всегда проверяет эти признаки для выбранного вопроса. Если запись
-  изменилась, отметка полного расчёта сбрасывается. После ручной замены
-  ответов или архивов без обновления флага удалите `infer_ttft.json` и
-  `dashboard_summary.json`.
-  Median — медиана TTFT по вопросам датасета с непустым набором рубрик, включая измерения, равные нулю.
-  Если набор пуст или хотя бы у одного вопроса с рубриками нет измерения, таблица показывает прочерк. Цветовые шкалы TTFT и Index
-  независимо определяются минимумом и максимумом своих измерений на таблице.
-  Зелёный соответствует меньшим длительностям. В ячейках вопросов показываются
-  округлённые секунды или X для значений больше 99 секунд. Index показывает
-  целые секунды, Median — секунды с двумя знаками после запятой. В подсказках
-  отображаются дробные секунды.
-  В окне HTTP-логов TTFT (`ttft_ms`) измеряется от `timing_ms.upstream_sent`
-  до `response.body.metrics.first_token_at` относительно `started_at`.
-  Full duration (`full_duration_ms`) — разность `timing_ms.response_complete`
-  и `timing_ms.upstream_sent`. При отсутствии необходимых меток показывается прочерк.
-  Длительности судьи исключены из обоих маршрутов `evaluation`.
-- `logs.py` сортирует архивы по sequence и request_id из имени. Повреждённые записи сохраняют позицию.
-  Список запросов возвращает имя архива `archive_name`, в том числе для повреждённых записей.
-  Кнопка Copy path копирует путь к выбранному архиву относительно корня проекта.
-  `request=k` и `message` начинаются с 1. Пример маршрута
+- API v2. When changing fields, keep `api.py`, `logs.py`, and `server.py` in sync
+  with `types/index.ts` and `api/index.ts`.
+  Paths are relative. With `R = api/runs/<encoded-config>`, the card routes are
+  `api/questions/i.json` and `R/i.json`, and the engine log routes are
+  `R/index.txt` and `R/i.txt`. Attempt lists are at `R/S.json` and attempt details
+  at `R/S/k.json`, where `S` is one of `index`, `i/inference`, or `i/evaluation`.
+  The Indexing waterfall tab (`requests=waterfall`) loads `R/index/waterfall.json`
+  with timings for all requests, without message previews.
+  The timeline starts at the first request's UTC start time. Durations come
+  from `timing_ms.finished`. TTFT is the difference between
+  `response.body.metrics.first_token_at` and the request start time.
+  When the TTFT is missing or invalid, the full duration appears in gray.
+  Requests without a start time or duration are skipped.
+  On first open, the dashboard saves these data to `index_ttft.json` in the run
+  directory. Later requests read the cache after checking the archive list, file
+  sizes, and modification times. Delete the file to force recalculation.
+  The `index.json` and `i/inference.json` lists also return input and output token
+  counts from `usage` and up to four message previews, including the first model
+  response if there is room. Each preview is limited to 320 characters. The
+  answer card shows up to three previews.
+  In the inference table, Waterfall switches to a chart built from HTML rows.
+  Lists with previews also return a `waterfall` field with the request start
+  time as Unix milliseconds, full duration, and TTFT measured from the request
+  start, as in Indexing.
+  The answer card returns `started_at_ms`, the start of question processing and
+  the origin of the timeline. If this timestamp is unavailable, the timeline
+  starts at the first request. A vertical line marks end-to-end TTFT.
+  The interface loads pages of up to 1,000 requests from
+  `index/pages/<offset>.json`, with offsets starting at 0. Attempt numbers in
+  viewing routes still start at 1.
+- In the Indexing table, `index.graph.nodes` and `index.graph.edges` count nodes
+  and all edges, including parallel edges. HippoRAG also counts chunk nodes.
+  If a completed graph is unavailable, `index.graph` is `null` and the table
+  displays dashes.
+  For each summary request, `graph_stats.py` reads GraphML, GML, or an igraph
+  edge list and caches the result in
+  `generated/<dataset>/<config>/graph_stats.json`.
+  Each config has its own cache, including configs using a shared index.
+  The dashboard recomputes the statistics if the graph file path, size,
+  or modification time changes, or if `index/.done` has a new modification time.
+  Delete the cache file to force recalculation.
+  Wikontic uses the `triplets` collection and reads its revision from
+  `index/manifest.json`. The initial calculation requires the script in
+  `engines/wikontic/analysis/` and a compatible `qdrant` binary in `PATH` or
+  specified via `QDRANT_BIN`. The script starts a local Qdrant instance on a
+  temporary copy of the collection. Without the binary, only cached data are available.
+- `i` is the original zero-based question number. The `.done` flags are
+  independent. A missing cell, `has_answer=false`, `score=null`, and a zero
+  score represent distinct states. `scores.py` includes penalties in the
+  numerator. If penalties bring the total below zero, the question's score has
+  a zero numerator and retains the original denominator.
+  Mean averages the score fractions for dataset questions with at least one
+  rubric. If any of those questions lacks an evaluation or has a zero
+  denominator, the table displays a dash.
+- `api.py:answer_card` marks the tail as unevaluated for
+  `RAGAnswerAndEvalsWithTrimmedAnswer` when the saved prefix and truncation
+  marker match the evaluated answer.
+  `timings.py` calculates when the answer was ready using `started_at` and
+  `answer_ready_at`. If a required timestamp is missing, the dashboard displays a dash.
+  `ttft_calculation.py` measures end-to-end TTFT from `started_at` in
+  `answers/i.json` to `response.body.metrics.first_token_at` in the last archive
+  in `requests/infer/i/raw/`, using the order defined by `logs.py`. This assumes
+  the final call generates the final answer. The dashboard displays a dash if
+  the timestamp is missing or falls outside the question processing interval.
+  The answer card shows each request's input and output token counts in the
+  inference table. The dashboard caches the last call's token counts alongside TTFT.
+  Opening the answer card or Timings table saves the result in milliseconds
+  by question number in `generated/<dataset>/<config>/infer_ttft.json`.
+  The Timings table requests `api/timings.json` the first time it opens.
+  After a full calculation, `_batch` stores the version, the modification time
+  of `answers/.done` in nanoseconds, and the answer numbers. If these values match,
+  the table reads TTFT from the cache without scanning answers or archives,
+  including for questions with no requests.
+  On first open with an old cache or after the flag changes, the server checks
+  the answer timestamps and the last archive's name, size, and modification time
+  for each question. The answer card always checks these values for its selected
+  question. If a record changes, the full-calculation marker is cleared. After
+  manually replacing answers or archives without updating the flag, delete
+  `infer_ttft.json` and `dashboard_summary.json`.
+  Median reports the median TTFT across dataset questions with at least one
+  rubric, including zero measurements. If this set is empty or any question in
+  it lacks a measurement, the table displays a dash. TTFT and Index have
+  independent color scales based on their respective minimum and maximum
+  measurements in the table. Green indicates shorter durations.
+  Question cells show rounded seconds or X for values greater than 99 seconds.
+  Index shows whole seconds, and Median shows seconds to two decimal places.
+  Tooltips show fractional seconds.
+  In the HTTP log modal, TTFT (`ttft_ms`) is measured from
+  `timing_ms.upstream_sent` to `response.body.metrics.first_token_at` relative to
+  `started_at`. Full duration (`full_duration_ms`) is the difference between
+  `timing_ms.response_complete` and `timing_ms.upstream_sent`. If the required
+  timestamps are missing, the dashboard displays a dash. Both `evaluation`
+  routes omit judge durations.
+- `logs.py` sorts archives by the sequence and request ID in the filename.
+  Corrupted entries retain their positions. The request list returns the
+  archive filename as `archive_name`, including for corrupted entries.
+  Copy path copies the path to the selected archive relative to the project root.
+  `request=k` and `message` are one-based. An example route is
   `#/results?config=dense_512&question=33&logs=inference&request=1&message=3`.
-  Для `#/indexing` используй `logs=index` без `question` или
-  `requests=inference&question=33&logs=inference` для окна инференса.
-- `App.vue` открывает окно через pushState, меняет попытку и шаг через replaceState.
-  Смена попытки сбрасывает шаг. При прямом входе закрытие убирает параметры окна без history.back().
-- HTTP без авторизации, по умолчанию `127.0.0.1:8051`. При `--host 0.0.0.0` доступны и логи.
-  Раздавай только `static/` по разрешённым путям и публичные поля API. Не отдавай сырые архивы и заголовки.
-  Логи выводи текстом. В `components/Markdown.vue` отключены HTML и изображения.
+  For `#/indexing`, use `logs=index` without `question`, or use
+  `requests=inference&question=33&logs=inference` to open the inference modal.
+- `App.vue` opens modals with `pushState` and changes the attempt and step with
+  `replaceState`. Changing the attempt resets the step. If a modal was opened
+  directly by URL, closing it removes the modal parameters without calling
+  `history.back()`.
+- HTTP uses no authentication and binds to `127.0.0.1:8051` by default.
+  `--host 0.0.0.0` exposes the logs too. Serve only allowlisted paths from
+  `static/` and public API fields. Keep raw archives and headers private.
+  Render logs as plain text. `components/Markdown.vue` disables HTML and images.
 
-## Проверки из корня репозитория
+## Checks from the repository root
 
 ```bash
 .venv/bin/python -m unittest discover -s tests/smoke -p 'test_dashboard*.py'
 frontend=natural_rag/dashboard/frontend
-npm --prefix "$frontend" ci          # Node.js 24, при первой установке или смене зависимостей
+npm --prefix "$frontend" ci          # Node.js 24, for initial setup or dependency changes
 npm --prefix "$frontend" run build   # vue-tsc + Vite
-npm --prefix "$frontend" test        # jsdom запускает собранный интерфейс
+npm --prefix "$frontend" test        # jsdom runs the built frontend
 ```
 
-Включай `static/` в коммит вместе с исходниками Vue. Для интеграционного теста запусти
-`.venv/bin/python -m natural_rag.dashboard --dataset bl_medium` в другом терминале,
-затем `DASHBOARD_URL=http://127.0.0.1:8051/ npm --prefix "$frontend" test`.
-Фокус и прокрутку проверяй в браузере.
+Commit `static/` alongside the Vue source. For the integration test, run
+`.venv/bin/python -m natural_rag.dashboard --dataset bl_medium` in another
+terminal, then run `DASHBOARD_URL=http://127.0.0.1:8051/ npm --prefix "$frontend" test`.
+Check focus and scrolling in a browser.
 
-## Несколько индексов
+## Multiple indexes
 
-В `use_index.txt` перечислены владельцы индексов того же датасета, по одному
-имени на строку. Дашборд суммирует длительности из их `index_timing.json`.
-При `REPLACE_INDEX=1` в сумму входят время собственной сборки и время всех
-входных индексов из `index_sources` в манифесте. Общие входы учитываются один раз.
-Если вход удалён или его ID изменился, полная длительность неизвестна.
-Готовый собственный индекс при этом остаётся доступен для инференса.
-Если хотя бы одна длительность неизвестна, итог остаётся пустым.
-Для Complete нужны все флаги `index/.done`. Логи и записи `requests/index`
-показываются в порядке источников со сквозной нумерацией запросов.
-Waterfall соединяет интервалы запросов без пауз между прогонами.
-Кэш `index_ttft.json` хранится у каждого владельца, а `infer_ttft.json`
-относится к ответам самого прогона.
+`use_index.txt` lists index owners for the same dataset, one name per line.
+The dashboard totals the durations from their `index_timing.json` files.
+With `REPLACE_INDEX=1`, the total includes the run's own build time and the
+time for every input index in the manifest's `index_sources`. Shared inputs
+count once. If an input was deleted or its ID changed, the overall duration
+is unknown. The run's completed index remains available for inference.
+If any duration is unknown, the total is blank.
+Complete requires all `index/.done` flags. Logs and `requests/index` records
+appear in source order, with request numbers continuing across sources.
+The waterfall joins request intervals without gaps between runs.
+Each owner's run directory holds its `index_ttft.json` cache, and the current
+run's `infer_ttft.json` applies to its own answers.

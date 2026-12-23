@@ -1,27 +1,29 @@
 # Graph agent
 
-Конфиг `graph_agent_lightrag` использует готовый индекс `lightrag_hybrid` для датасета.
-Конфиг `graph_agent_lightrag_llms` дополнительно подключает индекс `llms`
-через `--guide-dir` и передаёт агенту `llms.txt` перед вопросом.
-Оба конфига используют инструменты LightRAG для поиска вершин и рёбер, чтения вершин
-и получения исходных чанков. `graph_read_node` возвращает полное описание
-вершины и пары из имени соседа и первого предложения описания связи.
-Если в `entity_names` передано одно имя строкой, оно считается списком из одного имени.
-`graph_read_edge` возвращает полное описание связи между двумя вершинами.
-При чтении вершин, рёбер и исходных чанков, если точное имя сущности
-не найдено, движок повторяет поиск без внешней пары кавычек.
-Список доступных агенту инструментов задаётся при запуске сервера через
-`--tools` (имена через запятую). По умолчанию доступны все инструменты.
-Инструмент `graph_text_search` ищет буквальные совпадения по графу и чанкам
-и отключён в обоих конфигах.
-Системный промпт выбирается через `--prompt-preset` (`default` по умолчанию).
-Оба конфига выбирают пресет `lightrag`, который просит
-агента начать с `graph_local` и `graph_global` по ключевым словам из вопроса,
-запрашивая по 40 результатов у каждого инструмента.
-Первый ход требует вызова инструмента, на следующих ходах модель может
-продолжить поиск или ответить.
+The `graph_agent_lightrag` config uses an existing `lightrag_hybrid` index
+for the dataset. The `graph_agent_lightrag_llms` config also mounts the
+`llms` index through `--guide-dir` and passes `llms.txt` to the agent
+before the question. Both configs use LightRAG tools to find nodes and
+edges, read nodes, and retrieve source chunks. `graph_read_node` returns the
+full node description and pairs of neighbor names and the first sentence
+of each relationship description. A string passed as `entity_names` is
+treated as a one-item list. `graph_read_edge` returns the full description
+of the relationship between two nodes. When reading nodes, edges, or source
+chunks, the engine retries without the surrounding quotation marks if it
+finds no exact match for the entity name.
 
-Запуск из корня репозитория после подготовки нужных индексов:
+Use `--tools` at server startup to select the tools available to the agent
+as a comma-separated list. All tools are available by default.
+`graph_text_search` searches the graph and chunks for literal matches and is
+disabled in both configs.
+
+Select the system prompt with `--prompt-preset` (defaults to `default`).
+Both configs select the `lightrag` preset, which asks the agent to start
+with `graph_local` and `graph_global` using keywords from the question and
+request 40 results from each. The first turn requires a tool call. On later
+turns the model can continue searching or answer.
+
+Once the required indexes are ready, run these commands from the repository root.
 
 ```bash
 bash runs/runner/build.sh graph_agent

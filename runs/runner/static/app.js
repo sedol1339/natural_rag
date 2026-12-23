@@ -1,13 +1,13 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const labels = {idle:"Свободна", busy:"Занята", offline:"Нет связи", queued:"В очереди",
-  running:"В работе", done:"Готово", failed:"Ошибка", cancelled:"Отменено", cancelling:"Отмена…",
-  deploy:"Коммит", build:"Сборка", clean:"Очистка", index:"Индекс", infer:"Инференс",
-  evaluate:"Оценка · VPS", copy_index:"Копия индекса", copy:"Копия ответов"};
+const labels = {idle:"Idle", busy:"Busy", offline:"Offline", queued:"Queued",
+  running:"Running", done:"Done", failed:"Failed", cancelled:"Cancelled", cancelling:"Cancelling…",
+  deploy:"Deploy commit", build:"Build", clean:"Clean", index:"Index", infer:"Inference",
+  evaluate:"Evaluation · VPS", copy_index:"Copy index", copy:"Copy answers"};
 let key = sessionStorage.keyValue || "", dataset = "bl", state, selected, offset = 0;
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
-const stamp = date => new Date(date).toLocaleString("ru-RU");
+const stamp = date => new Date(date).toLocaleString("en-GB");
 const statusOf = job => job.status==="running" && job.cancel_requested ? "cancelling" : job.status;
 const badge = status => `<b class="${status}">${labels[status]}</b>`;
 
@@ -29,7 +29,7 @@ async function api(url, body){
     $("dashboardsDialog").close();
     document.querySelector("main").hidden = $("logout").hidden = $("openDashboards").hidden = true;
     $("login").hidden = false;
-    throw Error("Неверный ключ доступа");
+    throw Error("Invalid access key");
   }
   const result = await resp.json();
   if(!resp.ok) throw Error(result.error || resp.statusText);
@@ -38,27 +38,27 @@ async function api(url, body){
 function renderConfigs(){
   const entries = Object.entries(state.configs);
   const ready = name => state.configs[name]?.index_only ? state.configs[name].flags[0] : state.configs[name]?.flags.every(Boolean);
-  $("counts").textContent = `На VPS готовы ${entries.filter(([name])=>ready(name)).length} из ${entries.length}`;
+  $("counts").textContent = `${entries.filter(([name])=>ready(name)).length} of ${entries.length} complete on the VPS`;
   $("configs").innerHTML = entries.filter(([name,c]) =>
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
     const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
     const needsInputs = c.build_base ? !c.resume || c.resume==="index" : c.resume!=="evaluate";
     const missing = needsInputs && c.missing_inputs.length>0;
-    const why = "На VPS нет готовых индексов " + c.missing_inputs.join(", ");
-    const sources = c.build_base ? " · для сборки "+c.build_base.split(",").join(", ") : c.base ? " · индекс "+c.base : "";
+    const why = "The VPS is missing completed indexes for " + c.missing_inputs.join(", ");
+    const sources = c.build_base ? " · build inputs: "+c.build_base.split(",").join(", ") : c.base ? " · index: "+c.base : "";
     const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
-    const action = busy ? labels[statusOf(busy)] : missing ? "Нет базы" : c.resume ? "Продолжить" : repeat ? "Повторить" : "Запустить";
-    const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Удалить результаты" aria-label="Удалить результаты ${name}">×</button>` : "";
-    const hint = busy ? "" : c.resume ? " · далее "+labels[c.resume] : remote&&!ready(name) ? " · есть на A100" : "";
+    const action = busy ? labels[statusOf(busy)] : missing ? "Missing inputs" : c.resume ? "Resume" : repeat ? "Rerun" : "Start";
+    const remove = c.exists && !busy ? `<button data-name="${name}" class="delete" title="Delete results" aria-label="Delete results ${name}">×</button>` : "";
+    const hint = busy ? "" : c.resume ? " · next: "+labels[c.resume] : remote&&!ready(name) ? " · available on the A100" : "";
     return `<tr><td><b>${name}</b><small>${c.engine}${sources}${hint}</small></td>
       ${c.flags.map((f,i)=>{
         if(i>0 && c.index_only) return "<td></td>";
         if(i===0 && c.missing_inputs.length && (c.base || !f)) return `<td class="shared-index" title="${why}">●</td>`;
-        if(i===0 && c.base) return '<td class="shared-index" title="Все общие индексы готовы на VPS">✔</td>';
-        return f?'<td class="done" title="Готово">✔</td>':'<td class="wait">—</td>';
+        if(i===0 && c.base) return '<td class="shared-index" title="All shared indexes are complete on the VPS">✔</td>';
+        return f?'<td class="done" title="Done">✔</td>':'<td class="wait">—</td>';
       }).join("")}
       <td><button data-name="${name}" data-repeat="${repeat}" ${busy||missing?"disabled":""} ${missing&&!busy?`title="${why}"`:""}>${action}</button>${remove}</td></tr>`;
   }).join("");
@@ -68,27 +68,27 @@ function render(){
   $("hosts").innerHTML = Object.entries(state.hosts).sort().map(([ip,h])=>{
     const job=jobs.find(j=>j.host===ip && j.status==="running");
     return `<div><b>A100 · ${ip}</b>　${badge(h.state)} <small>${job?"#"+job.id+" "+job.config+" · "+labels[job.stage]+" "+escapeText(job.progress||""):""} ${escapeText(h.error||"")}</small></div>`;
-  }).join("") || "Ожидание серверов A100";
+  }).join("") || "Waiting for A100 servers";
   const judging=jobs.find(j=>j.host==="VPS" && j.status==="running");
   const waitingJudge=jobs.filter(j=>j.host==="VPS" && j.status==="queued").length;
-  $("hosts").insertAdjacentHTML("beforeend",`<div><b>VPS · Оценка</b>　${badge(judging?"busy":"idle")} <small>${judging?"#"+judging.id+" "+judging.config+" "+(judging.progress||""):""} · в очереди ${waitingJudge}</small></div>`);
+  $("hosts").insertAdjacentHTML("beforeend",`<div><b>VPS · Evaluation</b>　${badge(judging?"busy":"idle")} <small>${judging?"#"+judging.id+" "+judging.config+" "+(judging.progress||""):""} · ${waitingJudge} queued</small></div>`);
   renderConfigs();
   const running=jobs.filter(j=>j.status==="running");
   const pending=jobs.filter(j=>j.status==="queued").reverse();
-  $("pending").textContent = `${running.length} в работе · ${pending.length} в очереди`;
+  $("pending").textContent = `${running.length} running · ${pending.length} queued`;
   const order=[...running,...pending,...jobs.filter(j=>!active(j))];
   const job=jobs.find(j=>j.id===selected)||order[0];
   if(job) selected=job.id;
   $("history").innerHTML=order.map(j=>{
-    const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Отменить</button>':"";
-    const button=j.can_force?'<button class="danger" data-op="force-fail">Принудительно завершить</button>':
-      j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Повторить копию</button>':"";
+    const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Cancel</button>':"";
+    const button=j.can_force?'<button class="danger" data-op="force-fail">Mark as failed</button>':
+      j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Retry copy</button>':"";
     const needsUpload=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.values(state.hosts).some(
       h=>j.inputs.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
-      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${needsUpload?" · потребуется копирование с VPS":""}</small></div>
+      <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${needsUpload?" · requires a copy from the VPS":""}</small></div>
       ${badge(statusOf(j))}${cancel}${button}</div>`;
-  }).join("")||"Пока нет запусков";
+  }).join("")||"No runs yet";
   $("details").hidden=!job;
   if(!job) return;
   $("job").textContent=`#${job.id} · ${job.config}`;
@@ -97,7 +97,7 @@ function render(){
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
     const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && ["index","copy_index"].includes(s);
-    if(skipped) return `<span class="skipped" title="Этап пропущен">${labels[s]}</span>`;
+    if(skipped) return `<span class="skipped" title="Stage skipped">${labels[s]}</span>`;
     const style=job.status==="done"||i<current?"done":job.status==="cancelled"?"cancelled":i===current?statusOf(job):"wait";
     return `<span class="${style}" title="${labels[style]||""}">${labels[s]}</span>`;
   }).join("");
@@ -132,7 +132,7 @@ async function refresh(){
   if(!$("dataset").options.length){
     $("dataset").replaceChildren(...state.datasets.map(d=>new Option(d,d,false,d===dataset)));
   }
-  $("sync").textContent="Обновлено "+new Date().toLocaleTimeString("ru-RU");
+  $("sync").textContent="Updated at "+new Date().toLocaleTimeString("en-GB");
   render();
   await readLog();
 }
@@ -152,8 +152,8 @@ function showDashboardStatus(row, running){
     open.setAttribute("aria-disabled","true");
   }
   start.disabled = pending;
-  start.textContent = running ? "Перезапустить" : "Запустить";
-  status.textContent = pending ? "Запускается…" : running ? "Работает" : "Остановлен";
+  start.textContent = running ? "Restart" : "Start";
+  status.textContent = pending ? "Starting…" : running ? "Running" : "Stopped";
   status.classList.toggle("done",running && !pending);
 }
 async function refreshDashboards(){
@@ -173,10 +173,10 @@ $("openDashboards").onclick=()=>{
   if(!$("dashboards").children.length){
     $("dashboards").innerHTML=state.datasets.map(name=>`
       <li data-name="${escapeText(name)}">
-        <div><b>${escapeText(name)}</b><small data-status aria-live="polite">Проверка…</small></div>
+        <div><b>${escapeText(name)}</b><small data-status aria-live="polite">Checking…</small></div>
         <div class="dashboard-actions">
-          <a class="button" aria-disabled="true" target="_blank" rel="noopener">Открыть дашборд</a>
-          <button type="button" disabled>Запустить</button>
+          <a class="button" aria-disabled="true" target="_blank" rel="noopener">Open dashboard</a>
+          <button type="button" disabled>Start</button>
         </div>
         <small class="failed" data-error role="alert"></small>
       </li>`).join("");
@@ -205,7 +205,7 @@ $("dashboards").onclick=async e=>{
 };
 let deleting;
 function sharedWarning(dependents){
-  return dependents.length?"Для "+dependents.join(", ")+" на VPS также удалятся ответы, оценки и логи этих этапов.":"";
+  return dependents.length?`${dependents.join(", ")} will also lose their answers, evaluations, and logs for those stages on the VPS.`:"";
 }
 function changeScope(){
   $("deleteWarning").textContent=$("deleteForm").elements.scope.value==="all"?sharedWarning(deleting.dependents):"";
@@ -243,8 +243,8 @@ $("configs").onclick=async e=>{
   const overwriteRemote=c.resume==="infer" && !c.reset &&
     Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+config]!=null);
   const confirmed=replace||overwriteRemote;
-  if(overwriteRemote && !confirm("Передать сохранённый индекс с VPS и заменить прежний результат на выбранной A100?")) return;
-  if(replace && !confirm(`Удалить результаты ${dataset}/${config} на VPS и выбранной A100 и запустить заново?\n${sharedWarning(c.dependents)}`)) return;
+  if(overwriteRemote && !confirm("Copy the saved index from the VPS and replace the previous result on the selected A100?")) return;
+  if(replace && !confirm(`Delete the results for ${dataset}/${config} on the VPS and the selected A100, then start a new run?\n${sharedWarning(c.dependents)}`)) return;
   btn.disabled=true;
   try{
     $("error").textContent="";
@@ -261,11 +261,11 @@ $("history").onclick=async e=>{
     $("error").textContent="";
     if(op==="cancel"){
       const job=state.jobs.find(j=>j.id===selected);
-      if(!confirm(`Отменить запуск #${job.id} · ${job.dataset}/${job.config}? Готовые результаты на VPS сохранятся.`)) return;
+      if(!confirm(`Cancel run #${job.id} · ${job.dataset}/${job.config}? Completed results on the VPS will be kept.`)) return;
       await api(`jobs/${job.id}/cancel`,{});
     }else if(op==="force-fail"){
       const job=state.jobs.find(j=>j.id===selected);
-      if(!confirm(`Принудительно завершить #${job.id} · ${job.dataset}/${job.config} на ${job.host}?\n\nЗадание получит статус «Ошибка». Данные на VPS сохранятся. Очередь больше не примет результаты этого запуска с A100.\n\nПроцесс на A100 может продолжать работу и расходовать ресурсы.`)) return;
+      if(!confirm(`Mark run #${job.id} · ${job.dataset}/${job.config} on ${job.host} as failed?\n\nData on the VPS will be kept. The queue will no longer accept results from this run on the A100.\n\nThe process on the A100 may continue running and using resources.`)) return;
       await api(`jobs/${job.id}/force-fail`,{confirmed:true});
     }else if(op) await api(`jobs/${selected}/${op}`,{});
     render();

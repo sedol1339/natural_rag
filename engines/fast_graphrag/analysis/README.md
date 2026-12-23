@@ -1,18 +1,18 @@
-# Диагностика сохранённого индекса FastGraphRAG
+# Diagnosing a saved FastGraphRAG index
 
-## Визуализация графа эксперимента
+## Visualizing the experiment graph
 
-`render_graph.py` читает `index/storage/graph_igraph_data.pklz` и строит SVG
-с силовой укладкой Graphviz (`sfdp`). Размер узла зависит от числа соседей.
-Подписи видны у самых связных узлов. Названия всех сущностей и описания
-отношений доступны при наведении. Параллельные отношения между одной парой
-узлов объединяются в одно ребро. Граф FastGraphRAG неориентированный.
-`--labels` управляет числом подписей.
+`render_graph.py` reads `index/storage/graph_igraph_data.pklz` and renders
+an SVG using the Graphviz force-directed layout (`sfdp`). Node size depends
+on the number of neighbors. The most connected nodes have visible labels.
+Hover to see any entity name or relationship description. Parallel
+relationships between a pair of nodes are merged into one edge. The
+FastGraphRAG graph is undirected. Use `--labels` to control the number of labels.
 
-Для запуска нужны igraph (версия 0.11.9 из lock-файла FastGraphRAG) и
-Graphviz. Используйте доверенный индекс, поскольку граф хранится в pickle.
-Команды выполняются из корня репозитория. uv подготавливает окружение
-с igraph для скрипта.
+The script requires Graphviz and igraph at version 0.11.9, pinned in the
+FastGraphRAG lockfile. Use a trusted index because the graph is stored in
+pickle. Run the following commands from the repository root. uv prepares the
+environment with igraph for the script.
 
 ```bash
 sudo apt-get install graphviz
@@ -20,5 +20,5 @@ uv run --no-project --with igraph==0.11.9 python engines/fast_graphrag/analysis/
   --index-dir generated/bl_medium/fast_graphrag/index
 ```
 
-Результат по умолчанию сохраняется в `graph.svg` рядом с `index/`.
-Другой путь можно задать через `--output`.
+By default, the script saves the result as `graph.svg` next to `index/`.
+Use `--output` to choose another path.

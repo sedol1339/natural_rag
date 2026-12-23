@@ -87,33 +87,33 @@ def main() -> int:
             ))
         else:
             print(f"prefix: {prefix}")
-            print(f"  триплетов           {health.triplets} "
+            print(f"  triplets            {health.triplets} "
                   f"(initial: {health.initial_triplets})")
-            print(f"  сущностей           {health.distinct_entities}")
-            print(f"  с алиасом           {health.entity_alias_labels} "
+            print(f"  entities            {health.distinct_entities}")
+            print(f"  with aliases        {health.entity_alias_labels} "
                   f"({health.entity_coverage:.1%})")
-            print(f"  отношений           {health.distinct_relations}")
+            print(f"  relations           {health.distinct_relations}")
             if health.check_property_aliases:
-                print(f"  с алиасом           {health.property_alias_labels} "
+                print(f"  with aliases        {health.property_alias_labels} "
                       f"({health.property_coverage:.1%})")
             print(f"  filtered_triplets   {health.filtered_triplets}")
-            print(f"  из них с ошибкой    {health.swallowed_exceptions}"
-                  + (f"  (в т.ч. 'larger than allowed': "
+            print(f"  with errors         {health.swallowed_exceptions}"
+                  + (f"  (including 'larger than allowed': "
                      f"{health.wiped_collection_evidence})"
                      if health.wiped_collection_evidence else ""))
 
         for warning in warnings:
-            print(f"\nВНИМАНИЕ: {warning}.")
+            print(f"\nWARNING: {warning}.")
 
         if problems:
-            print("\nИНДЕКС НЕПРИГОДЕН:")
+            print("\nINDEX IS UNUSABLE:")
             for problem in problems:
                 print(f"  - {problem}")
-            print("\nСправочник сущностей чинится локально: "
+            print("\nTo repair the entity alias directory locally, run "
                   "engines/wikontic/extensions/backfill_entity_aliases.py --bundle <...>")
             return 1
 
-        print("\nИндекс пригоден.")
+        print("\nIndex is usable.")
         return 0
     finally:
         if process is not None:

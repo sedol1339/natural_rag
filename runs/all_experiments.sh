@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Из корня репозитория: runs/all_experiments.sh dense_512 [bl_medium]
+# From the repository root: runs/all_experiments.sh dense_512 [bl_medium]
 set -euo pipefail
 
 if (( $# < 1 || $# > 2 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then
-  echo 'Использование: runs/all_experiments.sh CONFIG [DATASET]' >&2
+  echo 'Usage: runs/all_experiments.sh CONFIG [DATASET]' >&2
   exit 2
 fi
 DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
@@ -12,7 +12,7 @@ shopt -s nullglob
 configs=(engines/*/configs/"$1.sh")
 shopt -u nullglob
 if (( ${#configs[@]} != 1 )); then
-  echo "Ожидался один конфиг $1, найдено ${#configs[@]}" >&2
+  echo "Expected one config matching $1, found ${#configs[@]}" >&2
   exit 2
 fi
 
@@ -27,7 +27,7 @@ stage() {
 source runs/common.sh
 unset USE_INDEX REPLACE_INDEX INDEX_ONLY
 source "${configs[0]}"
-[[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME не совпадает с $1" >&2; exit 2; }
+[[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME does not match $1" >&2; exit 2; }
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
 infer_args=()
 case ${configs[0]} in
@@ -39,12 +39,12 @@ start_at=${RUNNER_START_AT:-index}
 [[ $start_at == index || $start_at == infer ]] || exit 2
 stage "$start_at"
 if [[ ${INDEX_ONLY:-0} == 1 && $start_at == infer ]]; then
-  echo "У $CONFIG_NAME нет инференса" >&2
+  echo "$CONFIG_NAME does not support inference" >&2
   exit 2
 fi
 source runs/set_paths.sh
 if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
-  echo "Нет сохранённого индекса $INDEX_DIR" >&2
+  echo "No saved index at $INDEX_DIR" >&2
   exit 1
 fi
 # Shared runs only publish their source list during the queue checkpoint.
@@ -53,7 +53,7 @@ if [[ $INDEX_MODE == shared && ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
 fi
 run_rest_api
 if [[ $start_at == infer ]]; then
-  echo "Использую готовый индекс $INDEX_DIR"
+  echo "Using the completed index at $INDEX_DIR"
 elif [[ $INDEX_MODE == shared ]]; then
   cat "$OUTPUT_DIR/use_index.txt"
 else
@@ -61,8 +61,8 @@ else
 fi
 test -f "$INDEX_DIR/.done"
 
-# В очереди сначала закрываем хранилища и передаём индекс на VPS.
-# Прокси оставляет модели загруженными для следующего запуска движка.
+# The runner closes the stores and copies the index to the VPS first.
+# The proxy keeps models loaded for the next engine start.
 if [[ ${INDEX_ONLY:-0} == 1 ]]; then
   stop_rest_api
   exit 0

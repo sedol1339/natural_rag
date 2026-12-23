@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Общая сборка для ya (--all) и запуска отдельного движка.
+# Shared build script for ya (--all) and individual engine runs.
 set -euo pipefail
 commit=$(git rev-parse HEAD)
 shared=natural_rag/rest_api_rag
@@ -35,7 +35,7 @@ build_image() {
     if [[ -n $image_id ]]; then
         current_inputs=$(docker image inspect --format "{{ index .Config.Labels \"$label\" }}" "$image")
         if [[ $current_inputs == "$inputs" ]]; then
-            printf 'Образ %s уже актуален.\n' "$image"
+            printf 'Image %s is already up to date.\n' "$image"
             return 0
         fi
     fi
@@ -44,7 +44,7 @@ build_image() {
         build_dir=$(mktemp -d)
         git archive "$commit" engines "$shared" "$sandbox" "$graph_agent_tools" | tar -xf - -C "$build_dir"
     fi
-    printf 'Собираю образ %s из %s.\n' "$image" "$commit"
+    printf 'Building image %s from %s.\n' "$image" "$commit"
     docker build "${proxy_args[@]}" --label "$label=$inputs" \
         --build-context "rest_api_rag=$build_dir/$shared" \
         --build-context "retrieval=$build_dir/$retrieval" \

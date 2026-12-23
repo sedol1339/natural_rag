@@ -32,16 +32,16 @@ class Spec:
     def parse(cls, data, proxy_port):
         path = Path(data["path"])
         if not path.is_absolute() or not path.is_dir():
-            raise ValueError(f"Нет каталога модели {path}")
+            raise ValueError(f"Model directory not found: {path}")
         port = int(data.get("port", 0))
         if not 0 <= port <= 65535 or port in (8080, proxy_port):
-            raise ValueError("Недопустимый порт модели")
+            raise ValueError("Invalid model port")
         args = data.get("args", [])
         if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
-            raise ValueError("Ожидается список аргументов модели")
+            raise ValueError("Expected a list of model arguments")
         reserved = {"--host", "--port", "--api-key", "--api-key-file", "--served-model-name", "--uds", "--alias", "-a"}
         if any(arg.split("=")[0].replace("_", "-") in reserved for arg in args):
-            raise ValueError("Сетевые параметры и имя модели задаёт прокси")
+            raise ValueError("The proxy sets the network parameters and model name")
         return cls(data["model"], str(path), port, data["gpus"], tuple(args), data["backend"],
                    rerank=data.get("rerank") is True, qwen4=data.get("qwen4") is True)
 
@@ -58,7 +58,7 @@ class LocalModel:
     def launch(cls, spec, client, cancelled: Event):
         timeout = int(os.getenv("VLLM_STARTUP_TIMEOUT", "2700"))
         if timeout <= 0:
-            raise ValueError("VLLM_STARTUP_TIMEOUT должен быть положительным")
+            raise ValueError("VLLM_STARTUP_TIMEOUT must be positive")
         with socket.socket() as sock:
             # A stopped server can leave connections in TIME_WAIT on its fixed port.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -110,7 +110,7 @@ class LocalModel:
         try:
             while process.poll() is None and monotonic() < deadline:
                 if cancelled.is_set():
-                    raise RuntimeError("Запуск модели отменён")
+                    raise RuntimeError("Model startup canceled")
                 try:
                     if llama and not client.get(f"http://127.0.0.1:{port}/health",
                                                 timeout=2).is_success:
@@ -126,7 +126,7 @@ class LocalModel:
                     pass
                 cancelled.wait(1)
             else:
-                raise RuntimeError(f"Не удалось запустить {spec.model}, см. {log}")
+                raise RuntimeError(f"Failed to start {spec.model}. See {log}")
 
             warmup_deadline = min(deadline, monotonic() + 120)
             warmed_up = Event()
@@ -141,9 +141,9 @@ class LocalModel:
             while not warmed_up.wait(0.2) and not cancelled.is_set() and process.poll() is None:
                 pass
             if cancelled.is_set():
-                raise RuntimeError("Запуск модели отменён")
+                raise RuntimeError("Model startup canceled")
             if process.poll() is not None:
-                raise RuntimeError(f"Модель {spec.model} завершилась во время прогрева, см. {log}")
+                raise RuntimeError(f"Model {spec.model} exited during warm-up. See {log}")
             return instance
         except BaseException:
             instance.stop()
@@ -169,7 +169,7 @@ class LocalModel:
                 return
             remaining = deadline - monotonic()
             if remaining <= 0:
-                outcomes.append("истёк таймаут")
+                outcomes.append("timed out")
                 break
             try:
                 response = client.post(f"http://127.0.0.1:{self.port}/v1/{endpoint}",
@@ -179,13 +179,13 @@ class LocalModel:
                 outcomes.append(f"{endpoint}: {exc}")
                 break
             if response.is_success:
-                logging.info("Прогрев %s через %s занял %.2f с", self.spec.model, endpoint, monotonic() - start)
+                logging.info("Warming up %s via %s took %.2f s", self.spec.model, endpoint, monotonic() - start)
                 return
             outcomes.append(f"{endpoint}: HTTP {response.status_code}")
             if response.status_code not in (400, 404, 405, 422, 501):
                 break
         if not cancelled.is_set():
-            logging.warning("Не удалось прогреть %s (%s)", self.spec.model, ", ".join(outcomes))
+            logging.warning("Failed to warm up %s (%s)", self.spec.model, ", ".join(outcomes))
 
     def stop(self):
         if self.container is not None:

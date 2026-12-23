@@ -143,18 +143,18 @@ def main() -> int:
 
         budget = CONTEXT_WINDOW - RESERVED_FOR_OUTPUT
         hub = max(adjacency, key=lambda e: len(adjacency[e]))
-        print(f"граф: {len(triplets)} триплетов, {len(adjacency)} сущностей")
-        print(f"весь граф одним промптом: {tokens(range(len(triplets)))} токенов")
-        print(f"бюджет входа: {budget} ({CONTEXT_WINDOW} минус {RESERVED_FOR_OUTPUT} "
-              f"под ответ)\n")
+        print(f"Graph: {len(triplets)} triplets, {len(adjacency)} entities")
+        print(f"Full graph in one prompt: {tokens(range(len(triplets)))} tokens")
+        print(f"Input budget: {budget} ({CONTEXT_WINDOW} minus {RESERVED_FOR_OUTPUT} "
+              "reserved for output)\n")
 
         names = [e for e in adjacency if e]
         random.seed(0)
 
-        print(f"хаб = {hub!r} ({len(adjacency[hub])} триплетов)\n")
-        header = "".join(f"{f'сид={k}':>12}" for k in args.seed_sizes)
-        print(f"{'хоп':>4}{header} {'ХАБ':>12}   (p90 токенов; ХАБ — от самой "
-              f"связной сущности)")
+        print(f"Hub = {hub!r} ({len(adjacency[hub])} triplets)\n")
+        header = "".join(f"{f'seed={k}':>12}" for k in args.seed_sizes)
+        print(f"{'hop':>4}{header} {'HUB':>12}   "
+              "(p90 token counts. HUB starts from the most connected entity)")
 
         recommended = None
         for depth in range(1, args.max_depth + 1):
@@ -169,7 +169,7 @@ def main() -> int:
                 worst_over = max(worst_over, over)
                 cells.append(f"{p90:>11}{'!' if p90 > budget else ' '}")
             hub_tokens = tokens(closure([hub], depth))
-            flag = "" if hub_tokens <= budget else "  ← не влезает"
+            flag = "" if hub_tokens <= budget else "  ← exceeds budget"
             print(f"{depth:>4}{''.join(cells)} {hub_tokens:>12}{flag}")
             # The hub is the binding constraint, and the largest seed is the
             # honest stand-in for real linking; require both to fit.
@@ -177,17 +177,17 @@ def main() -> int:
                 recommended = depth
 
         print()
-        print(f"БЕЗОПАСНЫЙ МИНИМУМ: --hop-depth {recommended or 1}")
-        print("Критерий: и хаб, и p90 при наибольшем размере сида влезают в "
-              "бюджет входа. Восклицательный знак — превышение.")
+        print(f"SAFE MINIMUM: --hop-depth {recommended or 1}")
+        print("Check that the hub and p90 at the largest seed size both fit the "
+              "input budget. An exclamation mark indicates that p90 exceeds it.")
         print()
-        print("Это нижняя граница, а не предсказание. Строка ХАБ — худший случай:")
-        print("она реализуется, только если вопросы действительно линкуются в "
-              "самую связную сущность. На тематически однородном корпусе так и "
-              "происходит, на разнородном — почти никогда. Если p90 на следующей "
-              "глубине укладывается, а не влезает только хаб, проверьте её "
-              "смоуком на 50 вопросах: отказы будут видны как `failed` и в логе "
-              "строкой `LLM call failed: ... tokens=N`.")
+        print("The recommendation is a lower bound. The HUB column shows the worst "
+              "case, which occurs only when questions link to the most connected "
+              "entity. This happens in a corpus focused on one topic and rarely "
+              "in a diverse corpus. If p90 at the next depth fits and only the "
+              "hub exceeds the budget, try that depth in a smoke test with 50 "
+              "questions. Failures appear as `failed` and in the logs as "
+              "`LLM call failed: ... tokens=N`.")
         return 0
     finally:
         if process is not None:

@@ -120,33 +120,33 @@ PRESETS = {
 def resolve_model(backend, name, proxy_port, *, alias=None):
     if backend == "openrouter":
         if alias is not None or not re.fullmatch(r"[^/\s]+/[^/\s]+", name):
-            raise ValueError("Для OpenRouter укажите только полное имя provider/model")
+            raise ValueError("For OpenRouter, specify only the full provider/model name")
         return dict(backend=backend, model=name, api_key=os.getenv("OPENROUTER_KEY"),
                     proxy=os.getenv("OPENROUTER_PROXY"))
 
     preset = PRESETS.get((backend, name))
     if preset is None:
-        raise ValueError(f"Неизвестный пресет: {backend} {name}")
+        raise ValueError(f"Unknown preset: {backend} {name}")
     if alias is not None and not alias.strip():
-        raise ValueError("Пустой алиас модели")
+        raise ValueError("The model alias is empty")
 
     role = preset.role
     path = os.getenv(f"{role}_MODEL_PATH")
     if not path:
         if not os.getenv("MODELS_DIR"):
-            raise ValueError(f"Укажите MODELS_DIR или {role}_MODEL_PATH")
+            raise ValueError(f"Set MODELS_DIR or {role}_MODEL_PATH")
         path = Path(os.environ["MODELS_DIR"]) / preset.path
     path = Path(path).resolve()
     port = os.getenv(f"{role}_PORT") or str(preset.port)
     if not re.fullmatch("[1-9][0-9]{0,4}", port):
-        raise ValueError(f"Недопустимый порт модели: {port}")
+        raise ValueError(f"Invalid model port: {port}")
 
     args = preset.args()
     if backend == "llamacpp":
         if path.is_dir():
             path /= Path(preset.path).name
         if not path.is_file() or path.suffix.lower() != ".gguf":
-            raise ValueError(f"Нет файла GGUF: {path}")
+            raise ValueError(f"GGUF file not found: {path}")
         args.extend(["--model", f"/models/{path.name}"])
         path = path.parent
 

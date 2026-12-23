@@ -1,4 +1,4 @@
-"""Долговечная очередь. Запись выдаётся одному потоку и одному серверу."""
+"""Persistent queue that assigns each job to a single thread and server."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from graphlib import TopologicalSorter
@@ -28,7 +28,7 @@ def catalog():
     for path in sorted((ROOT / "engines").glob("*/configs/*.sh")):
         name, engine = path.stem, path.parents[1].name
         if not NAME.fullmatch(name) or not NAME.fullmatch(engine) or name in configs:
-            raise ValueError(f"Недопустимый или повторяющийся конфиг {path}")
+            raise ValueError(f"Invalid or duplicate config {path}")
         script = path.read_text()
         match = re.search(r"^USE_INDEX=\(([^)]*)\)$", script, re.M)
         pairs = match[1].split() if match else []
@@ -38,14 +38,14 @@ def catalog():
         replace = re.findall(r"^[ \t]*REPLACE_INDEX=(.*)$", script, re.M)
         if replace and (replace != ["1"] or not pairs
                         or any(p == "/output" or p.startswith("/output/") for p in paths)):
-            raise ValueError(f"Недопустимый REPLACE_INDEX в {path}")
+            raise ValueError(f"Invalid REPLACE_INDEX in {path}")
         if (("USE_INDEX=" in script and not pairs) or len(re.findall(r"^[ \t]*USE_INDEX=", script, re.M)) > 1
                 or len(set(names)) != len(names)
                 or len(set(paths)) != len(paths) or "/work" in paths
                 or (index_only and pairs and not replace) or any(not re.fullmatch(
                     r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*:(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+", pair)
                     for pair in pairs)):
-            raise ValueError(f"Недопустимый USE_INDEX в {path}")
+            raise ValueError(f"Invalid USE_INDEX in {path}")
         inputs = ",".join(names) or None
         configs[name] = dict(engine=engine, base=None if replace else inputs,
                              build_base=inputs if replace else None, index_only=index_only)
@@ -54,7 +54,7 @@ def catalog():
         inputs = bases(info["base"] or info["build_base"])
         for owner in inputs:
             if owner not in configs or configs[owner]["base"]:
-                raise ValueError(f"{name}: нет собственного индекса у {owner}")
+                raise ValueError(f"{name}: {owner} does not own an index")
         graph.add(name, *inputs)
     graph.prepare()  # Reject cycles between configs that both produce their own index.
     return configs
@@ -127,7 +127,7 @@ class Queue:
     def _select(self, dataset, config):
         configs = catalog()
         if dataset not in BENCHMARKS or config not in configs:
-            raise ValueError("Неизвестный датасет или конфиг")
+            raise ValueError("Unknown dataset or config")
         return checked_path(self.generated, dataset, config), configs
 
     def _check(self, db, directory, configs, *, replacing=False, dependents=None, exclude=None, build_base=None):
@@ -141,13 +141,13 @@ class Queue:
                 continue
             reserved = {job["config"], *json.loads(job["dependents"])}
             if targets & reserved or targets.intersection(bases(active_inputs(job))) or reserved.intersection(inputs):
-                raise Conflict("Конфиг или связанный с ним индекс уже занят")
+                raise Conflict("The config or a related index is already in use")
         affected = [name for name in linked if has_outputs(directory.parent / name)]
         if replacing:
             approved = [] if dependents is None else dependents
             # A restart during cleanup can leave a subset of the approved results.
             if affected != approved and (exclude is None or not set(affected).issubset(approved)):
-                raise Conflict("Список зависимых результатов изменился. Обновите страницу и подтвердите заново")
+                raise Conflict("The list of dependent results has changed. Refresh the page and confirm again")
         return affected
 
     def _delete(self, db, dataset, config, scope):
@@ -179,12 +179,12 @@ class Queue:
 
     def delete(self, dataset, config, scope, *, dependents=None):
         if scope not in ("evaluate", "infer", "all"):
-            raise ValueError("Неверная область удаления")
+            raise ValueError("Invalid deletion scope")
         with self.db() as db:
             directory, configs = self._select(dataset, config)
             affected = self._check(db, directory, configs, replacing=scope == "all", dependents=dependents)
             if not directory.is_dir():
-                raise Conflict("На VPS нет результата для удаления")
+                raise Conflict("No results to delete on the VPS")
             if scope == "all":
                 self._clear_dependents(db, directory, affected)
             self._delete(db, dataset, config, scope)
@@ -201,20 +201,20 @@ class Queue:
             affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents,
                                    build_base=build_base)
             if affected and not confirmed:
-                raise Conflict("Подтвердите удаление зависимых результатов")
+                raise Conflict("Confirm deletion of the dependent results")
             if resume:
                 if not start or (start == "index" and not reset):
-                    raise Conflict("Состояние изменилось. Обновите список конфигов")
+                    raise Conflict("The state has changed. Refresh the config list")
                 confirmed = confirmed or bool(reset)
             if start != "evaluate" and not confirmed and (remote_ready or (ready[0] if info["index_only"] else all(ready))):
-                raise Conflict("Подтвердите замену предыдущего результата")
+                raise Conflict("Confirm replacement of the previous result")
             base = info["base"]
             hashes = []
             if start != "evaluate":
                 for owner in bases(base or build_base):
                     path = checked_path(self.generated, dataset, owner)
                     if not input_ready(path):
-                        raise Conflict(f"Требуется готовый индекс {owner} на VPS")
+                        raise Conflict(f"A completed index for {owner} is required on the VPS")
                     hashes.append(fingerprint(path))
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
@@ -281,7 +281,7 @@ class Queue:
                 return
             if not db.execute("UPDATE jobs SET cancel_requested=1 WHERE id=? AND status='running'",
                               (number,)).rowcount:
-                raise Conflict("Задание уже завершено")
+                raise Conflict("The job has already finished")
 
     def finish_cancel(self, job):
         with self.running(job, finishing=True) as db:
@@ -308,18 +308,18 @@ class Queue:
             except FileNotFoundError:
                 pass  # The transfer either did not start or was already published.
             except OSError:
-                logging.exception("Не удалось удалить неполную копию %s", incoming)
+                logging.exception("Failed to remove the partial copy at %s", incoming)
         with self.log(job).open("a") as out:
-            print("\nЗапуск отменён пользователем", file=out)
+            print("\nRun cancelled by the user", file=out)
 
     def force_fail(self, number, can_force):
         with self.db() as db:
             job = db.execute("""SELECT * FROM jobs WHERE id=? AND status='running'
                                 AND host!='VPS'""", (number,)).fetchone()
             if not job or not can_force(job):
-                raise Conflict("Можно завершить только активное задание на недоступной A100")
+                raise Conflict("Only an active job on an unreachable A100 can be marked as failed")
             db.execute("""UPDATE jobs SET status='failed',finished=?,error=?,copy_invalidated=1
-                          WHERE id=?""", (now(), "Принудительно завершено пользователем при потере связи с A100",
+                          WHERE id=?""", (now(), "Marked as failed by the user after losing contact with the A100",
                                          number))
         self.progress.pop(number, None)
 
@@ -331,7 +331,7 @@ class Queue:
                     (config=? OR instr(','||?||',', ','||config||',')>0
                     OR instr(','||base||',', ','||?||',')>0) AND (id>? OR status IN ('queued','running'))""",
                     (job["dataset"], job["config"], job["base"], job["config"], number)).fetchone():
-                raise Conflict("Копирование недоступно или уже есть более новый запуск")
+                raise Conflict("The copy is unavailable or a newer run already exists")
             self._check(db, *self._select(job["dataset"], job["config"]))
             db.execute("UPDATE jobs SET status='queued',finished=NULL,error=NULL WHERE id=?", (number,))
 

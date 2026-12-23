@@ -1,25 +1,26 @@
-# Бейзлайн без корпуса
+# Baseline without a corpus
 
-`nocorpus` отправляет в OpenRouter описание из `agent_description.txt` как
-системное сообщение (если файл есть) и вопрос как сообщение пользователя.
-Модель отвечает без документов и инструментов. Запрос не включает
-`tools` и явно отключает [веб-плагин OpenRouter](https://openrouter.ai/docs/guides/features/plugins/overview).
-Конфиг использует [GPT-6.2 Sol](https://openrouter.ai/openai/gpt-6.2-sol)
-без суффикса `:online`.
+`nocorpus` sends the description from `agent_description.txt` as the system
+message to OpenRouter if the file exists, and the question as the user
+message. The model answers without documents or tools. The request omits
+`tools` and explicitly disables the [OpenRouter web plugin](https://openrouter.ai/docs/guides/features/plugins/overview).
+The config uses [GPT-6.2 Sol](https://openrouter.ai/openai/gpt-6.2-sol)
+without the `:online` suffix.
 
-Этап `index` сохраняет манифест с описанием агента и отпечатком корпуса для
-штатной проверки в `infer`. Документы не сохраняются и не индексируются.
-Ответ `index` возвращает `count: 0`.
+The `index` stage saves a manifest with the agent description and corpus
+fingerprint for the standard check in `infer`. It skips storing and indexing
+documents. The `index` response returns `count: 0`.
 
-Если OpenRouter завершил генерацию с `stop` или `length` и вернул пустой текст,
-отчёт показывает такой ответ отдельно и присваивает ему 0 баллов при наличии
-рубрики или эталона. Ошибки API по-прежнему прерывают инференс.
+If OpenRouter finishes generation with `stop` or `length` and returns
+empty text, the report shows the response separately and awards zero points
+when a rubric or reference answer is available. API errors still abort
+inference.
 
-## Запуск
+## Running the baseline
 
-Выполните из корня репозитория на машине с доступом к OpenRouter. Нужны
-Docker, окружение проекта и ключ в `OPENROUTER_KEY`. Для смоука на одном
-вопросе выполните следующие команды.
+Run these commands from the repository root on a machine that can reach
+OpenRouter. You need Docker, the project environment, and an API key in
+`OPENROUTER_KEY`. The following smoke test uses one question.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
@@ -35,4 +36,4 @@ python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" \
 stop_rest_api
 ```
 
-Для индексации и инференса выполните `runs/all_experiments.sh nocorpus_gpt_6_2_sol`.
+For indexing and inference, run `runs/all_experiments.sh nocorpus_gpt_6_2_sol`.

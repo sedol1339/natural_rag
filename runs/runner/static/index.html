@@ -1,35 +1,35 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Natural RAG · Запуски</title>
+<title>Natural RAG · Runs</title>
 <link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/app.js"></script>
-<header><b>Natural RAG</b> <span>Запуски</span><small id="sync"></small><button id="openDashboards" hidden>Дашборды результатов</button><button id="logout" hidden>Выйти</button></header>
+<header><b>Natural RAG</b> <span>Runs</span><small id="sync"></small><button id="openDashboards" hidden>Results dashboards</button><button id="logout" hidden>Sign out</button></header>
 <p id="error" role="alert"></p>
 <form id="login">
-  <h1>Управление запусками</h1>
-  <label>Ключ доступа<input type="password" id="key" autocomplete="current-password" required></label>
-  <button class="primary">Войти</button>
+  <h1>Manage runs</h1>
+  <label>Access key<input type="password" id="key" autocomplete="current-password" required></label>
+  <button class="primary">Sign in</button>
 </form>
 <main hidden>
   <section id="hosts"></section>
   <div class="columns">
     <article>
-      <div class="top"><h2>Конфиги</h2><select id="dataset" aria-label="Датасет"></select></div>
-      <input type="search" placeholder="Поиск по движку или конфигу" id="filter">
+      <div class="top"><h2>Configs</h2><select id="dataset" aria-label="Dataset"></select></div>
+      <input type="search" placeholder="Search by engine or config" id="filter">
       <div id="counts"></div>
-      <div class="scroll"><table><thead><tr><th>Конфиг</th><th>Индекс</th><th>Ответы</th><th>Оценка</th><th></th></tr></thead><tbody id="configs"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Config</th><th>Index</th><th>Answers</th><th>Evaluation</th><th></th></tr></thead><tbody id="configs"></tbody></table></div>
     </article>
     <div>
       <article>
-        <div class="top"><h2>Очередь и история</h2><small id="pending"></small></div>
+        <div class="top"><h2>Queue and history</h2><small id="pending"></small></div>
         <div class="scroll" id="history"></div>
       </article>
       <article id="details" hidden>
         <h2 id="job"></h2>
         <p id="meta"></p><div id="pipeline"></div>
-        <div class="top"><h3>Лог запуска</h3><label><input id="follow" type="checkbox" checked> Следить</label></div>
+        <div class="top"><h3>Run log</h3><label><input id="follow" type="checkbox" checked> Follow</label></div>
         <pre id="log" tabindex="0"></pre>
       </article>
     </div>
@@ -37,24 +37,24 @@
 </main>
 <dialog id="dashboardsDialog" aria-labelledby="dashboardsTitle">
   <div class="top">
-    <h2 id="dashboardsTitle">Дашборды результатов</h2>
-    <form method="dialog"><button autofocus>Закрыть</button></form>
+    <h2 id="dashboardsTitle">Results dashboards</h2>
+    <form method="dialog"><button autofocus>Close</button></form>
   </div>
   <p id="dashboardsError" class="failed" role="alert"></p>
   <ul id="dashboards"></ul>
 </dialog>
 <dialog id="deleteDialog">
   <form id="deleteForm">
-    <h2>Удалить результаты на VPS</h2>
+    <h2>Delete results on the VPS</h2>
     <p id="deleteName"></p>
-    <label><input type="radio" name="scope" value="evaluate" checked> Только оценку</label>
-    <label><input type="radio" name="scope" value="infer"> Инференс и оценку</label>
-    <label><input type="radio" name="scope" value="all"> Всё, включая индекс</label>
+    <label><input type="radio" name="scope" value="evaluate" checked> Evaluation only</label>
+    <label><input type="radio" name="scope" value="infer"> Inference and evaluation</label>
+    <label><input type="radio" name="scope" value="all"> Everything, including the index</label>
     <p id="deleteWarning" class="failed"></p>
-    <small>Действие необратимо. На A100 файлы заменятся при следующем запуске на этом сервере.</small>
+    <small>Deletion is permanent. Files on the A100 will be replaced the next time the config runs on that server.</small>
     <div class="top">
-      <button type="button" id="cancelDelete">Отмена</button>
-      <button class="danger" id="confirmDelete">Удалить</button>
+      <button type="button" id="cancelDelete">Cancel</button>
+      <button class="danger" id="confirmDelete">Delete</button>
     </div>
   </form>
 </dialog>

@@ -1,12 +1,13 @@
 # FastGraphRAG
 
-## HTTP-сервер
+## HTTP server
 
-Из корня репозитория соберите образ и запустите сервер с пустым каталогом
-индекса. В `$HOME/.config/natural-rag/fast-graphrag.env` задайте
-`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`, `EMBED_MODEL` и
-`EMBEDDING_DIM`. При отдельном эмбеддере укажите `EMBED_BASE_URL`. Адреса
-провайдеров должны быть доступны из контейнера.
+From the repository root, build the image and start the server with an empty
+index directory. Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
+`EMBED_MODEL`, and `EMBEDDING_DIM` in
+`$HOME/.config/natural-rag/fast-graphrag.env`. Set `EMBED_BASE_URL` if you
+use a separate embedding provider. The provider endpoints must be reachable
+from the container.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-fast-graphrag engines/fast_graphrag
@@ -18,8 +19,8 @@ docker run --rm --name natural-rag-fast-graphrag \
   -p 127.0.0.1:8081:8080 -v "$index:/index" natural-rag-fast-graphrag
 ```
 
-Из другого терминала, в окружении клиента запустите команды из корня
-репозитория.
+In another terminal, activate the client environment and run these commands
+from the repository root.
 
 ```bash
 client=(python -m natural_rag)
@@ -31,26 +32,25 @@ api=(--url http://127.0.0.1:8081)
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/fast-http-01/bl_tiny/evals
 ```
 
-- `GET /v1/health` возвращает `empty` или `ready`. В `ready` сервер
-  возвращает ID индекса, версию FastGraphRAG и отпечаток корпуса.
-- `POST /v1/index` принимает корпус одним запросом до 16 МиБ, `params: {}`
-  и необязательное поле `agent_description`. Движок сохраняет описание
-  в манифесте и добавляет его в системные промпты при извлечении сущностей
-  из вопроса и генерации ответа.
-- `POST /v1/answer` принимает ID индекса, вопрос и необязательный
-  `params.debug`. При `true` возвращаются найденные фрагменты с ID чанка и
-  скором, а также длительность ответа. Клиент пишет их в поле `extra` файла `answers/<i>.json`.
+- `GET /v1/health` returns `empty` or `ready`. In the `ready` state, the
+  server returns the index ID, FastGraphRAG version, and corpus fingerprint.
+- `POST /v1/index` accepts the corpus in a single request of up to 16 MiB,
+  with `params: {}` and an optional `agent_description`. The engine saves
+  the description in the manifest and adds it to the system prompts for
+  extracting entities from the question and generating the answer.
+- `POST /v1/answer` accepts the index ID, a question, and optional
+  `params.debug`. With `true`, the response includes retrieved fragments with
+  chunk IDs and scores, plus the time taken to answer. The client writes these
+  details to the `extra` field in `answers/<i>.json`.
 
-Для повторного использования индекса запустите сервер с тем же томом,
-версиями и настройками моделей. Выполните `infer` без `index`.
-Для пересборки вызовите `python -m natural_rag index`.
-Сервер очистит каталог перед сборкой.
-Серверный адаптер находится в [`engines/fast_graphrag/serve.py`](serve.py).
-FastGraphRAG загружает файлы pickle, поэтому монтируйте только доверенные
-индексы.
+To reuse the index, start the server with the same volume, versions, and model
+settings. Run `infer` and skip `index`. To rebuild, run
+`python -m natural_rag index`. The server clears the directory before building.
+The server adapter is in [`engines/fast_graphrag/serve.py`](serve.py).
+Mount trusted indexes only, since FastGraphRAG loads pickle files.
 
-Сквозной тест проверяет собранный образ на Linux с общим клиентом
-и локальным провайдером с фиксированными ответами.
+The end-to-end test checks the built image on Linux with the shared client
+and a local provider that returns fixed responses.
 
 ```bash
 NATURAL_RAG_FAST_GRAPHRAG_IMAGE=natural-rag-fast-graphrag \

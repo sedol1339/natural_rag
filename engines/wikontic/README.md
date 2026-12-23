@@ -1,31 +1,34 @@
 # Wikontic
 
-Wikidata-aligned GraphRAG: адаптер `wikontic_pipeline.py`, префиксы Qdrant
-`wikontic_prefix.py`, проверка покрытия `graph_health.py` и HTTP-сервер `serve.py`.
+Wikidata-aligned GraphRAG with the `wikontic_pipeline.py` adapter, Qdrant
+prefixes in `wikontic_prefix.py`, coverage checks in `graph_health.py`,
+and the HTTP server in `serve.py`.
 
-Все команды запускаются из корня репозитория.
+Run all commands from the repository root.
 
-## HTTP-сервис
+## HTTP service
 
-Сервис принимает общий HTTP-контракт Natural RAG. Манифест хранится в
-`--index-dir`, триплеты и алиасы — в отдельном persistent Qdrant. Для нового
-индекса создаётся namespace `wikontic_<index_id>`. Для рестарта сохраните
-каталог манифеста и Qdrant storage. Сервис сверит префикс, покрытие графа и
-параметры векторов, загрузит Contriever и вернёт прежний ID. При повторном
-`POST /v1/index` сервер очищает локальный каталог и строит индекс в новом
-namespace. Прежние коллекции остаются в Qdrant.
-Если сборка прервалась, сохраните `manifest.json.tmp` и Qdrant storage.
-Повторите `index` для того же корпуса с теми же параметрами и
-`--params '{"resume":true}'` (добавьте `resume` к исходным параметрам).
-Wikontic продолжит запись в прежний namespace и пропустит документы с
-сохранёнными триплетами. Страницы, состоящие из стандартной заглушки о
-редиректах, сохраняются в составе корпуса и исключаются из проверки покрытия.
-Серверный адаптер находится в [`engines/wikontic/serve.py`](serve.py).
+The service implements the shared Natural RAG HTTP contract. The manifest
+is stored in `--index-dir`, and triplets and aliases are stored in a
+separate persistent Qdrant instance. A new index gets a
+`wikontic_<index_id>` namespace. Keep the manifest directory and Qdrant
+storage across restarts. The service checks the prefix, graph coverage,
+and vector settings, loads Contriever, and returns the previous ID.
+A new `POST /v1/index` clears the local directory and builds an index in
+a new namespace. The previous collections remain in Qdrant.
 
-### Запуск в Docker
+If the build is interrupted, keep `manifest.json.tmp` and Qdrant storage.
+Repeat `index` with the same corpus and parameters, adding `"resume":true`
+to the original `--params` JSON. Wikontic resumes in the existing namespace
+and skips documents whose triplets were saved. Pages containing only the
+standard redirect stub remain in the corpus but are excluded from the
+coverage check. The server adapter is in
+[`engines/wikontic/serve.py`](serve.py).
 
-Подготовьте `.env` с `OPENAI_API_KEY`, `OPENAI_BASE_URL`,
-`LLM_MODEL` для извлечения триплетов и `ANSWER_MODEL` для ответов.
+### Running in Docker
+
+Prepare an `.env` file with `OPENAI_API_KEY`, `OPENAI_BASE_URL`,
+`LLM_MODEL` for triplet extraction, and `ANSWER_MODEL` for answers.
 
 ```bash
 docker build --build-context rest_api_rag=./natural_rag/rest_api_rag -t natural-rag-wikontic engines/wikontic
@@ -40,27 +43,29 @@ docker run --rm --name wikontic-api --network natural-rag-wikontic \
   natural-rag-wikontic
 ```
 
-Образ фиксирует Python 3.12, CPU-сборку PyTorch и ревизию `facebook/contriever`.
-Для `mode=structured` заранее подготовьте общую онтологию в том же Qdrant.
-Порядок подготовки описан в разделе [Общая онтология](#общая-онтология).
+The image pins Python 3.12, CPU-only PyTorch, and the `facebook/contriever`
+revision. For `mode=structured`, prepare the shared ontology in the same
+Qdrant instance before indexing. See [Shared ontology](#shared-ontology)
+for the setup steps.
 
-Для авторизации Qdrant добавьте `WIKONTIC_QDRANT_API_KEY` в `.env`.
+To authenticate with Qdrant, add `WIKONTIC_QDRANT_API_KEY` to `.env`.
 
-### Запуск с локальной Qwen3.6-35B-A3B
+### Running with local Qwen3.6-35B-A3B
 
-Конфиг использует `Qwen3.6-35B-A3B` для извлечения триплетов и
-ответов. Эмбеддинги вычисляет `facebook/contriever` из Docker-образа.
-`run_rest_api` запускает Qdrant в Docker с хранилищем в `$INDEX_DIR/qdrant_storage/`.
-Для `bl_medium` это `generated/bl_medium/wikontic/index/qdrant_storage/`.
-`stop_rest_api` останавливает контейнер. Для переноса остановите прогон и
-скопируйте весь `index/`, включая манифест и `qdrant_storage/`. При повторном
-запуске с тем же каталогом готовый индекс открывается для `infer`, а прерванную
-индексацию можно продолжить с `--params '{"resume":true}'`.
+The config uses `Qwen3.6-35B-A3B` for triplet extraction and answers.
+The `facebook/contriever` model from the Docker image computes embeddings.
+`run_rest_api` starts Qdrant in Docker with storage under
+`$INDEX_DIR/qdrant_storage/`. For `bl_medium`, this resolves to
+`generated/bl_medium/wikontic/index/qdrant_storage/`. `stop_rest_api`
+stops the container. To move a run, stop it and copy the entire `index/`
+directory, including the manifest and `qdrant_storage/`. Restarting with
+the same directory opens the existing index for `infer`. To continue an
+interrupted build, add `"resume":true` to `--params`.
 
-Для существующего внешнего Qdrant задайте `WIKONTIC_QDRANT_URL` и, при
-необходимости, `WIKONTIC_QDRANT_API_KEY`. Если от старого прогона остался
-только манифест и прежняя база утеряна, переместите старый `index/` и
-запустите `index` заново. Индексация и инференс запускаются командой
+For an existing external Qdrant instance, set `WIKONTIC_QDRANT_URL` and,
+if needed, `WIKONTIC_QDRANT_API_KEY`. If only the manifest remains from an
+older run and the previous database is gone, move the old `index/` out of
+the way and run `index` again. To run indexing and inference, use
 `runs/all_experiments.sh wikontic`.
 
 ```bash
@@ -72,45 +77,46 @@ source runs/set_paths.sh
 run_rest_api
 ```
 
-Для русскоязычной индексации передайте `--params '{"language":"ru"}'`
-команде `index`. После прогона вызовите `stop_rest_api`.
+To index Russian-language material, pass `--params '{"language":"ru"}'`
+to `index`. After the run, call `stop_rest_api`.
 
-### Параллельная нормализация при индексации
+### Parallel normalization during indexing
 
-В конфиге `wikontic.sh` для A100 80 ГБ выбрано стартовое значение
-`WIKONTIC_BATCH_SIZE=8`. Оно задаёт размер батча в триплетах и лимит
-одновременных запросов к модели (`--max-num-seqs` в vLLM). Чтобы вернуть
-последовательную обработку, задайте `WIKONTIC_BATCH_SIZE=1` перед запуском
-`runs/all_experiments.sh wikontic`. Для сравнения используйте отдельные
-каталоги результатов, готовый индекс сохраняет прежний граф.
+The `wikontic.sh` config uses `WIKONTIC_BATCH_SIZE=8` as a starting point
+for the A100 80 GB. It sets the batch size in triplets and the limit on
+concurrent model requests (`--max-num-seqs` in vLLM). To restore sequential
+processing, set `WIKONTIC_BATCH_SIZE=1` before starting
+`runs/all_experiments.sh wikontic`. Use separate result directories to
+compare settings, since an existing index retains the graph already built.
 
-В режиме `dynamic` документы обрабатываются по очереди. В каждом батче
-сначала параллельно уточняются названия субъектов и объектов, затем
-отношений. Каждый вызов LLM получает отдельный промпт. Поиск кандидатов
-и запись алиасов идут в одном потоке. На каждом этапе кандидаты выбираются
-до записи новых алиасов этого этапа, поэтому граф может отличаться
-от последовательного. В режиме `structured` размер батча всегда равен 1.
+In `dynamic` mode, documents are processed one at a time. In each batch,
+subject and object names are refined in parallel first, then relation
+names. Each LLM call receives a separate prompt. Candidate search and alias
+writes are single-threaded. At each stage, candidates are selected before
+the new aliases for that stage are written, so the resulting graph can
+differ from the sequential build. In `structured` mode the batch size
+is always 1.
 
-При прямом запуске сервера `--batch-size` по умолчанию равен 1.
-В запросе `POST /v1/index` можно переопределить размер батча через
-`params.batch_size` (целое число от 1). Это не меняет лимит запущенного vLLM.
-При `resume` сервер восстанавливает размер из манифеста, для старых
-индексов использует 1 и отклоняет попытку изменить размер батча.
+When running the server directly, `--batch-size` defaults to 1.
+`POST /v1/index` can override it through `params.batch_size` (an integer
+of at least 1). The vLLM concurrency limit stays the same. On `resume`,
+the server restores the batch size from the manifest, defaults to 1 for
+older indexes, and rejects batch size changes.
 
-### Работа с API
+### API usage
 
-`POST /v1/index` принимает `mode` (`dynamic` по
-умолчанию), `language` (`en` или `ru`), `normalize_llm_replies` (по умолчанию
-включено). Необязательное поле `agent_description` из запроса сохраняется
-в манифесте и добавляется в системные промпты поиска сущностей,
-декомпозиции вопроса и генерации ответа.
-В динамическом режиме нормализация также повторяет извлечение из более
-коротких фрагментов, если исходный ответ с триплетами не удалось разобрать.
-`POST /v1/answer` принимает `hop_depth` (по умолчанию 1),
-`use_qualifiers`, `use_filtered_triplets`, `qa_collapsing` и
-`debug`. К ответу добавляются доступные триплеты в текстовом виде. При
-`debug=true` клиент сохраняет их, доступные ID документов и длительность в
-поле `extra.debug` файла `answers/<i>.json`.
+`POST /v1/index` accepts `mode` (defaults to `dynamic`), `language`
+(`en` or `ru`), and `normalize_llm_replies` (enabled by default). The
+optional request field `agent_description` is saved in the manifest and
+added to system prompts for entity search, question decomposition, and
+answer generation. In dynamic mode, normalization also retries extraction
+on shorter fragments if the original triplet response cannot be parsed.
+
+`POST /v1/answer` accepts `hop_depth` (defaults to 1), `use_qualifiers`,
+`use_filtered_triplets`, `qa_collapsing`, and `debug`. The response
+includes available triplets as text. With `debug=true`, the client saves
+them together with available document IDs and timing in `extra.debug` in
+`answers/<i>.json`.
 
 ```bash
 client=(python -m natural_rag)
@@ -123,16 +129,18 @@ api=(--url http://127.0.0.1:8080)
 "${client[@]}" evaluate "${data[@]}" --answers-dir "$answers" --out generated/wikontic-http-run/bl_tiny/evals
 ```
 
-Проверьте `curl -fsS http://127.0.0.1:8080/v1/health`. До сборки ожидается
-`empty`, после сборки и рестарта с тем же томом — `ready` и прежний ID.
+Check `curl -fsS http://127.0.0.1:8080/v1/health`. Expect `empty` before
+the build, and `ready` with the same ID after building and restarting with
+the same volume.
 
-Для сохранённых бандлов используйте [диагностику Qdrant](analysis/README.md).
-Для сохранения прежних ответов задайте новый `--answers-dir` в `infer`.
+For saved bundles, see [Qdrant diagnostics](analysis/README.md). To keep
+earlier answers, set a new `--answers-dir` in `infer`.
 
-### Общая онтология
+### Shared ontology
 
-Для `structured` один раз подготовьте онтологию в том же постоянном Qdrant.
-В примере Qdrant доступен из окружения Python по `WIKONTIC_QDRANT_URL`.
+For `structured`, prepare the ontology once in the same persistent Qdrant
+instance. The example uses `WIKONTIC_QDRANT_URL` to reach Qdrant from the
+Python environment.
 
 ```bash
 PYTHONPATH=. engines/wikontic/.venv/bin/python engines/wikontic/extensions/setup_ontology.py \
@@ -142,27 +150,27 @@ python -m natural_rag index --dataset-path datasets/bl_tiny \
   --url http://127.0.0.1:8080 --params '{"mode":"structured","language":"ru"}'
 ```
 
-### Резервная копия и перенос
+### Backup and migration
 
-Для копии одной коллекции выберите её физическое имя из ответа Qdrant.
-Задайте `COLLECTION`, затем возьмите `SNAPSHOT` из ответа на POST.
+To back up one collection, select its physical name from the Qdrant
+response. Set `COLLECTION`, then get `SNAPSHOT` from the POST response.
 
 ```bash
 curl -fsS "$WIKONTIC_QDRANT_URL/collections"
-url="$WIKONTIC_QDRANT_URL/collections/${COLLECTION:?Укажите коллекцию}"
+url="$WIKONTIC_QDRANT_URL/collections/${COLLECTION:?Set COLLECTION}"
 curl -fsS -X POST "$url/snapshots"
-curl -fsS "$url/snapshots/${SNAPSHOT:?Укажите имя снимка}" -o "$SNAPSHOT"
+curl -fsS "$url/snapshots/${SNAPSHOT:?Set the snapshot name}" -o "$SNAPSHOT"
 ```
 
-На новом экземпляре задайте адрес `TARGET_URL` и восстановите коллекцию.
+Set the new instance's address as `TARGET_URL` and restore the collection.
 
 ```bash
 curl -fsS -X POST -F "snapshot=@$SNAPSHOT" \
-  "${TARGET_URL:?Укажите новый Qdrant}/collections/$COLLECTION/snapshots/upload?wait=true"
+  "${TARGET_URL:?Set the new Qdrant URL}/collections/$COLLECTION/snapshots/upload?wait=true"
 ```
 
-Для всего графа сохраните том остановленного Qdrant и восстановите его
-в новый пустой том. Не открывайте один каталог двумя процессами Qdrant.
+To copy the whole graph, stop Qdrant, back up its volume, and restore it
+into a new empty volume. Use only one Qdrant process per storage directory.
 
 ```bash
 docker stop qdrant
@@ -172,5 +180,5 @@ docker volume create qdrant_restored
 docker run --rm -i -v qdrant_restored:/target alpine tar xzf - -C /target < qdrant_backup.tar.gz
 ```
 
-Сохраните также каталог HTTP-манифеста. Если сохранилось только старое
-хранилище Qdrant, соберите HTTP-индекс из датасета в новом каталоге манифеста.
+Keep the HTTP manifest directory too. If you have only an old Qdrant store,
+build the HTTP index from the dataset in a new manifest directory.

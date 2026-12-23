@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Запуск из корня репозитория: bash runs/oracle.sh bl_medium
+# Run from the repository root: bash runs/oracle.sh bl_medium
 source runs/common.sh
 DATASET_NAME=${1:-${DATASET_NAME:-bl_medium}}
 CONFIG_NAME=oracle
@@ -22,7 +22,7 @@ dataset = RAGDataset.load_from_dir(get_benchmark(name).path, load_texts=False)
 answers_dir = Path(answers_path)
 answers = {}
 for i, question in enumerate(dataset.questions):
-    # При нескольких эталонах используем первый непустой.
+    # If there are multiple reference answers, use the first non-empty one.
     answer = next((ref for ref in question.reference_answers if ref.strip()), None)
     if answer is None:
         if question.eval_rules and question.eval_rules.rubrics:

@@ -1,14 +1,14 @@
-# Общие функции для запуска локального HTTP-движка из Bash.
+# Shared functions for starting a local HTTP engine from Bash.
 
-# Подготавливает временные файлы и ловушки. После запуска сервера
-# вызывающий скрипт записывает $! в server_pid.
+# Set up temporary files and traps. After starting the server,
+# the calling script stores $! in server_pid.
 init_engine_runtime() {
   engine_error_log_lines=$1
   engine_log_dir=${2:-}
   if [[ -n $engine_log_dir ]]; then
     mkdir -p -- "$engine_log_dir" || return
     runtime_dir=$(mktemp -d -- "$engine_log_dir/engine.XXXXXX") || return
-    printf 'Логи движка и моделей в %s\n' "$runtime_dir" >&2
+    printf 'Engine and model logs are in %s\n' "$runtime_dir" >&2
   else
     runtime_dir=$(mktemp -d) || return
   fi
@@ -42,7 +42,7 @@ wait_for_engine_port() {
   local deadline=$((SECONDS + timeout))
   until [[ -f $port_file ]] && IFS= read -r port < "$port_file"; do
     if ! kill -0 "$server_pid" 2>/dev/null || (( SECONDS >= deadline )); then
-      printf 'Сервер движка не запустился.\n' >&2
+      printf 'The engine server failed to start.\n' >&2
       return 1
     fi
     sleep "$poll_interval"

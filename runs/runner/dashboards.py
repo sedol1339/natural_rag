@@ -59,7 +59,7 @@ class Dashboards:
     def start(self, dataset):
         lock = self.locks[dataset]
         if not lock.acquire(blocking=False):
-            raise Conflict("Дашборд уже запускается или перезапускается")
+            raise Conflict("The dashboard is already starting or restarting")
         try:
             self._start(dataset)
         finally:
@@ -87,18 +87,18 @@ class Dashboards:
             while not self.running(dataset):
                 state = self._run(systemctl + ["show", "-p", "ActiveState", "--value", unit])
                 if state in {"inactive", "failed"}:
-                    raise DashboardError(f"Дашборд завершился при запуске. Журнал: journalctl --user -u {unit}")
+                    raise DashboardError(f"The dashboard exited during startup. Check the log with journalctl --user -u {unit}")
                 if time.monotonic() >= deadline:
-                    raise DashboardError(f"Дашборд ещё не открылся. Журнал: journalctl --user -u {unit}")
+                    raise DashboardError(f"The dashboard is not ready yet. Check the log with journalctl --user -u {unit}")
                 time.sleep(0.2)
         except (OSError, subprocess.SubprocessError) as exc:
-            raise DashboardError(f"Не удалось запустить {unit}: {exc}") from exc
+            raise DashboardError(f"Failed to start {unit}: {exc}") from exc
 
     @staticmethod
     def _run(command):
         result = subprocess.run(command, capture_output=True, text=True, timeout=10)
         if result.returncode:
-            raise DashboardError(result.stderr.strip() or f"{command[0]} завершился с кодом {result.returncode}")
+            raise DashboardError(result.stderr.strip() or f"{command[0]} exited with code {result.returncode}")
         return result.stdout.strip()
 
 
@@ -136,9 +136,9 @@ def register_routes(app):
             response.headers.update(headers)
             return response
         except (FileNotFoundError, ConnectionRefusedError):
-            abort(503, "Дашборд сейчас недоступен. Запустите его из интерфейса runner.")
+            abort(503, "The dashboard is currently unavailable. Start it from the runner dashboard.")
         except (OSError, HTTPException):
-            app.logger.exception("Ошибка запроса к дашборду %s", dataset)
+            app.logger.exception("Request to dashboard %s failed", dataset)
             abort(502)
         finally:
             connection.close()

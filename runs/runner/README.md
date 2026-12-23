@@ -1,8 +1,8 @@
-# Очередь экспериментов на A100
+# A100 experiment queue
 
-## Установка на VPS
+## Setup on the VPS
 
-Из корня репозитория выполните
+Run these commands from the repository root.
 
 ```bash
 uv sync --locked --extra runner --extra judge --inexact
@@ -10,198 +10,203 @@ test -e runs/runner/.env || install -m 600 runs/runner/.env.example runs/runner/
 .venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(32))'
 ```
 
-Запишите случайный ключ в `DASHBOARD_KEY`, адреса A100 через запятую
-в `A100_IPS`. Файл `runs/runner/.env` исключён из Git. Используйте
-`SSH_USER` и `SSH_KEY` для учётной записи с доступом к Docker и user systemd.
-Судья работает только на VPS. В `~/.config/natural-rag/openrouter.env`
-на VPS задайте `OPENROUTER_KEY=...` и установите права `0600`. Ключ
-перечитывается перед каждой оценкой. Используется отдельный локальный
-прокси моделей на `127.0.0.1:8111` с общим SQLite-кэшем проекта.
+Set `DASHBOARD_KEY` to the random key and `A100_IPS` to a comma-separated
+list of A100 addresses. Git ignores `runs/runner/.env`. Use `SSH_USER` and
+`SSH_KEY` for an account with access to Docker and user systemd.
+The judge runs only on the VPS. Set `OPENROUTER_KEY=...` in
+`~/.config/natural-rag/openrouter.env` on the VPS and set the file permissions
+to `0600`. The runner reads the key again before each evaluation. The judge
+uses a separate local model proxy at `127.0.0.1:8111` with the project's shared
+SQLite cache.
 
-С каждой новой A100 сначала проверьте SSH и ключ хоста. Раннер проверяет
-`known_hosts` в строгом режиме. С VPS нужен доступ на запись в Git origin.
+Before adding an A100, verify SSH connectivity and its host key. The runner
+enforces strict host key checking against `known_hosts`. The VPS needs write
+access to the Git origin.
 
 ```bash
 systemctl --user enable --now "$PWD/runs/runner/natural-rag-runner.service"
 journalctl --user -fu natural-rag-runner
 ```
 
-Для запуска в терминале используйте `.venv/bin/python -m runs.runner`.
-Одновременно допускается один процесс. Сервис слушает `0.0.0.0:8052`.
-На странице входа введите ключ. Ключ хранится в sessionStorage вкладки,
-передаётся в заголовке Authorization. HTTP передаёт его открытым текстом.
-Для доступа через защищённый канал используйте HTTPS на обратном прокси
-или `ssh -L 8052:127.0.0.1:8052 oleg@VPS` и [локальный адрес](http://127.0.0.1:8052/).
+To start the runner in a terminal, use `.venv/bin/python -m runs.runner`.
+Only one process can run at a time. The service listens on `0.0.0.0:8052`.
+Enter the key on the sign-in page. The tab stores the key in `sessionStorage`
+and sends it in the `Authorization` header. HTTP transmits it in plaintext.
+To connect over a secure channel, use HTTPS on a reverse proxy or run
+`ssh -L 8052:127.0.0.1:8052 oleg@VPS` and visit the [local address](http://127.0.0.1:8052/).
 
-Список IP перечитывается автоматически. Удалённый адрес перестаёт получать
-новые задания. Меняйте IP между запусками, активное задание остаётся привязано
-к старому адресу. После изменения ключа, порта или кода раннера выполните
-`systemctl --user restart natural-rag-runner`. Для постоянной работы user
-systemd после выхода из SSH на обеих сторонах нужен linger.
+The runner reloads the IP list automatically. A removed address stops
+receiving new jobs. Change IP addresses between runs because an active job
+keeps its original address. After changing the key, port, or runner code, run
+`systemctl --user restart natural-rag-runner`. Enable linger on both machines
+so user systemd services keep running after you log out of SSH.
 
-## Подготовка A100
+## A100 setup
 
-- Репозиторий в `~/workdir/natural_rag`, чистая ветка `oleg`, доступ к origin,
-  Git, rsync, flock, Docker, uv, NVIDIA, vLLM в `~/.local/bin/vllm`,
-  модели в `/mnt/rag-data/models`.
-- Службы `natural-rag-models@8100.service` и `natural-rag-proxy.service`.
-  Используйте [шаблон службы моделей](../../natural_rag/serve_models/natural-rag-models@.service).
-  Если служба установлена до объединения пакетов, обновите шаблон в
-  `~/.config/systemd/user/` и выполните `systemctl --user daemon-reload`.
-  В `ExecStart` должен запускаться модуль `natural_rag.serve_models`.
-  Раннер перезапускает службу моделей перед экспериментом. Выделите сервер
-  целиком для очереди, чтобы перезапуск не затронул ручные эксперименты.
-- Для конфигов, использующих OpenRouter при индексации или инференсе,
-  в `~/.config/natural-rag/openrouter.env` на A100 задайте `export OPENROUTER_KEY=...`.
-  Для маршрутов OpenRouter по умолчанию используется `http://127.0.0.1:17890`.
-  Локальный клиент обращается к прокси моделей напрямую.
-- Убедитесь, что диск данных смонтирован и каталог датасета доступен.
-  Допускается симлинк `generated/bl_medium` на диск данных.
+- Keep the repository at `~/workdir/natural_rag` on a clean `oleg` branch
+  with access to origin. Install Git, rsync, flock, Docker, uv, NVIDIA drivers,
+  and vLLM at `~/.local/bin/vllm`. Put the models in `/mnt/rag-data/models`.
+- Set up `natural-rag-models@8100.service` and `natural-rag-proxy.service`.
+  Use the [model service template](../../natural_rag/serve_models/natural-rag-models@.service).
+  If you installed the service before the packages were merged, update the
+  template in `~/.config/systemd/user/` and run `systemctl --user daemon-reload`.
+  `ExecStart` must run the `natural_rag.serve_models` module. The runner
+  restarts the model service before an experiment. Reserve the entire server
+  for the queue so that this restart does not interrupt manual experiments.
+- For configs that use OpenRouter during indexing or inference, set
+  `export OPENROUTER_KEY=...` in `~/.config/natural-rag/openrouter.env` on
+  the A100. OpenRouter routes use `http://127.0.0.1:17890` by default.
+  The local client connects directly to the model proxy.
+- Verify that the data disk is mounted and the dataset directory is
+  accessible. `generated/bl_medium` can be a symlink to the data disk.
 
-## Работа
+## Running experiments
 
-По умолчанию выбран датасет `bl`. Выберите нужный датасет и нажмите **Запустить**. Флаги индекса, ответов и оценок
-читаются из `generated/<датасет>/<конфиг>/` на VPS. Полный эксперимент
-включает платную оценку Luna. Перед большим прогоном проверьте `bl_tiny`.
-Откройте строку очереди для просмотра этапов и лога. Вывод движка поступает
-в этот лог во время индексации и инференса. Закрытие страницы не останавливает очередь.
+The default dataset is `bl`. Select a dataset and click **Start**. The runner
+reads the completion flags for indexes, answers, and evaluations from
+`generated/<dataset>/<config>/` on the VPS. A full experiment includes paid
+Luna evaluation. Check `bl_tiny` before a larger run. Open a row in the queue
+to see its stages and log. The log shows engine output during indexing and
+inference. The queue keeps running after you close the page.
 
-Кнопка **Отменить** снимает задание из очереди или останавливает текущую
-стадию и отменяет оставшиеся. Готовые стадии остаются зелёными. Индекс
-и ответы доступны для **Продолжить** после завершения их копирования на VPS.
-При отмене оценки готовые ответы сохраняются, при продолжении судья
-заново пройдёт по вопросам. Отмена не восстанавливает результаты, удалённые
-при подтверждённом перезапуске.
+**Cancel** removes a queued job or stops the current stage and cancels all
+remaining stages. Completed stages stay green. You can **Resume** from the
+index or answers after they have been copied to the VPS. Cancelling evaluation
+preserves the answers. When you resume, the judge starts again from the first
+question. A confirmed rerun deletes previous results, and cancellation cannot
+restore them.
 
-Пока раннер останавливает процессы, строка показывает **Отмена…**.
-Сервер и конфиг остаются занятыми. Запрос сохраняется при перезапуске
-раннера. При потере SSH раннер дождётся связи с A100. Если сервер утрачен,
-используйте **Принудительно завершить** (см. ниже).
+The row shows **Cancelling…** while the runner stops processes. The server and
+config stay busy. The cancellation request survives a runner restart. If SSH
+disconnects, the runner waits to reconnect to the A100. If the server is gone,
+use **Mark as failed** as described below.
 
-Каждый свободный сервер берёт первое подходящее задание. Один конфиг
-для одного датасета нельзя поставить дважды. При использовании `USE_INDEX`
-нужны готовые индексы на VPS. Раннер проверяет у каждого владельца
-`index/.done` и манифест. Перед запуском раннер копирует с VPS
-на свободную A100 отсутствующие входные индексы и индексы с отличающимися
-манифестами. Готовые индексы с совпадающими манифестами используются повторно. В конфиге задавайте массив одной строкой, например
+Each idle server takes the first eligible job. Each dataset and config pair
+can have only one job in the queue. `USE_INDEX` requires completed indexes on
+the VPS. The runner checks `index/.done` and the manifest for each owner.
+Before a run, the runner copies indexes from the VPS to the idle A100 if
+they are missing on the A100 or their manifests differ. It reuses completed
+indexes with matching manifests. Define the array on one line in the config,
+for example
 `USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`.
-Синяя точка в столбце «Индекс» означает, что хотя бы один индекс недоступен.
-Наведите на неё курсор, чтобы увидеть, каких индексов не хватает.
-Синяя галочка означает, что все общие индексы для инференса готовы.
-См. [общие индексы](../../engines/shared/README.md).
+A blue dot in the **Index** column means at least one index is unavailable.
+Hover over it to see which indexes are missing. A blue check mark means all
+shared indexes for inference are ready. See [shared indexes](../../engines/shared/README.md).
 
-### Собственный индекс на основе других индексов
+### Building an index from other indexes
 
-Если движок использует входные индексы только при сборке, задайте в конфиге
+If an engine uses input indexes only during its build, set the following in
+its config.
 
 ```bash
 USE_INDEX=(plain:/index roc:/roc)
 REPLACE_INDEX=1
 ```
 
-| Состояние | Столбец «Индекс» | Доступное действие |
+| State | Index column | Available action |
 |---|---|---|
-| Нет собственного индекса и не хватает входов | Синяя точка | Сборка заблокирована |
-| Все входы готовы, собственного индекса ещё нет | Прочерк | Запустить сборку |
-| Свой индекс скопирован на VPS | Зелёная галочка | Продолжить инференс или оценку даже без входов |
+| The config has no index of its own and some inputs are missing | Blue dot | The build is blocked |
+| All inputs are ready and the config has no index of its own | Dash | Start the build |
+| The config's own index has been copied to the VPS | Green check mark | Resume inference or evaluation even if build inputs are missing |
 
-Удаление и пересборка `plain` или `roc` сохраняют готовый собственный индекс,
-ответы и оценки. Для повторной сборки снова нужны все входы. Другие конфиги
-могут указывать владельца построенного индекса в своём `USE_INDEX`.
+Deleting or rebuilding `plain` or `roc` preserves the derived index, answers,
+and evaluations. Rebuilding the derived index requires all input indexes
+again. Other configs can reference the derived index's owner in `USE_INDEX`.
 
-## Дашборды результатов
+## Results dashboards
 
-В шапке раннера нажмите **Дашборды результатов**. У каждого датасета
-есть кнопка **Запустить** или **Перезапустить** и ссылка **Открыть дашборд**.
-Ссылка становится доступна после запуска и открывает результаты в новой вкладке.
-Для обновления результатов достаточно обновить страницу дашборда.
-Запущенный дашборд доступен всем по прямой ссылке `/dashboards/<датасет>/`
-без ключа доступа. Для запуска и перезапуска дашбордов нужен ключ runner.
+Click **Results dashboards** in the runner header. Each dataset has a
+**Start** or **Restart** button and an **Open dashboard** link. The link becomes
+available at startup and opens results in a new tab. Refresh the dashboard page
+to reload results. Once running, the dashboard is accessible to anyone with
+the direct link `/dashboards/<dataset>/`. Starting and restarting dashboards
+requires the runner access key.
 
-Каждый датасет обслуживает отдельная пользовательская служба
-`natural-rag-results-<датасет>.service`. Она доступна через runner на том же
-адресе. Можно держать несколько дашбордов запущенными одновременно и
-перезапускать их по отдельности. Очередь экспериментов продолжает работу.
-Для диагностики используйте `journalctl --user -u natural-rag-results-bl_medium.service`.
+Each dataset uses a separate user service, `natural-rag-results-<dataset>.service`.
+The runner serves it at the same address. You can run multiple dashboards and
+restart each one independently. The experiment queue keeps running. Use
+`journalctl --user -u natural-rag-results-bl_medium.service` for diagnostics.
 
-## Удаление и продолжение
+## Deleting results and resuming
 
-Нажмите **×** у конфига и подтвердите выбранное действие. Раннер удалит
-файлы на VPS, включая логи запросов выбранных стадий. Копии на A100
-заменяются при следующем запуске на выбранном сервере. Чтобы запустить
-оставшиеся этапы, нажмите **Продолжить**.
+Click **×** for the config and confirm your choice. The runner deletes the
+files on the VPS, including request logs for the selected stages. Copies on
+an A100 are replaced the next time the config runs on the selected server.
+Click **Resume** to run the remaining stages.
 
-| Что удалить | Что останется на VPS | С чего начнётся продолжение |
+| What to delete | What stays on the VPS | Where the run resumes |
 |---|---|---|
-| Только оценку | Индекс и ответы | Судья на VPS, без SSH и GPU |
-| Инференс и оценку | Индекс | Перенос индекса на A100 и инференс без переиндексации |
-| Всё | Ничего | Полный запуск с индексации, для общего индекса используется готовая база |
+| Evaluation only | Index and answers | Judge on the VPS, with no SSH or GPU required |
+| Inference and evaluation | Index | Copy the index to the A100 and run inference using the saved index |
+| Everything | Nothing | Start with indexing or reuse a completed shared index |
 
-При удалении зависимого конфига базовый индекс сохраняется. При удалении
-самой базы (**Всё**) или её пересборке (**Повторить**) раннер показывает,
-какие ещё конфиги того же датасета потеряют ответы, оценки и логи этих
-этапов на VPS. Список учитывает `use_index.txt`, конфиг и существующие ссылки
-на индекс, включая ссылки из старых прогонов. Удаление только оценки
-или инференса базы не затрагивает зависимые конфиги.
+Deleting a dependent config preserves the base index. When deleting the base
+(**Everything, including the index**) or rebuilding it (**Rerun**), the runner
+lists which other configs for the same dataset will lose their answers,
+evaluations, and logs for those stages on the VPS. The list accounts for
+`use_index.txt`, the config, and existing links to the index, including links
+from old runs. Deleting only the base config's evaluation or inference leaves
+its dependent configs intact.
 
-Если база или зависимый конфиг занят выполняющимся или ожидающим заданием,
-очистка заблокирована. Перед запуском повторной индексации раннер ещё раз
-проверяет согласованный список. Если появились новые зависимые результаты,
-задание остановится до удаления файлов. Сначала удаляются зависимые результаты,
-затем база. Список источников сохраняется. После пересборки базы нажмите
-**Продолжить** у зависимых конфигов для нового инференса и оценки.
-Повторить копирование удалённых результатов из старого задания нельзя.
-Общий кэш запросов при удалении не очищается.
+The runner blocks deletion while the base or a dependent config has a running
+or queued job. Before reindexing, the runner checks the confirmed list again.
+If new dependent results have appeared, the job stops before deleting files.
+The runner deletes dependent results first and then the base, preserving the
+list of sources. After rebuilding the base, click **Resume** for dependent
+configs to rerun inference and evaluation. Jobs from older runs cannot copy
+back deleted results. Deleting results leaves the shared request cache intact.
 
-## Очередь и восстановление
+## Queue and recovery
 
-1. VPS фиксирует HEAD ветки oleg при выдаче задачи и отправляет коммит в origin.
-   На A100 запускается служба systemd с блокировкой `.git/ya.lock`.
-   Обновление выполняется только fast-forward до выбранного коммита.
-2. После проверки образа и очистки каталога первая служба запускает
-   `runs/all_experiments.sh` с `RUNNER_INDEX_ONLY=1`. По завершении
-   индексации она закрывает движок и хранилища. Прокси оставляет модели
-   загруженными для инференса.
-3. **Копия индекса** переносит каталог с индексом и логами на VPS через
-   `rsync -a`. Раннер проверяет ID запуска, `index/.done` или `use_index.txt`
-   с проверкой всех манифестов. При `INDEX_ONLY=1` задание завершается.
-   В остальных случаях стартует вторая служба на той же A100.
-4. **Инференс** открывает построенный индекс на A100. Если этот этап
-   упадёт, индекс останется на VPS. Нажмите **Продолжить** для повторного
-   инференса. При этом индексация и этап **Копия индекса** пропускаются.
-5. **Копия ответов** обновляет каталог эксперимента на VPS. Раннер
-   использует `rsync --link-dest`, чтобы повторно не передавать неизменившиеся
-   файлы индекса. До проверки `answers/.done` предыдущий индекс остаётся на месте.
-   У каждого переноса три попытки и кнопка **Повторить копию** для сбоя
-   именно на этом этапе. При повторе запуск привязан к исходной A100.
-6. После копирования ответов A100 берёт следующее задание. Один воркер на VPS
-   последовательно оценивает ответы через Luna. Лог и прогресс оценки
-   отображаются в том же задании. Если оценка прервётся, например из-за
-   баланса OpenRouter, нажмите **Продолжить** после устранения причины.
-   Оценка заново пройдёт по вопросам. Совпадающие запросы могут попасть
-   в кэш. Вызовы OpenRouter из самих движков по-прежнему требуют средств.
+1. When assigning a job, the VPS records the HEAD of the `oleg` branch and
+   pushes the commit to origin. A systemd service starts on the A100 with
+   the `.git/ya.lock` lock. The checkout updates to the selected commit by
+   fast-forward only.
+2. After checking the image and cleaning the directory, the first service
+   runs `runs/all_experiments.sh` with `RUNNER_INDEX_ONLY=1`. When indexing
+   completes, it shuts down the engine and closes the stores. The proxy
+   keeps the models loaded for inference.
+3. **Copy index** transfers the directory containing the index and logs
+   to the VPS with `rsync -a`. The runner verifies the run ID and checks
+   `index/.done` or `use_index.txt`. For `use_index.txt`, it verifies each
+   manifest. With `INDEX_ONLY=1`, the job is complete. Otherwise, a second
+   service starts on the same A100.
+4. **Inference** opens the built index on the A100. If this stage fails,
+   the index remains on the VPS. Click **Resume** to rerun inference and
+   skip indexing and **Copy index**.
+5. **Copy answers** updates the experiment directory on the VPS. The runner
+   uses `rsync --link-dest` to skip retransmitting unchanged index files. The
+   previous index stays in place until the runner verifies `answers/.done`.
+   Each transfer can be attempted three times. If that stage fails, click
+   **Retry copy**. The retry uses the original A100.
+6. After the answers are copied, the A100 takes the next job. One worker on
+   the VPS evaluates answers through Luna in sequence. The same job shows
+   the evaluation log and progress. If evaluation stops, for example because
+   the OpenRouter balance runs out, fix the cause and click **Resume**.
+   Evaluation starts again from the first question. Matching requests may
+   use the cache. OpenRouter calls from the engines still require funds.
 
-Общего лимита времени на выполнение эксперимента нет.
-При потере SSH раннер ждёт восстановления связи. Если сервер утрачен,
-в строке задания на недоступной A100 нажмите **Принудительно завершить**
-и подтвердите действие. Кнопка доступна также после перезапуска раннера,
-если адрес активного задания удалён из `A100_IPS`. Если связь уже
-восстановилась, раннер отклонит принудительное завершение.
+Experiments have no overall time limit. If SSH disconnects, the runner waits
+for it to reconnect. If the server is gone, click **Mark as failed** in the
+job's row for the unreachable A100 and confirm. The button is also available
+after restarting the runner if the active job's address was removed from
+`A100_IPS`. If the connection has already recovered, the runner rejects the
+action.
 
-Задание получит статус **Ошибка** и освободит конфиг. Процесс на A100
-может продолжать работу и расходовать ресурсы. Очередь больше не примет
-его результаты, даже при восстановлении связи. Данные на VPS сохранятся.
-Нажмите **Продолжить**, чтобы использовать сохранённый индекс или ответы,
-или **Запустить**, если индекса нет. Для общего индекса нужны готовые входные индексы на VPS.
+The job changes to **Failed** and releases the config. The A100 process may
+continue running and consuming resources. The queue will reject its results
+even if the connection recovers. The VPS keeps its data. Click **Resume** to
+use the saved index or answers, or **Start** if there is no index. Configs
+that share an index require completed input indexes on the VPS.
 
-После рестарта для активных заданий раннер
-продолжает чтение лога удалённой службы или перезапускает незавершённую
-оценку на VPS. Логи и база SQLite лежат в `runs/runner/state/`.
-Лог отдельного запуска можно читать через `tail -F runs/runner/state/1.log`.
-Удалённые логи лежат в `~/.local/state/natural-rag-runner/<token>-index/` для индексации и
-`~/.local/state/natural-rag-runner/<token>/` для инференса.
+After a restart, the runner resumes reading logs from active remote services
+or restarts unfinished evaluation on the VPS. The logs and SQLite database
+are in `runs/runner/state/`. To follow a single run, use
+`tail -F runs/runner/state/1.log`. Remote logs are in
+`~/.local/state/natural-rag-runner/<token>-index/` for indexing and
+`~/.local/state/natural-rag-runner/<token>/` for inference.
 
-Тесты раннера без GPU и API запускаются через
+Run the runner tests without a GPU or API with
 `.venv/bin/python -m unittest runs.runner.test_runner`.
-Для проверки интерфейса запустите `node runs/runner/test_dashboard.mjs`.
-Тест использует `jsdom` из зависимостей `natural_rag/dashboard/frontend/`.
+Run `node runs/runner/test_dashboard.mjs` to test the dashboard. The test uses
+`jsdom` from the dependencies in `natural_rag/dashboard/frontend/`.

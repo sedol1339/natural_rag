@@ -48,4 +48,4 @@ if __name__ == "__main__":
     try:
         main(*sys.argv[1:])
     except (OSError, KeyError, ValueError, httpx.HTTPError) as exc:
-        raise SystemExit(f"Ошибка управления моделями: {exc}") from exc
+        raise SystemExit(f"Model control failed: {exc}") from exc
