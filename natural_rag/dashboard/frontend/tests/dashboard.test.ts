@@ -77,12 +77,14 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
     rules: {
       a: { rubric: 'Rule', score: -2, comment: 'Penalty' },
       b: { rubric: 'Rule', score: -1 }, c: { rubric: 'Rule', score: 2 }, d: { rubric: 'Rule', score: 1 },
+      e: { rubric: 'Optional rule', score: 0 }, f: { rubric: 'Optional rule', score: 0 },
     } }
   const answer = { answer: 'Part', unevaluated_tail: ' tail', prompt: 'Prompt',
     timing: { first_token_offset_ms: 1500 }, usage: { input_tokens: 4321, output_tokens: 0 },
     verdicts: {
       a: { decision: true, confidence: 'high', reasoning: 'Reason' },
       b: { decision: false }, c: { decision: true }, d: { decision: false },
+      e: { decision: true }, f: { decision: false },
     } }
   const { window, requests, find } = mount('../static', '', file => {
     if (file === 'api/summary.json') return data
@@ -112,7 +114,10 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(find('[aria-current=true]').parentElement.style.backgroundColor, 'rgb(244, 67, 54)')
   assert.equal(find('.tail').textContent, ' tail')
   assert.deepEqual(Array.from(window.document.querySelectorAll('.badge'), el =>
-    [el.textContent, el.classList.contains('pass')]), [['Yes', false], ['No', true], ['Yes', true], ['No', false]])
+    [el.textContent, el.classList.contains('pass'), el.classList.contains('neutral')]), [
+    ['Yes', false, false], ['No', true, false], ['Yes', true, false], ['No', false, false],
+    ['Yes', false, true], ['No', false, true],
+  ])
   assert.equal(find('.timings').previousElementSibling.textContent, 'Generated answer')
   assert.match(find('.ttft').textContent, /End-to-End TTFT:/)
   assert.equal(find('.ttft strong').textContent, '1.500 s')
