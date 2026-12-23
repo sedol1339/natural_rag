@@ -698,6 +698,32 @@ test('timings table shows TTFT, medians and an independent index duration scale'
 })
 
 
+test('median TTFT allows up to ten percent missing rubric timings', async () => {
+  const questions = Array.from({ length: 11 }, (_, i) => i)
+  const snapshot = { ...data, questions, question_count: questions.length,
+    rubric_questions: questions.slice(0, 10) }
+  const { window, find } = mount('../static', '', file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file === 'api/timings.json') return { runs: {
+      [config]: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, null],
+      second: [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000],
+    } }
+    if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
+    return { answer: 'A', verdicts: null }
+  })
+  await wait(20)
+  find('.table-switch button:last-child').click()
+  await wait(30)
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.matrix td.mean'),
+    cell => cell.textContent.trim()), ['4.00', '—'])
+  window.location.hash = '#/pareto'
+  await wait(30)
+  const dots = window.document.querySelectorAll('svg circle')
+  assert.equal(dots.length, 1)
+  assert.equal(dots[0].parentElement.getAttribute('href'), link('results', run))
+  window.close()
+})
+
 test('inference requests tab lists questions and returns from the log viewer', async () => {
   const snapshot = { ...data, runs: [{ ...run, cells: {
     0: { inference: 1 }, 1: { inference: 2 },

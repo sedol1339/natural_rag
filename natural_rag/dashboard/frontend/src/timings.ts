@@ -25,7 +25,7 @@ export function medianTTFT(data: TimingSummary | undefined, config: string, ques
   const times = data?.runs[config]
   if (!times || !questions.length) return null
   const values = questions.map(i => times[i]).filter(value => value != null)
-  if (values.length !== questions.length) return null
+  if (values.length < questions.length * 0.9) return null
   values.sort((a, b) => a - b)
   const middle = Math.floor(values.length / 2)
   return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2

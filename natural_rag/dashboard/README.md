@@ -203,8 +203,9 @@ the source as plain text.
   manually replacing answers or archives without updating the flag, delete
   `infer_ttft.json` and `dashboard_summary.json`.
   Median reports the median TTFT across dataset questions with at least one
-  rubric, including zero measurements. If this set is empty or any question in
-  it lacks a measurement, the table displays a dash. TTFT and Index have
+  rubric, including zero measurements. The median uses available measurements
+  when at most 10% of these questions lack a measurement. If this set is empty
+  or more than 10% lack a measurement, the table displays a dash. TTFT and Index have
   independent color scales based on their respective minimum and maximum
   measurements in the table. Green indicates shorter durations.
   Question cells show rounded seconds or X for values greater than 99 seconds.
