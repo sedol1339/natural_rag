@@ -76,6 +76,8 @@ descriptions:
   Dense: [dense_512, missing, bm25]
   Graph: [lightrag, hipporag]
 pareto_excluded_groups: [Graph]
+pareto_group_colors:
+  Dense: "#1764cb"
 """)
         expected = {
             "Dense": ["dense_512", "bm25"],
@@ -89,6 +91,7 @@ pareto_excluded_groups: [Graph]
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             snapshot = summary(results)
         self.assertEqual(list(snapshot["config_groups"].items()), list(expected.items()))
+        self.assertEqual(snapshot["pareto_group_colors"], {"Dense": "#1764cb"})
         self.assertEqual(snapshot["pareto_excluded_groups"], ["Graph"])
 
     def test_config_in_multiple_groups(self):

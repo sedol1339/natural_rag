@@ -6,7 +6,6 @@ import type { Summary } from '../types'
 
 const props = defineProps<{ data: Summary }>()
 const { timingData, timingError } = useTimings()
-const palette = ['#1764cb', '#ce5800', '#00836d', '#a23caa', '#827100', '#c82e52', '#058cae', '#6651ce', '#865339', '#526477']
 const active = ref<string>()
 
 interface Point {
@@ -24,7 +23,7 @@ const points = computed(() => {
   const result: Point[] = []
   Object.entries(groups).forEach(([group, members], index) => {
     if (pareto_excluded_groups?.includes(group)) return
-    const color = palette[index] ?? 'hsl(' + (index * 137.5 % 360) + ' 60% 40%)'
+    const color = props.data.pareto_group_colors?.[group] ?? 'hsl(' + (index * 137.5 % 360) + ' 60% 40%)'
     for (const config of members) {
       const run = remaining.get(config)
       remaining.delete(config)
@@ -114,15 +113,15 @@ function label(p: Point) {
 </template>
 
 <style scoped>
-.pareto { display: grid; grid-template-columns: minmax(0, 1fr) 300px; padding: 18px; gap: 20px; align-items: start }
+.pareto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, max-content); padding: 18px; gap: 20px; align-items: start }
 svg { display: block; width: 100%; min-width: 640px; max-width: 1150px; margin: auto; text-anchor: middle; fill: var(--muted); font-size: 14px }
 line { stroke: var(--line) }
 circle { stroke: white; stroke-width: 1.5 }
 a:hover circle, a:focus circle { stroke: #162231; stroke-width: 3 }
-aside { font-size: 14px; overflow-wrap: anywhere }
-aside div { display: flex; align-items: center; gap: 10px; margin-top: 10px }
+aside { font-size: 14px; overflow-x: auto }
+aside div { display: flex; white-space: nowrap; align-items: center; gap: 10px; margin-top: 10px }
 i { flex: none; width: 12px; height: 12px; border-radius: 50% }
 .frontier { width: 24px; height: 0; border-top: 2px dashed #334155; border-radius: 0 }
-aside p { border-top: 1px solid var(--line); padding-top: 14px }
-@media (max-width: 1080px) { .pareto { grid-template-columns: minmax(0, 1fr) } }
+aside p { contain: inline-size; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding-top: 14px }
+@media (max-width: 1140px) { .pareto { grid-template-columns: minmax(0, 1fr) } }
 </style>

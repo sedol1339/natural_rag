@@ -160,6 +160,7 @@ def summary(results: Results) -> dict:
             for name, (base, judge) in resolved.items()
         ],
         "config_groups": groups,
+        "pareto_group_colors": metainfo.get("pareto_group_colors", {}),
         "pareto_excluded_groups": metainfo.get("pareto_excluded_groups", []),
     }
 

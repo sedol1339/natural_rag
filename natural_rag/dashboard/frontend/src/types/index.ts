@@ -32,6 +32,7 @@ export interface Summary {
   question_count: number
   questions: number[]
   runs: Run[]
+  pareto_group_colors?: Record<string, string>
   pareto_excluded_groups?: string[]
   config_groups?: Record<string, string[]>
 }

@@ -71,6 +71,9 @@ Set `pareto_excluded_groups` in [dashboard_metainfo.yaml](../../engines/dashboar
 to a list of group names to hide only on this tab. The first non-excluded group
 containing a config determines its color. Each config appears once. Ungrouped
 configs remain eligible unless Ungrouped is explicitly excluded.
+In the same file, `pareto_group_colors` maps exact group names to quoted hex
+colors for both points and legend markers. Groups without an explicit color
+receive an automatic color based on their position in `config_groups`.
 
 ## Summary cache
 

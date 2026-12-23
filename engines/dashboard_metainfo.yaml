@@ -12,6 +12,16 @@ pareto_excluded_groups:
   - Oracle and custom judge
   - Long context (other models)
 
+pareto_group_colors:
+  Dense/BM25 (Qwen 3.6 35B): "#1764cb"
+  Dense/BM25 + Corpus enrichment (Qwen 3.6 35B): "#102d70"
+  Agent (Qwen 3.6 35B): "#dc2026"
+  Graph + Agent (Qwen 3.6 35B): "#800e16"
+  Agent + Dense/BM25 (Qwen 3.6 35B): "#ff8080"
+  Graph (Qwen 3.6 35B): "#16a34a"
+  Graph + Dense/BM25 (Qwen 3.6 35B): "#07552b"
+  Custom (Qwen 3.6 35B): "#454950"
+
 config_groups:
   Dense/BM25 (Qwen 3.6 35B):
     - bm25

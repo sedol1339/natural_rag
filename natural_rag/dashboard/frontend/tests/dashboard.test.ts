@@ -840,6 +840,7 @@ test('corpus opens on a source, preserves plain text and restores direct links',
 test('Pareto selects the first allowed group, uses rubric medians and connects only improvements', async () => {
   const snapshot = { ...data,
     pareto_excluded_groups: ['Excluded'],
+    pareto_group_colors: { Dense: '#102d70', Graph: '#16a34a' },
     config_groups: { Excluded: [config, 'oracle'], Dense: [config, 'slow'], Graph: [config, 'second', 'tie', 'missing', 'unrated'] },
     runs: [...data.runs, ...['oracle', 'slow', 'tie', 'missing', 'unrated'].map(name =>
       ({ ...run, config: name, mean: name === 'unrated' ? null : name === 'tie' ? 0.8 : 0.5 }))],
@@ -859,7 +860,9 @@ test('Pareto selects the first allowed group, uses rubric medians and connects o
   assert.equal(dots[0].parentElement.getAttribute('href'), link('results', run))
   assert.match(dots[0].textContent, /a & b · Dense · Mean 0.500 · Median TTFT 1.50 s/)
   assert.equal(dots[0].getAttribute('fill'), dots[1].getAttribute('fill'))
-  assert.notEqual(dots[0].getAttribute('fill'), dots[2].getAttribute('fill'))
+  assert.equal(dots[0].getAttribute('fill'), '#102d70')
+  assert.equal(dots[2].getAttribute('fill'), '#16a34a')
+  assert.equal(find('aside div i').style.backgroundColor, 'rgb(16, 45, 112)')
   const coords = dot => [dot.getAttribute('cx'), dot.getAttribute('cy')].join(',')
   assert.equal(find('polyline').getAttribute('points'), [coords(dots[0]), coords(dots[3])].join(' '))
   assert.doesNotMatch(find('aside').textContent, /Excluded/)
