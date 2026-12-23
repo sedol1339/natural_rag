@@ -556,8 +556,7 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - 'You can use a command: `/blevent off thebetweenlands:winter`, or set
-    config options.'
+  - 'You can use a command: `/blevent off thebetweenlands:winter`.'
   relevant:
   - doc_id: Winter
     loc:
@@ -965,7 +964,13 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Pheromone Thorax to start producing silk.
+        rubric: Mention a Tar Drip (either without details, or telling that it is needed
+          to make a Barrel). Alternatively, mention doing a Crab Pot Filtering to
+          produce a Filtered Silt Glass Jar as an alternative to barrels.
+        score: 1
+      '1':
+        rubric: Mention a Pheromone Thorax (either without details, or telling that
+          it is needed for the production of silk).
         score: 1
   metadata:
     comment: The question requires analysis of the entire chain of operations and
@@ -1401,8 +1406,7 @@
   reference_answers:
   - Your bow has probably become corroded and need to be cleaned in the Purifier. Also
     there is a Weakbow Draught infusion which severely reduces the distance that a
-    player can launch an arrow from a bow. Or perhaps you didn't draw it far enough;
-    you need to hold the bow at full draw for a few seconds before taking the shot.
+    player can launch an arrow from a bow.
   relevant:
   - doc_id: Weedwood Bow
     loc:
@@ -1516,7 +1520,8 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention using Smoldering Peat as a heat source for devices.
+        rubric: 'Mention using Smoldering Peat as a heat source for devices. Optionally
+          concretize devices: Infuser, Smoking Rack, Steeping Pot.'
         score: 2
       '1':
         rubric: Mention using Smoldering Peat for Volarkite flights.
@@ -1564,7 +1569,8 @@
     rubrics:
       '0':
         rubric: Mention dropping Moss, Lichen, or Thorn (or at least mentioning Moss)
-          and holding right click with an Octine Ingot.
+          and holding right click with an Octine Ingot. May optionally advice to use
+          Plant Items or Ground Items instead of Moss.
         score: 2
       '1':
         rubric: Mention Pyrad Flames or Fire Charges.
@@ -1591,8 +1597,8 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - It is a Shambler. Maybe they are infinite, but is not stated clearly
-    in the wiki if the enemies respawn or not in the levels of the Sludgeon.
+  - It is not stated in the wiki if the enemies respawn or not in the levels of the
+    Sludgeon.
   relevant:
   - doc_id: Sludgeon
     loc:
@@ -1647,9 +1653,13 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention that there are side crypt tunnels and winding corridors (or
-          synonymous words).
+        rubric: Mention that there are side tunnels or corridors (or synonymous words).
+          Optionally mention that they are filled with Crypt Crawlers and are located
+          around Sixth floor.
         score: 1
+        metadata:
+          comment: Mentioning the details is not necessary to avoid spoiling
+            the playthrough.
       '1':
         rubric: Optionally mention Barrishee.
         score: 0
@@ -1709,7 +1719,7 @@
     - When unlocking the false Dungeon Door
   - doc_id: Barrishee
   text: If I flee to the previous Sludgeon layer, will I be out of reach for the metallic
-    beast boss that appeared when I tried to open the door?
+    mechaincal beast boss that appeared when I tried to open the door?
 - eval_rules:
     rubrics:
       '0':
@@ -1812,17 +1822,21 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: 'Answer positively. Optionally describe some of the items obtained:
+        rubric: 'Answer positively. Optionally describe some of the rare items obtained:
           Music Discs, Staff of the Mist Walker, Staff of the Shadow Walker, Ring
           of Power, Amulet Socket, Magic Item Magnet, Voodoo Doll, Valonite Shard,
           Sludge Slicer, Critter Cruncher, Hag Hacker, Wight''s Bane, Swift Pick,
           Skull Mask, Syrmorite Ingot, Octine Ingot.'
         score: 1
       '1':
-        rubric: Optionally mention Fabricated Scroll.
+        rubric: Optionally mention making Fabricated Scrolls from Loot Scraps.
         score: 0
       '2':
-        rubric: Describe items not listed above.
+        rubric: Wrongly mention ingots (Syrmorite or Octine) as the only examples of
+          rare items obtained via animation.
+        score: -1
+      '3':
+        rubric: Describe items not listed in other criteria.
         score: -1
   metadata:
     reasoning_type: factual
@@ -1872,14 +1886,21 @@
         rubric: Mention Lightweight Draught.
         score: 1
       '5':
-        rubric: Mention Boots of the Marsh Runner.
+        rubric: Mention riding Harlequin Toad and optionally its ram attack.
         score: 1
       '6':
-        rubric: Mention Harlequin Toad.
-        score: 1
-      '7':
         rubric: Mention a Weedwood Rowboat (or simply a "boat").
         score: 1
+      '7':
+        rubric: Mention Amphibious Fishing Spear, and optionally Robust Amphibious
+          Fishing Spear.
+        score: 1
+      '8':
+        rubric: Optionally mention Boots of the Marsh Runner.
+        score: 0
+        metadata:
+          comment: They will allow the player to walk on top of Swamp Water for
+            about 1-2 seconds only.
   metadata:
     comment: This is hard to make an exhaustive list of things.
     reasoning_type: factual wide
@@ -1888,7 +1909,8 @@
     You can also use a Weedwood Rowboat. You can craft a Lake Broth drinkable brew
     for Water Breathing. You can make a Brew of the Cat's Eye infusion for Night Vision.
     You can use Lightweight Draught infusion or Boots of the Marsh Runner to walk
-    on water. Finally, you can tame a Harlequin Toad to swim on.
+    on water. You can throw Amphibious Fishing Spears to fight in the water. Finally,
+    you can tame a Harlequin Toad to swim on.
   relevant:
   - doc_id: Lurker Skin Armor
     loc:
@@ -1920,6 +1942,9 @@
   - doc_id: Harlequin Toad
     loc:
     - The toad transports its player very
+  - doc_id: Fishing Spear
+    loc:
+    - Holding right click allows the player
   text: Which things help to move and fight effectively in the water?
 - eval_rules:
     rubrics:
@@ -1960,10 +1985,10 @@
         rubric: Mention Magic Item Magnet.
         score: 1
       '2':
-        rubric: Optionally mention extracting tar with buckets.
+        rubric: Mention extracting tar with buckets.
         metadata:
-          comment: This is impractial as requires many buckets.
-        score: 0
+          comment: This works, but pouring water is easier.
+        score: 1
       '3':
         rubric: Optionally mention killing Tar Beast on the land.
         metadata:
@@ -2128,6 +2153,9 @@
         score: 1
   metadata:
     reasoning_type: factual reasoning
+    comment: 'While mentioning Shelf Fungus is legit, the question uses the wording
+      "start spawning", but near Shelf Fungus they would have spawned even before
+      the house was built.'
   reference_answers:
   - The probable reason is that you have multiple decayed Yellow Dotted Fungus crops
     that spawn Sporelings. Also they spawn naturally on Shelf Fungus.
@@ -2150,10 +2178,16 @@
       '1':
         rubric: Mention that Anadia should have a Stubby type.
         score: 1
+      '2':
+        rubric: Mention clicking a chest icon in the fishing mini-game.
+        score: 2
   metadata:
     reasoning_type: factual
   reference_answers:
-  - It drops with 7.5% chance when you trim a Stubby Anadia on the Trimming Table.
+  - 'It drops with 7.5% chance when you trim a Stubby Anadia on the Trimming Table.
+    Also it drops always when trimming a Treasure Anadia. When a Treasure Anadia
+    bites, a chest icon will appear in the mini-game. The treasure can be unlocked
+    by pressing right click over the chest.'
   relevant:
   - doc_id: Amphibious Armor
     loc:
@@ -2161,6 +2195,9 @@
   - doc_id: Trimming Table
     loc:
     - <Trimming Outputs>
+  - doc_id: Fishing
+    loc:
+    - When a Treasure Anadia bites
   text: Where to find the Amphibious Armor upgrade that allows high jumping under
     the water?
 - eval_rules:
@@ -2239,10 +2276,11 @@
         rubric: Optionally mention The Ancient Armor.
         score: 0
       '2':
-        rubric: Wrongly mention other armor sets not listed above.
+        rubric: Wrongly mention other armor sets not listed above without clarifying
+          that they are not analogues of diamond armor.
         score: -1
   metadata:
-    reasoning_type: null
+    reasoning_type: factual reasoning
   reference_answers:
   - Yes, Valonite Armor. There is also The Ancient Armor, but it is a rare treasure
     and not craftable.
@@ -2285,8 +2323,14 @@
           food type, and not only for mushrooms.
         score: 1
       '2':
+        rubric: Optionally mention Hunger II or Nausea effects from specific mushrooms.
+        score: 0
+        metadata:
+          comment: The player already knows this, because they eat these mushrooms for
+            a long time, and this is unrelated to the question.
+      '3':
         rubric: Wrongly mention negative effects besides reducing the amount of hunger
-          restored.
+          restored, and a possible Hunger II or Nausea effects from specific mushrooms.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2332,7 +2376,9 @@
         score: 1
       '1':
         rubric: Clarify that the aspects are randomized, so their comparative usefulness
-          is not known in advance in principle (and not just "not stated").
+          is not known in advance in principle (and not just "not stated"). May optionally
+          mention that some aspects are fixed (for example, Ground Pale Grass always
+          contains Wodren and Uduriis).
         score: 1
       '2':
         rubric: Mention that the Ground Pale Grass is the only Sludgeon plant with
@@ -2349,7 +2395,7 @@
     reasoning_type: factual reasoning
   reference_answers:
   - There are 8 varieties (Cryptweed, Edge Leaf, Edge Moss, Edge Shrooms, Pale Grass,
-    Rotbulb, String Roots, and Tall Sludgecreep), each can be ground and composted
+    Rotbulb, String Roots, and Tall Sludgecreep), each can be turned
     into ground items that contain Aspects. However, aspects are randomized at the
     world generation, and should be discovered through a Gecko testing. So, it is
     not possible to say in advance which of the Sludgeon plants contains more beneficial
@@ -2380,7 +2426,8 @@
   - doc_id: Dyes
     loc:
     - <List of Dyes>
-  text: Which of the growable plants found in sludgeon is the most beneficial?
+  text: I have found several growable plants in sludgeon, and they seem very similar.
+    Among them, there is one that is the most valuable according to some criterion.
 - eval_rules:
     rubrics:
       '0':
@@ -2395,7 +2442,7 @@
           comment: It is not a food by its own.
         score: 0
       '3':
-        rubric: Wrongly mention anything not listed above.
+        rubric: Wrongly mention other non-food recipes not listed above.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -2456,7 +2503,8 @@
             so why to smoke?
         score: 1
       '2':
-        rubric: Wrongly mention that smoked Anadia can be eaten directly.
+        rubric: Wrongly mention that smoked Anadia can be eaten directly, without
+          clarifying that you need to trim it before eating.
         score: -1
       '3':
         rubric: Wrongly mention food sickness.
@@ -2574,7 +2622,7 @@
         rubric: Optionally mention collecting rainwater.
         score: 0
       '2':
-        rubric: Wrongly mention other solutions not listed above.
+        rubric: Wrongly mention other solutions to fill Purifier not listed above.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2597,6 +2645,9 @@
           or Steeping Pot (mention at least one of these).'
         score: 1
       '1':
+        rubric: Advice to use shift-right click on a storage with a Weedwood Bowl.
+        score: 1
+      '2':
         rubric: Wrongly mention other solutions not listed above.
         score: -1
   metadata:
@@ -2633,7 +2684,7 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Ring of Dispersion.
+        rubric: Mention entering solid blocks while wearing a Ring of Dispersion.
         score: 1
   metadata:
     reasoning_type: factual
@@ -2651,13 +2702,13 @@
     rubrics:
       '0':
         rubric: Answer positively.
-        score: 2
+        score: 1
       '1':
         rubric: Mention that the nest is protected until you stand on the center block.
         score: 1
       '2':
         rubric: Mention that you can steal the eggs (Hatchlings) with a Net.
-        score: 1
+        score: 2
   metadata:
     reasoning_type: factual
   reference_answers:
@@ -2689,7 +2740,8 @@
           wiki.
         score: 1
       '1':
-        rubric: Wrongly answer that you can feed it with another food.
+        rubric: Wrongly answer that you can feed it with another food when it wants
+          a gecko.
         score: -1
   metadata:
     reasoning_type: aggregating by negation
@@ -2745,16 +2797,19 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention Pheromone Thorax.
+        rubric: Mention killing Infestations to obtain Pheromone Thorax.
         score: 1
       '1':
-        rubric: Mention a Weedwood Bush.
+        rubric: Mention using Pheromone Thorax on a Weedwood Bush.
+        score: 1
+      '2':
+        rubric: Mention using Syrmorite Shears to transport Weedwood Bush.
         score: 1
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
-  - To start a process, you need a Weedwood Bush and a Pheromone Thorax (and optionally
-    a Moth House to increase production rate). Weedwood Bush can be transported to
+  - To start a process, you need to use Pheromone Thorax on a Weedwood Bush (and optionally
+    make a Moth House to increase production rate). Weedwood Bush can be transported to
     your house via Syrmorite Shears. Pheromone Thorax is obtained from killing Infestations
     in caves.
   relevant:
@@ -2808,8 +2863,7 @@
           a specific weather event.'
         score: 1
       '1':
-        rubric: 'Mention a possible reason: the weather will not change in the next
-          5 minutes.'
+        rubric: 'Mention a possible reason: the weather will not change soon.'
         score: 1
       '2':
         rubric: 'Optionally mention a possible reason: you use it in another dimension
@@ -2820,7 +2874,7 @@
           command or seasonal event.'
         score: 0
       '4':
-        rubric: Wrongly mention another reasons.
+        rubric: Wrongly mention another reasons why the Wind Chime is not working.
         score: -1
   metadata:
     reasoning_type: factual
@@ -2935,14 +2989,17 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention the fourth floor instead, where you need to break glowing block
+        rubric: Answer that you need to break glowing block
           (Item Cages) while standing directly underneath them.
         score: 1
       '1':
-        rubric: Optionally mention monster spawners or Glowing Betweenstone Tile on
-          the 3rd floor.
-        score: 0
+        rubric: Optionally clarify that this is the 4th floor, not the 3rd.
+        score: 1
       '2':
+        rubric: Optionally mention monster spawners or Glowing Betweenstone Tile on
+          the actual 3rd floor.
+        score: 0
+      '3':
         rubric: Wrongly mention that the Glowing Betweenstone Tiles on the 3rd floor
           have any use other than decorative.
         score: -1
@@ -2991,6 +3048,9 @@
       '1':
         rubric: Mention that the Dreadful Peat Mummy have a ranged attack.
         score: 1
+      '2':
+        rubric: Wrongly claim that the strategy proposed by the player is safe.
+        score: -1
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
@@ -3007,22 +3067,26 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention that Middle Gem Ores can be purified into Middle Gems.
+        rubric: Mention that Middle Gem Ores can be purified into Middle Gems. Optionally
+          mention using crab fiiltering instead of purifying.
         score: 1
       '1':
         rubric: Mention that Middle Gem Ores generate underwater.
         score: 1
       '2':
+        rubric: Clarify that underwater generation is most common in Sludge Plains biome.
+        score: 1
+      '3':
         rubric: Mention that Middle Gems can be found in the Sludgeon and Chiromaw
           Matriarch Nests.
         score: 1
   metadata:
     reasoning_type: factual wide
   reference_answers:
-  - The Middle Gem Ores (which can be purified into gems) generate "rarely" underwater.
-    However, the wiki does not say how exactly rare and visible they are, so try to
-    find some. They can be also detected by using a Gem Singer. Gems can also be obtained
-    from trimming Anadia with 2.5% chance and can be found as Loot in the Sludgeon
+  - The Middle Gem Ores (which can be purified into gems) generate rarely underwater,
+    and most commonly in Sludge Plains biome.
+    They can be also detected by using a Gem Singer. Gems can also be obtained
+    from trimming Anadia with rare chance and can be found as Loot in the Sludgeon
     and Chiromaw Matriarch Nests.
   relevant:
   - doc_id: Middle Gems
@@ -3092,7 +3156,10 @@
         rubric: Optionally mention vanilla ender chests or shulker boxes.
         score: 0
       '5':
-        rubric: Wrongly mention any utilities not listed above.
+        rubric: Optionally mention Draeton chests.
+        score: 0
+      '6':
+        rubric: Wrongly mention any traveling storage utilities not listed above.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -3146,11 +3213,11 @@
     rubrics:
       '0':
         rubric: Mention that Rubber Boots do not negate Sludgy Dirt slowing effect.
-        score: 1
+        score: 2
       '1':
         rubric: Optionally mention that Rubber Boots do not negate slowing effect from
           sludge trails left behind Sludges.
-        score: 0
+        score: 1
       '2':
         rubric: Optionally mention that Rubber Boots could have already broken.
         score: 0
@@ -3203,6 +3270,9 @@
     rubrics:
       '0':
         rubric: Answer negatively, that is, they are independent.
+        score: 2
+      '1':
+        rubric: Clarify that only one pouch can be equipped at a time.
         score: 1
   metadata:
     reasoning_type: factual
@@ -3239,7 +3309,10 @@
           are not from the Betweenlands mod.
         score: 0
       '7':
-        rubric: Wrongly mention other pets not listed above.
+        rubric: Optionally mention a Ring of Recruitment to control various mobs.
+        score: 0
+      '8':
+        rubric: Wrongly mention other pets or ways not listed above.
         score: -2
   metadata:
     reasoning_type: factual
@@ -3321,7 +3394,8 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Rubber Tree
+        rubric: Mention finding a Rubber Tree. The answer shouldn't sound like
+          you're supposed to collect the wood from this tree.
         score: 1
       '1':
         rubric: Mention Weedwood Planks and Reed Rope
@@ -3333,8 +3407,8 @@
     reasoning_type: factual reasoning
   reference_answers:
   - 1. Collect a Weedwood to make Wedwood Planks. 2. Collect Swamp Reed to make Reed
-    Rope. 3. Craft a bucket from Wedwood Planks and Reed Rope. 4. Find a Rubber Tree
-    and collect a rubber with a bucket. 5. Smelt a bucket with rubber in a furnace
+    Rope. 3. Craft two buckets from Wedwood Planks and Reed Rope. 4. Find a Rubber Tree
+    and collect a rubber with the buckets. 5. Smelt the buckets with rubber in a furnace
     (craft it from Betweenstone and use and wood or sulfur as a fuel). 6. Craft a
     boots from the Rubber Balls obtained.
   relevant:
@@ -3387,8 +3461,11 @@
         rubric: Clarify that this is not a quest
         score: 1
       '1':
-        rubric: Clarify that Wights are mentioned in the document.
+        rubric: Clarify that this is a Lore Scrap and Wights are mentioned in the text.
         score: 1
+        metadata:
+          comment: Although this is not a direct answer to the question, a simple "no"
+            would be insufficient, as it does not explain what it is or what it refers to.
   metadata:
     reasoning_type: factual wide
   reference_answers:
@@ -3488,8 +3565,11 @@
         rubric: Mention Harlequin Toad
         score: 1
       '3':
-        rubric: Mention Tar Pool Dungeon
+        rubric: Optionally mention Tar Pool Dungeon
         score: 1
+        metadata:
+          comment: Worth mentioning, but is not a "naturally spawning" mob, spawns
+            inside a structure.
       '4':
         rubric: Optionally mention Wight, Olm, Swamp Hag, Chiromaw, Angler, Cave Fish,
           Cave Jellyfish, Boulder Sprites.
@@ -3499,7 +3579,8 @@
           Wight is optional.
         score: 0
       '5':
-        rubric: Wrongly mention mobs not listed above.
+        rubric: Wrongly mention mobs not listed above without clarifying that they
+          are not rare.
         score: -2
   metadata:
     reasoning_type: factual wide

@@ -322,8 +322,14 @@
           food type, and not only for mushrooms.
         score: 1
       '2':
+        rubric: Optionally mention Hunger II or Nausea effects from specific mushrooms.
+        score: 0
+        metadata:
+          comment: The player already knows this, because they eat these mushrooms for
+            a long time, and this is unrelated to the question.
+      '3':
         rubric: Wrongly mention negative effects besides reducing the amount of hunger
-          restored.
+          restored, and a possible Hunger II or Nausea effects from specific mushrooms.
         score: -1
   metadata:
     reasoning_type: factual

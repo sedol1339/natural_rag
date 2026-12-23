@@ -569,9 +569,13 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention that there are side crypt tunnels and winding corridors (or
-          synonymous words).
+        rubric: Mention that there are side tunnels or corridors (or synonymous words).
+          Optionally mention that they are filled with Crypt Crawlers and are located
+          around Sixth floor.
         score: 1
+        metadata:
+          comment: Mentioning the details is not necessary to avoid spoiling
+            the playthrough.
       '1':
         rubric: Optionally mention Barrishee.
         score: 0
@@ -606,7 +610,7 @@
     - When unlocking the false Dungeon Door
   - doc_id: Barrishee
   text: If I flee to the previous Sludgeon layer, will I be out of reach for the metallic
-    beast boss that appeared when I tried to open the door?
+    mechaincal beast boss that appeared when I tried to open the door?
 - eval_rules:
     rubrics:
       '0':
@@ -640,17 +644,21 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: 'Answer positively. Optionally describe some of the items obtained:
+        rubric: 'Answer positively. Optionally describe some of the rare items obtained:
           Music Discs, Staff of the Mist Walker, Staff of the Shadow Walker, Ring
           of Power, Amulet Socket, Magic Item Magnet, Voodoo Doll, Valonite Shard,
           Sludge Slicer, Critter Cruncher, Hag Hacker, Wight''s Bane, Swift Pick,
           Skull Mask, Syrmorite Ingot, Octine Ingot.'
         score: 1
       '1':
-        rubric: Optionally mention Fabricated Scroll.
+        rubric: Optionally mention making Fabricated Scrolls from Loot Scraps.
         score: 0
       '2':
-        rubric: Describe items not listed above.
+        rubric: Wrongly mention ingots (Syrmorite or Octine) as the only examples of
+          rare items obtained via animation.
+        score: -1
+      '3':
+        rubric: Describe items not listed in other criteria.
         score: -1
   metadata:
     reasoning_type: factual
@@ -762,8 +770,14 @@
           food type, and not only for mushrooms.
         score: 1
       '2':
+        rubric: Optionally mention Hunger II or Nausea effects from specific mushrooms.
+        score: 0
+        metadata:
+          comment: The player already knows this, because they eat these mushrooms for
+            a long time, and this is unrelated to the question.
+      '3':
         rubric: Wrongly mention negative effects besides reducing the amount of hunger
-          restored.
+          restored, and a possible Hunger II or Nausea effects from specific mushrooms.
         score: -1
   metadata:
     reasoning_type: factual
@@ -785,7 +799,9 @@
         score: 1
       '1':
         rubric: Clarify that the aspects are randomized, so their comparative usefulness
-          is not known in advance in principle (and not just "not stated").
+          is not known in advance in principle (and not just "not stated"). May optionally
+          mention that some aspects are fixed (for example, Ground Pale Grass always
+          contains Wodren and Uduriis).
         score: 1
       '2':
         rubric: Mention that the Ground Pale Grass is the only Sludgeon plant with
@@ -802,7 +818,7 @@
     reasoning_type: factual reasoning
   reference_answers:
   - There are 8 varieties (Cryptweed, Edge Leaf, Edge Moss, Edge Shrooms, Pale Grass,
-    Rotbulb, String Roots, and Tall Sludgecreep), each can be ground and composted
+    Rotbulb, String Roots, and Tall Sludgecreep), each can be turned
     into ground items that contain Aspects. However, aspects are randomized at the
     world generation, and should be discovered through a Gecko testing. So, it is
     not possible to say in advance which of the Sludgeon plants contains more beneficial
@@ -833,7 +849,8 @@
   - doc_id: Dyes
     loc:
     - <List of Dyes>
-  text: Which of the growable plants found in sludgeon is the most beneficial?
+  text: I have found several growable plants in sludgeon, and they seem very similar.
+    Among them, there is one that is the most valuable according to some criterion.
 - eval_rules:
     rubrics:
       '0':
@@ -848,7 +865,7 @@
           comment: It is not a food by its own.
         score: 0
       '3':
-        rubric: Wrongly mention anything not listed above.
+        rubric: Wrongly mention other non-food recipes not listed above.
         score: -1
   metadata:
     reasoning_type: factual wide
@@ -909,7 +926,8 @@
             so why to smoke?
         score: 1
       '2':
-        rubric: Wrongly mention that smoked Anadia can be eaten directly.
+        rubric: Wrongly mention that smoked Anadia can be eaten directly, without
+          clarifying that you need to trim it before eating.
         score: -1
       '3':
         rubric: Wrongly mention food sickness.
@@ -949,7 +967,7 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Ring of Dispersion.
+        rubric: Mention entering solid blocks while wearing a Ring of Dispersion.
         score: 1
   metadata:
     reasoning_type: factual
@@ -988,16 +1006,19 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention Pheromone Thorax.
+        rubric: Mention killing Infestations to obtain Pheromone Thorax.
         score: 1
       '1':
-        rubric: Mention a Weedwood Bush.
+        rubric: Mention using Pheromone Thorax on a Weedwood Bush.
+        score: 1
+      '2':
+        rubric: Mention using Syrmorite Shears to transport Weedwood Bush.
         score: 1
   metadata:
     reasoning_type: factual reasoning
   reference_answers:
-  - To start a process, you need a Weedwood Bush and a Pheromone Thorax (and optionally
-    a Moth House to increase production rate). Weedwood Bush can be transported to
+  - To start a process, you need to use Pheromone Thorax on a Weedwood Bush (and optionally
+    make a Moth House to increase production rate). Weedwood Bush can be transported to
     your house via Syrmorite Shears. Pheromone Thorax is obtained from killing Infestations
     in caves.
   relevant:
