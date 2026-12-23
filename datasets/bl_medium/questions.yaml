@@ -192,7 +192,10 @@
     rubrics:
       '0':
         rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
-          Ruins in the Marsh and Sludge Plains).
+          Ruins in the Marsh and Sludge Plains), or just make it clear that there
+          is no danger specifically associated with the ruins themselves, as opposed to
+          the biome (with the possible exception of termites, which are covered in the
+          next criterion).
         score: 1
       '1':
         rubric: Mention hostile Termites that spawn when breaking loot pots in these
@@ -782,9 +785,9 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - If you continue eating the same food, you get a Food Sickness, the benefits will
-    be greatly diminished, only restoring 1/3 hunger it normally would. You better
-    switch to another food, including another mushrooms.
+  - If you continue eating the same food (this is not specific to mushrooms only), you get a
+    Food Sickness, the benefits will be greatly diminished, only restoring 1/3 hunger
+    it normally would. You better switch to another food, including another mushrooms.
   relevant:
   - doc_id: Food Sickness
     loc:

@@ -484,7 +484,10 @@
     rubrics:
       '0':
         rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
-          Ruins in the Marsh and Sludge Plains).
+          Ruins in the Marsh and Sludge Plains), or just make it clear that there
+          is no danger specifically associated with the ruins themselves, as opposed to
+          the biome (with the possible exception of termites, which are covered in the
+          next criterion).
         score: 1
       '1':
         rubric: Mention hostile Termites that spawn when breaking loot pots in these
@@ -556,13 +559,17 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - 'You can use a command: `/blevent off thebetweenlands:winter`.'
+  - 'You can use a command: `/blevent off thebetweenlands:winter`, or disable
+    seasonal events in the config.'
   relevant:
   - doc_id: Winter
     loc:
     - The Winter event only occurs naturally in the Betweenlands
     - It is constantly active during this time, unless
     - The Winter event can be manually turned/toggled
+  - doc_id: Release 3.4.2
+    loc:
+    - Seasonal Events are now turned off when disabled in the config
   text: How do I disable winter season event other than changing the system time?
 - eval_rules:
     rubrics:
@@ -964,11 +971,6 @@
 - eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Tar Drip (either without details, or telling that it is needed
-          to make a Barrel). Alternatively, mention doing a Crab Pot Filtering to
-          produce a Filtered Silt Glass Jar as an alternative to barrels.
-        score: 1
-      '1':
         rubric: Mention a Pheromone Thorax (either without details, or telling that
           it is needed for the production of silk).
         score: 1
@@ -1167,8 +1169,8 @@
         rubric: Answer negatively, or concretize that their usages are completely different.
         score: 1
       '1':
-        rubric: Mention similarity in generation between Life Crystal Ore and Diamond
-          Ore (both are rare and deep).
+        rubric: Mention that Life Crystal Ore generates rarely and at great depth, or, to
+          put it another way, its generation is similar to that of diamonds.
         score: 1
   metadata:
     reasoning_type: factual
@@ -1406,7 +1408,8 @@
   reference_answers:
   - Your bow has probably become corroded and need to be cleaned in the Purifier. Also
     there is a Weakbow Draught infusion which severely reduces the distance that a
-    player can launch an arrow from a bow.
+    player can launch an arrow from a bow. Or perhaps you didn't draw it enough? (you
+    need to hold the bow at full draw for a few seconds before shooting)
   relevant:
   - doc_id: Weedwood Bow
     loc:
@@ -1597,8 +1600,8 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - It is not stated in the wiki if the enemies respawn or not in the levels of the
-    Sludgeon.
+  - This creature is named Shambler. It is not stated in the wiki if the enemies
+    respawn or not in the levels of the Sludgeon.
   relevant:
   - doc_id: Sludgeon
     loc:
@@ -2335,9 +2338,9 @@
   metadata:
     reasoning_type: factual
   reference_answers:
-  - If you continue eating the same food, you get a Food Sickness, the benefits will
-    be greatly diminished, only restoring 1/3 hunger it normally would. You better
-    switch to another food, including another mushrooms.
+  - If you continue eating the same food (this is not specific to mushrooms only), you get a
+    Food Sickness, the benefits will be greatly diminished, only restoring 1/3 hunger
+    it normally would. You better switch to another food, including another mushrooms.
   relevant:
   - doc_id: Food Sickness
     loc:
