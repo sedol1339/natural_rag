@@ -73,6 +73,8 @@ config_groups:
     - agent_comb_bash_thinking_plus_bm25
     - agent_comb_rocsub_bash_thinking_bm25
   Reference (other models):
+    - longcontext_qwen4_post_thinking
+    - longcontext_qwen4_pre_thinking
     - nocorpus_gpt_6_luna
     - nocorpus_gpt_6_2_sol
     - nocorpus_gpt_6_3_astra

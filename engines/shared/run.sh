@@ -36,7 +36,7 @@ run_longcontext_api() {
   local model=$1 position=$2
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
   case $model in
-    Qwen4-35B-A3B) serve_models vllm "$model-FP8" || return ;;
+    Qwen4-35B-A3B) serve_models vllm "$model-FP8${3:+-$3}" || return ;;
     *) serve_models openrouter "$model" || return ;;
   esac
   start_engine --adapter longcontext --llm-model "$model" --openai-base-url "$LLM_PROXY_URL/v1" \

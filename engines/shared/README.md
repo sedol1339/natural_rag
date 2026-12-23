@@ -31,6 +31,8 @@ bash runs/runner/build.sh shared
 с отключённым thinking. В `post` вопрос идёт после корпуса, поэтому vLLM
 может переиспользовать весь общий префикс. В `pre` вопрос также стоит перед
 корпусом, и при смене вопроса корпус приходится обрабатывать заново.
+Варианты `longcontext_qwen4_post_thinking` и `longcontext_qwen4_pre_thinking`
+сохраняют соответствующий порядок блоков и включают `reasoning_effort=high`.
 
 ## Пример
 
