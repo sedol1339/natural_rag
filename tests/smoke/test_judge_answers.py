@@ -96,7 +96,13 @@ class JudgeAnswersTest(unittest.TestCase):
         expected = iter(verdicts)
 
         def reply(**request):
-            prompt = request["messages"][0]["content"]
+            system, user = request["messages"]
+            self.assertEqual(system["role"], "system")
+            self.assertIn("# Example", system["content"])
+            self.assertNotIn("Your current question to evaluate", system["content"])
+            self.assertEqual(user["role"], "user")
+            prompt = user["content"]
+            self.assertTrue(prompt.startswith("Your current question to evaluate:"))
             self.assertIn("Background", prompt)
             self.assertIn("Mentions an error", prompt)
             self.assertEqual(request["extra_body"], {"provider": {"require_parameters": True}})
@@ -136,7 +142,7 @@ class JudgeAnswersTest(unittest.TestCase):
         expected = iter([prefix, trimmed])
 
         def reply(**request):
-            prompt = request["messages"][0]["content"]
+            prompt = request["messages"][1]["content"]
             answer = prompt.split("System answer: ", 1)[1].split("\n\nRubrics: ", 1)[0]
             self.assertEqual(answer, next(expected))
             return completion(VERDICT)
@@ -273,7 +279,7 @@ class JudgeAnswersTest(unittest.TestCase):
                 record = json.load(source)
             self.assertEqual(files[0].name, f"000001-{record['request_id']}.json.gz")
             body = record["request"]["body"]
-            self.assertIn(f"Question {index}", body["messages"][0]["content"])
+            self.assertIn(f"Question {index}", body["messages"][1]["content"])
             self.assertEqual(body["provider"], {"require_parameters": True})
             self.assertEqual(record["response"]["body"]["usage"], {"total_tokens": 123})
 

@@ -186,10 +186,35 @@ class RubricEvaluated(BaseModel):
     ))
 
 
-_RUBRIC_PROMPT = """Evaluate the system answer using the rubrics below.
+_RUBRIC_SYSTEM_PROMPT = """Evaluate the system answer using the rubrics below.
 Use the reference answers as background. For each rubric, decide whether its text
 applies to the system answer. A penalty rubric gets decision=true if the answer
 contains the mistake described in that rubric. The scores will be calculated separately.
+
+If the negative criteria contain wording such as "wrongly mention (something
+superfluous)" they apply to the direct answer to the user's question, because
+their goal is to penalize false answers to the main question. So, they should
+not be applied to extraneous additions to the main answer.
+
+# Example
+
+For example, the question is: "What are the strong bosses in the game?"
+
+Reference answer: "Bosses A, B, C."
+
+Rubric 1: +1 score for mentioning A, B, C.
+Rubric 2: -1 score for mentioning any other bosses.
+
+According to common sense, the answer "Strong bosses A, B, C, D" should be
+penalized according to the second criterion (i.e., on the second criterion
+decision=true).
+
+But the answer "Strong bosses A, B, C. There are also weaker mini‑bosses D
+and E" should not be penalized according to the second criterion
+(decision=false), because it is a useful addition, but not a false
+answer to the question."""
+
+_RUBRIC_USER_PROMPT = """Your current question to evaluate:
 
 Question: {question}
 Reference answer(s): {references}
@@ -231,7 +256,7 @@ class RAGAnswerAndEvals(BaseModel):
         references = [str(ref) for ref in [
             *question.reference_answers, *(question.metadata.get("answer_aliases") or []),
         ] if str(ref).strip()]
-        prompt = _RUBRIC_PROMPT.format(
+        user_prompt = _RUBRIC_USER_PROMPT.format(
             question=question.text,
             references=json.dumps(references, ensure_ascii=False),
             answer=self.answer,
@@ -242,7 +267,11 @@ class RAGAnswerAndEvals(BaseModel):
         if max_completion_tokens is not None:
             sampling_options["max_completion_tokens"] = max_completion_tokens
         response = await client.chat.completions.create(
-            model=model, messages=[{"role": "user", "content": prompt}],
+            model=model,
+            messages=[
+                {"role": "system", "content": _RUBRIC_SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
             response_format={
                 "type": "json_schema",
                 "json_schema": {
