@@ -213,6 +213,8 @@ class AgentServer(EngineServer):
         system = SYSTEM
         if getattr(self.options, "thorough_search", False):
             system += "\n" + THOROUGH_SEARCH
+        elif additional_prompt := getattr(self.options, "additional_system_prompt", None):
+            system += "\n" + additional_prompt
         if not self.options.no_description and self.manifest.get("agent_description"):
             system += "\n" + self.manifest["agent_description"]
         if self.options.roc:
@@ -261,8 +263,10 @@ def main(argv):
     parser.add_argument("--guide-steps", type=int)
     parser.add_argument("--roc-iterations", type=int, help="Number of corpus exploration sessions")
     parser.add_argument("--tools", type=tool_names, required=True)
-    parser.add_argument("--thorough-search", action="store_true",
+    prompt = parser.add_mutually_exclusive_group()
+    prompt.add_argument("--thorough-search", action="store_true",
                         help="Prompt the agent to investigate gaps and verify coverage before answering")
+    prompt.add_argument("--additional-system-prompt", help="Text appended to the agent system prompt")
     parser.add_argument("--require-first-tool", action="store_true")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--llm-model", default="gpt-4o-mini")

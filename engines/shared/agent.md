@@ -51,6 +51,7 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | agent_qwen4_comb_bash_thinking_bm25 | Same retrieval and tools with local Qwen4 FP8, high thinking, and a 4096-token limit per step. Qwen4 uses 85% of VRAM by default. |
 | [agent_comb_rocsub_bash_thinking_bm25](configs/agent_comb_rocsub_bash_thinking_bm25.sh) | Same as agent_comb_bash_thinking_bm25, with final ROCsub documents and the guide before the search results |
 | [agent_comb_bash_thinking_plus_bm25](configs/agent_comb_bash_thinking_plus_bm25.sh) | Same as agent_comb_bash_thinking_bm25, with an expanded system prompt to verify sources and check answer completeness (`--thorough-search`) |
+| [agent_comb_bash_thinking_plus2_bm25](configs/agent_comb_bash_thinking_plus2_bm25.sh) | Same as the plus variant, with a system prompt requesting 2–3 additional search iterations and reflection before answering (`--additional-system-prompt`) |
 | agent_comb_bash_tools | Same as agent_bash_tools, with the top ten Dense + BM25 chunks after reranking |
 | agent_comb_bash_tools_bm25 | Same as agent_comb_bash_tools, plus the search tool for additional BM25 queries |
 | agent_dense_bash_tools_llms | Same as agent_dense_bash_tools, with the llms.txt guide |
