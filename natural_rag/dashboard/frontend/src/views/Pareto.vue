@@ -50,7 +50,7 @@ function axis(min: number, max: number, start: number, end: number) {
   return { min, max, ticks, scale }
 }
 
-const x = computed(() => axis(0, quantile(points.value.map(p => p.seconds), 0.9) + 1, 84, 824))
+const x = computed(() => axis(0, quantile(points.value.map(p => p.seconds), 0.95) + 2, 84, 824))
 const y = computed(() => {
   const scores = points.value.map(p => p.quality)
   return axis(quantile(scores, 0.1) - 0.05, Math.max(...scores) + 0.05, 430, 24)

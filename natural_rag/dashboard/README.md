@@ -63,7 +63,7 @@ separate lines in the sidebar. If a description is available, the point shows
 the same tooltip as the table's `?`. Follow its link to open Inference
 & Evaluation for that pipeline.
 
-The time axis runs from 0 to the 90th percentile of median TTFT plus one second.
+The time axis runs from 0 to the 95th percentile of median TTFT plus two seconds.
 The quality axis runs from the 10th percentile of Mean minus 0.05 to the
 maximum Mean plus 0.05. Both axes use all eligible pipelines and linear
 interpolation between adjacent sorted values. Only points inside these bounds
