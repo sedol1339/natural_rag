@@ -58,7 +58,9 @@ Open `#/pareto` to plot Mean quality against median end-to-end inference TTFT
 in seconds. The chart uses the same rubric questions and completeness rules as
 Quality and Timings. Pipelines missing either metric are omitted. The dashed
 line connects the best available scores as the latency budget increases.
-Hover or focus a point to see its values. Follow its link to open Inference
+Hover or focus a point to see its config, group, Mean and median TTFT on
+separate lines in the sidebar. If a description is available, the point shows
+the same tooltip as the table's `?`. Follow its link to open Inference
 & Evaluation for that pipeline.
 
 The time axis runs from 0 to the 90th percentile of median TTFT plus one second.

@@ -858,7 +858,18 @@ test('Pareto selects the first allowed group, uses rubric medians and connects o
   const dots = [...window.document.querySelectorAll('svg circle')]
   assert.equal(dots.length, 4)
   assert.equal(dots[0].parentElement.getAttribute('href'), link('results', run))
-  assert.match(dots[0].textContent, /a & b · Dense · Mean 0.500 · Median TTFT 1.50 s/)
+  const point = dots[0].parentElement
+  assert.equal(point.querySelector('title'), null)
+  point.dispatchEvent(new window.MouseEvent('mouseenter'))
+  await wait(10)
+  assert.equal(find('aside p').textContent, 'a & b\nDense\nMean 0.500\nMedian TTFT 1.50 s')
+  assert.deepEqual(Array.from(window.document.querySelectorAll('[role=tooltip] p'), el => el.textContent),
+    [config, ...run.description.split('\n'), 'Judged by ' + run.judge])
+  point.dispatchEvent(new window.MouseEvent('mouseleave'))
+  dots[2].parentElement.dispatchEvent(new window.MouseEvent('mouseenter'))
+  await wait(10)
+  assert.equal(find('[role=tooltip]'), null)
+  assert.match(find('aside p').textContent, /^second\nGraph\n/)
   assert.equal(dots[0].getAttribute('fill'), dots[1].getAttribute('fill'))
   assert.equal(dots[0].getAttribute('fill'), '#102d70')
   assert.equal(dots[2].getAttribute('fill'), '#16a34a')

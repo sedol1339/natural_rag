@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue'
 import { link } from '../router'
 import { medianTTFT, useTimings } from '../timings'
-import type { Summary } from '../types'
+import ConfigTooltip from '../components/ConfigTooltip.vue'
+import type { Run, Summary } from '../types'
 
 const props = defineProps<{ data: Summary }>()
 const { timingData, timingError } = useTimings()
-const active = ref<string>()
+const tooltip = ref<InstanceType<typeof ConfigTooltip>>()
 
-interface Point {
-  config: string
+interface Point extends Pick<Run, 'config' | 'description' | 'judge'> {
   group: string
   color: string
   seconds: number
@@ -29,7 +29,10 @@ const points = computed(() => {
       remaining.delete(config)
       if (run?.mean == null) continue
       const median = medianTTFT(timingData.value, config, rubric_questions)
-      if (median != null) result.push({ config, group, color, seconds: median / 1000, quality: run.mean })
+      if (median != null) result.push({
+        config, description: run.description, judge: run.judge,
+        group, color, seconds: median / 1000, quality: run.mean,
+      })
     }
   })
   return result
@@ -56,7 +59,7 @@ const visible = computed(() => points.value.filter(p =>
   p.seconds >= x.value.min && p.seconds <= x.value.max && p.quality >= y.value.min && p.quality <= y.value.max))
 
 const legend = computed(() => new Map(visible.value.map(p => [p.group, p.color])))
-const selected = computed(() => points.value.find(p => p.config === active.value))
+const selected = ref<Point>()
 const frontier = computed(() => {
   // At equal latency only the highest score can improve the frontier.
   const sorted = [...visible.value].sort((a, b) => a.seconds - b.seconds || b.quality - a.quality)
@@ -69,8 +72,18 @@ const frontier = computed(() => {
 
 const line = computed(() => frontier.value.map(p => [x.value.scale(p.seconds), y.value.scale(p.quality)].join(',')).join(' '))
 
+function show(event: Event, point: Point) {
+  selected.value = point
+  tooltip.value?.show(event, point)
+}
+
+function leave() {
+  selected.value = undefined
+  tooltip.value?.scheduleHide()
+}
+
 function label(p: Point) {
-  return p.config + ' · ' + p.group + ' · Mean ' + p.quality.toFixed(3) + ' · Median TTFT ' + p.seconds.toFixed(2) + ' s'
+  return [p.config, p.group, 'Mean ' + p.quality.toFixed(3), 'Median TTFT ' + p.seconds.toFixed(2) + ' s'].join('\n')
 }
 </script>
 
@@ -94,14 +107,13 @@ function label(p: Point) {
         <text transform="translate(18,227) rotate(-90)">Mean quality</text>
         <polyline :points="line" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 4" />
         <a v-for="p in visible" :key="p.config" :href="link('results', p)" :aria-label="label(p)"
-           @mouseenter="active = p.config" @mouseleave="active = undefined"
-           @focus="active = p.config" @blur="active = undefined">
-          <circle :cx="x.scale(p.seconds)" :cy="y.scale(p.quality)" :fill="p.color" r="6">
-            <title>{{ label(p) }}</title>
-          </circle>
+           @mouseenter="show($event, p)" @mouseleave="leave"
+           @focus="show($event, p)" @blur="leave">
+          <circle :cx="x.scale(p.seconds)" :cy="y.scale(p.quality)" :fill="p.color" r="6" />
         </a>
       </svg>
     </div>
+    <ConfigTooltip ref="tooltip" />
     <aside>
       <strong>{{ visible.length }} of {{ points.length }} pipelines</strong>
       <div v-for="[group, color] in legend" :key="group"><i :style="{ background: color }"></i>{{ group }}</div>
@@ -122,6 +134,6 @@ aside { font-size: 14px; overflow-x: auto }
 aside div { display: flex; white-space: nowrap; align-items: center; gap: 10px; margin-top: 10px }
 i { flex: none; width: 12px; height: 12px; border-radius: 50% }
 .frontier { width: 24px; height: 0; border-top: 2px dashed #334155; border-radius: 0 }
-aside p { contain: inline-size; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding-top: 14px }
+aside p { white-space: pre-line; contain: inline-size; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding-top: 14px }
 @media (max-width: 1140px) { .pareto { grid-template-columns: minmax(0, 1fr) } }
 </style>
