@@ -873,3 +873,20 @@ test('Pareto handles an empty dataset', async () => {
   assert.match(find('main').textContent, /No eligible pipelines/)
   window.close()
 })
+
+test('Pareto uses interpolated quantile bounds before hiding outliers', async () => {
+  const runs = [0, 0.5, 0.6, 0.7, 0.8, 1].map((mean, i) => ({ ...run, config: 'p' + i, mean }))
+  const snapshot = { ...data, runs, config_groups: { Dense: runs.map(r => r.config) } }
+  const times = [1, 0, 2, 3, 4, 20].map(t => [t * 1000, t * 1000])
+  const { window, find } = mount('../static', '#/pareto', file => file === 'api/summary.json'
+    ? snapshot : { runs: Object.fromEntries(runs.map((r, i) => [r.config, times[i]])) })
+  await wait(20)
+  const ticks = selector => Array.from(window.document.querySelectorAll(selector), el => Number(el.textContent))
+  const x = ticks('svg g text[y="452"]')
+  const y = ticks('svg g text[x="74"]')
+  assert.deepEqual([x[0], x.at(-1), y[0], y.at(-1)], [0, 13, 0.2, 1.05])
+  assert.equal(find('aside strong').textContent, '4 of 6 pipelines')
+  assert.equal(find('svg circle').getAttribute('cx'), '84')
+  assert.equal(find('polyline').getAttribute('points').split(' ').length, 4)
+  window.close()
+})
