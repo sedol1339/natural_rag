@@ -154,12 +154,18 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
     executed_calls = 0
     steps = options.max_steps
     for step in range(steps):
+        remaining_calls = min_calls - executed_calls
         final = step == steps - 1 or calls >= options.max_calls
         if final:
-            if executed_calls < min_calls:
+            if remaining_calls > 0:
                 raise APIError(502, "tool call minimum not reached before the agent budget was exhausted")
             messages.append({"role": "user", "content": "Give your final answer now using available evidence."})
-        required = not final and (executed_calls < min_calls or (require_first_tool and step == 0))
+        elif remaining_calls > 0:
+            messages.append({"role": "user", "content": (
+                f"Before answering the original question, make at least {remaining_calls} more tool call(s) "
+                "to gather or verify relevant evidence. Use the next tool call to investigate the available data."
+            )})
+        required = not final and (remaining_calls > 0 or (require_first_tool and step == 0))
         response = complete(options, messages, [] if final else tools,
                             tool_choice="required" if required else "auto")
         choice = response["choices"][0]
@@ -171,6 +177,9 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
         trace.append(record)
         requests = msg.get("tool_calls") or []
         if not requests:
+            if remaining_calls > 0:
+                # Retry within the existing step budget, including reasoning-only length completions.
+                continue
             if required:
                 raise APIError(502, "model did not request a required tool")
             answer = msg.get("content")

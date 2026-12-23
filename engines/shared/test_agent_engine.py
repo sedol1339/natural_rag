@@ -163,8 +163,24 @@ class AgentTest(unittest.TestCase):
             self.assertEqual([c.kwargs["tool_choice"] for c in complete.call_args_list],
                              ["required"] * len(batches) + ["auto"])
 
-        complete.side_effect = [answer]
-        with self.assertRaisesRegex(APIError, "required tool"):
+        complete.reset_mock()
+        complete.side_effect = [
+            {"choices": [{"message": {"tool_calls": calls[:2]}}]},
+            {"choices": [{"message": {"content": ""}, "finish_reason": "length"}]},
+            {"choices": [{"message": {"tool_calls": calls[2:]}}]},
+            answer,
+        ]
+        sandbox = Mock(return_value={"ok": True})
+        result = run_agent(opts, sandbox, [prompt])
+        self.assertEqual(result["answer"], "done")
+        self.assertEqual(sandbox.call_count, 4)
+        self.assertEqual([c.kwargs["tool_choice"] for c in complete.call_args_list],
+                         ["required", "required", "required", "auto"])
+        reminders = [msg["content"] for msg in complete.call_args.args[1] if msg["role"] == "user"]
+        self.assertEqual(sum("1 more tool call" in text for text in reminders), 2)
+
+        complete.side_effect = [answer] * (opts.max_steps - 1)
+        with self.assertRaisesRegex(APIError, "tool call minimum"):
             run_agent(opts, Mock(return_value={"ok": True}), [prompt])
 
         opts.max_steps = 2
