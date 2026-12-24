@@ -18,14 +18,7 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 5. **Corpus revision history** (17,636 edits) makes it possible to test incremental updates to the knowledge base, which can be challenging for GraphRAG approaches. However, all questions refer to the latest version of the corpus.
 
 <!-- BL example: start -->
-<p align="center">
-  <img src="prepare_dataset/bl_example.png" width="90%" alt="Benchmark example with reference answer and evaluation criteria">
-</p>
-
-<details>
-<summary>View as text and open source documents</summary>
-
-<table>
+<table align="center" width="90%">
 <tr><th align="left" width="40%">Question</th><th>Score</th><th align="left">Evaluation criteria</th></tr>
 <tr>
 <td valign="top" rowspan="5">
@@ -57,8 +50,6 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 <tr><td valign="top"><a href="datasets/bl/docs/Bulb-Capped%20Mushroom.md">Bulb-Capped Mushroom</a></td><td colspan="2">They also grant the…</td></tr>
 <tr><td valign="top"><a href="datasets/bl/docs/Amphibious%20Armor.md">Amphibious Armor</a></td><td colspan="2">&lt;Upgrades&gt;…</td></tr>
 </table>
-
-</details>
 <!-- BL example: end -->
 
 **Limitations.** The corpus is limited in size (<1M tokens), and its characteristics may or may not match your actual use case. The corpus is a project wiki where the information you need is relatively easy to find. Compared with real-world corpora, it lacks PDF parsing errors, images, large numbers of numerical tables, large amounts of homogeneous information, and information that contradicts itself over time.
