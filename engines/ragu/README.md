@@ -178,4 +178,4 @@ Search used `qa_top_k=20`, `use_chunks=true`, and `use_summary=false`.
 ## Answer evaluation
 
 For BL and other datasets, use the shared
-[`python -m natural_rag evaluate`](../../README.md#answer-evaluation) command.
+[`python -m natural_rag evaluate`](../../AGENTS.md#answer-evaluation) command.

@@ -28,7 +28,7 @@ build the guide independently. Inference reuses the saved guide without
 model calls to prepare it.
 
 `longcontext_qwen4_post` and `longcontext_qwen4_pre` use the existing
-`plain` and `llms` indexes and [local Qwen4 FP8](../../README.md#qwen4-fp8-and-ttft)
+`plain` and `llms` indexes and [local Qwen4 FP8](../../AGENTS.md#qwen4-fp8-and-ttft)
 with thinking disabled. In `post`, the question follows the corpus, so
 vLLM can reuse the whole shared prefix. In `pre`, the question also
 appears before the corpus, so the corpus must be processed again whenever

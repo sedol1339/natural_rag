@@ -15,18 +15,20 @@ Run all commands from the repository root.
 | `natural_rag/serve_models/` | Model proxy and management of llama.cpp and vLLM servers |
 | `engines/` | Adapters, canonical runners, and engine-specific utilities. This directory organizes files outside the Python package. |
 | [`runs/`](runs/) | Experiment launcher, queue dashboard, Bash functions, and result paths |
-| `examples/` | Runnable examples of the shared HTTP client |
+| [`tests/`](tests/) | Project tests |
 | `datasets/` | YAML benchmarks with `corpus_info.yaml`, `questions.yaml`, and `docs/` |
 | `notebooks/` | Notebooks for preparing the BL corpus |
 | `legacy/` | Original BL questions before cleanup |
 | `generated/` | Run outputs in explicitly configured directories, ignored by Git |
 
-The root README covers getting started, datasets, evaluation and reports, the
-HTTP contract, and connecting your own server. See `engines/<engine>/README.md`
-for engine setup and parameters, and use `--help` for the full list of CLI flags.
-See `engines/<engine>/analysis/README.md` for run diagnostics when the engine
-has a dedicated guide. `plan.md` contains the migration plan. Keep working
-commands current in the READMEs and runnable examples.
+The [root README](README.md) introduces the benchmark and reports results.
+Use the [shared index guide](engines/shared/README.md) for combined retrieval
+and the [dense](engines/shared/dense.md), [BM25](engines/shared/bm25.md),
+[agent](engines/shared/agent.md), [hierarchical](engines/hierarchical/README.md),
+and [no-corpus](engines/nocorpus/README.md) guides for individual baselines.
+See `engines/<engine>/README.md` for setup and parameters, `--help` for CLI
+flags, and `engines/<engine>/analysis/README.md` for run diagnostics where
+available. Keep working commands current in the guides and examples.
 
 ## Engine layout, imports, and entry points
 
@@ -59,9 +61,17 @@ shared code.
 
 ## Running engines on datasets
 
-For indexing and inference, run
-[`runs/all_experiments.sh`](runs/all_experiments.sh) `CONFIG [DATASET]`.
-You can also run the stages separately in one Bash session.
+Use the [experiment dashboard](runs/runner/README.md) for the full pipeline.
+If inference stops, click **Resume** to reuse the saved index. The runner
+queues evaluation separately on the VPS.
+
+For manual indexing and inference, activate `.venv`, configure the proxy and
+build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
+with `CONFIG [DATASET]`, for example `runs/all_experiments.sh dense_128 bl_tiny`.
+Use the config filename without `.sh`. The dataset defaults to `DATASET_NAME`
+or `bl_medium` when unset. The script ends after inference. OpenRouter
+configs require an API key and incur charges. You can also run the stages
+separately in one Bash session.
 
 1. The script starts the model proxy, selects a dataset, and sources the engine
    config. `runs/set_paths.sh` sets paths for the dataset and config.
@@ -82,6 +92,32 @@ For CLI commands, pass `--dataset "$DATASET_NAME"` to select a registry entry or
 `--dataset-path` to select a directory. For smoke runs, pass the same
 `--limit-docs N` to `index` and `infer`. To cap the number of answers, pass
 `--limit-questions N` to `infer`.
+
+## REST API contract
+
+`POST /v1/index` accepts a JSON request with `documents`, `params`, and an
+optional `agent_description`. After validating the request, the server closes
+the open index, clears the configured `--index-dir`, and builds an index
+with a new `index_id`. Use a dedicated index directory. After writing the
+index successfully, the server creates `index/.done` in the experiment
+directory and returns `index_id`, `count`, and `index_seconds` where
+supported. Retrying after a failure starts the build from scratch.
+
+After a failure, restart the engine and rerun the usual `index` command.
+The engine rebuilds the index, and the proxy reuses stored responses for
+matching requests, including after a proxy restart. If the engine is still
+building the index after `Ctrl+C`, stop it with `stop_rest_api` first.
+For long builds, `--index-timeout 0` disables the CLI timeout.
+
+`GET /v1/health` returns `ready` and `index_id` when an index is open, or
+`empty` when there is no completed index. `POST /v1/answer` accepts
+`index_id`, `question`, and `params`. Rebuilding invalidates the old
+`index_id`.
+
+A successful `POST /v1/answer` response includes a string `answer`, an
+`answer_ready_at` timestamp, and an optional `extra` field that accepts any
+JSON value. Dense puts retrieved chunks and their scores in `extra.context`.
+The agent returns a tool-call trace in `extra`.
 
 ## Adding an experiment config
 
@@ -169,6 +205,24 @@ evaluation. For the OpenRouter backend, export `OPENROUTER_KEY` before
 registering the model. Set `OPENROUTER_PROXY` if the connection to OpenRouter
 requires it.
 
+### Model request cache
+
+The shared SQLite cache for model requests is enabled by default. It lives at
+`${XDG_CACHE_HOME:-$HOME/.cache}/natural-rag/model-cache.sqlite3`.
+To override the path, set it when starting the proxy, for example
+`LLM_PROXY_CACHE_PATH=/mnt/rag-data/model-cache.sqlite3 python -m natural_rag.serve_models`.
+For the systemd service, set `LLM_PROXY_CACHE_PATH` in
+`~/.config/natural-rag/models.env` and restart the service between runs.
+When using `runs/common.sh` without systemd, export the variable before
+starting the daemon. An empty `LLM_PROXY_CACHE_PATH` disables the cache.
+
+The file is shared by all requests through the proxy, including embeddings,
+inference, and evaluation through the local proxy. The proxy stores responses
+before sending them to the client. The cache key includes the endpoint, request
+body, and model route settings. The proxy makes a new request after a model
+error. If you replace model weights at the same path, select a different cache
+file.
+
 ### Setting up Qwen3.6-35B-A3B BF16 + MTP on a GPU server
 
 The server needs an NVIDIA driver, vLLM in a separate Python environment,
@@ -183,7 +237,7 @@ uvx --from huggingface_hub hf download Qwen/Qwen3.6-35B-A3B \
   --local-dir "$MODELS_DIR/Qwen3.6-35B-A3B"
 ```
 
-The `Qwen3.6-35B-A3B` preset uses `VLLM_BIN` to start vLLM with native
+The `Qwen3.6-35B-A3B-BF16` preset uses `VLLM_BIN` to start vLLM with native
 BF16 weights and the built-in MTP head for three speculative tokens. It
 defaults to GPU 0, a 32768-token context, one active request, and disabled
 thinking. Set the context size with `LLM_CONTEXT_SIZE`. By default, vLLM
@@ -211,9 +265,42 @@ curl -fs "$LLM_PROXY_URL/v1/chat/completions" \
 stop_models
 ```
 
+Set `LLM_GPU_MEMORY_UTILIZATION` to override the LLM memory fraction.
+The proxy warms up vLLM and saves output to `generated/vllm-<port>.log`.
 Watch model loading in another terminal with `tail -f generated/vllm-8000.log`.
 The proxy forwards OpenAI-compatible requests with JSON Schema and saves
 `metrics.first_token_at` in HTTP logs.
+
+### Qwen4 FP8 and TTFT
+
+Use the `Qwen4-35B-A3B-FP8` preset on a single available 80 GB A100. It loads
+weights from `$MODELS_DIR/Qwen4-35B-A3B-FP8`, keeps n-gram embeddings in pinned
+RAM, and enables prefix caching. It defaults to a 1,048,576-token context window
+and one active request, with thinking disabled. The `LLM_CONTEXT_SIZE`,
+`LLM_MAX_NUM_SEQS`, and `LLM_GPU_MEMORY_UTILIZATION` (default `0.94`)
+environment variables control these settings.
+
+On Yandex Cloud, Qwen4 uses vLLM `0.36.0rc1.dev679+gaeb679f1c` over the
+`VLLM_BIN` environment. The proxy adds `~/qwen4-600k/packages` to
+`PYTHONPATH` only when launching this preset. Set `QWEN4_VLLM_PACKAGES` in
+the proxy service environment to use a different directory. If the directory is
+absent, `VLLM_BIN` itself must support Qwen4. Free the GPU before starting,
+including stopping the separate server on port 8044 if it is running.
+
+```bash
+source .venv/bin/activate
+export MODELS_DIR=/mnt/rag-data/models
+export VLLM_BIN="$HOME/.local/bin/vllm"
+source runs/common.sh
+export OUTPUT_DIR=$(mktemp -d)
+serve_models vllm Qwen4-35B-A3B-FP8
+curl -fsS "$LLM_PROXY_URL/v1/chat/completions" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Qwen4-35B-A3B","messages":[{"role":"user","content":"2+2?"}],"stream":false,"max_tokens":32}'
+stop_models
+```
+
+### Request logging
 
 The CLI chooses the log directory. Before indexing, it sends
 `POST /admin/logging` with `{"directory":"index/raw"}`. Before each inference
@@ -244,6 +331,34 @@ TTFT. TTFT requires a metric from the model server, for example in JSON or the
 `X-TTFT-Ms` header. If you add streaming, forward SSE events as they arrive,
 save events with monotonic offsets, handle disconnects, and assemble
 `tool_calls` fragments by index.
+
+### Time to first token
+
+For a single completion (`n=1`), `metrics.time_to_first_token_ms` measures
+the interval from scheduling the request to producing its first token. The UTC
+timestamp `metrics.first_token_at` lets you include queue time when measuring
+TTFT from the time the request was sent.
+
+Indexing and answering both use non-streaming responses. When starting vLLM, the proxy
+enables `--enable-per-request-metrics` and loads an extension for vLLM 0.34.0.
+The extension adds `first_token_at` to `metrics` in Chat Completions responses
+by converting the monotonic `RequestStateStats.first_token_ts` to UTC on the
+same host. The standard `time_to_first_token_ms` starts at scheduling.
+When upgrading vLLM, check that the extension still works with the internal
+`build_per_request_timing_metrics` function. After updating the proxy,
+restart `natural-rag-models@8100.service` between experiments.
+
+For llama.cpp requests, the proxy estimates the first token time by subtracting
+`timings.predicted_ms` from the time it receives the HTTP headers. The log
+records the source in `metrics.first_token_source`.
+
+For OpenRouter generations, the proxy can query `/generation` by response ID
+and use `latency` to estimate `metrics.first_token_at`. This is off by default.
+Enable it with the proxy's `--openrouter-ttft` flag or set
+`LLM_PROXY_OPENROUTER_TTFT=1` in its environment. On HTTP 404, the proxy retries
+the statistics request for 30 seconds, with up to two seconds between attempts.
+If the response comes from the cache and statistics are unavailable, the proxy
+omits TTFT.
 
 ## Finding completed results
 
@@ -278,8 +393,61 @@ For a run with `use_index.txt`, check `index/.done` for every owner listed in
 the file. For `INDEX_ONLY=1`, the run's own `index/.done` is sufficient. Other
 configs also need `answers/.done` and `evals/.done` to count as complete.
 
+### Answer files
+
+`infer` saves the result in `answers/<i>.json`, where `i` is the original
+zero-based question index. The file contains `answer`, `extra` (or `null`
+if the engine omitted it), and ISO 8601 UTC timestamps with an explicit
+`+00:00` offset.
+
+- `started_at` records when the CLI sends the request to the engine.
+- `first_token_at` is the time of the first output token from proxy logs, or
+  `null`. Subtracting `started_at` gives end-to-end TTFT, including retrieval
+  and queueing. The first token may be a control or reasoning token.
+- `answer_ready_at` records when the engine server has the full answer,
+  before JSON serialization.
+- `finished_at` records when the CLI has received and parsed the response.
+
+The CLI looks for a unique successful response whose text matches the final
+answer after trimming whitespace. It skips tool calls. Only uncached local,
+llama.cpp and OpenRouter responses with valid timestamps qualify. Missing
+or ambiguous matches leave `first_token_at` null. The dashboard computes
+TTFT independently from the last inference archive for the question and
+ignores cache hits and timestamps outside the request interval.
+
+### Answer evaluation
+
+`evaluate` reads these JSON files and saves an object in `evals/<i>.json`
+with the evaluated answer, `rubric_evals`, and any additional fields provided
+by the evaluation class.
+
+Set the judge's OpenAI-compatible URL with `--base-url` or `OPENAI_BASE_URL`.
+See the [VPS evaluation script](runs/runner/evaluate.sh) for an example of
+running the judge through the proxy.
+
+Set the evaluation class by name in `eval_class.txt` in the dataset root.
+Without this file, the default is `RAGAnswerAndEvals`. The `bl*` datasets
+use `RAGAnswerAndEvalsWithTrimmedAnswer`, which trims long answers to 1,200
+characters and adds a note for the judge before evaluation. Pass
+`--eval-class RAGAnswerAndEvals` to `natural_rag evaluate` to evaluate full
+answers for one run without changing the dataset. The option accepts any
+registered class and takes precedence over `eval_class.txt`. To register
+another subclass, add it to `EVAL_CLASSES` in
+`natural_rag/datasets/dataset.py`.
+
+### Results dashboard
+
 Start the [dashboard](natural_rag/dashboard/README.md) from the project root
-with `python -m natural_rag.dashboard --dataset bl_medium`. Each summary
+with `uv run --locked python -m natural_rag.dashboard --dataset bl_medium`.
+Open the [local dashboard](http://127.0.0.1:8051/). The Python package
+includes the built frontend. **Indexing** shows elapsed time and engine
+logs. Select a **Quality** cell to inspect the question, answer, timings
+and verdicts. The mean requires scores for all questions with rubrics.
+Use the stage buttons to inspect recorded model requests. The URL preserves
+the selected attempt and conversation step. See the dashboard guide for
+example URLs and frontend build instructions.
+
+Each summary
 request rescans only `generated/<dataset>/`. The indexing view can show a run
 as soon as its directory has indexing artifacts. Completion requires an
 `index/.done` marker. The quality table includes answer files when
@@ -328,6 +496,63 @@ paths, languages, counts, and flags. Run
 `RAGDataset.load_from_dir(path)` loads a YAML dataset directory containing
 `corpus_info.yaml`, `questions.yaml`, and `docs/`.
 
+### Dataset format
+
+- `corpus_info.yaml` lists documents. The `id` field is the document name
+  without an extension. The `source_ext` field includes the leading dot.
+- `questions.yaml` contains questions. Set `relevant[].doc_id` to an `id`
+  from `corpus_info.yaml`.
+- `docs/` contains document text in `<id>.md` or `<id>.txt`. The loader
+  prefers Markdown when both files exist.
+- The optional `sources/` directory contains original files named
+  `<id><source_ext>`. Pass `load_sources=True` to load them.
+- The optional `agent_description.txt` contains instructions for the agent.
+
+To store revisions, append ` # YYYY-MM-DDTHH-MM-SSZ_<revision number>` before
+the extension. For example, `docs/Moss # 2019-03-31T02-14-13Z_23675.md` and
+`sources/Moss # 2019-03-31T02-14-13Z_23675.html` belong to the same revision of
+the document with `id: Moss`. Use UTC timestamps.
+
+`RAGDataset.load_from_dir(path, snapshot_date="2019-03-31")` selects the latest
+revision of each document available by the end of the given day in UTC. If
+timestamps match, it selects the higher numeric revision number. It loads the
+text and source for that revision when the respective files exist. A document
+first appears in snapshots on the date of its first revision. Files without
+suffixes are used for unversioned documents and are available on every date.
+By default, the loader selects the latest available revisions. References in
+questions must point to documents included in the selected snapshot.
+
+## Reviewing BL questions with Astra 6.3
+
+From the repo root with the environment activated, run the relevant command.
+
+```bash
+runs/bl_analysis.sh --dry-run               # check inputs without Docker or API calls
+runs/bl_analysis.sh --dry-run --question 5  # print the English prompt
+runs/bl_analysis.sh --question 5            # review one question with paid API calls
+runs/bl_analysis.sh --limit-questions 10    # review up to 10 new questions per run
+runs/bl_analysis.sh                         # review all remaining questions with a reference answer
+```
+
+The script reads `datasets/bl/` and the `answers/` and `evals/` directories
+from both `agent_gpt_6_3_astra_bash_roc` and `agent_gpt_6_3_astra_bash_roc_ND` in
+`generated/bl/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
+on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
+completed `plain` and `roc` indexes, and the sandbox image
+(`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).
+The script starts the proxy. For each question, it opens a new conversation and
+clears temporary files in the isolated Bash sandbox.
+
+Each `generated/bl_analysis/answers/<i>.json` file contains a `score` from 1 to 5
+and an `explanation`. The file uses the original zero-based question number.
+On rerun, the script skips questions with existing result files before building
+prompts. Skipped questions do not count toward `--limit-questions`. Repeating
+the command processes the next batch. Use `--dry-run --question <i>` to inspect
+any prompt, including one for an already reviewed question. If the inputs
+change, move stale results to another directory before rerunning.
+After a successful review, `generated/bl_analysis/requests/infer/<i>/raw/`
+contains one JSON.gz archive with the final request, tool history, and response.
+
 ## Installation
 
 Use Python 3.12 or later. Run `uv sync --locked` from the repository root to
@@ -356,8 +581,8 @@ For Docker, pass `--build-context rest_api_rag=./natural_rag/rest_api_rag`.
   commands.
 - **Line endings** stay LF for `*.sh` through `.gitattributes`.
 - **Model selection** uses one LLM to answer questions across all engines
-  (gpt-4o-mini) and anthropic/claude-haiku-5.5 (medium reasoning) as the judge.
-  This isolates differences in graph construction quality.
+  in controlled comparisons. The main BL runs use Qwen3.6-35B-A3B for answers
+  and `anthropic/claude-haiku-5.5` as the judge (see [judge setup](runs/serve_judge.sh)).
 - **Code checks without API charges** use
   `python -m unittest discover -s tests/smoke`. The smoke tests start local
   HTTP servers on `127.0.0.1`. In the Codex network sandbox, run the command
