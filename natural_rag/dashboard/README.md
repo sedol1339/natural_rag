@@ -63,11 +63,14 @@ separate lines in the sidebar. If a description is available, the point shows
 the same tooltip as the table's `?`. Follow its link to open Inference
 & Evaluation for that pipeline.
 
-The time axis runs from 0 to the 95th percentile of median TTFT plus two seconds.
+The time axis runs from 0 to the 90th percentile of median TTFT plus 0.5 seconds.
 The quality axis runs from the 10th percentile of Mean minus 0.05 to the
 maximum Mean plus 0.05. Both axes use all eligible pipelines and linear
 interpolation between adjacent sorted values. Only points inside these bounds
 appear on the chart.
+
+The chart, legend, and point details fit in a panel up to 720 px wide. On
+narrow screens, the legend and details wrap below the chart.
 
 Set `pareto_excluded_groups` in [dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml)
 to a list of group names to hide only on this tab. The first non-excluded group

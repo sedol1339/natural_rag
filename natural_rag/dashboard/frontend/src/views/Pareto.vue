@@ -50,10 +50,10 @@ function axis(min: number, max: number, start: number, end: number) {
   return { min, max, ticks, scale }
 }
 
-const x = computed(() => axis(0, quantile(points.value.map(p => p.seconds), 0.95) + 2, 84, 824))
+const x = computed(() => axis(0, quantile(points.value.map(p => p.seconds), 0.9) + 0.5, 65, 470))
 const y = computed(() => {
   const scores = points.value.map(p => p.quality)
-  return axis(quantile(scores, 0.1) - 0.05, Math.max(...scores) + 0.05, 430, 24)
+  return axis(quantile(scores, 0.1) - 0.05, Math.max(...scores) + 0.05, 285, 18)
 })
 const visible = computed(() => points.value.filter(p =>
   p.seconds >= x.value.min && p.seconds <= x.value.max && p.quality >= y.value.min && p.quality <= y.value.max))
@@ -93,18 +93,18 @@ function label(p: Point) {
   <p v-else-if="!timingData" class="muted">Loading timings…</p>
   <p v-else-if="!points.length" class="muted">No eligible pipelines with both mean quality and median TTFT.</p>
   <section v-else class="panel pareto">
-    <div class="scroll">
-      <svg viewBox="0 0 850 500" aria-label="Mean quality by median inference TTFT">
+    <div class="chart">
+      <svg viewBox="0 0 500 338" aria-label="Mean quality by median inference TTFT">
         <g v-for="tick in x.ticks" :key="'x' + tick" :transform="'translate(' + x.scale(tick) + ',0)'">
-          <line y1="24" y2="430" />
-          <text y="452">{{ Number(tick.toFixed(3)) }}</text>
+          <line y1="18" y2="285" />
+          <text y="305">{{ Number(tick.toFixed(3)) }}</text>
         </g>
         <g v-for="tick in y.ticks" :key="'y' + tick" :transform="'translate(0,' + y.scale(tick) + ')'">
-          <line x1="84" x2="824" />
-          <text x="74" y="5" text-anchor="end">{{ Number(tick.toFixed(3)) }}</text>
+          <line x1="65" x2="470" />
+          <text x="57" y="4" text-anchor="end">{{ Number(tick.toFixed(3)) }}</text>
         </g>
-        <text x="454" y="485">Median inference TTFT (s)</text>
-        <text transform="translate(18,227) rotate(-90)">Mean quality</text>
+        <text x="267.5" y="329">Median inference TTFT (s)</text>
+        <text transform="translate(14,151.5) rotate(-90)">Mean quality</text>
         <polyline :points="line" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 4" />
         <a v-for="p in visible" :key="p.config" :href="link('results', p)" :aria-label="label(p)"
            @mouseenter="show($event, p)" @mouseleave="leave"
@@ -125,15 +125,15 @@ function label(p: Point) {
 </template>
 
 <style scoped>
-.pareto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, max-content); padding: 18px; gap: 20px; align-items: start }
-svg { display: block; width: 100%; min-width: 640px; max-width: 1150px; margin: auto; text-anchor: middle; fill: var(--muted); font-size: 14px }
+.pareto { display: flex; flex-wrap: wrap; align-items: flex-start; max-width: 720px; padding: 14px; gap: 14px }
+.chart { flex: 3 1 440px; min-width: 0 }
+svg { display: block; width: 100%; text-anchor: middle; fill: var(--muted); font-size: 12px }
 line { stroke: var(--line) }
 circle { stroke: white; stroke-width: 1.5 }
 a:hover circle, a:focus circle { stroke: #162231; stroke-width: 3 }
-aside { font-size: 14px; overflow-x: auto }
-aside div { display: flex; white-space: nowrap; align-items: center; gap: 10px; margin-top: 10px }
+aside { flex: 1 1 160px; min-width: 0; font-size: 14px; overflow-wrap: anywhere }
+aside div { display: flex; align-items: center; gap: 8px; margin-top: 8px }
 i { flex: none; width: 12px; height: 12px; border-radius: 50% }
 .frontier { width: 24px; height: 0; border-top: 2px dashed #334155; border-radius: 0 }
-aside p { white-space: pre-line; contain: inline-size; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding-top: 14px }
-@media (max-width: 1140px) { .pareto { grid-template-columns: minmax(0, 1fr) } }
+aside p { white-space: pre-line; border-top: 1px solid var(--line); padding-top: 10px }
 </style>
