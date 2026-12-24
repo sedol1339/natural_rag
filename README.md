@@ -1,158 +1,117 @@
 # The Betweenlands RAG benchmark
 
-How much does retrieval help an LLM answer questions that come up during play?
-This benchmark uses the wiki for **The Betweenlands**, a Minecraft mod, and
-questions a player recorded while playing. Many answers require combining
-facts from several wiki pages.
+This repo provides a RAG benchmark with the following stats:
 
-[Explore the results](http://46.8.218.150:8052/dashboards/bl/) ·
-[Browse the dataset](datasets/bl/) ·
-[Run an experiment](AGENTS.md#running-engines-on-datasets)
+- 752 documents (~1,150 pages of text, or ~600K tokens)
+- 124 questions with evaluation criteria
+- Fully manual collection
+- Thorough verification with LLM assistance
 
-The [corpus](datasets/bl/docs/) contains **752 documents** of roughly 600,000
-tokens in total, equivalent to about 1,150 pages of text. Of the 138 questions
-in [questions.yaml](datasets/bl/questions.yaml), **124 have scoring rubrics**.
-People wrote the questions and rubrics by hand, then reviewed them with LLM
-assistance. A further review with Astra helped refine the rubrics for 42 of
-the 124 questions and clarify the wording of five questions.
+The benchmark covers the computer games domain (The Betweenlands mod for Minecraft) and was compiled according to the following criteria:
 
-The setting tests how well a system can use specialized knowledge. Without
-access to the wiki, GPT-6 Luna scored 26.7% and GPT-6.3 Astra scored 52.9%.
-With access to the corpus, an Astra agent reached 90.2%. The benchmark leaves
-more room to distinguish between systems that run on a single GPU.
-
-## What counts as a good answer?
-
-> Is there anything for night vision without nausea?
-
-The [reference answer for question 45](datasets/bl/questions.yaml#L1126-L1165)
-lists three options. Brew of the Cat's Eye grants Night Vision for 2 minutes
-to 8 minutes 40 seconds. Shaman's Brew lasts 20 seconds. Amphibious Armor
-with the Anadia Eye upgrade grants Night Vision **only underwater**.
-
-An LLM judge checks each criterion independently. The longer-lasting brew
-earns half the available points, and the armor only earns credit if the
-answer explains its limitation.
-
-| Rubric ID | Criterion | Points | Reviewer comment |
-|---|---|---:|---|
-| 0 | Mention Brew of the Cat's Eye. | +2 | It lasts longer than Shaman's Brew, so it matters more here. |
-| 1 | Mention Shaman's Brew. | +1 | |
-| 2 | Mention Amphibious Armor with the Anadia Eye upgrade and specify that it works only underwater. | +1 | |
-| 3 | Optionally mention Bulb-Capped Mushrooms. | 0 | They cause the nausea the player wants to avoid. |
-| 4 | Incorrectly list another source of Night Vision. | −1 | |
+1. **Little-known corpus.** Without access to the corpus, Luna 6 scores 15% and Astra 6.3 scores 52%.
+2. **Real-world use case.** A player collected the questions during a playthrough, so their distribution approximates real-world usage. Many questions require multiple documents to answer.
+3. **Rubric-based evaluation.** The LLM judge's assessment is broken down into criteria that are easy to verify.
+4. **Expert verification.** All questions and criteria were written by humans and thoroughly checked by hand with LLM assistance.
+5. **Corpus revision history** (17,636 edits) makes it possible to test incremental updates to the knowledge base, which can be challenging for GraphRAG approaches. However, all questions refer to the latest version of the corpus.
 
 <details>
-<summary>Question metadata and source locations</summary>
+<summary>Example from the benchmark — Is there anything for night vision without nausea?</summary>
 
-The question's `metadata.reasoning_type` is `factual`. The three entries in
-`relevant` include a repeated location in the original YAML.
-
-| Document (`doc_id`) | Text or section marker (`loc`) |
-|---|---|
-| Bulb-Capped Mushroom | `They also grant the` |
-| Bulb-Capped Mushroom | `They also grant the` |
-| Amphibious Armor | `<Upgrades>` |
+```yaml
+text: Is there anything for night vision without nausea?
+eval_rules:
+  rubrics:
+    '0':
+      rubric: Mention Brew of the Cat's Eye.
+      metadata:
+        comment: A long-lasting source, comparing to the Shaman's Brew that gives
+          nigh vision briefly, so is more important to mention.
+      score: 2
+    '1':
+      rubric: Mention Shaman's Brew.
+      score: 1
+    '2':
+      rubric: Mention Amphibious Armor with the Anadia Eye upgrade, making sure to
+        clarify that it gives nigh vision only underwater.
+      score: 1
+    '3':
+      rubric: Optionally mention Bulb-Capped Mushrooms.
+      metadata:
+        comment: They give nausea the player is talking about.
+      score: 0
+    '4':
+      rubric: Wrongly mention other sources not listed above.
+      score: -1
+metadata:
+  reasoning_type: factual
+reference_answers:
+- First, Brew of the Cat's Eye provide Night Vision for 2:00-8:40. Second, Shaman's
+  Brew provides Night Vision for 20 seconds. Third, Amphibious Armor with the Anadia
+  Eye upgrade provides Night Vision underwater.
+relevant:
+- doc_id: Bulb-Capped Mushroom
+  loc:
+  - They also grant the
+- doc_id: Bulb-Capped Mushroom
+  loc:
+  - They also grant the
+- doc_id: Amphibious Armor
+  loc:
+  - <Upgrades>
+```
 
 </details>
 
-For each question, we add the points for all matching criteria, floor the
-sum at zero, and divide by the maximum positive score. An answer that names
-both brews and gives no other options earns 3 out of 4 points, or 75%.
-**Mean quality** is the average of these percentages across the 124 scored
-questions. Each question carries equal weight.
+**Limitations.** The corpus is limited in size (<1M tokens), and its characteristics may or may not match your actual use case. The corpus is a project wiki where the information you need is relatively easy to find. Compared with real-world corpora, it lacks PDF parsing errors, images, large numbers of numerical tables, large amounts of homogeneous information, and information that contradicts itself over time.
 
-## Results
+# Experimental framework
 
-The [interactive dashboard](http://46.8.218.150:8052/dashboards/bl/) shows
-configuration details, answers, judge verdicts, model requests and timing
-waterfalls. The table highlights selected runs on one 80 GB NVIDIA A100.
+RAG engines run in Docker and use a standardized REST API. Dozens of ready-to-use configs are provided (dense, BM25, GraphRAG, agentic, hybrid). An LLM proxy logs all requests for diagnostics. Your coding agent will figure out [how to run them](AGENTS.md).
 
-| Model | Pipeline | Mean quality | Median TTFT |
-|---|---|---:|---:|
-| Qwen3.6-35B-A3B | [Dense + BM25, reranked](engines/shared/configs/dense_512_bm25_rerank.sh) | 58.1% | 0.59 s |
-| Qwen3.6-35B-A3B | [Same retrieval with a Bash and BM25 agent](engines/shared/configs/agent_comb_bash_thinking_bm25.sh) | 74.5% | 0.71 s |
-| Qwen3.6-35B-A3B | [Agent prompted to search again and verify](engines/shared/configs/agent_comb_bash_thinking_plus2_bm25.sh) | **75.2%** | 1.08 s |
-| Qwen4-35B-A3B | [Full corpus before the question, thinking enabled](engines/shared/configs/longcontext_qwen4_post_thinking.sh) | 81.3% | 0.43 s |
-| Qwen4-35B-A3B | [Dense + BM25 with a Bash and BM25 agent](engines/shared/configs/agent_qwen4_comb_bash_thinking_bm25.sh) | **84.4%** | 2.32 s |
+The following methods were compared:
 
-End-to-end **time to first token (TTFT)** starts when the client sends the
-question and ends at the first token of the final model call. It includes
-retrieval, queueing and earlier tool calls. The first token can be a reasoning
-or control token. Medians use available timings across all 138 questions.
+- Classical retrieval (vector search, BM25, reranker)
+- GraphRAG engines
+- Agentic approaches (Bash over the raw corpus)
+- Long context (full corpus of 600K tokens)
+- LLM summarization to enrich the corpus
+- Hybrid approaches
 
-![Mean quality versus median TTFT for 46 of 53 Qwen3.6 pipelines. Agents with dense and BM25 retrieval lead the high-quality end of the Pareto frontier.](pareto.png)
+For a fair comparison, all configs use the same models:
 
-### What worked on Qwen3.6?
+- Qwen 3.6 35B A3B (fits on an A100) as the LLM for indexing and inference
+- Kimi K3 (a large open model) for indexing in pipelines where the number of requests is O(1) with respect to corpus size, e.g., generating `llms.txt` for the corpus in a single Bash session
+- `gte-multilingual-base` as the embedding model
+- `Qwen3-Reranker-0.6B` as the reranker
 
-**Give the agent a useful starting point.** The best Qwen3.6 pipeline retrieves
-30 chunks each with vector search and BM25, merges the rankings with reciprocal
-rank fusion, then reranks the top 30. The agent sees the best 10 chunks in
-its initial prompt and can use Bash or BM25 to investigate gaps. The indexes
-are quick to build and reusable across agent variants.
+There are also a few pipelines with other models for comparison.
 
-The standard agent scored 16.4 percentage points above the standalone
-reranked pipeline at an additional 0.12 seconds of median TTFT. These runs
-also differ in prompting and generation settings. The agent often answered
-immediately or after one tool call. Bash-only agents and retrieval-only
-pipelines overlapped in quality and latency. Tool calls take time, as does
-processing a long prompt of retrieved passages.
+# Results
 
-**A short wiki guide often helped.** In one Bash session, Kimi K3 wrote an
-[`llms.txt` guide](engines/shared/configs/llms.sh) for inclusion in every
-prompt. Adding it to the reranked dense and BM25 pipeline raised quality
-from 58.1% to 62.5%. Gains varied by pipeline. More elaborate indexing with
-multiple Kimi sessions and Qwen subagents writing extra documents for vector
-search showed no consistent advantage.
+[All run results are available here](http://46.8.218.150:8052/dashboards/bl/):
 
-**GraphRAG results varied widely.** Building graphs took substantial time
-even with parallel model calls. Several engines needed fixes for context
-overflows or malformed JSON during indexing. In these runs, graph pipelines
-generally took longer to return a first token than the leading hybrid agents
-and scored lower.
+- Configuration descriptions
+- Answers and judge scores for all examples
+- LLM request logs
+- TTFT and request waterfall charts
 
-### How much does prompt order matter on Qwen4?
+## Main findings on the methods
 
-With the full wiki in context and thinking disabled, median TTFT was
-[40.94 seconds](engines/shared/configs/longcontext_qwen4_pre.sh) when the
-question appeared before the corpus and again at the end. Placing the
-[question only at the end](engines/shared/configs/longcontext_qwen4_post.sh)
-brought it down to **0.42 seconds**. The fixed prefix lets vLLM reuse the
-cached keys and values for roughly 600,000 tokens across questions. This
-median reflects repeated queries against the same corpus. We tested only
-a subset of pipelines on Qwen4.
+![Mean quality vs. median inference TTFT](pareto.png)
 
-## Experimental framework
+**Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. These agents achieve the highest quality with an average end-to-end TTFT of about 1 second and fast indexing.
 
-[Engines](engines/) run in Docker and expose a common
-[REST API](AGENTS.md#rest-api-contract) for indexing and answering questions.
-The repository includes dozens of configurations for dense retrieval, BM25,
-reranking, graph search, agents, long context and combinations of these
-methods. A [model proxy](AGENTS.md#http-model-proxy-and-logs) records requests
-and responses for debugging.
+**Agents vs. classical retrieval.** Adding agents to classical retrieval improved quality by 10% at a similar median TTFT. Agents often make just 0 or 1 tool calls. Bash-only agents and classical retrieval alone are comparable in quality and TTFT. For classical retrieval, TTFT is driven by the long context, and for Bash agents, by command execution.
 
-The main comparison uses Qwen3.6-35B-A3B for generation during indexing and
-inference, `gte-multilingual-base` for embeddings and `Qwen3-Reranker-0.6B`
-for reranking where applicable. Some pipelines use Kimi K3 for a fixed number
-of corpus-wide indexing sessions. Separate runs explore other models. The
-default judge is Claude Haiku 5.5. The [evaluation code](AGENTS.md#answer-evaluation)
-limits answers to 1,200 characters for judging.
+**Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields an end-to-end TTFT of just 0.5 seconds. However, we did not conduct a full comparison with other approaches on Qwen 4.
 
-To get started, follow the [installation instructions](AGENTS.md#installation)
-and [engine setup](engines/shared/README.md). Use [`bl_tiny`](datasets/bl_tiny/)
-for a smoke test and `bl` for the full benchmark. The
-[results dashboard guide](AGENTS.md#results-dashboard) explains how to inspect
-your own runs.
+**GraphRAG.** Indexing takes a long time in GraphRAG engines even with parallel requests, and the results for answer quality and TTFT are fairly poor. Quality also varies greatly from engine to engine. In almost every engine, we had to fix cases where a request exceeded the context window during indexing or Qwen 3.6 35B A3B returned malformed JSON.
 
-## Scope and limitations
+**Corpus summarization.** Using a single Kimi K3 Bash session to generate a corpus summary file that is always included in the context at inference time usually improves quality. However, running multiple Kimi K3 sessions with Qwen subagents to generate additional files that might be useful for vector search has shown no noticeable benefit so far.
 
-The [revision history](datasets/bl_history/) contains 17,636 document
-revisions. You can [load dated snapshots](AGENTS.md#dataset-format) to test
-incremental index updates, which can be particularly challenging for graph
-indexes. All questions target the latest snapshot. The rubrics do not assess
-whether an answer was correct at an earlier date.
+## Main findings on the benchmark
 
-The wiki is relatively easy to search and fits within a million-token context
-window. Results may differ on larger collections, especially those with PDF
-extraction errors, image-dependent answers, extensive numerical tables, many
-near-duplicate documents or conflicting information from different dates.
+**Saturation and applicability.** The frontier agent Astra 6.3 scores 90%, which is close to saturation but falls short of it. However, the benchmark was designed for user scenarios with local LLMs rather than frontier models. For example, on a single A100, a Qwen 4 35B A3B agent scores 85%, and we managed to achieve 75% with Qwen 3.6 35B A3B.
+
+**Lessons from data collection.** Even after careful data collection and expert review, an additional review by an LLM is extremely useful. Working with the Astra agent that analyzed the benchmark helped us refine the evaluation criteria for 42 of the 124 questions and make the question itself more specific in 5 cases.
