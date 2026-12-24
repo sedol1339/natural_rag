@@ -1,5 +1,7 @@
 # The Betweenlands RAG benchmark
 
+![Mean quality vs. median inference TTFT](pareto.png)
+
 This repo provides a RAG benchmark with the following stats:
 
 - 752 documents (~1,150 pages of text, or ~600K tokens)
@@ -97,8 +99,6 @@ There are also a few pipelines with other models for comparison.
 - TTFT and request waterfall charts
 
 ## Main findings on the methods
-
-![Mean quality vs. median inference TTFT](pareto.png)
 
 **Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. These agents achieve the highest quality with an average end-to-end TTFT of about 1 second and fast indexing.
 
