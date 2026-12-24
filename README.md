@@ -19,24 +19,32 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 
 <!-- BL example: start -->
 <table>
-<tr><th align="left">Question</th><th align="left">Evaluation criteria</th></tr>
+<tr><th align="left" width="40%">Question</th><th>Score</th><th align="left">Evaluation criteria</th></tr>
 <tr>
-<td valign="top" width="40%">
+<td valign="top" rowspan="5">
 <p><strong>Is there anything for night vision without nausea?</strong></p>
 <p>Reasoning type: <code>factual</code></p>
 <strong>Reference answer</strong>
 <p>First, Brew of the Cat's Eye provide Night Vision for 2:00-8:40. Second, Shaman's Brew provides Night Vision for 20 seconds. Third, Amphibious Armor with the Anadia Eye upgrade provides Night Vision underwater.</p>
 </td>
-<td valign="top">
-<table>
-<tr><th>Score</th><th align="left">Criterion</th></tr>
-<tr><td valign="top" align="center"><strong>+2</strong></td><td>Mention Brew of the Cat's Eye.<br><em>Comment: A long-lasting source, comparing to the Shaman's Brew that gives nigh vision briefly, so is more important to mention.</em></td></tr>
-<tr><td valign="top" align="center"><strong>+1</strong></td><td>Mention Shaman's Brew.</td></tr>
-<tr><td valign="top" align="center"><strong>+1</strong></td><td>Mention Amphibious Armor with the Anadia Eye upgrade, making sure to clarify that it gives nigh vision only underwater.</td></tr>
-<tr><td valign="top" align="center"><strong>0</strong></td><td>Optionally mention Bulb-Capped Mushrooms.<br><em>Comment: They give nausea the player is talking about.</em></td></tr>
-<tr><td valign="top" align="center"><strong>-1</strong></td><td>Wrongly mention other sources not listed above.</td></tr>
-</table>
-</td>
+<td valign="top" align="center"><strong>+2</strong></td>
+<td>Mention Brew of the Cat's Eye.<br><em>Comment: A long-lasting source, comparing to the Shaman's Brew that gives nigh vision briefly, so is more important to mention.</em></td>
+</tr>
+<tr>
+<td valign="top" align="center"><strong>+1</strong></td>
+<td>Mention Shaman's Brew.</td>
+</tr>
+<tr>
+<td valign="top" align="center"><strong>+1</strong></td>
+<td>Mention Amphibious Armor with the Anadia Eye upgrade, making sure to clarify that it gives nigh vision only underwater.</td>
+</tr>
+<tr>
+<td valign="top" align="center"><strong>0</strong></td>
+<td>Optionally mention Bulb-Capped Mushrooms.<br><em>Comment: They give nausea the player is talking about.</em></td>
+</tr>
+<tr>
+<td valign="top" align="center"><strong>-1</strong></td>
+<td>Wrongly mention other sources not listed above.</td>
 </tr>
 </table>
 <!-- BL example: end -->

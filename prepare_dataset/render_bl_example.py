@@ -33,35 +33,31 @@ def render_example(question: dict) -> str:
         left.append("<strong>Reference answer</strong>")
         left.extend(f"<p>{html(answer)}</p>" for answer in answers)
 
-    rows = []
-    for rule in question.get("eval_rules", {}).get("rubrics", {}).values():
-        score = rule["score"]
-        label = f"+{score}" if score > 0 else str(score)
-        rows.append(
-            f'<tr><td valign="top" align="center"><strong>{label}</strong></td>'
-            f"<td>{html(rule['rubric'])}{comment(rule)}</td></tr>"
-        )
-
-    right = [
+    rules = question.get("eval_rules", {}).get("rubrics", {})
+    # Nested tables can force the question column down to its minimum width on GitHub.
+    lines = [
         "<table>",
-        '<tr><th>Score</th><th align="left">Criterion</th></tr>',
-        *rows,
-        "</table>",
-    ] if rows else ["<em>No evaluation criteria</em>"]
-
-    return "\n".join([
-        "<table>",
-        "<tr><th align=\"left\">Question</th><th align=\"left\">Evaluation criteria</th></tr>",
+        '<tr><th align="left" width="40%">Question</th><th>Score</th>'
+        '<th align="left">Evaluation criteria</th></tr>',
         "<tr>",
-        '<td valign="top" width="40%">',
+        f'<td valign="top" rowspan="{max(1, len(rules))}">',
         *left,
         "</td>",
-        '<td valign="top">',
-        *right,
-        "</td>",
-        "</tr>",
-        "</table>",
-    ])
+    ]
+    for index, rule in enumerate(rules.values()):
+        if index:
+            lines.append("<tr>")
+        score = rule["score"]
+        label = f"+{score}" if score > 0 else str(score)
+        lines.extend([
+            f'<td valign="top" align="center"><strong>{label}</strong></td>',
+            f"<td>{html(rule['rubric'])}{comment(rule)}</td>",
+            "</tr>",
+        ])
+    if not rules:
+        lines.append('<td colspan="2"><em>No evaluation criteria</em></td></tr>')
+    lines.append("</table>")
+    return "\n".join(lines)
 
 
 def main() -> None:
