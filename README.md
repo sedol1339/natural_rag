@@ -17,53 +17,26 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 4. **Expert verification.** All questions and criteria were written by humans and thoroughly checked by hand with LLM assistance.
 5. **Corpus revision history** (17,636 edits) makes it possible to test incremental updates to the knowledge base, which can be challenging for GraphRAG approaches. However, all questions refer to the latest version of the corpus.
 
-<details>
-<summary>Example from the benchmark — Is there anything for night vision without nausea?</summary>
-
-```yaml
-text: Is there anything for night vision without nausea?
-eval_rules:
-  rubrics:
-    '0':
-      rubric: Mention Brew of the Cat's Eye.
-      metadata:
-        comment: A long-lasting source, comparing to the Shaman's Brew that gives
-          nigh vision briefly, so is more important to mention.
-      score: 2
-    '1':
-      rubric: Mention Shaman's Brew.
-      score: 1
-    '2':
-      rubric: Mention Amphibious Armor with the Anadia Eye upgrade, making sure to
-        clarify that it gives nigh vision only underwater.
-      score: 1
-    '3':
-      rubric: Optionally mention Bulb-Capped Mushrooms.
-      metadata:
-        comment: They give nausea the player is talking about.
-      score: 0
-    '4':
-      rubric: Wrongly mention other sources not listed above.
-      score: -1
-metadata:
-  reasoning_type: factual
-reference_answers:
-- First, Brew of the Cat's Eye provide Night Vision for 2:00-8:40. Second, Shaman's
-  Brew provides Night Vision for 20 seconds. Third, Amphibious Armor with the Anadia
-  Eye upgrade provides Night Vision underwater.
-relevant:
-- doc_id: Bulb-Capped Mushroom
-  loc:
-  - They also grant the
-- doc_id: Bulb-Capped Mushroom
-  loc:
-  - They also grant the
-- doc_id: Amphibious Armor
-  loc:
-  - <Upgrades>
-```
-
-</details>
+<!-- BL example: start -->
+<table>
+<tr><th align="left">Question</th><th align="left">Evaluation criteria</th></tr>
+<tr>
+<td valign="top" width="40%">
+<p><strong>Is there anything for night vision without nausea?</strong></p>
+<p>Reasoning type: <code>factual</code></p>
+<strong>Reference answer</strong>
+<p>First, Brew of the Cat's Eye provide Night Vision for 2:00-8:40. Second, Shaman's Brew provides Night Vision for 20 seconds. Third, Amphibious Armor with the Anadia Eye upgrade provides Night Vision underwater.</p>
+</td>
+<td valign="top">
+<p><strong>+2</strong> Mention Brew of the Cat's Eye.<br><em>A long-lasting source, comparing to the Shaman's Brew that gives nigh vision briefly, so is more important to mention.</em></p>
+<p><strong>+1</strong> Mention Shaman's Brew.</p>
+<p><strong>+1</strong> Mention Amphibious Armor with the Anadia Eye upgrade, making sure to clarify that it gives nigh vision only underwater.</p>
+<p><strong>0</strong> Optionally mention Bulb-Capped Mushrooms.<br><em>They give nausea the player is talking about.</em></p>
+<p><strong>-1</strong> Wrongly mention other sources not listed above.</p>
+</td>
+</tr>
+</table>
+<!-- BL example: end -->
 
 **Limitations.** The corpus is limited in size (<1M tokens), and its characteristics may or may not match your actual use case. The corpus is a project wiki where the information you need is relatively easy to find. Compared with real-world corpora, it lacks PDF parsing errors, images, large numbers of numerical tables, large amounts of homogeneous information, and information that contradicts itself over time.
 
