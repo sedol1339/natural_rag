@@ -47,8 +47,8 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 <td>Wrongly mention other sources not listed above.</td>
 </tr>
 <tr><th align="left">Relevant document</th><th colspan="2" align="left">Excerpts</th></tr>
-<tr><td valign="top"><a href="datasets/bl/docs/Bulb-Capped%20Mushroom.md">Bulb-Capped Mushroom</a></td><td colspan="2">They also grant the Night Vision II effect and inflict the Nausea II effect for 10 seconds each.</td></tr>
-<tr><td valign="top"><a href="datasets/bl/docs/Amphibious%20Armor.md">Amphibious Armor</a></td><td colspan="2">Anadia Eye · Helmet · Applies Night Vision underwater.</td></tr>
+<tr><td valign="top"><a href="datasets/bl/docs/Bulb-Capped%20Mushroom.md">Bulb-Capped Mushroom</a></td><td colspan="2">They also grant the…</td></tr>
+<tr><td valign="top"><a href="datasets/bl/docs/Amphibious%20Armor.md">Amphibious Armor</a></td><td colspan="2">&lt;Upgrades&gt;…</td></tr>
 </table>
 <!-- BL example: end -->
 
