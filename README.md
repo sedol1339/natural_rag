@@ -5,13 +5,13 @@
 This repo provides a RAG benchmark with the following stats:
 
 - 752 documents (~1,150 pages of text, or ~600K tokens)
-- 124 questions with evaluation criteria
+- 138 questions, 124 with evaluation criteria
 - Fully manual collection
 - Thorough verification with LLM assistance
 
 The benchmark covers the computer games domain (The Betweenlands mod for Minecraft) and was compiled according to the following criteria:
 
-1. **Little-known corpus.** Without access to the corpus, Luna 6 scores 15% and Astra 6.3 scores 52%.
+1. **Little-known corpus.** Without access to the corpus, Luna 6 scores 26.7% and Astra 6.3 scores 52.9%.
 2. **Real-world use case.** A player collected the questions during a playthrough, so their distribution approximates real-world usage. Many questions require multiple documents to answer.
 3. **Rubric-based evaluation.** The LLM judge's assessment is broken down into criteria that are easy to verify.
 4. **Expert verification.** All questions and criteria were written by humans and thoroughly checked by hand with LLM assistance.
@@ -69,7 +69,7 @@ relevant:
 
 # Experimental framework
 
-RAG engines run in Docker and use a standardized REST API. Dozens of ready-to-use configs are provided (dense, BM25, GraphRAG, agentic, hybrid). An LLM proxy logs all requests for diagnostics. Your coding agent will figure out [how to run them](AGENTS.md).
+RAG engines run in Docker and use a standardized REST API. Dozens of ready-to-use configs are provided (dense, BM25, GraphRAG, agentic, hybrid). An LLM proxy logs LLM requests for diagnostics. Embedding logs are optional. Your coding agent will figure out [how to run them](AGENTS.md).
 
 The following methods were compared:
 
@@ -80,10 +80,10 @@ The following methods were compared:
 - LLM summarization to enrich the corpus
 - Hybrid approaches
 
-For a fair comparison, all configs use the same models:
+For a fair comparison, the main comparison uses the same models where applicable:
 
 - Qwen 3.6 35B A3B (fits on an A100) as the LLM for indexing and inference
-- Kimi K3 (a large open model) for indexing in pipelines where the number of requests is O(1) with respect to corpus size, e.g., generating `llms.txt` for the corpus in a single Bash session
+- Kimi K3 (a large open model) for indexing in pipelines that use a fixed number of Bash sessions regardless of corpus size, e.g., generating `llms.txt` for the corpus in a single Bash session
 - `gte-multilingual-base` as the embedding model
 - `Qwen3-Reranker-0.6B` as the reranker
 
@@ -94,17 +94,17 @@ There are also a few pipelines with other models for comparison.
 [All run results are available here](http://46.8.218.150:8052/dashboards/bl/):
 
 - Configuration descriptions
-- Answers and judge scores for all examples
+- Answers for all questions and judge scores for the 124 questions with rubrics
 - LLM request logs
 - TTFT and request waterfall charts
 
 ## Main findings on the methods
 
-**Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. These agents achieve the highest quality with an average end-to-end TTFT of about 1 second and fast indexing.
+**Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. The [best Qwen 3.6 configuration](engines/shared/configs/agent_comb_bash_thinking_plus2_bm25.sh) achieves 75.2% quality with a median end-to-end TTFT of 1.08 seconds (mean 4.37 seconds) and fast indexing.
 
-**Agents vs. classical retrieval.** Adding agents to classical retrieval improved quality by 10% at a similar median TTFT. Agents often make just 0 or 1 tool calls. Bash-only agents and classical retrieval alone are comparable in quality and TTFT. For classical retrieval, TTFT is driven by the long context, and for Bash agents, by command execution.
+**Agents vs. classical retrieval.** With Qwen 3.6, the [Bash and BM25 agent](engines/shared/configs/agent_comb_bash_thinking_bm25.sh) scored 74.5% vs. 58.1% for [classical retrieval alone](engines/shared/configs/dense_512_bm25_rerank.sh), a difference of 16.4 percentage points at a similar median TTFT (0.71 vs. 0.59 seconds). Agents often make just 0 or 1 tool calls. Bash-only agents and classical retrieval alone are comparable in quality and TTFT. For classical retrieval, TTFT is driven by the long context, and for Bash agents, by command execution.
 
-**Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields an end-to-end TTFT of just 0.5 seconds. However, we did not conduct a full comparison with other approaches on Qwen 4.
+**Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields a median end-to-end TTFT of just 0.43 seconds with [the question after the corpus and thinking enabled](engines/shared/configs/longcontext_qwen4_post_thinking.sh). However, we did not conduct a full comparison with other approaches on Qwen 4.
 
 **GraphRAG.** Indexing takes a long time in GraphRAG engines even with parallel requests, and the results for answer quality and TTFT are fairly poor. Quality also varies greatly from engine to engine. In almost every engine, we had to fix cases where a request exceeded the context window during indexing or Qwen 3.6 35B A3B returned malformed JSON.
 
@@ -112,6 +112,6 @@ There are also a few pipelines with other models for comparison.
 
 ## Main findings on the benchmark
 
-**Saturation and applicability.** The frontier agent Astra 6.3 scores 90%, which is close to saturation but falls short of it. However, the benchmark was designed for user scenarios with local LLMs rather than frontier models. For example, on a single A100, a Qwen 4 35B A3B agent scores 85%, and we managed to achieve 75% with Qwen 3.6 35B A3B.
+**Saturation and applicability.** The frontier agent Astra 6.3 scores 90.2%, which is close to saturation but falls short of it. However, the benchmark was designed for user scenarios with local LLMs rather than frontier models. For example, on a single A100, a Qwen 4 35B A3B agent scores 84.4%, and we managed to achieve 75.2% with Qwen 3.6 35B A3B.
 
 **Lessons from data collection.** Even after careful data collection and expert review, an additional review by an LLM is extremely useful. Working with the Astra agent that analyzed the benchmark helped us refine the evaluation criteria for 42 of the 124 questions and make the question itself more specific in 5 cases.
