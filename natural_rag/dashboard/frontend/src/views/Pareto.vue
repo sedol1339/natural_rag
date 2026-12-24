@@ -125,7 +125,8 @@ function label(p: Point) {
 </template>
 
 <style scoped>
-.pareto { display: flex; flex-wrap: wrap; align-items: flex-start; max-width: 720px; padding: 14px; gap: 14px }
+h2 { text-align: center }
+.pareto { display: flex; flex-wrap: wrap; align-items: flex-start; max-width: 720px; margin-inline: auto; padding: 14px; gap: 14px }
 .chart { flex: 3 1 440px; min-width: 0 }
 svg { display: block; width: 100%; text-anchor: middle; fill: var(--muted); font-size: 12px }
 line { stroke: var(--line) }
