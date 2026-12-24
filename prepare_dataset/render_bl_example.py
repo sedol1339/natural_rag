@@ -5,10 +5,14 @@
 """
 
 import argparse
+import re
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 import yaml
+
+from natural_rag.dashboard.api import _matches
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +27,54 @@ def html(text: str) -> str:
 def comment(item: dict) -> str:
     text = item.get("metadata", {}).get("comment") or item.get("comment")
     return f"<br><em>Comment: {html(text)}</em>" if text else ""
+
+
+def excerpt(text: str, loc: str, keywords: dict[str, int]) -> str:
+    match = next(_matches(text, loc), None)
+    if not match:
+        return ""
+    start, end = match
+    if loc.startswith(("<", "[")) and loc.endswith((">", "]")):
+        # A section may cover dozens of upgrades or recipes. Pick the line
+        # sharing the most words with the question and reference answer.
+        section = text[end:].split("\n", 1)[-1]
+        section = re.sub(r"^[-=]+\n", "", section)
+        section = re.split(r"(?m)^(?:#{1,6} |[^\n]+\n[-=]+$)", section, maxsplit=1)[0]
+        lines = [line for line in section.splitlines() if re.search(r"\w", line)]
+        def relevance(line: str) -> int:
+            words = set(re.findall(r"\w+", line.lower()))
+            return sum(keywords.get(word, 0) for word in words)
+
+        line = max(lines, key=relevance, default="")
+        if line.startswith("|"):
+            return " · ".join(cell.strip() for cell in line.strip("|").split("|"))
+        return line.strip()
+    stop = re.search(r"[.!?](?=\s|$)|\n", text[end:])
+    return text[start:end + stop.end() if stop else None].strip()
+
+
+def document_rows(question: dict) -> list[str]:
+    documents = {}
+    for source in question.get("relevant", []):
+        documents.setdefault(source["doc_id"], []).extend(source.get("loc") or [])
+    if not documents:
+        return []
+
+    # Weight matches in the question above matches in the reference answer.
+    answers = " ".join(question.get("reference_answers", []))
+    keywords = dict.fromkeys(re.findall(r"\w{4,}", answers.lower()), 1)
+    keywords.update(dict.fromkeys(re.findall(r"\w{4,}", question["text"].lower()), 3))
+    rows = ['<tr><th align="left">Relevant document</th><th colspan="2" align="left">Excerpts</th></tr>']
+    for name, locations in documents.items():
+        path = Path("datasets/bl/docs") / f"{name}.md"
+        text = (ROOT / path).read_text(encoding="utf-8")
+        snippets = dict.fromkeys(excerpt(text, loc, keywords) for loc in dict.fromkeys(locations))
+        body = "<br>".join(html(" ".join(s.split())) for s in snippets if s)
+        rows.append(
+            f'<tr><td valign="top"><a href="{quote(path.as_posix())}">{html(name)}</a></td>'
+            f'<td colspan="2">{body or "—"}</td></tr>'
+        )
+    return rows
 
 
 def render_example(question: dict) -> str:
@@ -56,6 +108,7 @@ def render_example(question: dict) -> str:
         ])
     if not rules:
         lines.append('<td colspan="2"><em>No evaluation criteria</em></td></tr>')
+    lines.extend(document_rows(question))
     lines.append("</table>")
     return "\n".join(lines)
 
