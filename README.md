@@ -18,7 +18,9 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 5. **Corpus revision history** (17,636 edits) makes it possible to test incremental updates to the knowledge base, which can be challenging for GraphRAG approaches. However, all questions refer to the latest version of the corpus.
 
 <!-- BL example: start -->
-![Benchmark example with reference answer and evaluation criteria](prepare_dataset/bl_example.png)
+<p align="center">
+  <img src="prepare_dataset/bl_example.png" width="90%" alt="Benchmark example with reference answer and evaluation criteria">
+</p>
 
 <details>
 <summary>View as text and open source documents</summary>

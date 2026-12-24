@@ -119,7 +119,10 @@ def main() -> None:
     image = Path("prepare_dataset/bl_example.png")
     render_png(styled, ROOT / image)
     example = (
-        f"![Benchmark example with reference answer and evaluation criteria]({image.as_posix()})\n\n"
+        '<p align="center">\n'
+        f'  <img src="{image.as_posix()}" width="90%" '
+        'alt="Benchmark example with reference answer and evaluation criteria">\n'
+        '</p>\n\n'
         "<details>\n<summary>View as text and open source documents</summary>\n\n"
         f"{example}\n\n</details>"
     )
