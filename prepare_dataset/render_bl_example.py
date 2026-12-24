@@ -1,7 +1,7 @@
 """Print a BL example as HTML or refresh it in README.md.
 
     python -m prepare_dataset.render_bl_example --question 45
-    python -m prepare_dataset.render_bl_example --update-readme
+    uv run --with weasyprint --with pypdfium2 --with pillow python -m prepare_dataset.render_bl_example --update-readme
 """
 
 import argparse
@@ -80,6 +80,23 @@ def render_example(question: dict) -> str:
     return "\n".join(lines)
 
 
+def render_png(markup: str, path: Path) -> None:
+    import pypdfium2
+    from weasyprint import HTML
+
+    # Measure the end of the table so the image fits questions of different lengths.
+    page_style = "<style>@page { size: 1000px 30000px; margin: 0 } body { margin: 0 }</style>"
+    document = HTML(string=page_style + markup + '<div id="end"></div>').render()
+    if len(document.pages) != 1:
+        raise ValueError("Example exceeds the image page height")
+    height = document.pages[0].anchors["end"][1]
+    with pypdfium2.PdfDocument(document.write_pdf()) as pdf:
+        page = pdf[0]
+        crop = (0, max(0, page.get_height() - height * 0.75), 0, 0)
+        bitmap = page.render(scale=2 / 0.75, crop=crop, fill_color=(0, 0, 0, 0))
+        bitmap.to_pil().save(path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--question", type=int, default=45, help="Zero-based question index")
@@ -89,14 +106,23 @@ def main() -> None:
     if not 0 <= args.question < len(questions):
         parser.error(f"Choose a question from 0 to {len(questions) - 1}")
     example = render_example(questions[args.question])
+    css = Path(__file__).with_name("bl_example.css").read_text(encoding="utf-8")
+    styled = f"<style>\n{css}</style>\n" + example.replace("<table>", '<table class="bl-example">')
     if not args.update_readme:
-        print(example)
+        print(styled)
         return
 
     path = ROOT / "README.md"
     text = path.read_text(encoding="utf-8")
     if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
         parser.error("Expected one pair of BL example markers in README.md")
+    image = Path("prepare_dataset/bl_example.png")
+    render_png(styled, ROOT / image)
+    example = (
+        f"![Benchmark example with reference answer and evaluation criteria]({image.as_posix()})\n\n"
+        "<details>\n<summary>View as text and open source documents</summary>\n\n"
+        f"{example}\n\n</details>"
+    )
     before, _, rest = text.partition(START)
     after = rest.partition(END)[2]
     path.write_text(f"{before}{START}\n{example}\n{END}{after}", encoding="utf-8")

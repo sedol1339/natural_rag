@@ -1,0 +1,47 @@
+.bl-example {
+    width: 100%;
+    border-spacing: 0;
+    border: 1px solid #aac8e7;
+    border-radius: 20px;
+    color: #17314f;
+    font: 17px/1.48 "DejaVu Sans", sans-serif;
+    overflow-wrap: anywhere;
+}
+.bl-example th, .bl-example td {
+    padding: 14px 20px;
+    text-align: left;
+    vertical-align: top;
+}
+.bl-example th {
+    background: #d6e8fc;
+    color: #184673;
+    font-size: 16px;
+}
+.bl-example tr:first-child th { background: #194879; color: white; padding: 16px 20px }
+.bl-example tr:first-child th:first-child { width: 37%; border-top-left-radius: 19px }
+.bl-example tr:first-child th:last-child { border-top-right-radius: 19px }
+.bl-example tr:last-child td:first-child { border-bottom-left-radius: 19px }
+.bl-example tr:last-child td:last-child { border-bottom-right-radius: 19px }
+.bl-example td { background: #fbfdff; border-top: 1px solid #d6e5f6 }
+.bl-example tr:nth-child(odd) td { background: #f1f7ff }
+.bl-example td[rowspan] { background: #e7f2ff; padding: 20px 24px }
+.bl-example p { margin: 6px 0 20px }
+.bl-example p:first-child { margin: 0 0 14px; font-size: 21px; line-height: 1.35; color: #103c6d }
+.bl-example p:last-child { margin-bottom: 0 }
+.bl-example code { color: #185ba4; font-weight: bold; font-size: 16px }
+.bl-example th:nth-child(2):not([colspan]), .bl-example td[align="center"] {
+    width: 58px;
+    text-align: center;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+.bl-example td[align="center"] strong {
+    display: inline-block;
+    background: #dcecff;
+    color: #104f97;
+    border-radius: 9px;
+    min-width: 42px;
+    padding: 2px 0;
+}
+.bl-example em { font-size: 16px; color: #426188 }
+.bl-example a { color: #155598; font-weight: bold; text-decoration: none }
