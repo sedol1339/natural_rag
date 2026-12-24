@@ -22,7 +22,7 @@ def html(text: str) -> str:
 
 def comment(item: dict) -> str:
     text = item.get("metadata", {}).get("comment") or item.get("comment")
-    return f"<br><em>{html(text)}</em>" if text else ""
+    return f"<br><em>Comment: {html(text)}</em>" if text else ""
 
 
 def render_example(question: dict) -> str:
@@ -33,11 +33,21 @@ def render_example(question: dict) -> str:
         left.append("<strong>Reference answer</strong>")
         left.extend(f"<p>{html(answer)}</p>" for answer in answers)
 
-    right = []
+    rows = []
     for rule in question.get("eval_rules", {}).get("rubrics", {}).values():
         score = rule["score"]
         label = f"+{score}" if score > 0 else str(score)
-        right.append(f"<p><strong>{label}</strong> {html(rule['rubric'])}{comment(rule)}</p>")
+        rows.append(
+            f'<tr><td valign="top" align="center"><strong>{label}</strong></td>'
+            f"<td>{html(rule['rubric'])}{comment(rule)}</td></tr>"
+        )
+
+    right = [
+        "<table>",
+        '<tr><th>Score</th><th align="left">Criterion</th></tr>',
+        *rows,
+        "</table>",
+    ] if rows else ["<em>No evaluation criteria</em>"]
 
     return "\n".join([
         "<table>",
@@ -47,7 +57,7 @@ def render_example(question: dict) -> str:
         *left,
         "</td>",
         '<td valign="top">',
-        *(right or ["<em>No evaluation criteria</em>"]),
+        *right,
         "</td>",
         "</tr>",
         "</table>",

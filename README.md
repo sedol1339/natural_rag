@@ -28,11 +28,14 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 <p>First, Brew of the Cat's Eye provide Night Vision for 2:00-8:40. Second, Shaman's Brew provides Night Vision for 20 seconds. Third, Amphibious Armor with the Anadia Eye upgrade provides Night Vision underwater.</p>
 </td>
 <td valign="top">
-<p><strong>+2</strong> Mention Brew of the Cat's Eye.<br><em>A long-lasting source, comparing to the Shaman's Brew that gives nigh vision briefly, so is more important to mention.</em></p>
-<p><strong>+1</strong> Mention Shaman's Brew.</p>
-<p><strong>+1</strong> Mention Amphibious Armor with the Anadia Eye upgrade, making sure to clarify that it gives nigh vision only underwater.</p>
-<p><strong>0</strong> Optionally mention Bulb-Capped Mushrooms.<br><em>They give nausea the player is talking about.</em></p>
-<p><strong>-1</strong> Wrongly mention other sources not listed above.</p>
+<table>
+<tr><th>Score</th><th align="left">Criterion</th></tr>
+<tr><td valign="top" align="center"><strong>+2</strong></td><td>Mention Brew of the Cat's Eye.<br><em>Comment: A long-lasting source, comparing to the Shaman's Brew that gives nigh vision briefly, so is more important to mention.</em></td></tr>
+<tr><td valign="top" align="center"><strong>+1</strong></td><td>Mention Shaman's Brew.</td></tr>
+<tr><td valign="top" align="center"><strong>+1</strong></td><td>Mention Amphibious Armor with the Anadia Eye upgrade, making sure to clarify that it gives nigh vision only underwater.</td></tr>
+<tr><td valign="top" align="center"><strong>0</strong></td><td>Optionally mention Bulb-Capped Mushrooms.<br><em>Comment: They give nausea the player is talking about.</em></td></tr>
+<tr><td valign="top" align="center"><strong>-1</strong></td><td>Wrongly mention other sources not listed above.</td></tr>
+</table>
 </td>
 </tr>
 </table>
