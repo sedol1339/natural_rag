@@ -89,13 +89,13 @@ There are also a few pipelines with other models for comparison.
 
 ## Main findings on the methods
 
-**Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. The [best Qwen 3.6 configuration](engines/shared/configs/agent_comb_bash_thinking_plus2_bm25.sh) achieves 75.2% quality with a median end-to-end TTFT of 1.08 seconds (mean 4.37 seconds) and fast indexing.
+**Best solution.** For Qwen 3.6 35B A3B, the best solution is an agent with Bash and BM25 search tools over the corpus, with classical retrieval results (vector search + BM25, RRF, reranker) included in the initial prompt. The [best Qwen 3.6 configuration](engines/shared/configs/agent_comb_bash_thinking_plus2_bm25.sh) achieves 75.2% quality with a median end-to-end TTFT of 1.08 seconds (mean 4.37 seconds) and fast indexing.
 
 **Agents vs. classical retrieval.** With Qwen 3.6, the [Bash and BM25 agent](engines/shared/configs/agent_comb_bash_thinking_bm25.sh) scored 74.5% vs. 58.1% for [classical retrieval alone](engines/shared/configs/dense_512_bm25_rerank.sh), a difference of 16.4 percentage points at a similar median TTFT (0.71 vs. 0.59 seconds). Agents often make just 0 or 1 tool calls. Bash-only agents and classical retrieval alone are comparable in quality and TTFT. For classical retrieval, TTFT is driven by the long context, and for Bash agents, by command execution.
 
 **Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields a median end-to-end TTFT of just 0.43 seconds with [the question after the corpus and thinking enabled](engines/shared/configs/longcontext_qwen4_post_thinking.sh). However, we did not conduct a full comparison with other approaches on Qwen 4.
 
-**GraphRAG.** Indexing takes a long time in GraphRAG engines even with parallel requests, and the results for answer quality and TTFT are fairly poor. Quality also varies greatly from engine to engine. In almost every engine, we had to fix cases where a request exceeded the context window during indexing or Qwen 3.6 35B A3B returned malformed JSON.
+**GraphRAG.** Indexing takes a long time in GraphRAG engines even with parallel requests, and the results for answer quality and TTFT are mediocre for the best performing engines. Quality also varies greatly from engine to engine. In almost every engine, we had to fix cases where a request exceeded the context window during indexing or Qwen 3.6 35B A3B returned malformed JSON.
 
 **Corpus summarization.** Using a single Kimi K3 Bash session to generate a corpus summary file that is always included in the context at inference time usually improves quality. However, running multiple Kimi K3 sessions with Qwen subagents to generate additional files that might be useful for vector search has shown no noticeable benefit so far.
 
