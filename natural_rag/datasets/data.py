@@ -197,8 +197,11 @@ response. The assistant which was guided by the following policy:
 
 Evaluate the system answer using the rubrics below.
 Use the reference answers as background. For each rubric, decide whether its text
-applies to the system answer. A penalty rubric gets decision=true if the answer
-contains the mistake described in that rubric. The scores will be calculated separately.
+applies to the system answer.
+
+For both positive and negative rubrics, decision=True means that we accept this rubric
+(that is, for positive rubrics when decision=True we increase the total score, for
+negative rubrics when decision=True we penalize the total score).
 
 If the negative criteria contain wording such as "wrongly mention (something
 superfluous)" they apply to the direct answer to the user's question, because
@@ -207,21 +210,21 @@ not be applied to extraneous additions to the main answer.
 
 # Example evaluation
 
-For example, the question is: "What are the strong bosses in the game?"
+For example, the question is: "What are the strongest bosses in the game?"
 
 Reference answer: "Bosses A, B, C."
 
 Rubric 1: +1 score for mentioning A, B, C.
 Rubric 2: -1 score for mentioning any other bosses.
 
-According to common sense, the answer "Strong bosses A, B, C, D" should be
-penalized according to the second criterion (i.e., on the second criterion
-decision=true).
+Case 1: the assistatnt answers "Strong bosses A, B, C, D".
 
-But the answer "Strong bosses A, B, C. There are also weaker mini‑bosses D
-and E" should not be penalized according to the second criterion
-(decision=false), because it is a useful addition, but not a false
-answer to the question."""
+This case should trigger both rubrics (i.e., on both rubrics decision=true).
+
+Case 2: the assistatnt answers "Strong bosses A, B, C. There are also weaker mini‑bosses D and E".
+
+This case should trigger 1st, but not the 2nd rubric, because D and E are
+formulated as useful additions and not an answer to the user's question."""
 
 _RUBRIC_USER_PROMPT = """Your current question to evaluate:
 

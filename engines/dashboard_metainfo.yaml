@@ -10,11 +10,11 @@ descriptions:
 
 pareto_excluded_groups:
   - Oracle and custom judge
-  - Long context (other models)
+  - Other models
 
 pareto_group_colors:
   Dense/BM25 (Qwen 3.6 35B): "#1764cb"
-  Dense/BM25 + Corpus enrichment (Qwen 3.6 35B): "#102d70"
+  Dense/BM25 + Enrichment (Qwen 3.6 35B): "#102d70"
   Agent (Qwen 3.6 35B): "#dc2026"
   Graph + Agent (Qwen 3.6 35B): "#800e16"
   Agent + Dense/BM25 (Qwen 3.6 35B): "#ff8080"
@@ -30,13 +30,11 @@ config_groups:
     - dense_128
     - dense_256
     - dense_512
-    - dense_512_ND
-    - dense_512_ND_llms
     - dense_512_rerank
     - dense_512_bm25_rerank
     - dense_512_bm25_rerank_llms
     - dense_512_bm25_rerank_top30
-  Dense/BM25 + Corpus enrichment (Qwen 3.6 35B):
+  Dense/BM25 + Enrichment (Qwen 3.6 35B):
     - dense_512_roc_rerank
     - dense_512_bm25_roc_rerank
     - dense_512_bm25_roc_rerank_top30
@@ -84,9 +82,12 @@ config_groups:
     - agent_comb_bash_tools_bm25
     - agent_comb_bash_thinking
     - agent_comb_bash_thinking_bm25
+    - agent_comb30_bash_thinking_bm25
     - agent_comb_bash_thinking_plus_bm25
+    - agent_comb_bash_thinking_plus2_bm25
+    - agent_comb_bash_thinking_3calls_bm25
     - agent_comb_rocsub_bash_thinking_bm25
-  Long context (other models):
+  Other models:
     - agent_qwen4_comb_bash_thinking_bm25
     - longcontext_qwen4_pre
     - longcontext_qwen4_post
@@ -103,10 +104,8 @@ config_groups:
     - agent_deepseek_4.1_bash
     - agent_deepseek_4.1_bash_llms
     - agent_gpt_6_2_sol_bash_llms
-    - agent_gpt_6_2_sol_bash_llms_ND
     - agent_gpt_6_3_astra_bash_llms
     - agent_gpt_6_3_astra_bash_roc
-    - agent_gpt_6_3_astra_bash_roc_ND
     - agent_qwen3_5_9b_bash
     - agent_qwen3_5_9b_bash_llms
   Oracle and custom judge:
@@ -116,3 +115,7 @@ config_groups:
     - agent_dense_bash_tools_judgeAstra
     - agent_dense_bash_tools_judgeFlash
     - agent_dense_bash_tools_judgeQwen
+    - dense_512_ND
+    - dense_512_ND_llms
+    - agent_gpt_6_2_sol_bash_llms_ND
+    - agent_gpt_6_3_astra_bash_roc_ND
