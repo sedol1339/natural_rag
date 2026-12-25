@@ -1,0 +1,19 @@
+haiku_5_5:
+  llm: anthropic/claude-haiku-5.5
+  eval_class: default_for_dataset
+
+astra_6_3:
+  llm: openai/gpt-6.3-astra
+  eval_class: default_for_dataset
+
+gemini_3_flash:
+  llm: google/gemini-3-flash-preview
+  eval_class: default_for_dataset
+
+qwen_3_6_35b:
+  llm: qwen/qwen3.6-35b-a3b
+  eval_class: default_for_dataset
+
+haiku_5_5_no_trim:
+  llm: anthropic/claude-haiku-5.5
+  eval_class: RAGAnswerAndEvals

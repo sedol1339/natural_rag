@@ -1,4 +1,10 @@
-default_judge: anthropic/claude-haiku-5.5 (reasoning medium)
+default_judge: haiku_5_5
+judge_labels:
+  haiku_5_5: Haiku 5.5
+  astra_6_3: Astra 6.3
+  gemini_3_flash: Gemini 3 Flash
+  qwen_3_6_35b: Qwen 3.6 35B
+  haiku_5_5_no_trim: Haiku 5.5 noTrim
 
 tooltip_labels:
   preset: Preset
@@ -11,9 +17,9 @@ tooltip_labels:
   RERANKER: Reranker
 
 judge_suffixes:
-  " judgeAstra": openai/gpt-6.3-astra
-  " judgeFlash": google/gemini-3-flash-preview
-  " judgeQwen": qwen/qwen3.6-35b-a3b
+  " judgeAstra": astra_6_3
+  " judgeFlash": gemini_3_flash
+  " judgeQwen": qwen_3_6_35b
 
 descriptions:
   oracle: Uses the first non-empty reference answer for each question instead of generating an answer.

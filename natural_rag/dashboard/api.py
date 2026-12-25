@@ -14,6 +14,7 @@ from natural_rag.dashboard.discovery import PROJECT_ROOT, Results, Run, index_ar
 from natural_rag.dashboard.graph_stats import graph_stats
 from natural_rag.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
+from natural_rag.judge_presets import JUDGE_PRESETS
 from natural_rag.model_presets import MODEL_PRESETS, config_roles, models_for
 from natural_rag.load_results import SavedAnswer, load_answer
 
@@ -107,10 +108,15 @@ def config_metadata(configs: set[str]) -> tuple[dict[str, str], dict[str, frozen
 
 
 def resolve_config(name: str, metainfo: dict) -> tuple[str, str | None]:
-    for suffix, judge in metainfo.get("judge_suffixes", {}).items():
+    preset = metainfo.get("default_judge")
+    for suffix, variant in metainfo.get("judge_suffixes", {}).items():
         if name.endswith(suffix):
-            return name.removesuffix(suffix), judge
-    return name, metainfo.get("default_judge")
+            name = name.removesuffix(suffix)
+            preset = variant
+            break
+    if preset is None:
+        return name, None
+    return name, metainfo.get("judge_labels", {}).get(preset, JUDGE_PRESETS[preset].llm)
 
 
 def run_summary(run: Run, description: str | None = None, judge: str | None = None) -> dict:

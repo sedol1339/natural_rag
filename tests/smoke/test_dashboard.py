@@ -50,9 +50,12 @@ class DashboardTest(unittest.TestCase):
         path = project / "engines/example/configs/plain.sh"
         path.parent.mkdir(parents=True)
         path.write_text("CONFIG_DESCRIPTION='Base description'\n")
-        (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: default
+        (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: haiku_5_5
+judge_labels:
+  haiku_5_5: default
+  astra_6_3: astra
 judge_suffixes:
-  " judgeAstra": astra
+  " judgeAstra": astra_6_3
 descriptions:
   oracle: Reference answer
 """)

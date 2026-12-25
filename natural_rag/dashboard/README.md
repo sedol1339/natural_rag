@@ -31,7 +31,11 @@ for artifact formats.
    or judge caption. Reload the page to see the changes.
    The YAML `descriptions` section can supply a description, for example for `oracle`.
    *Judged by* appears below the description with the model from `runs[].judge`.
-   The judge defaults to `default_judge`. If the name ends in a suffix from
+   Set `default_judge` to a key from [judge_presets.yaml](../../engines/judge_presets.yaml).
+   The dashboard uses `judge_labels` for display and falls back to the model ID.
+   Each preset specifies the judge's API model ID in `llm` and either a registered
+   evaluation class or `default_for_dataset` in `eval_class`.
+   If the name ends in a suffix from
    `judge_suffixes`, the matching rule supplies the judge and the description
    lookup uses the name without the suffix.
    For example, `oracle judgeAstra` inherits the description of `oracle` even
