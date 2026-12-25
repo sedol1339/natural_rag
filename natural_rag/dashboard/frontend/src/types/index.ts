@@ -14,6 +14,7 @@ export interface Run {
   config: string
   description: string | null
   judge: string | null
+  judge_description: string | null
   custom_judge: boolean
   judge_preset: string | null
   run_path: string

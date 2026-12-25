@@ -484,6 +484,9 @@ class DashboardServerTest(unittest.TestCase):
         self.assertFalse(trimmed["custom_judge"])
         self.assertTrue(untrimmed["custom_judge"])
         self.assertEqual(untrimmed["judge"], "Haiku 5.5 noTrim")
+        self.assertEqual(trimmed["judge_description"], "Haiku 5.5 (reasoning: medium)")
+        self.assertEqual(untrimmed["judge_description"],
+                         "Haiku 5.5 (reasoning: medium), do not trim the answer before evaluating for BL dataset")
         for row, tail in ((trimmed, " tail"), (untrimmed, None)):
             self.assertEqual(row["run_path"], base)
             self.assertEqual(row["config_name"], "nocorpus")

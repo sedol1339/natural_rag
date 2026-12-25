@@ -30,9 +30,10 @@ for artifact formats.
    in `engines/dashboard_metainfo.yaml` to change the headings, role labels
    or judge caption. Reload the page to see the changes.
    The YAML `descriptions` section can supply a description, for example for `oracle`.
-   *Judged by* appears below the description with the model from `runs[].judge`.
+   *Judged by* appears below the description with the text from `runs[].judge_description`.
    Set `default_judge` to a key from [judge_presets.yaml](../../engines/judge_presets.yaml).
-   The dashboard uses `judge_labels` for display and falls back to the model ID.
+   Set `display_name_short` in the judge preset for table rows and
+   `display_description` for the *Judged by* line in the tooltip.
    Each preset specifies the judge's API model ID in `llm` and either a registered
    evaluation class or `default_for_dataset` in `eval_class`.
    Each judge with verdicts in `evals/<judge>/` or logs in

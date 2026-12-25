@@ -260,6 +260,7 @@ class RAGAnswerAndEvals(BaseModel):
     async def evaluate(
         self, question: Question, *, client: AsyncOpenAI, model: str,
         max_completion_tokens: int | None = None, agent_description: str | None = None,
+        reasoning: str | None = None,
     ) -> None:
         """Evaluate this answer against the question's rubrics and update it in place."""
         rules = question.eval_rules
@@ -279,9 +280,9 @@ class RAGAnswerAndEvals(BaseModel):
             rules=rules.model_dump_json(),
         )
         sampling_options = {}
-        if model == HAIKU_5_5:
-            sampling_options["reasoning_effort"] = "medium"
-        elif model not in {"openai/gpt-6-luna", "openai/gpt-6.3-astra"}:
+        if reasoning is not None:
+            sampling_options["reasoning_effort"] = reasoning
+        elif model not in {HAIKU_5_5, "openai/gpt-6-luna", "openai/gpt-6.3-astra"}:
             sampling_options["temperature"] = 0
         if max_completion_tokens is not None:
             sampling_options["max_completion_tokens"] = max_completion_tokens
@@ -321,6 +322,7 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
     async def evaluate(
         self, question: Question, *, client: AsyncOpenAI, model: str,
         max_completion_tokens: int | None = None, agent_description: str | None = None,
+        reasoning: str | None = None,
     ) -> None:
         if len(self.answer) > self.TRIM_ANSWER_SYMBOLS:
             self.answer = (
@@ -328,5 +330,5 @@ class RAGAnswerAndEvalsWithTrimmedAnswer(RAGAnswerAndEvals):
             )
         await super().evaluate(
             question, client=client, model=model, max_completion_tokens=max_completion_tokens,
-            agent_description=agent_description,
+            agent_description=agent_description, reasoning=reasoning,
         )

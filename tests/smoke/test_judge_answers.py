@@ -167,6 +167,10 @@ class JudgeAnswersTest(unittest.TestCase):
                             ("astra_6_3", "openai/gpt-6.3-astra")):
             def reply(**request):
                 self.assertEqual(request["model"], model)
+                if name == "haiku_5_5_no_trim":
+                    self.assertEqual(request["reasoning_effort"], "medium")
+                else:
+                    self.assertNotIn("reasoning_effort", request)
                 return completion(VERDICT)
 
             self.evaluate([question(0)], {0: {"answer": answer}}, [reply],

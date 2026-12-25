@@ -451,7 +451,8 @@ class DemoAPITest(unittest.TestCase):
             policy = "Use only facts from the wiki."
             (dataset / "agent_description.txt").write_text(policy, encoding="utf-8")
 
-            async def judge_correct(answers, questions, *_, max_completion_tokens, agent_description):
+            async def judge_correct(answers, questions, *_, max_completion_tokens, agent_description, reasoning):
+                self.assertEqual(reasoning, "medium")
                 self.assertEqual(agent_description, policy)
                 self.assertEqual(max_completion_tokens, 256)
                 for index, entry in answers.items():

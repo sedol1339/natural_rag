@@ -61,9 +61,9 @@ async function show(event: Event, run: Run) {
       <hr>
       <p>{{ labels.config }}: <strong>{{ details.config_name }}</strong></p>
       <p v-for="(line, index) in details.description.split(/\r?\n/)" :key="index">{{ line }}</p>
-      <template v-if="details.judge">
+      <template v-if="details.judge_description">
         <hr>
-        <p><em>{{ labels.judge }} {{ details.judge }}</em></p>
+        <p><em>{{ labels.judge }} {{ details.judge_description }}</em></p>
       </template>
     </div>
   </Teleport>

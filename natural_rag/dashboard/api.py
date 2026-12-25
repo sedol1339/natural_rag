@@ -14,7 +14,7 @@ from natural_rag.dashboard.discovery import PROJECT_ROOT, Results, Run, index_ar
 from natural_rag.dashboard.graph_stats import graph_stats
 from natural_rag.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
-from natural_rag.judge_presets import JUDGE_PRESETS
+from natural_rag.judge_presets import JUDGE_PRESETS, JudgePreset
 from natural_rag.model_presets import MODEL_PRESETS, config_roles, models_for
 from natural_rag.load_results import SavedAnswer, load_answer
 
@@ -108,7 +108,7 @@ def config_metadata(configs: set[str]) -> tuple[dict[str, str], dict[str, frozen
     return descriptions, roles
 
 
-def run_summary(run: Run, description: str | None = None, judge: str | None = None) -> dict:
+def run_summary(run: Run, description: str | None = None, judge: JudgePreset | None = None) -> dict:
     cells = {}
     for i in sorted(run.answers | run.scores.keys()):
         cells[i] = {
@@ -120,7 +120,8 @@ def run_summary(run: Run, description: str | None = None, judge: str | None = No
         }
     return {
         "description": description,
-        "judge": judge,
+        "judge": judge.display_name_short if judge else None,
+        "judge_description": judge.display_description if judge else None,
         "index_done": run.index_done,
         "answers_done": run.answers_done,
         "evals_done": run.evals_done,
@@ -151,9 +152,7 @@ def summary(results: Results) -> dict:
     for key, run in results.runs.items():
         base = run.directory.name
         judge_key = run.judge_preset or metainfo.get("default_judge")
-        judge = None
-        if judge_key:
-            judge = metainfo.get("judge_labels", {}).get(judge_key, JUDGE_PRESETS[judge_key].llm)
+        judge = JUDGE_PRESETS[judge_key] if judge_key else None
         preset = key.partition("/")[0] if "/" in key else "Legacy"
         description = descriptions.get(base)
         models = models_for(preset, roles.get(base, frozenset())) if preset in MODEL_PRESETS else {}

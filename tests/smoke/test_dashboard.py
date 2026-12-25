@@ -51,9 +51,6 @@ class DashboardTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text("CONFIG_DESCRIPTION='Base description'\n")
         (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: haiku_5_5
-judge_labels:
-  haiku_5_5: default
-  astra_6_3: astra
 descriptions:
   oracle: Reference answer
 """)
@@ -65,9 +62,9 @@ descriptions:
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             runs = summary(results)["runs"]
         self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
-            "oracle": ("Reference answer", "default"),
-            "oracle@astra_6_3": ("Reference answer", "astra"),
-            "plain@astra_6_3": ("Base description", "astra"),
+            "oracle": ("Reference answer", "Haiku 5.5"),
+            "oracle@astra_6_3": ("Reference answer", "Astra 6.3"),
+            "plain@astra_6_3": ("Base description", "Astra 6.3"),
         })
 
     def test_config_groups(self):

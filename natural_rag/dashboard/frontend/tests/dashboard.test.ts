@@ -10,7 +10,7 @@ import { dialogue } from '../src/components/logs/steps.ts'
 const config = 'a & b'
 const run = {
   models: { INFERENCE_LLM: 'model-a', EMBEDDER: 'model-b' },
-  preset: 'Example', config_name: config, config, judge: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
+  preset: 'Example', config_name: config, config, judge: 'Luna', judge_description: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
     1: { has_answer: true, score: { actual: 0, maximum: 2 }, has_log: true },
@@ -18,7 +18,7 @@ const run = {
   },
 }
 const tooltipLines = ['Preset: Example', 'Generation: model-a', 'Embedder: model-b',
-  'Config: ' + config, ...run.description.split('\n'), 'Judged by ' + run.judge]
+  'Config: ' + config, ...run.description.split('\n'), 'Judged by ' + run.judge_description]
 const data = { schema_version: 2,
   tooltip_labels: { preset: 'Preset', config: 'Config', judge: 'Judged by', INFERENCE_LLM: 'Generation', EMBEDDER: 'Embedder' }, dataset: 'Example', question_count: 3, rubric_questions: [0, 1], questions: [0,1,2],
   config_groups: { Dense: [config], Graph: ['second'] }, runs: [
@@ -641,7 +641,7 @@ test('indexing paginates requests and opens the correct attempt on later pages',
 test('timings table shows TTFT, medians and an independent index duration scale', async () => {
   const snapshot = { ...data, config_groups: { ...data.config_groups, Other: ['third'], Comparison: ['third', config] }, runs: [
     { ...run, index: { requests: 0, duration_ms: 99_000 } },
-    { ...run, config: 'third', description: 'Third description', judge: 'openai/gpt-6.3-astra' },
+    { ...run, config: 'third', description: 'Third description', judge: 'Astra', judge_description: 'openai/gpt-6.3-astra' },
     { ...data.runs[1], index: { requests: 0, duration_ms: 1_234_567.89 } },
   ] }
   const { window, find, requests } = mount('../static', '', file => {
@@ -986,6 +986,7 @@ test('judge variants have separate links and only custom judges have italic labe
     runs: [base, variant].map(config => ({
       ...run, config, run_path: base, config_name: 'agent dense bash tools',
       custom_judge: config === variant, judge: config === variant ? 'Qwen 3.6 35B' : 'Haiku 5.5',
+      judge_description: config === variant ? 'Qwen 3.6 35B' : 'Haiku 5.5 (reasoning: medium)',
       judge_preset: config === variant ? 'qwen_3_6_35b' : 'haiku_5_5',
     })) }
   const { window, find } = mount('../static', '', file => {
@@ -995,18 +996,24 @@ test('judge variants have separate links and only custom judges have italic labe
     return { answer: 'A', verdicts: null, timing: null }
   })
   await wait(30)
+  const style = window.document.createElement('style')
+  style.textContent = readFileSync(path('../static', find('link[rel=stylesheet]').getAttribute('href')), 'utf8')
+  window.document.head.append(style)
   const checkRows = selector => {
     const rows = window.document.querySelectorAll(selector + ' tbody tr')
     assert.equal(rows.length, 2)
     assert.equal(rows[0].querySelector('em'), null)
-    assert.equal(rows[1].querySelector('em').textContent.trim(), '[judge: Qwen 3.6 35B]')
+    const label = rows[1].querySelector('em')
+    assert.equal(label.textContent.trim(), '[judge: Qwen 3.6 35B]')
+    assert.equal(window.getComputedStyle(label).fontStyle, 'italic')
+    assert.equal(window.getComputedStyle(label).fontWeight, '400')
     assert.ok(rows[1].querySelector('a').href.includes('%40qwen_3_6_35b'))
     assert.doesNotMatch(rows[1].textContent, /qwen_3_6_35b/)
   }
   checkRows('.matrix')
   find('.matrix .config-help').dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
-  assert.equal(find('[role=tooltip] em').textContent, 'Judged by Haiku 5.5')
+  assert.equal(find('[role=tooltip] em').textContent, 'Judged by Haiku 5.5 (reasoning: medium)')
   find('.table-switch button:last-child').click()
   await wait(30)
   checkRows('.timing-matrix')

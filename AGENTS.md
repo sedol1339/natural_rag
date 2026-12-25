@@ -469,6 +469,8 @@ by the evaluation class.
 Pass `--judge-preset <judge>` to select a key from
 [judge_presets.yaml](engines/judge_presets.yaml). The default comes from
 `default_judge` in [dashboard_metainfo.yaml](engines/dashboard_metainfo.yaml).
+Set `reasoning` to the judge's `reasoning_effort` or `null` to omit the parameter.
+Set `display_name_short` for the table and `display_description` for the tooltip.
 Pass the parent `evals/` as `--out`. The CLI appends the judge key.
 Use `haiku_5_5_no_trim` to evaluate full answers on BL. The other presets
 use `default_for_dataset`, which reads the dataset's evaluation class.

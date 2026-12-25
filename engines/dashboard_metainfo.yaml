@@ -1,10 +1,4 @@
 default_judge: haiku_5_5
-judge_labels:
-  haiku_5_5: Haiku 5.5
-  astra_6_3: Astra 6.3
-  gemini_3_flash: Gemini 3 Flash
-  qwen_3_6_35b: Qwen 3.6 35B
-  haiku_5_5_no_trim: Haiku 5.5 noTrim
 
 tooltip_labels:
   preset: Preset
