@@ -4,8 +4,6 @@ import json
 from math import isfinite
 from typing import Any
 
-import tiktoken
-
 
 TOKENIZER = "cl100k_base"
 RERANK_CANDIDATES = 30
@@ -13,6 +11,8 @@ RERANK_BATCH_SIZE = 4
 
 
 def split_documents(documents, chunk_size, chunk_overlap):
+    import tiktoken
+
     tokenizer = tiktoken.get_encoding(TOKENIZER)
     chunks = []
     for doc in documents:

@@ -9,6 +9,15 @@ bash runs/runner/build.sh shared
 .venv/bin/python engines/shared/smoke.py
 ```
 
+Run the shared engine tests from the repository root with the engine's
+Python environment. The integration tests use local HTTP servers with stub models.
+
+```bash
+uv sync --locked --project engines/shared
+PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover -s tests/shared
+PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover -s tests/integration -p test_dense_api.py
+```
+
 | Config | Index contents | Inference |
 |---|---|---|
 | plain | Original UTF-8 files in docs/ and catalog.jsonl | Indexing only |

@@ -1,4 +1,5 @@
 from argparse import Namespace
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ from unittest.mock import patch
 import numpy as np
 
 from components.bm25 import BM25Server
+from components.retrieval.combined import CombinedRetrieval
 from components.dense import DenseServer
 from components.agent import AgentServer, SYSTEM, THOROUGH_SEARCH
 
@@ -64,6 +66,13 @@ class DenseAgentTest(unittest.TestCase):
                         for i, text in enumerate(kw["body"]["documents"])
                     ]}
                     result = server.answer(dict(index_id=index["index_id"], question="9 10", params={}))
+                    self.assertEqual(sum(len(c.kwargs["body"]["documents"]) for c in post.call_args_list), 12)
+                    # Graph engines must see the same ranked passages and source paths.
+                    graph_options = Namespace(**vars(opts), plain_dir=opts.index_dir)
+                    embed.side_effect = [np.array([[1, 0]])]
+                    with ExitStack() as resources:
+                        graph = CombinedRetrieval(resources, graph_options, server.manifest)
+                        self.assertEqual(graph.search("9 10"), result["extra"]["context"])
                 context = result["extra"]["context"]
                 self.assertEqual(post.call_args_list[0].kwargs["body"]["documents"][0], "Document 9")
                 self.assertEqual(len(context), 10)
@@ -71,7 +80,6 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertIn("bm25_score", context[0])
                 self.assertIn("dense_score", context[0])
                 self.assertEqual(context[0]["rerank_score"], 1)
-                self.assertEqual(sum(len(c.kwargs["body"]["documents"]) for c in post.call_args_list), 12)
                 self.assertEqual(json.loads(run.call_args.kwargs["background"][0].split("\n", 1)[1]), context)
                 self.assertTrue(run.call_args.kwargs["require_first_tool"])
                 self.assertEqual(run.call_args.kwargs["system"], SYSTEM)
