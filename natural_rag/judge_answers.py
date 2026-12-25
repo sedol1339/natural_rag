@@ -16,6 +16,7 @@ from natural_rag.datasets.dataset import EVAL_CLASSES, RAGDataset
 from natural_rag.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag import QUESTION_INDEX_HEADER
 from natural_rag.serve_models.client import recording
+from natural_rag.judge_presets import DEFAULT_JUDGE, JUDGE_PRESETS
 from natural_rag.load_results import load_answer
 from natural_rag.utils import atomic_write
 
@@ -92,9 +93,11 @@ async def judge_all(
 def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
     add_dataset_arguments(p)
     add_answers_argument(p)
+    p.add_argument("--judge-preset", choices=JUDGE_PRESETS,
+                   help=f"Judge model and class (default: {DEFAULT_JUDGE})")
     p.add_argument("--eval-class", choices=sorted(EVAL_CLASSES),
                    help="Override the dataset's evaluation class for this run")
-    p.add_argument("--judge-model", default=os.environ.get("JUDGE_MODEL_NAME", HAIKU_5_5))
+    p.add_argument("--judge-model", help="Custom model for a standalone evaluation")
     base_url = os.getenv("OPENAI_BASE_URL")
     p.add_argument("--base-url", default=base_url, required=not base_url,
                    help="OpenAI-compatible judge endpoint (or set OPENAI_BASE_URL)")
@@ -102,7 +105,7 @@ def add_evaluation_arguments(p: argparse.ArgumentParser) -> None:
                    help="API key for the judge endpoint (or set OPENAI_API_KEY)")
     p.add_argument("--concurrency", type=int, default=os.environ.get("JUDGE_CONCURRENCY", "8"))
     p.add_argument("--max-completion-tokens", type=int, help="Token limit per judge completion")
-    p.add_argument("--out", type=Path, required=True, help="Directory for numbered rubric verdicts.")
+    p.add_argument("--out", type=Path, required=True, help="Evaluation root. Presets write to a subdirectory named after the preset.")
 
 
 def evaluate(args: argparse.Namespace) -> int:
@@ -110,12 +113,19 @@ def evaluate(args: argparse.Namespace) -> int:
         raise ValueError("--concurrency must be positive")
     if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
         raise ValueError("--max-completion-tokens must be positive")
-    out = args.out
-    if out.resolve() in (args.answers_dir.resolve(), args.dataset_path.resolve()):
+    custom = args.judge_model or args.eval_class
+    if args.judge_preset and custom:
+        raise ValueError("--judge-preset cannot be combined with --judge-model or --eval-class")
+    name = None if custom else args.judge_preset or DEFAULT_JUDGE
+    preset = JUDGE_PRESETS[name] if name else None
+    model = preset.llm if preset else args.judge_model or os.getenv("JUDGE_MODEL_NAME", HAIKU_5_5)
+    out = args.out / name if name else args.out
+    if args.out.is_symlink() or out.is_symlink():
+        raise ValueError("Evaluation directories must not be symlinks")
+    if {args.out.resolve(), out.resolve()} & {args.answers_dir.resolve(), args.dataset_path.resolve()}:
         raise ValueError("--out must be separate from the answers and dataset directories")
     if out.exists() and not out.is_dir():
         raise ValueError(f"--out must be a directory: {out}")
-    out.parent.mkdir(parents=True, exist_ok=True)
     flag = out / ".done"
     if out.exists():
         flag.unlink(missing_ok=True)
@@ -123,7 +133,10 @@ def evaluate(args: argparse.Namespace) -> int:
         args.dataset_path, load_texts=False, include_agent_description=args.include_agent_description,
     )
     questions = dataset.questions
-    eval_class = EVAL_CLASSES[args.eval_class] if args.eval_class else dataset.eval_class
+    if preset:
+        eval_class = preset.resolve_class(dataset)
+    else:
+        eval_class = EVAL_CLASSES[args.eval_class] if args.eval_class else dataset.eval_class
 
     answers: dict[int, RAGAnswerAndEvals] = {}
     missing: list[int] = []
@@ -155,26 +168,29 @@ def evaluate(args: argparse.Namespace) -> int:
     logs = nullcontext()
     if proxy_url and args.base_url.rstrip("/") == proxy_url.rstrip("/") + "/v1":
         api_key = api_key or "local"
-        log_dir = Path(os.environ["LLM_PROXY_ROOT"]).resolve() / "evaluate"
+        stage = f"evaluate/{name or '.custom'}"
+        log_dir = Path(os.environ["LLM_PROXY_ROOT"]).resolve() / stage
+        if log_dir.parent.is_symlink() or log_dir.is_symlink():
+            raise ValueError("Evaluation log directories must not be symlinks")
         for path in (args.answers_dir, args.dataset_path, out):
             if path.resolve().is_relative_to(log_dir):
                 raise ValueError(f"{path} must be outside the evaluation log directory {log_dir}")
-        logs = recording("evaluate", directory=f"evaluate/{{header:{QUESTION_INDEX_HEADER}}}/raw")
+        logs = recording(stage, directory=f"{stage}/{{header:{QUESTION_INDEX_HEADER}}}/raw")
     elif api_key is None:
         api_key = os.environ.get("OPENAI_API_KEY", "token-abc123")
     with logs:
         if pending:
-            print(f"Judging with {args.judge_model} at {args.base_url}")
+            print(f"Judging with {model} at {args.base_url}")
             try:
                 asyncio.run(judge_all(
-                    pending, questions, args.judge_model, args.base_url, api_key, args.concurrency,
+                    pending, questions, model, args.base_url, api_key, args.concurrency,
                     max_completion_tokens=args.max_completion_tokens, agent_description=dataset.agent_description,
                 ))
             except JudgeError as exc:
                 print(f"evaluate: {exc}", file=sys.stderr, flush=True)
                 return 1
 
-    out.mkdir(exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     for index, entry in answers.items():
         assert entry.rubric_evals is not None
         atomic_write(out / f"{index}.json", entry.model_dump_json(indent=2) + "\n")

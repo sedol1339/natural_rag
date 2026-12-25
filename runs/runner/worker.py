@@ -9,6 +9,8 @@ import time
 
 from dotenv import dotenv_values
 
+from natural_rag.judge_presets import DEFAULT_JUDGE
+
 from .queue import HERE, ROOT, JobInactive, now
 from .results import checked_path, flags
 from .transport import Offline, Remote, clear_previous, run_process
@@ -57,7 +59,7 @@ def evaluate(queue, job):
         return
     if not all(flags(directory)[:2]):
         raise RuntimeError("The VPS is missing a completed index or answers")
-    if (directory / "evals/.done").is_file():
+    if flags(directory)[2]:
         queue.evaluated(job)  # Restart after the CLI committed its results.
         return
     if any((directory / item).is_symlink() for item in ("evals", "answers", "requests", "requests/evaluate")):
@@ -71,7 +73,7 @@ def evaluate(queue, job):
         env["OPENROUTER_PROXY"] = settings["OPENROUTER_PROXY"]
     with queue.log(job).open("a") as log:
         print("\n=== evaluate · VPS ===", file=log, flush=True)
-        cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory)]
+        cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory), DEFAULT_JUDGE]
 
         def consume(stream):
             for line in stream:

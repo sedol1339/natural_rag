@@ -465,6 +465,7 @@ class DemoAPITest(unittest.TestCase):
                 self.cli("evaluate", None, dataset, output, "--out", str(evals_dir),
                          "--base-url", "https://example.invalid/v1", "--max-completion-tokens", "256")
                 judge.assert_awaited_once()
+            evals_dir = evals_dir / "haiku_5_5"
             self.assertTrue((evals_dir / ".done").is_file())
             self.assertFalse((root / "evals.lock").exists())
             for index in range(2):

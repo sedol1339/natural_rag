@@ -348,8 +348,8 @@ The CLI chooses the log directory. Before indexing, it sends
 `POST /admin/logging` with `{"directory":"index/raw"}`. Before each inference
 question, it sends `{"directory":"infer/42/raw"}` with the original question
 number. When using the local proxy, `evaluate` checks the answers, clears
-`requests/evaluate/`, and sets the
-`evaluate/{header:X-Natural-RAG-Question-Index}/raw` template. The proxy
+`requests/evaluate/<judge>/` for the selected preset, and sets the
+`evaluate/<judge>/{header:X-Natural-RAG-Question-Index}/raw` template. The proxy
 expands `{header:Header-Name}` components for each HTTP request individually,
 including during parallel evaluation. Paths are relative to
 `generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME/requests/`. Rerunning a stage clears
@@ -421,7 +421,7 @@ inside those directories.
 |---|---|---|
 | `index` | `index/.done` | `index/` |
 | `infer` | `answers/.done` | `answers/<i>.json` with the answer, extra data, and request timing |
-| `evaluate` | `evals/.done` | `evals/<i>.json` with the rubric verdict |
+| `evaluate` | `evals/<judge>/.done` | `evals/<judge>/<i>.json` with the rubric verdict |
 
 In a normal run, the CLI writes `index.log` and `index_timing.json` next to
 `index/`. The JSON contains UTC `started_at` and `finished_at` timestamps
@@ -436,7 +436,7 @@ the file. Each line is a `preset/config` path relative to the dataset.
 The runner can [reuse indexes across presets](runs/runner/README.md#reusing-indexes-across-presets)
 when the indexing roles match. For `INDEX_ONLY=1`, readiness of the local
 or shared index is sufficient. Other
-configs also need `answers/.done` and `evals/.done` to count as complete.
+configs also need `answers/.done` and `evals/<judge>/.done` to count as complete.
 
 ### Answer files
 
@@ -462,9 +462,16 @@ ignores cache hits and timestamps outside the request interval.
 
 ### Answer evaluation
 
-`evaluate` reads these JSON files and saves an object in `evals/<i>.json`
+`evaluate` reads these JSON files and saves an object in `evals/<judge>/<i>.json`
 with the evaluated answer, `rubric_evals`, and any additional fields provided
 by the evaluation class.
+
+Pass `--judge-preset <judge>` to select a key from
+[judge_presets.yaml](engines/judge_presets.yaml). The default comes from
+`default_judge` in [dashboard_metainfo.yaml](engines/dashboard_metainfo.yaml).
+Pass the parent `evals/` as `--out`. The CLI appends the judge key.
+Use `haiku_5_5_no_trim` to evaluate full answers on BL. The other presets
+use `default_for_dataset`, which reads the dataset's evaluation class.
 
 Set the judge's OpenAI-compatible URL with `--base-url` or `OPENAI_BASE_URL`.
 See the [VPS evaluation script](runs/runner/evaluate.sh) for an example of
@@ -473,7 +480,9 @@ running the judge through the proxy.
 Set the evaluation class by name in `eval_class.txt` in the dataset root.
 Without this file, the default is `RAGAnswerAndEvals`. The `bl*` datasets
 use `RAGAnswerAndEvalsWithTrimmedAnswer`, which trims long answers to 1,200
-characters and adds a note for the judge before evaluation. Pass
+characters and adds a note for the judge before evaluation.
+For standalone evaluations, explicit `--judge-model` or `--eval-class` options
+write directly to `--out` and cannot be combined with `--judge-preset`. Pass
 `--eval-class RAGAnswerAndEvals` to `natural_rag evaluate` to evaluate full
 answers for one run without changing the dataset. The option accepts any
 registered class and takes precedence over `eval_class.txt`. To register
@@ -496,7 +505,7 @@ Each summary
 request rescans only `generated/<dataset>/`. The indexing view can show a run
 as soon as its directory has indexing artifacts. Completion requires an
 `index/.done` marker. The quality table includes answer files when
-`answers/.done` exists and verdicts when `evals/.done` exists. The dashboard
+`answers/.done` exists and verdicts when `evals/<judge>/.done` exists. The dashboard
 can show answer text from the evaluation when the original answer is missing.
 Question numbers remain zero-based. Refresh the page to reload run data.
 Restart the server to reload questions and rubrics.
@@ -520,7 +529,7 @@ results. If recomputing or copying results preserves the `.done` marker's
 |---|---|
 | `answers/i.json` or archives under `requests/infer/i/raw/` | `dashboard_summary.json` and `infer_ttft.json` |
 | Only `answers/i/infer.log` | `dashboard_summary.json` |
-| Only `evals/i.json` or archives under `requests/evaluate/i/raw/` | `dashboard_summary.json` |
+| Only `evals/<judge>/i.json` or archives under `requests/evaluate/<judge>/i/raw/` | `dashboard_summary.json` |
 
 If you change an answer's text, re-evaluate it. If you change both stages,
 delete both caches after all edits. Keep `index_ttft.json` and

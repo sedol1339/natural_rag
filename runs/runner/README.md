@@ -19,6 +19,23 @@ to `0600`. The runner reads the key again before each evaluation. The judge
 uses a separate local model proxy at `127.0.0.1:8111` with the project's shared
 SQLite cache.
 
+The queue uses `default_judge` from [dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
+Restart the runner after editing that setting or [judge_presets.yaml](../../engines/judge_presets.yaml).
+Only the default judge's completion marker finishes the evaluation stage.
+To run another judge on saved answers, activate the project environment,
+export `OPENROUTER_KEY` and use the VPS evaluation script while the VPS
+worker is idle. This example uses paid API calls.
+
+```bash
+bash runs/runner/evaluate.sh bl nocorpus 'Claude Opus 5.6/nocorpus' \
+  'generated/bl/Claude Opus 5.6/nocorpus' haiku_5_5_no_trim
+```
+
+The optional fifth argument is the technical judge key. Verdicts and logs
+go to `evals/<judge>/` and `requests/evaluate/<judge>/` inside the run.
+Rerunning a judge preserves the other judges' files. For Oracle pass
+the judge as the third argument, e.g. `bash runs/oracle.sh None bl astra_6_3`.
+
 Before adding an A100, verify SSH connectivity and its host key. The runner
 enforces strict host key checking against `known_hosts`. The VPS needs write
 access to the Git origin.
@@ -159,7 +176,8 @@ restart each one independently. The experiment queue keeps running. Use
 ## Deleting results and resuming
 
 Click **×** for the config and confirm your choice. The runner deletes the
-files on the VPS, including request logs for the selected stages. Copies on
+files on the VPS, including request logs for the selected stages.
+Deleting evaluation removes the verdicts and logs of all judges. Copies on
 an A100 are replaced the next time the config runs on the selected server.
 Click **Resume** to run the remaining stages.
 
@@ -209,7 +227,7 @@ back deleted results. Deleting results leaves the shared request cache intact.
    Each transfer can be attempted three times. If that stage fails, click
    **Retry copy**. The retry uses the original A100.
 6. After the answers are copied, the A100 takes the next job. One worker on
-   the VPS evaluates answers through Luna in sequence. The same job shows
+   the VPS evaluates answers with the default judge in sequence. The same job shows
    the evaluation log and progress. If evaluation stops, for example because
    the OpenRouter balance runs out, fix the cause and click **Resume**.
    Evaluation starts again from the first question. Matching requests may

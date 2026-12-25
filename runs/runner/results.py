@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 
+from natural_rag.judge_presets import DEFAULT_JUDGE
 from natural_rag.index_sources import RUN_ID, manifest_path, owner_path, owners
 
 
@@ -21,7 +22,12 @@ def flags(path, *, own=False):
     except (OSError, ValueError):
         sources = []
     ready = bool(sources) and all((run / "index/.done").is_file() for run in sources)
-    return [ready, (path / "answers/.done").is_file(), (path / "evals/.done").is_file()]
+    evals = path / "evals"
+    # Flat verdicts belong to the original default judge until results are migrated.
+    evaluated = (evals / DEFAULT_JUDGE / ".done").is_file() or (
+        DEFAULT_JUDGE == "haiku_5_5" and (evals / ".done").is_file()
+    )
+    return [ready, (path / "answers/.done").is_file(), evaluated]
 
 
 def input_ready(path):

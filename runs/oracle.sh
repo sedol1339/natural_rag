@@ -9,6 +9,7 @@ if [[ $MODEL_PRESET != None ]]; then
   exit 1
 fi
 DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
+JUDGE_PRESET=${3:-}
 CONFIG_NAME=oracle
 unset USE_INDEX REPLACE_INDEX
 OUTPUT_DIR=generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME
@@ -40,7 +41,17 @@ for i, question in enumerate(dataset.questions):
 answers_dir.mkdir(parents=True, exist_ok=True)
 with lock_output(answers_dir / ".infer.lock"):
     (answers_dir / ".done").unlink(missing_ok=True)
-    (Path(eval_path) / ".done").unlink(missing_ok=True)
+    changed = any(
+        not (answers_dir / f"{i}.json").is_file()
+        or json.loads((answers_dir / f"{i}.json").read_bytes()).get("answer") != answer
+        for i, answer in answers.items()
+    )
+    if changed:
+        evals = Path(eval_path)
+        (evals / ".done").unlink(missing_ok=True)
+        for folder in evals.glob("*"):
+            if folder.is_dir() and not folder.is_symlink():
+                (folder / ".done").unlink(missing_ok=True)
     manifest = {"engine": "oracle", "source": "reference_answers"}
     atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2) + "\n")
     for i, answer in answers.items():

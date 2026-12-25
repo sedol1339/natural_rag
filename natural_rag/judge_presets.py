@@ -45,3 +45,24 @@ def load_presets(path: Path) -> dict[str, JudgePreset]:
 
 
 JUDGE_PRESETS = load_presets(PRESETS_PATH)
+
+
+def default_judge() -> str:
+    path = PRESETS_PATH.with_name("dashboard_metainfo.yaml")
+    name = yaml.safe_load(path.read_text(encoding="utf-8"))["default_judge"]
+    if name not in JUDGE_PRESETS:
+        raise ValueError(f"Unknown default judge in {path}: {name!r}")
+    return name
+
+
+DEFAULT_JUDGE = default_judge()
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Resolve a judge preset for the model proxy")
+    parser.add_argument("preset", nargs="?", choices=JUDGE_PRESETS, default=DEFAULT_JUDGE)
+    name = parser.parse_args().preset
+    print(name)
+    print(JUDGE_PRESETS[name].llm)

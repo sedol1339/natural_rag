@@ -349,6 +349,17 @@ class RunnerTest(unittest.TestCase):
         self.queue.submit("bl_tiny", key("bm25"), resume=True)
         self.assertEqual(self.queue.claim("VPS")["start_at"], "evaluate")
 
+    def test_only_default_judge_finishes_evaluation(self):
+        complete(self.base)
+        root = self.base / "evals"
+        (root / ".done").unlink()
+        (root / "astra_6_3").mkdir()
+        (root / "astra_6_3/.done").touch()
+        self.assertEqual(flags(self.base), [True, True, False])
+        (root / "haiku_5_5").mkdir()
+        (root / "haiku_5_5/.done").touch()
+        self.assertTrue(all(flags(self.base)))
+
     def test_cancel_does_not_undo_completed_evaluation(self):
         complete(self.base)
         done = self.base / "evals/.done"

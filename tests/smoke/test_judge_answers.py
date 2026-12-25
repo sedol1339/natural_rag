@@ -79,7 +79,8 @@ class JudgeAnswersTest(unittest.TestCase):
         ):
             self.assertEqual(main([
                 "evaluate", "--dataset-path", str(self.dataset), "--answers-dir", str(self.answers_dir),
-                "--out", str(self.evals_dir), "--judge-model", "test-judge",
+                "--out", str(self.evals_dir),
+                *(() if "--judge-preset" in extra_args else ("--judge-model", "test-judge")),
                 "--concurrency", "1", "--api-key", "test-secret", "--base-url", base_url, *extra_args,
             ]), status, stderr.getvalue())
         if replies:
@@ -159,6 +160,24 @@ class JudgeAnswersTest(unittest.TestCase):
                     self.evaluate([question(0)], {0: {"answer": "Answer"}}, [reply],
                                   extra_args=("--no-agent-description",) if skip else ())
 
+    def test_judge_presets_keep_independent_verdicts(self):
+        (self.dataset / "eval_class.txt").write_text("RAGAnswerAndEvalsWithTrimmedAnswer")
+        answer = "x" * 1200 + "tail"
+        for name, model in (("haiku_5_5_no_trim", "anthropic/claude-haiku-5.5"),
+                            ("astra_6_3", "openai/gpt-6.3-astra")):
+            def reply(**request):
+                self.assertEqual(request["model"], model)
+                return completion(VERDICT)
+
+            self.evaluate([question(0)], {0: {"answer": answer}}, [reply],
+                          extra_args=("--judge-preset", name))
+        for name in ("haiku_5_5_no_trim", "astra_6_3"):
+            directory = self.evals_dir / name
+            self.assertTrue((directory / ".done").is_file())
+            saved = json.loads((directory / "0.json").read_text())
+            self.assertEqual(saved["answer"].endswith("tail"), name == "haiku_5_5_no_trim")
+        self.assertFalse((self.evals_dir / ".done").exists())
+
     def test_eval_class_overrides_dataset_for_one_run(self):
         config = self.dataset / "eval_class.txt"
         config.write_text(RAGAnswerAndEvalsWithTrimmedAnswer.__name__, encoding="utf-8")
@@ -220,6 +239,10 @@ class JudgeAnswersTest(unittest.TestCase):
             "HTTP_PROXY": "http://127.0.0.1:1", "ALL_PROXY": "http://127.0.0.1:1", "NO_PROXY": "",
         }
 
+        for name in ("haiku_5_5", "astra_6_3"):
+            folder = requests / "evaluate" / name
+            folder.mkdir()
+            (folder / "old.json.gz").touch()
         upstream_bodies = []
 
         def respond(request):
@@ -302,7 +325,7 @@ class JudgeAnswersTest(unittest.TestCase):
                 for client in proxy.clients.values():
                     client.close()
 
-        self.assertTrue((self.evals_dir / ".done").exists())
+        self.assertTrue((self.evals_dir / "haiku_5_5/.done").exists())
         self.assertEqual([body["provider"] for body in upstream_bodies[-2:]], [
             {"require_parameters": True}, {"require_parameters": True},
         ])
@@ -312,7 +335,9 @@ class JudgeAnswersTest(unittest.TestCase):
              for path in (requests / "custom").rglob("*.json.gz")},
             {"run_1/item-2/raw", "run_1/raw"},
         )
-        logs = requests / "evaluate"
+        self.assertTrue((requests / "evaluate/astra_6_3/old.json.gz").exists())
+        self.assertTrue((requests / "evaluate/old.json.gz").exists())
+        logs = requests / "evaluate/haiku_5_5"
         self.assertEqual({path.name for path in logs.iterdir()}, {"0", "2"})
         for index in (0, 2):
             files = list((logs / str(index) / "raw").iterdir())
