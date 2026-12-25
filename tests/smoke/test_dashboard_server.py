@@ -228,7 +228,7 @@ class DashboardServerTest(unittest.TestCase):
             self.dashboard.lookup(base + "/0.json")
 
     def test_multiple_index_owners(self):
-        for i, name in enumerate(("dense_512", "bm25", "llms"), 1):
+        for i, name in enumerate(("dense 512", "bm25", "llms"), 1):
             owner = self.run.with_name(name)
             (owner / "index").mkdir(parents=True)
             (owner / "index/.done").touch()
@@ -243,7 +243,7 @@ class DashboardServerTest(unittest.TestCase):
                 json.dump({"model": name, "started_at": start, "timing_ms": {"finished": 100}}, stream)
         shared = self.run.with_name("combined")
         shared.mkdir()
-        (shared / "use_index.txt").write_text("dense_512\nbm25\nllms\n")
+        (shared / "use_index.txt").write_text("dense 512\nbm25\nllms\n")
         runs = {run["config"]: run for run in self.start()["runs"]}
         self.assertTrue(runs["combined"]["index_done"])
         self.assertEqual(runs["combined"]["index"]["duration_ms"], 6000)
@@ -457,18 +457,18 @@ class DashboardServerTest(unittest.TestCase):
 
     def test_preset_run_ids_and_shared_index(self):
         root = self.run.parent
-        owner = root / "Qwen3.6_35B/plain"
+        owner = root / "Qwen 3.6 35B/plain"
         owner.parent.mkdir()
         self.run.rename(owner)
         (owner / "index.log").write_text("shared log")
-        for preset in ("Astra6.3", "Sol6.2"):
+        for preset in ("Astra 6.3", "Sol 6.2"):
             path = root / preset / "nocorpus"
             (path / "answers").mkdir(parents=True)
             (path / "answers/.done").touch()
             (path / "answers/0.json").write_text(json.dumps({"answer": preset}))
-            (path / "use_index.txt").write_text("Qwen3.6_35B/plain\n")
+            (path / "use_index.txt").write_text("Qwen 3.6 35B/plain\n")
         runs = self.start()
-        self.assertEqual(runs["config_groups"]["Other"], ["Astra6.3/nocorpus", "Sol6.2/nocorpus"])
+        self.assertEqual(runs["config_groups"]["Other"], ["Astra 6.3/nocorpus", "Sol 6.2/nocorpus"])
         for row in runs["runs"][1:]:
             self.assertEqual(row["config_name"], "nocorpus")
             self.assertEqual(set(row["models"]), {"INFERENCE_LLM"})

@@ -45,10 +45,10 @@ PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover
 |---|---|---|
 | plain | Original UTF-8 files in docs/ and catalog.jsonl | Indexing only |
 | bm25 | passages.sqlite3 with FTS5 over chunks | BM25 |
-| dense_128, dense_256, dense_512, dense_1024 | Chunks and vectors for the specified window size | Dense |
-| dense_512_roc_rerank | Chunks and vectors for original documents and ROC summaries | Dense and reranking |
-| dense_512_bm25_roc_rerank | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 10 |
-| dense_512_bm25_roc_rerank_top30 | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 30 |
+| dense 128, dense 256, dense 512, dense 1024 | Chunks and vectors for the specified window size | Dense |
+| dense 512 roc rerank | Chunks and vectors for original documents and ROC summaries | Dense and reranking |
+| dense 512 bm25 roc rerank | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 10 |
+| dense 512 bm25 roc rerank top30 | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 30 |
 | llms | llms.txt | Indexing only |
 | roc | llms.txt, docs/autosummary_*.txt, and a summary catalog | Indexing only |
 | [rocsub](agent.md#rocsub) | llms.txt and final documents from Kimi K3 with local Qwen subagents | Indexing only |
@@ -59,13 +59,13 @@ its manifest at `index/index/manifest.json`, and the others use
 build the guide independently. Inference reuses the saved guide without
 model calls to prepare it.
 
-`longcontext_post` and `longcontext_pre` use the existing
-`plain` and `llms` indexes. Select `Qwen4_35B` for
+`longcontext post` and `longcontext pre` use the existing
+`plain` and `llms` indexes. Select `Qwen 4 35B` for
 [local Qwen4 FP8](../../AGENTS.md#qwen4-fp8-and-ttft) with thinking disabled. In `post`, the question follows the corpus, so
 vLLM can reuse the whole shared prefix. In `pre`, the question also
 appears before the corpus, so the corpus must be processed again whenever
-the question changes. The `longcontext_post_thinking` and
-`longcontext_pre_thinking` variants keep the corresponding block
+the question changes. The `longcontext post thinking` and
+`longcontext pre thinking` variants keep the corresponding block
 order and enable `reasoning_effort=high`.
 
 ## Example
@@ -75,38 +75,38 @@ the project environment with the models configured. For the first two
 configs, `RUNNER_INDEX_ONLY=1` skips answer generation.
 
 ```bash
-RUNNER_INDEX_ONLY=1 runs/all_experiments.sh dense_512 Qwen3.6_35B bl_tiny
-RUNNER_INDEX_ONLY=1 runs/all_experiments.sh bm25 Qwen3.6_35B bl_tiny
-runs/all_experiments.sh llms Qwen3.6_35B bl_tiny
-runs/all_experiments.sh dense_512_bm25_rerank_llms Qwen3.6_35B bl_tiny
+RUNNER_INDEX_ONLY=1 runs/all_experiments.sh 'dense 512' 'Qwen 3.6 35B' bl_tiny
+RUNNER_INDEX_ONLY=1 runs/all_experiments.sh bm25 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh llms 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'dense 512 bm25 rerank llms' 'Qwen 3.6 35B' bl_tiny
 ```
 
-The [last config](configs/dense_512_bm25_rerank_llms.sh) defines
-`USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`. Each pair specifies
+The [last config](configs/dense%20512%20bm25%20rerank%20llms.sh) defines
+`USE_INDEX=('dense 512:/index' bm25:/bm25 llms:/llms)`. Each pair specifies
 the owner's name and an absolute container path. List each direct owner
 once on a single line. The runner checks that each index is ready and
 mounts the directories read-only. The three resolved owners are saved in declaration
 order, one `preset/config` per line, in
-`generated/bl_tiny/Qwen3.6_35B/dense_512_bm25_rerank_llms/use_index.txt`. Logs and
+`generated/bl_tiny/Qwen 3.6 35B/dense 512 bm25 rerank llms/use_index.txt`. Logs and
 timings stay with the owners. Answers record all index IDs in `answers/run.json`.
 
-`bm25_rerank` uses `bm25`. The `dense_512_*` variants without ROC use
-`dense_512` and mount `bm25` and `llms` as indicated by their names.
+`bm25 rerank` uses `bm25`. The `dense 512 *` variants without ROC use
+`dense 512` and mount `bm25` and `llms` as indicated by their names.
 ND variants omit the dataset description from the answer prompt and keep
 the same guide. Agents use `plain`, and Dense variants also mount
-`dense_512`. Variants with a guide read `llms`, and the ROC variant gets
+`dense 512`. Variants with a guide read `llms`, and the ROC variant gets
 the guide and summaries from `roc`. For these agents, vectors cover the
 original documents only.
 
-`bm25_rocsub` and `dense_512_rocsub` use the existing
-`agent_comb_rocsub_bash_thinking_bm25` index over the original documents
+`bm25 rocsub` and `dense 512 rocsub` use the existing
+`agent comb rocsub bash thinking bm25` index over the original documents
 and ROCsub reference material. The first selects up to ten fragments by
 BM25 score, and the second by vector similarity. Both pass the fragments
 directly to the model, without reranking or `llms.txt`.
 
 ## Building an index from existing indexes
 
-[`dense_512_roc_rerank`](configs/dense_512_roc_rerank.sh) sets the
+[`dense 512 roc rerank`](configs/dense%20512%20roc%20rerank.sh) sets the
 following variables.
 
 ```bash
@@ -118,9 +118,9 @@ Prepare `plain` and `roc` on the same dataset. If both already exist,
 run only the last command. Building `roc` uses OpenRouter.
 
 ```bash
-runs/all_experiments.sh plain Qwen3.6_35B bl_tiny
-runs/all_experiments.sh roc Qwen3.6_35B bl_tiny
-runs/all_experiments.sh dense_512_roc_rerank Qwen3.6_35B bl_tiny
+runs/all_experiments.sh plain 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh roc 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'dense 512 roc rerank' 'Qwen 3.6 35B' bl_tiny
 ```
 
 The runner mounts source indexes read-only during the build. The container

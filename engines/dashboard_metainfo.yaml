@@ -11,9 +11,9 @@ tooltip_labels:
   RERANKER: Reranker
 
 judge_suffixes:
-  _judgeAstra: openai/gpt-6.3-astra
-  _judgeFlash: google/gemini-3-flash-preview
-  _judgeQwen: qwen/qwen3.6-35b-a3b
+  " judgeAstra": openai/gpt-6.3-astra
+  " judgeFlash": google/gemini-3-flash-preview
+  " judgeQwen": qwen/qwen3.6-35b-a3b
 
 descriptions:
   oracle: Uses the first non-empty reference answer for each question instead of generating an answer.
@@ -34,86 +34,86 @@ pareto_group_colors:
 config_groups:
   Dense/BM25:
     - bm25
-    - bm25_rerank
-    - dense_1024
-    - dense_128
-    - dense_256
-    - dense_512
-    - dense_512_rerank
-    - dense_512_bm25_rerank
-    - dense_512_bm25_rerank_llms
-    - dense_512_bm25_rerank_top30
+    - bm25 rerank
+    - dense 1024
+    - dense 128
+    - dense 256
+    - dense 512
+    - dense 512 rerank
+    - dense 512 bm25 rerank
+    - dense 512 bm25 rerank llms
+    - dense 512 bm25 rerank top30
   Dense/BM25 + Enrichment:
-    - dense_512_roc_rerank
-    - dense_512_bm25_roc_rerank
-    - dense_512_bm25_roc_rerank_top30
-    - dense_512_bm25_rocsub_rerank_llms
-    - bm25_rocsub
-    - dense_512_rocsub
+    - dense 512 roc rerank
+    - dense 512 bm25 roc rerank
+    - dense 512 bm25 roc rerank top30
+    - dense 512 bm25 rocsub rerank llms
+    - bm25 rocsub
+    - dense 512 rocsub
   Graph:
-    - fast_graphrag
+    - fast graphrag
     - hipporag
-    - ragu_local_8k
-    - ragu_local_12k
-    - ragu_local_30k
-    - lightrag_local
-    - lightrag_global
-    - lightrag_hybrid
-    - lightrag_hybrid_llms
-    - lightrag_hybrid_roc
-    - nano_graphrag
-    - nano_graphrag_global
-    - nano_graphrag_local
+    - ragu local 8k
+    - ragu local 12k
+    - ragu local 30k
+    - lightrag local
+    - lightrag global
+    - lightrag hybrid
+    - lightrag hybrid llms
+    - lightrag hybrid roc
+    - nano graphrag
+    - nano graphrag global
+    - nano graphrag local
     - wikontic
   Agent:
-    - agent_bash
-    - agent_bash_llms
-    - agent_bash_roc
-    - agent_grep_thinking
-    - agent_python_thinking
-    - agent_bash_thinking
-    - agent_bash_tools
-    - agent_bash_tools_llms
-    - agent_bash_thinking_llms
+    - agent bash
+    - agent bash llms
+    - agent bash roc
+    - agent grep thinking
+    - agent python thinking
+    - agent bash thinking
+    - agent bash tools
+    - agent bash tools llms
+    - agent bash thinking llms
   Custom:
     - hierarchical
   Graph + Agent:
-    - graph_agent_lightrag
-    - graph_agent_lightrag_llms
+    - graph agent lightrag
+    - graph agent lightrag llms
   Graph + Dense/BM25:
-    - nano_graphrag_comb
-    - lightrag_mix
-    - lightrag_mix_rerank
-    - lightrag_hybrid_comb
+    - nano graphrag comb
+    - lightrag mix
+    - lightrag mix rerank
+    - lightrag hybrid comb
   Agent + Dense/BM25:
-    - agent_dense_bash_thinking_llms
-    - agent_dense_bash_tools
-    - agent_dense_bash_tools_llms
-    - agent_dense_bash_tools_roc
-    - agent_dense_grep_tools_llms
-    - agent_comb_bash_tools
-    - agent_comb_bash_tools_bm25
-    - agent_comb_bash_thinking
-    - agent_comb_bash_thinking_bm25
-    - agent_comb30_bash_thinking_bm25
-    - agent_comb_bash_thinking_plus_bm25
-    - agent_comb_bash_thinking_plus2_bm25
-    - agent_comb_bash_thinking_3calls_bm25
-    - agent_comb_rocsub_bash_thinking_bm25
+    - agent dense bash thinking llms
+    - agent dense bash tools
+    - agent dense bash tools llms
+    - agent dense bash tools roc
+    - agent dense grep tools llms
+    - agent comb bash tools
+    - agent comb bash tools bm25
+    - agent comb bash thinking
+    - agent comb bash thinking bm25
+    - agent comb30 bash thinking bm25
+    - agent comb bash thinking plus bm25
+    - agent comb bash thinking plus2 bm25
+    - agent comb bash thinking 3calls bm25
+    - agent comb rocsub bash thinking bm25
   Other:
-    - longcontext_pre
-    - longcontext_post
-    - longcontext_pre_thinking
-    - longcontext_post_thinking
+    - longcontext pre
+    - longcontext post
+    - longcontext pre thinking
+    - longcontext post thinking
     - nocorpus
   Oracle and custom judge:
     - oracle
-    - oracle_judgeAstra
-    - agent_dense_bash_tools
-    - agent_dense_bash_tools_judgeAstra
-    - agent_dense_bash_tools_judgeFlash
-    - agent_dense_bash_tools_judgeQwen
-    - dense_512_ND
-    - dense_512_ND_llms
-    - agent_bash_llms_ND
-    - agent_bash_roc_ND
+    - oracle judgeAstra
+    - agent dense bash tools
+    - agent dense bash tools judgeAstra
+    - agent dense bash tools judgeFlash
+    - agent dense bash tools judgeQwen
+    - dense 512 ND
+    - dense 512 ND llms
+    - agent bash llms ND
+    - agent bash roc ND

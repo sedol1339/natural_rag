@@ -52,20 +52,20 @@ class DashboardTest(unittest.TestCase):
         path.write_text("CONFIG_DESCRIPTION='Base description'\n")
         (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: default
 judge_suffixes:
-  _judgeAstra: astra
+  " judgeAstra": astra
 descriptions:
   oracle: Reference answer
 """)
-        for config in ("oracle", "oracle_judgeAstra", "plain_judgeAstra", "plain_judgeAstra_extra"):
+        for config in ("oracle", "oracle judgeAstra", "plain judgeAstra", "plain judgeAstra extra"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             runs = summary(results)["runs"]
         self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
             "oracle": ("Reference answer", "default"),
-            "oracle_judgeAstra": ("Reference answer", "astra"),
-            "plain_judgeAstra": ("Base description", "astra"),
-            "plain_judgeAstra_extra": (None, "default"),
+            "oracle judgeAstra": ("Reference answer", "astra"),
+            "plain judgeAstra": ("Base description", "astra"),
+            "plain judgeAstra extra": (None, "default"),
         })
 
     def test_config_groups(self):
@@ -73,14 +73,14 @@ descriptions:
         path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
         path.write_text("""config_groups:
-  Dense: [dense_512, missing, bm25]
+  Dense: [dense 512, missing, bm25]
   Graph: [lightrag, hipporag]
 pareto_excluded_groups: [Graph]
 pareto_group_colors:
   Dense: "#1764cb"
 """)
         expected = {
-            "Dense": ["dense_512", "bm25"],
+            "Dense": ["dense 512", "bm25"],
             "Graph": ["lightrag", "hipporag"],
             "Ungrouped": ["agent_deepseek_4x1_bash", "custom", "dense_new", "llms", "plain", "roc"],
         }
@@ -99,20 +99,20 @@ pareto_group_colors:
         path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
         path.write_text("""config_groups:
-  Dense: [dense_512]
-  Comparison: [dense_512]
+  Dense: [dense 512]
+  Comparison: [dense 512]
 """)
-        for config in ("dense_512", "plain"):
+        for config in ("dense 512", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             snapshot = summary(results)
         self.assertEqual(list(snapshot["config_groups"].items()), [
-            ("Dense", ["dense_512"]),
-            ("Comparison", ["dense_512"]),
+            ("Dense", ["dense 512"]),
+            ("Comparison", ["dense 512"]),
             ("Ungrouped", ["plain"]),
         ])
-        self.assertEqual([run["config"] for run in snapshot["runs"]], ["dense_512", "plain"])
+        self.assertEqual([run["config"] for run in snapshot["runs"]], ["dense 512", "plain"])
 
     def test_verdict_formats_and_missing_original(self):
         full = self.prefix + self.suffix

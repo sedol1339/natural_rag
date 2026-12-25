@@ -79,7 +79,7 @@ requires recorded decision model probabilities. See the
 ## Self-hosted OpenAI-compatible embedding model
 
 Search an existing index with the same embedding model used to build it.
-The [local RAGU config](configs/ragu_local_30k.sh) starts
+The [local RAGU config](configs/ragu%20local%2030k.sh) starts
 `gte-multilingual-base` through the [model proxy](../../AGENTS.md#http-model-proxy-and-logs).
 
 If the embedding service runs separately on port 8002, pass these settings
@@ -141,8 +141,8 @@ of the RAGU fork.
 
 [Visualizing the saved graph](analysis/README.md).
 
-`runs/all_experiments.sh ragu_local_30k Qwen3.6_35B` loads
-[`ragu_local_30k`](configs/ragu_local_30k.sh). `Qwen3.6-35B-A3B` builds
+`runs/all_experiments.sh 'ragu local 30k' 'Qwen 3.6 35B'` loads
+[`ragu local 30k`](configs/ragu%20local%2030k.sh). `Qwen3.6-35B-A3B` builds
 the graph and answers questions. The `local` mode searches the graph
 directly. The embedding model is `gte-multilingual-base`. Both models
 run through vLLM. MTP is enabled for the LLM.

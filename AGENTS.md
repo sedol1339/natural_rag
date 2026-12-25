@@ -67,7 +67,7 @@ queues evaluation separately on the VPS.
 
 For manual indexing and inference, activate `.venv`, configure the proxy and
 build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
-with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh dense_128 Qwen3.6_35B bl_tiny`.
+with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh 'dense 128' 'Qwen 3.6 35B' bl_tiny`.
 Use the config filename without `.sh`. Names can contain internal spaces.
 Quote each config and preset argument, the `CONFIG_NAME` value and each
 `USE_INDEX` entry containing spaces, e.g. `USE_INDEX=("my index:/index")`.
@@ -130,9 +130,9 @@ Define experiment presets in [model_presets.py](natural_rag/model_presets.py).
 Each role maps to a model ID. A partial preset must supply every role enabled
 by the config. Choose the algorithm and generation settings in the config.
 Use a new preset name when changing models so existing results retain their
-meaning. For example, compare `nocorpus` with `Sol6.2` and
-`Astra6.3`. Both runs have an 8,192-token output limit.
-The 4,096-token limit in `agent_bash_llms` applies to each generation step.
+meaning. For example, compare `nocorpus` with `Sol 6.2` and
+`Astra 6.3`. Both runs have an 8,192-token output limit.
+The 4,096-token limit in `agent bash llms` applies to each generation step.
 
 For reference answers use `bash runs/oracle.sh None bl_medium`. The special
 name `None` is reserved for Oracle. The evaluation judge is separate from the
@@ -205,7 +205,7 @@ Keep the stages in [runs/all_experiments.sh](runs/all_experiments.sh) as
 separate commands that can be run manually. Source `runs/common.sh` once.
 The [experiment dashboard](runs/runner/README.md) discovers configs
 automatically. For completed indexes, declare the array on one line, for
-example `USE_INDEX=(dense_512:/index bm25:/bm25 llms:/llms)`. Specify each
+example `USE_INDEX=('dense 512:/index' bm25:/bm25 llms:/llms)`. Specify each
 index's direct owner and use distinct container paths. Set `INDEX_ONLY=1`
 for configs that skip inference and evaluation. See
 [shared indexes](engines/shared/README.md).
@@ -575,8 +575,8 @@ runs/bl_analysis.sh                         # review all remaining questions wit
 ```
 
 The script reads `datasets/bl/` and the `answers/` and `evals/` directories
-from both `agent_bash_roc` and `agent_bash_roc_ND` in
-`generated/bl/Astra6.3/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
+from both `agent bash roc` and `agent bash roc ND` in
+`generated/bl/Astra 6.3/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
 on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
 completed `plain` and `roc` indexes, and the sandbox image
 (`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).

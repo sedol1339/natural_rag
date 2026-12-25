@@ -61,7 +61,7 @@ test("switch presets and submit the selected pair", async t=>{
   const {window} = new JSDOM(source("index.html"), {url:"http://localhost/", runScripts:"outside-only"});
   t.after(()=>window.close());
   window.setTimeout = ()=>{};
-  const presets = ["Qwen3.6_35B", "Astra6.3"];
+  const presets = ["Qwen 3.6 35B", "Astra 6.3"];
   const posts = [];
   window.fetch = async (url, init)=>{
     if(init.body) posts.push(JSON.parse(init.body));

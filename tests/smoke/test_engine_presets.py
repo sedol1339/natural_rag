@@ -67,14 +67,14 @@ class EnginePresetsTest(unittest.TestCase):
                         self.assertIn(f'serve vllm {models["EMBEDDER"]}-FP16', infer)
                     if path.stem == "nocorpus":
                         self.assertIn("--max-completion-tokens 8192", infer)
-                    if path.stem in ("agent_bash_llms", "agent_bash_llms_ND"):
+                    if path.stem in ("agent bash llms", "agent bash llms ND"):
                         self.assertIn("--max-completion-tokens 4096", infer)
 
     def test_merged_configs(self):
         names = {path.stem for path in CONFIGS}
         self.assertEqual(len(names), len(CONFIGS))
         self.assertEqual({name for name in names if name.startswith("nocorpus")}, {"nocorpus"})
-        self.assertTrue({"longcontext_pre", "longcontext_post", "agent_bash_llms"} <= names)
+        self.assertTrue({"longcontext pre", "longcontext post", "agent bash llms"} <= names)
         for name in names:
             self.assertNotRegex(name, "qwen|gpt_|deepseek|subq_")
 

@@ -48,7 +48,7 @@ class IndexModesTest(unittest.TestCase):
             (self.root / name).symlink_to(ROOT / name)
         self.config = self.root / "engines/test/configs/sample.sh"
         self.config.parent.mkdir(parents=True)
-        self.dataset = self.root / "generated/bl_tiny/Qwen3.6_35B"
+        self.dataset = self.root / "generated/bl_tiny/Qwen 3.6 35B"
         self.output = self.dataset / "sample"
         for name in ("plain", "roc"):
             self.config.with_name(name + ".sh").write_text("INDEX_ONLY=1\n")
@@ -57,7 +57,7 @@ class IndexModesTest(unittest.TestCase):
             (index / ".done").touch()
             (index / "manifest.json").write_text("{}")
 
-    def launch(self, settings, *, start="index", checkpoint=False, error=None, preset="Qwen3.6_35B", **env):
+    def launch(self, settings, *, start="index", checkpoint=False, error=None, preset="Qwen 3.6 35B", **env):
         self.config.write_text(f"CONFIG_NAME='{self.config.stem}'\n{settings}\n{LAUNCH}")
         result = subprocess.run(
             ["bash", "-c", 'python() { :; }; source runs/all_experiments.sh "$1" "$2" bl_tiny',
@@ -116,7 +116,7 @@ class IndexModesTest(unittest.TestCase):
 
     def test_shared_checkpoint_and_ownership_guard(self):
         self.launch(INPUTS, checkpoint=True)
-        self.assertEqual((self.output / "use_index.txt").read_text(), "Qwen3.6_35B/plain\nQwen3.6_35B/roc\n")
+        self.assertEqual((self.output / "use_index.txt").read_text(), "Qwen 3.6 35B/plain\nQwen 3.6 35B/roc\n")
         self.launch(DERIVED, error="belongs to another config")
         self.assertFalse((self.root / "containers").exists())
         self.launch(INPUTS, start="infer")
@@ -132,29 +132,29 @@ class IndexModesTest(unittest.TestCase):
         self.assertIn("--continue-on-answer-error", (self.root / "infer-args").read_text().splitlines())
 
     def test_pinned_cross_preset_inputs_survive_local_alternatives(self):
-        other = self.dataset.parent / "Astra6.3"
+        other = self.dataset.parent / "Astra 6.3"
         index = other / "plain/index"
         index.mkdir(parents=True)
         (index / ".done").touch()
         (index / "manifest.json").write_text("{}")
-        inputs = "Astra6.3/plain,Qwen3.6_35B/roc"
+        inputs = "Astra 6.3/plain,Qwen 3.6 35B/roc"
         self.launch(INPUTS, checkpoint=True, RUNNER_INPUTS=inputs)
         self.assertEqual((self.output / "use_index.txt").read_text().splitlines(), inputs.split(","))
         self.launch(INPUTS, start="infer")
-        self.assertIn("Astra6.3/plain/index", (self.root / "containers").read_text())
+        self.assertIn("Astra 6.3/plain/index", (self.root / "containers").read_text())
 
     def test_shared_same_config_skips_build(self):
-        index = self.dataset.parent / "Astra6.3/sample/index"
+        index = self.dataset.parent / "Astra 6.3/sample/index"
         index.mkdir(parents=True)
         (index / ".done").touch()
         (index / "manifest.json").write_text("{}")
         self.launch("USE_INDEXING_LLM=1")
-        self.assertEqual((self.output / "use_index.txt").read_text(), "Astra6.3/sample\n")
+        self.assertEqual((self.output / "use_index.txt").read_text(), "Astra 6.3/sample\n")
         self.assertEqual((self.root / "events").read_text().splitlines(), ["infer", "stop"])
         self.assertFalse((self.output / "index").exists())
         self.assertNotIn(str(index), (self.root / "containers").read_text())
 
     def test_stage_specific_llm_restarts_engine(self):
         self.launch("USE_INDEXING_LLM=1\nUSE_INFERENCE_LLM=1\nRESTART_FOR_INFERENCE=1",
-                    preset="Astra6.3")
+                    preset="Astra 6.3")
         self.assertEqual((self.root / "events").read_text().splitlines(), ["index", "stop", "infer", "stop"])

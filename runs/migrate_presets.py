@@ -9,48 +9,48 @@ from natural_rag.index_sources import manifest_path, owners
 from natural_rag.model_presets import MODEL_PRESETS
 
 PREFIXES = {
-    "agent_gpt_6_3_astra_": ("Astra6.3", "agent_"),
-    "agent_gpt_6_2_sol_": ("Sol6.2", "agent_"),
-    "agent_deepseek_4.1_": ("DeepSeek4.1Flash", "agent_"),
-    "agent_qwen3_5_9b_": ("Qwen3.5_9B", "agent_"),
-    "agent_qwen4_": ("Qwen4_35B", "agent_"),
-    "longcontext_qwen4_": ("Qwen4_35B", "longcontext_"),
-    "longcontext_subq_": ("SubQSavant1.5", "longcontext_"),
+    "agent_gpt_6_3_astra_": ("Astra 6.3", "agent_"),
+    "agent_gpt_6_2_sol_": ("Sol 6.2", "agent_"),
+    "agent_deepseek_4.1_": ("DeepSeek 4.1 Flash", "agent_"),
+    "agent_qwen3_5_9b_": ("Qwen 3.5 9B", "agent_"),
+    "agent_qwen4_": ("Qwen 4 35B", "agent_"),
+    "longcontext_qwen4_": ("Qwen 4 35B", "longcontext_"),
+    "longcontext_subq_": ("SubQ Savant 1.5", "longcontext_"),
 }
 NOCORPUS = {
-    "claude_opus_5_5": "ClaudeOpus5.5",
-    "claude_opus_5_6": "ClaudeOpus5.6",
-    "gpt_6_2_sol": "Sol6.2",
-    "gpt_6_3_astra": "Astra6.3",
-    "gpt_6_luna": "Luna6",
-    "gemini_4_carbon": "Gemini4Carbon",
-    "kimi_k3_1_pro": "KimiK3.1Pro",
+    "claude_opus_5_5": "Claude Opus 5.5",
+    "claude_opus_5_6": "Claude Opus 5.6",
+    "gpt_6_2_sol": "Sol 6.2",
+    "gpt_6_3_astra": "Astra 6.3",
+    "gpt_6_luna": "Luna 6",
+    "gemini_4_carbon": "Gemini 4 Carbon",
+    "kimi_k3_1_pro": "Kimi K3.1 Pro",
 }
 
 
 def destination(name):
     if name in {"oracle", "oracle_JudgeAstra", "oracle_judgeAstra"}:
-        return Path("None", name.replace("_Judge", "_judge"))
+        return Path("None", name.replace("_Judge", "_judge").replace("_", " "))
     if name.startswith("nocorpus_"):
         return Path(NOCORPUS[name.removeprefix("nocorpus_")], "nocorpus")
     for prefix, (preset, replacement) in PREFIXES.items():
         if name.startswith(prefix):
-            return Path(preset, replacement + name.removeprefix(prefix))
-    return Path("Qwen3.6_35B", name)
+            return Path(preset, (replacement + name.removeprefix(prefix)).replace("_", " "))
+    return Path("Qwen 3.6 35B", name.replace("_", " "))
 
 
 def plan(dataset):
     if dataset.is_symlink():
         raise ValueError(f"Expected a local dataset directory: {dataset}")
     configs = {f.stem for f in Path("engines").glob("*/configs/*.sh")}
-    configs.update({"nano_graphrag_global", "oracle", "oracle_judgeAstra"})
+    configs.update({"nano graphrag global", "oracle", "oracle judgeAstra"})
     moves = {}
     edits = {}
     for run in sorted(dataset.iterdir()):
         if run.name == ".runner-incoming":
             continue
         target = dataset / destination(run.name)
-        config = target.name.split("_judge")[0]
+        config = target.name.split(" judge")[0]
         if (run.is_symlink() or not run.is_dir() or config not in configs
                 or target.parent.name not in {*MODEL_PRESETS, "None"}
                 or target in moves.values() or os.path.lexists(target.parent)):

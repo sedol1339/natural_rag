@@ -30,9 +30,9 @@ class MigrationTest(unittest.TestCase):
         self.assertTrue(self.run_dir.exists())
         apply(moves, edits)
         self.assertTrue((self.root / ".runner-incoming").is_dir())
-        self.assertTrue((self.root / "None/oracle_judgeAstra").is_dir())
-        run = self.root / "Qwen4_35B/longcontext_pre"
-        owner = "Qwen3.6_35B/plain"
+        self.assertTrue((self.root / "None/oracle judgeAstra").is_dir())
+        run = self.root / "Qwen 4 35B/longcontext pre"
+        owner = "Qwen 3.6 35B/plain"
         self.assertEqual(owners(run), [owner])
         data = json.loads((run / "answers/run.json").read_text())
         for record in (data, data["targeted_refresh"]):

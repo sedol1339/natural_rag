@@ -162,7 +162,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  const runId = 'Qwen3.6_35B/dense_512'
+  const runId = 'Qwen 3.6 35B/dense 512'
   const encoded = encodeURIComponent(runId)
   let summary, selectedTTFT
   const { window, requests, find } = mount('../static', '#/results?config=' + encoded + '&question=33',
@@ -220,9 +220,9 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.match(find('dialog .engine-log').textContent, /index started/)
   find('dialog button').click()
   await wait(20)
-  window.location.hash = '#/results?config=None%2Foracle_judgeAstra&question=33'
+  window.location.hash = '#/results?config=None%2Foracle%20judgeAstra&question=33'
   for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
-  const oracleScore = runs.get('None/oracle_judgeAstra').cells[33].score
+  const oracleScore = runs.get('None/oracle judgeAstra').cells[33].score
   assert.equal(find('[aria-current=true]').textContent.trim(), oracleScore.actual + '/' + oracleScore.maximum)
   assert.ok(find('.rules tbody tr'))
   find('[data-stage=evaluation]').click()
@@ -235,7 +235,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   find('dialog[open] button').click()
   await wait(10)
   assert.deepEqual(requests.slice(-2), ['evaluation.json', 'evaluation/1.json']
-    .map(file => 'api/runs/None%2Foracle_judgeAstra/33/' + file))
+    .map(file => 'api/runs/None%2Foracle%20judgeAstra/33/' + file))
   window.close()
 })
 

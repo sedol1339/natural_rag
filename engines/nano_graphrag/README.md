@@ -5,7 +5,7 @@
 In the env file, set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL`,
 `EMBED_MODEL`, and `EMBEDDING_DIM`. Set `EMBED_BASE_URL` for a separate
 embedding endpoint. The provider endpoints must be reachable from the container.
-The `nano_graphrag` config enables `--vllm-embedding-truncation`, so vLLM
+The `nano graphrag` config enables `--vllm-embedding-truncation`, so vLLM
 truncates long embedding inputs from the right to the model's context limit.
 Start the server with an empty index directory from the repository root.
 
@@ -61,8 +61,8 @@ NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
 
 ## Inference with combined retrieval
 
-The `nano_graphrag_comb` config uses existing `plain`, `dense_512`,
-`bm25`, and `nano_graphrag` indexes for the same dataset. Dense and BM25
+The `nano graphrag comb` config uses existing `plain`, `dense 512`,
+`bm25`, and `nano graphrag` indexes for the same dataset. Dense and BM25
 search with RRF return up to 30 candidates, and Qwen3-Reranker-0.6B selects
 10 passages. The passages are added to the LLM user prompt alongside the
 original question. NanoGraphRAG searches in its default `local` mode or
@@ -70,7 +70,7 @@ the mode explicitly specified in `query_mode`. The response stores the
 passages in `extra.context`.
 
 ```bash
-runs/all_experiments.sh nano_graphrag_comb Qwen3.6_35B bl_medium
+runs/all_experiments.sh 'nano graphrag comb' 'Qwen 3.6 35B' bl_medium
 ```
 
 ## Visualizing the experiment graph
@@ -87,7 +87,7 @@ and Graphviz.
 ```bash
 sudo apt-get install graphviz
 engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/Qwen3.6_35B/nano_graphrag/index
+  --index-dir 'generated/bl_medium/Qwen 3.6 35B/nano graphrag/index'
 ```
 
 The result is saved as `graph.svg` next to `index/`. Use `--output` to

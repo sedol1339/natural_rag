@@ -18,7 +18,7 @@ class BlAnalysisTest(unittest.TestCase):
                 "  metadata: {comment: note}\n  eval_rules: {rubrics: {'0': {score: 1}}}\n"
             )
             run = Path(tmp) / "run"
-            for folder, cmd in [(run, "rg foo docs"), (Path(tmp) / "run_ND", "rg bar docs")]:
+            for folder, cmd in [(run, "rg foo docs"), (Path(tmp) / "run ND", "rg bar docs")]:
                 (folder / "answers").mkdir(parents=True)
                 (folder / "evals").mkdir()
                 call = {"function": {"name": "bash", "arguments": json.dumps({"command": cmd})}}

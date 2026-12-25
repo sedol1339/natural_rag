@@ -1,7 +1,7 @@
 # Graph agent
 
-The `graph_agent_lightrag` config uses an existing `lightrag_hybrid` index
-for the dataset. The `graph_agent_lightrag_llms` config also mounts the
+The `graph agent lightrag` config uses an existing `lightrag hybrid` index
+for the dataset. The `graph agent lightrag llms` config also mounts the
 `llms` index through `--guide-dir` and passes `llms.txt` to the agent
 before the question. Both configs use LightRAG tools to find nodes and
 edges, read nodes, and retrieve source chunks. `graph_read_node` returns the
@@ -27,6 +27,6 @@ Once the required indexes are ready, run these commands from the repository root
 
 ```bash
 bash runs/runner/build.sh graph_agent
-bash runs/all_experiments.sh graph_agent_lightrag Qwen3.6_35B bl_medium
-bash runs/all_experiments.sh graph_agent_lightrag_llms Qwen3.6_35B bl_medium
+bash runs/all_experiments.sh 'graph agent lightrag' 'Qwen 3.6 35B' bl_medium
+bash runs/all_experiments.sh 'graph agent lightrag llms' 'Qwen 3.6 35B' bl_medium
 ```

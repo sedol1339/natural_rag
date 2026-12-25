@@ -5,7 +5,7 @@ message if the file exists, and the question as the user
 message. The model answers without documents or tools. For cloud models, the request omits
 `tools` and explicitly disables the [OpenRouter web plugin](https://openrouter.ai/docs/guides/features/plugins/overview).
 The preset supplies the inference model. The same 8,192-token output limit
-applies to local and cloud models. This example uses `Sol6.2`.
+applies to local and cloud models. This example uses `Sol 6.2`.
 
 The `index` stage saves a manifest with the agent description and corpus
 fingerprint for the standard check in `infer`. It skips storing and indexing
@@ -29,7 +29,7 @@ source runs/common.sh
 DATASET_NAME=bl_tiny
 config=engines/nocorpus/configs/nocorpus.sh
 source "$config"
-load_model_preset Sol6.2 "$config"
+load_model_preset 'Sol 6.2' "$config"
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag index --dataset "$DATASET_NAME"
@@ -38,4 +38,4 @@ python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" \
 stop_rest_api
 ```
 
-For indexing and inference, run `runs/all_experiments.sh nocorpus Sol6.2`.
+For indexing and inference, run `runs/all_experiments.sh nocorpus 'Sol 6.2'`.

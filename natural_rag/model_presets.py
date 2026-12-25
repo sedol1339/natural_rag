@@ -19,18 +19,18 @@ def _preset(inference: str, indexing: str = "Qwen3.6-35B-A3B") -> dict[str, str]
 
 # These are API model IDs. The engine selects serving options such as thinking.
 MODEL_PRESETS = {
-    "Qwen3.6_35B": _preset("Qwen3.6-35B-A3B"),
-    "Qwen4_35B": _preset("Qwen4-35B-A3B", indexing="Qwen4-35B-A3B"),
-    "Astra6.3": _preset("openai/gpt-6.3-astra"),
-    "Sol6.2": _preset("openai/gpt-6.2-sol"),
-    "Luna6": _preset("openai/gpt-6-luna"),
-    "ClaudeOpus5.5": _preset("anthropic/claude-opus-5.5"),
-    "ClaudeOpus5.6": _preset("anthropic/claude-opus-5.6"),
-    "Gemini4Carbon": _preset("google/gemini-4-carbon"),
-    "KimiK3.1Pro": _preset("moonshotai/kimi-k3.1-pro"),
-    "DeepSeek4.1Flash": _preset("deepseek/deepseek-v4.1-flash-1017"),
-    "Qwen3.5_9B": _preset("qwen/qwen3.5-9b"),
-    "SubQSavant1.5": _preset("subquadratic/subq-savant-1.5"),
+    "Qwen 3.6 35B": _preset("Qwen3.6-35B-A3B"),
+    "Qwen 4 35B": _preset("Qwen4-35B-A3B", indexing="Qwen4-35B-A3B"),
+    "Astra 6.3": _preset("openai/gpt-6.3-astra"),
+    "Sol 6.2": _preset("openai/gpt-6.2-sol"),
+    "Luna 6": _preset("openai/gpt-6-luna"),
+    "Claude Opus 5.5": _preset("anthropic/claude-opus-5.5"),
+    "Claude Opus 5.6": _preset("anthropic/claude-opus-5.6"),
+    "Gemini 4 Carbon": _preset("google/gemini-4-carbon"),
+    "Kimi K3.1 Pro": _preset("moonshotai/kimi-k3.1-pro"),
+    "DeepSeek 4.1 Flash": _preset("deepseek/deepseek-v4.1-flash-1017"),
+    "Qwen 3.5 9B": _preset("qwen/qwen3.5-9b"),
+    "SubQ Savant 1.5": _preset("subquadratic/subq-savant-1.5"),
 }
 
 

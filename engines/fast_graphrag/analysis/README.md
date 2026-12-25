@@ -17,7 +17,7 @@ environment with igraph for the script.
 ```bash
 sudo apt-get install graphviz
 uv run --no-project --with igraph==0.11.9 python engines/fast_graphrag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/Qwen3.6_35B/fast_graphrag/index
+  --index-dir 'generated/bl_medium/Qwen 3.6 35B/fast graphrag/index'
 ```
 
 By default, the script saves the result as `graph.svg` next to `index/`.
