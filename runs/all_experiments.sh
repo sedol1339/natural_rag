@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# From the repository root: runs/all_experiments.sh 'dense 512' 'Qwen 3.6 35B' [bl_medium]
+# From the repository root: runs/all_experiments.sh 'dense' 'Qwen 3.6 35B' [bl_medium]
 set -euo pipefail
 
-if (( $# < 2 || $# > 3 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*(\ +[a-zA-Z0-9_.-]+)*$ ]]; then
+if (( $# < 2 || $# > 3 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(\ +[a-zA-Z0-9_.+-]+)*$ ]]; then
   echo 'Usage: runs/all_experiments.sh CONFIG MODEL_PRESET [DATASET]' >&2
   exit 2
 fi
@@ -33,7 +33,7 @@ load_model_preset "$2" "${configs[0]}"
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
 infer_args=()
 case ${configs[0]} in
-  engines/shared/configs/agent[_\ ]*|engines/shared/configs/longcontext[_\ ]*|engines/graph_agent/configs/*) infer_args=(--answer-timeout 2400) ;;
+  engines/shared/configs/agent[BGP]*|engines/shared/configs/longcontext[_\ ]*|engines/graph_agent/configs/*) infer_args=(--answer-timeout 2400) ;;
   engines/nocorpus/*) infer_args=(--answer-timeout 300) ;;
 esac
 infer_args+=("${INFER_ARGS[@]}")

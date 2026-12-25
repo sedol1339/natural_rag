@@ -51,4 +51,4 @@ def merge_rocsub(source, originals, paths, manifest):
             name = f"autosummary_{number}_{base}"
         used.add(name)
         metadata.update(rocsub_path=original, text_path=name)
-    return _combine(originals, summaries, manifest, rocsub=source_manifest["index_id"]), guide
+    return _combine(originals, summaries, manifest, **{"roc+": source_manifest["index_id"]}), guide

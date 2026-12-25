@@ -428,11 +428,11 @@ class RunnerTest(unittest.TestCase):
             jobs = list(pool.map(lambda h: self.queue.claim(h), ("a", "b")))
         self.assertEqual(jobs.count(None), 1)
         first = next(filter(None, jobs))
-        self.submit("dense 512")
+        self.submit("dense")
         restarted = Queue(self.queue.state, self.queue.generated)
         self.assertEqual(restarted.current(first["host"]), first)
         restarted.update(first, status="failed", stage="copy")
-        self.assertEqual(restarted.claim(first["host"])["config"], key("dense 512"))
+        self.assertEqual(restarted.claim(first["host"])["config"], key("dense"))
         restarted.retry_copy(first["id"])
         self.assertEqual(restarted.history()[1]["stage"], "copy")
 
@@ -548,13 +548,13 @@ class RunnerTest(unittest.TestCase):
 
     def test_judge_runs_independently_and_can_retry(self):
         self.submit()
-        self.submit("dense 512")
+        self.submit("dense")
         first = self.queue.claim("gpu")
         complete(self.base)
         (self.base / "evals/haiku_5_5/.done").unlink()
         self.queue.enqueue_evaluation(first)
         self.assertIsNone(self.queue.current("gpu"))
-        self.assertEqual(self.queue.claim("gpu")["config"], key("dense 512"))
+        self.assertEqual(self.queue.claim("gpu")["config"], key("dense"))
         judge = self.queue.claim("VPS")
         self.assertEqual(judge["gpu_host"], "gpu")
         self.assertEqual(judge["id"], first["id"])
@@ -615,7 +615,7 @@ class RunnerTest(unittest.TestCase):
         old = self.shared_run("old_config")
         chained = self.shared_run("chained", base="old_config")
         other = self.shared_run(dataset="bl_medium")
-        unrelated = self.base.parent / "dense 512"
+        unrelated = self.base.parent / "dense"
         complete(unrelated)
         def state():
             return self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json["configs"]
@@ -653,7 +653,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_busy_actual_link_blocks_delete_and_repeat_in_both_directions(self):
         complete(self.base)
-        linked = self.shared_run("dense 512")  # no USE_INDEX in the current config
+        linked = self.shared_run("dense")  # no USE_INDEX in the current config
         self.submit(linked.name, confirmed=True)
         for status in ("queued", "running"):
             if status == "running":
@@ -721,7 +721,7 @@ class RunnerTest(unittest.TestCase):
             self.queue.retry_copy(job["id"])
 
     def test_worker_continues_after_failure(self):
-        self.submit("dense 512")
+        self.submit("dense")
         self.submit("bm25")
         calls = []
 
@@ -735,18 +735,18 @@ class RunnerTest(unittest.TestCase):
         with patch("runs.runner.worker.Remote") as remote, patch("runs.runner.worker.run", run), self.assertLogs():
             remote.return_value.inventory.return_value = {}
             workers.loop("a")
-        self.assertEqual(calls, [key("dense 512"), key("bm25")])
+        self.assertEqual(calls, [key("dense"), key("bm25")])
         self.assertEqual([j["status"] for j in self.queue.history()], ["done", "failed"])
 
     def test_multi_index_requires_all_owners_but_no_answers(self):
-        name = "dense 512 bm25 rerank llms"
+        name = "dense bm25 rerank llms"
         ready = {}
-        for owner in ("dense 512", "bm25", "llms"):
+        for owner in ("dense", "bm25", "llms"):
             with self.assertRaises(Conflict):
                 self.submit(name)
             directory = self.base.parent / owner
             index = directory / "index"
-            manifest = index / "index" if owner == "dense 512" else index
+            manifest = index / "index" if owner == "dense" else index
             manifest.mkdir(parents=True)
             (index / ".done").touch()
             (manifest / "manifest.json").write_text(owner)
@@ -754,7 +754,7 @@ class RunnerTest(unittest.TestCase):
         self.submit(name)
         job = self.queue.claim("gpu")
         remote = Remote("gpu", {"SSH_USER": "oleg", "SSH_KEY": "key"})
-        inventory = {"bl_tiny/" + key("dense 512"): ready["bl_tiny/" + key("dense 512")], "bl_tiny/" + key("bm25"): "old"}
+        inventory = {"bl_tiny/" + key("dense"): ready["bl_tiny/" + key("dense")], "bl_tiny/" + key("bm25"): "old"}
         staging = self.queue.state / "inputs"
         staging.mkdir()
 
@@ -775,13 +775,13 @@ class RunnerTest(unittest.TestCase):
             transfer.assert_called_once()
             (self.base / "index/manifest.json").write_text("bm25")
         self.assertEqual(job["config"], key(name))
-        for owner in ("dense 512", "bm25", "llms"):
+        for owner in ("dense", "bm25", "llms"):
             with self.assertRaises(Conflict):
                 self.submit(owner, confirmed=True)
         incoming = self.queue.state / "staging"
         incoming.mkdir()
         (incoming / ".runner-id").write_text(job["token"])
-        (incoming / "use_index.txt").write_text("".join(key(n) + "\n" for n in ("dense 512", "bm25", "llms")))
+        (incoming / "use_index.txt").write_text("".join(key(n) + "\n" for n in ("dense", "bm25", "llms")))
         dest = self.base.parent / name
         publish(incoming, dest, job, index_only=True)
         self.assertEqual(flags(dest), [True, False, False])
@@ -816,9 +816,9 @@ class RunnerTest(unittest.TestCase):
         self.submit("bm25 rerank")
         with self.assertRaises(Conflict):
             self.submit(confirmed=True)
-        self.submit("dense 512")
+        self.submit("dense")
         job = self.queue.claim("a")
-        self.assertEqual(self.queue.claim("b")["config"], key("dense 512"))
+        self.assertEqual(self.queue.claim("b")["config"], key("dense"))
         self.assertEqual(job["config"], key("bm25 rerank"))
         incoming = self.queue.state / "staging"
         complete(incoming)
@@ -1003,7 +1003,7 @@ class PresetQueueTest(unittest.TestCase):
     def test_preset_required_and_independent_jobs(self):
         def post(**extra):
             return self.client.post("/api/jobs", headers=self.headers,
-                                    json=dict(dataset="bl_tiny", config="dense 512", **extra))
+                                    json=dict(dataset="bl_tiny", config="dense", **extra))
         self.assertEqual(post().status_code, 400)
         self.assertEqual(post(preset="../bad").status_code, 400)
         for preset in [PRESET, "Astra 6.3"]:
@@ -1033,11 +1033,11 @@ class PresetQueueTest(unittest.TestCase):
         self.assertFalse((dest / "answers").exists())
 
     def test_mixed_owners_and_reported_missing_inputs(self):
-        complete(self.root / key("dense 512"))
+        complete(self.root / key("dense"))
         complete(self.root / "Astra 6.3/bm25")
         url = "/api/state?dataset=bl_tiny&preset=Qwen 4 35B"
         state = self.client.get(url, headers=self.headers).json
         self.assertIn(state["preset"], state["presets"])
-        info = state["configs"]["dense 512 bm25 rerank llms"]
+        info = state["configs"]["dense bm25 rerank llms"]
         self.assertEqual(info["missing_inputs"], ["Qwen 4 35B/llms"])
-        self.assertEqual(info["base"].split(",")[:2], [key("dense 512"), "Astra 6.3/bm25"])
+        self.assertEqual(info["base"].split(",")[:2], [key("dense"), "Astra 6.3/bm25"])

@@ -90,8 +90,8 @@ runs/all_experiments.sh 'lightrag hybrid llms' 'Qwen 3.6 35B' bl_medium
 
 ## Inference with combined retrieval
 
-The `lightrag hybrid comb` config uses four existing indexes for the same
-dataset (`plain`, `dense 512`, `bm25`, and `lightrag hybrid`). Dense and
+The `lightrag hybrid dense+` config uses four existing indexes for the same
+dataset (`plain`, `dense`, `bm25`, and `lightrag hybrid`). Dense and
 BM25 search with RRF run on the original question, and Qwen3-Reranker-0.6B
 ranks up to 30 candidates. The top 10 passages, with paths from the plain
 index, are added to `QueryParam.user_prompt` alongside the corpus description.
@@ -99,7 +99,7 @@ LightRAG performs its own search in hybrid mode and generates an answer.
 The response stores the passages in `extra.context`.
 
 ```bash
-runs/all_experiments.sh 'lightrag hybrid comb' 'Qwen 3.6 35B' bl_medium
+runs/all_experiments.sh 'lightrag hybrid dense+' 'Qwen 3.6 35B' bl_medium
 ```
 
 ## Indexing with ROC

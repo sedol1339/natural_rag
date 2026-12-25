@@ -28,6 +28,19 @@ NOCORPUS = {
 }
 
 
+def pipeline_name(legacy):
+    parts = legacy.split("_")
+    if parts[:2] == ["dense", "512"]:
+        parts.pop(1)
+    if parts[0] == "agent":
+        for tool in ("bash", "grep", "python"):
+            if tool in parts:
+                parts.remove(tool)
+                parts[0] += tool[0].upper()
+                break
+    return " ".join(parts).replace("rocsub", "roc+").replace("comb", "dense+")
+
+
 def destination(name):
     if name in {"oracle", "oracle_JudgeAstra", "oracle_judgeAstra"}:
         return Path("None", name.replace("_Judge", "_judge").replace("_", " "))
@@ -35,8 +48,8 @@ def destination(name):
         return Path(NOCORPUS[name.removeprefix("nocorpus_")], "nocorpus")
     for prefix, (preset, replacement) in PREFIXES.items():
         if name.startswith(prefix):
-            return Path(preset, (replacement + name.removeprefix(prefix)).replace("_", " "))
-    return Path("Qwen 3.6 35B", name.replace("_", " "))
+            return Path(preset, pipeline_name(replacement + name.removeprefix(prefix)))
+    return Path("Qwen 3.6 35B", pipeline_name(name))
 
 
 def plan(dataset):

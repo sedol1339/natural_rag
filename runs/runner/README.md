@@ -105,7 +105,7 @@ Before a run, the runner copies indexes from the VPS to the idle A100 if
 they are missing on the A100 or their manifests differ. It reuses completed
 indexes with matching manifests. Define the array on one line in the config,
 for example
-`USE_INDEX=('dense 512:/index' bm25:/bm25 llms:/llms)`.
+`USE_INDEX=('dense:/index' bm25:/bm25 llms:/llms)`.
 A blue dot in the **Index** column means at least one index is unavailable.
 Hover over it to see which indexes are missing. A blue check mark means all
 shared indexes for inference are ready. See [shared indexes](../../engines/shared/README.md).
@@ -115,8 +115,8 @@ shared indexes for inference are ready. See [shared indexes](../../engines/share
 Manual runs take the same two choices. The dataset is optional.
 
 ```bash
-runs/all_experiments.sh 'dense 512' 'Qwen 3.6 35B' bl_tiny
-runs/all_experiments.sh 'dense 512' 'Astra 6.3' bl_tiny
+runs/all_experiments.sh 'dense' 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'dense' 'Astra 6.3' bl_tiny
 ```
 
 The second run can reuse the first vector index. Only the embedder matters

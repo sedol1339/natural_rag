@@ -68,7 +68,7 @@ queues evaluation separately on the VPS.
 For manual indexing and inference, activate `.venv`, configure the proxy and
 build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
 with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh 'dense 128' 'Qwen 3.6 35B' bl_tiny`.
-Use the config filename without `.sh`. Names can contain internal spaces.
+Use the config filename without `.sh`. Names can contain internal spaces and plus signs.
 Quote each config and preset argument, the `CONFIG_NAME` value and each
 `USE_INDEX` entry containing spaces, e.g. `USE_INDEX=("my index:/index")`.
 The dataset defaults to `DATASET_NAME`
@@ -133,7 +133,7 @@ selectable. Choose the algorithm and generation settings in the config.
 Use a new preset name when changing models so existing results retain their
 meaning. For example, compare `nocorpus` with `Sol 6.2` and
 `Astra 6.3`. Both runs have an 8,192-token output limit.
-The 4,096-token limit in `agent bash llms` applies to each generation step.
+The 4,096-token limit in `agentB llms` applies to each generation step.
 
 For reference answers use `bash runs/oracle.sh None bl_medium`. The special
 name `None` is reserved for Oracle. The evaluation judge is separate from the
@@ -143,7 +143,7 @@ five pipeline roles.
 
 When renaming a config, update links, names, commands and result paths in
 the root [README.md](README.md) and any affected engine or dashboard READMEs.
-Encode spaces as `%20` in link targets and quote names in shell commands.
+Encode spaces as `%20` and plus signs as `%2B` in link targets and quote names in shell commands.
 
 First read the [experiment script](runs/all_experiments.sh) and the
 [shared functions](runs/common.sh). Check flags, variable names, and container
@@ -210,7 +210,7 @@ Keep the stages in [runs/all_experiments.sh](runs/all_experiments.sh) as
 separate commands that can be run manually. Source `runs/common.sh` once.
 The [experiment dashboard](runs/runner/README.md) discovers configs
 automatically. For completed indexes, declare the array on one line, for
-example `USE_INDEX=('dense 512:/index' bm25:/bm25 llms:/llms)`. Specify each
+example `USE_INDEX=('dense:/index' bm25:/bm25 llms:/llms)`. Specify each
 index's direct owner and use distinct container paths. Set `INDEX_ONLY=1`
 for configs that skip inference and evaluation. See
 [shared indexes](engines/shared/README.md).
@@ -591,7 +591,7 @@ runs/bl_analysis.sh                         # review all remaining questions wit
 ```
 
 The script reads `datasets/bl/` and the `answers/` and `evals/<default_judge>/` directories
-from both `agent bash roc` and `agent bash roc ND` in
+from both `agentB roc` and `agentB roc ND` in
 `generated/bl/Astra 6.3/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
 on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
 completed `plain` and `roc` indexes, and the sandbox image

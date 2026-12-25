@@ -45,13 +45,13 @@ PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover
 |---|---|---|
 | plain | Original UTF-8 files in docs/ and catalog.jsonl | Indexing only |
 | bm25 | passages.sqlite3 with FTS5 over chunks | BM25 |
-| dense 128, dense 256, dense 512, dense 1024 | Chunks and vectors for the specified window size | Dense |
-| dense 512 roc rerank | Chunks and vectors for original documents and ROC summaries | Dense and reranking |
-| dense 512 bm25 roc rerank | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 10 |
-| dense 512 bm25 roc rerank top30 | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 30 |
+| dense 128, dense 256, dense, dense 1024 | Chunks and vectors for the specified window size (512 tokens for `dense`) | Dense |
+| dense roc rerank | Chunks and vectors for original documents and ROC summaries | Dense and reranking |
+| dense bm25 roc rerank | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 10 |
+| dense bm25 roc rerank top30 | Chunks, vectors, and FTS5 for original documents and ROC summaries | Dense + BM25, reranking, top 30 |
 | llms | llms.txt | Indexing only |
 | roc | llms.txt, docs/autosummary_*.txt, and a summary catalog | Indexing only |
-| [rocsub](agent.md#rocsub) | llms.txt and final documents from Kimi K3 with local Qwen subagents | Indexing only |
+| [roc+](agent.md#rocsub) | llms.txt and final documents from Kimi K3 with local Qwen subagents | Indexing only |
 
 All indexes also contain a manifest and a completion marker. Dense stores
 its manifest at `index/index/manifest.json`, and the others use
@@ -75,38 +75,38 @@ the project environment with the models configured. For the first two
 configs, `RUNNER_INDEX_ONLY=1` skips answer generation.
 
 ```bash
-RUNNER_INDEX_ONLY=1 runs/all_experiments.sh 'dense 512' 'Qwen 3.6 35B' bl_tiny
+RUNNER_INDEX_ONLY=1 runs/all_experiments.sh 'dense' 'Qwen 3.6 35B' bl_tiny
 RUNNER_INDEX_ONLY=1 runs/all_experiments.sh bm25 'Qwen 3.6 35B' bl_tiny
 runs/all_experiments.sh llms 'Qwen 3.6 35B' bl_tiny
-runs/all_experiments.sh 'dense 512 bm25 rerank llms' 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'dense bm25 rerank llms' 'Qwen 3.6 35B' bl_tiny
 ```
 
-The [last config](configs/dense%20512%20bm25%20rerank%20llms.sh) defines
-`USE_INDEX=('dense 512:/index' bm25:/bm25 llms:/llms)`. Each pair specifies
+The [last config](configs/dense%20bm25%20rerank%20llms.sh) defines
+`USE_INDEX=('dense:/index' bm25:/bm25 llms:/llms)`. Each pair specifies
 the owner's name and an absolute container path. List each direct owner
 once on a single line. The runner checks that each index is ready and
 mounts the directories read-only. The three resolved owners are saved in declaration
 order, one `preset/config` per line, in
-`generated/bl_tiny/Qwen 3.6 35B/dense 512 bm25 rerank llms/use_index.txt`. Logs and
+`generated/bl_tiny/Qwen 3.6 35B/dense bm25 rerank llms/use_index.txt`. Logs and
 timings stay with the owners. Answers record all index IDs in `answers/run.json`.
 
-`bm25 rerank` uses `bm25`. The `dense 512 *` variants without ROC use
-`dense 512` and mount `bm25` and `llms` as indicated by their names.
+`bm25 rerank` uses `bm25`. The reranking and ND variants of `dense` without ROC use
+`dense` and mount `bm25` and `llms` as indicated by their names.
 ND variants omit the dataset description from the answer prompt and keep
 the same guide. Agents use `plain`, and Dense variants also mount
-`dense 512`. Variants with a guide read `llms`, and the ROC variant gets
+`dense`. Variants with a guide read `llms`, and the ROC variant gets
 the guide and summaries from `roc`. For these agents, vectors cover the
 original documents only.
 
-`bm25 rocsub` and `dense 512 rocsub` use the existing
-`agent comb rocsub bash thinking bm25` index over the original documents
+`bm25 roc+` and `dense roc+` use the existing
+`agentB dense+ roc+ thinking bm25` index over the original documents
 and ROCsub reference material. The first selects up to ten fragments by
 BM25 score, and the second by vector similarity. Both pass the fragments
 directly to the model, without reranking or `llms.txt`.
 
 ## Building an index from existing indexes
 
-[`dense 512 roc rerank`](configs/dense%20512%20roc%20rerank.sh) sets the
+[`dense roc rerank`](configs/dense%20roc%20rerank.sh) sets the
 following variables.
 
 ```bash
@@ -120,7 +120,7 @@ run only the last command. Building `roc` uses OpenRouter.
 ```bash
 runs/all_experiments.sh plain 'Qwen 3.6 35B' bl_tiny
 runs/all_experiments.sh roc 'Qwen 3.6 35B' bl_tiny
-runs/all_experiments.sh 'dense 512 roc rerank' 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'dense roc rerank' 'Qwen 3.6 35B' bl_tiny
 ```
 
 The runner mounts source indexes read-only during the build. The container

@@ -1,8 +1,8 @@
 # Agent over the source corpus
 
 The `engines/shared/serve.py` engine implements Chat Completions with
-function calling. The `agent bash thinking`, `agent grep thinking`, and
-`agent python thinking` configs run `Qwen3.6-35B-A3B` through vLLM with
+function calling. The `agentB thinking`, `agentG thinking`, and
+`agentP thinking` configs run `Qwen3.6-35B-A3B` through vLLM with
 the `Qwen3.6-35B-A3B-BF16-thinking` preset, MTP, thinking enabled, and
 support for `tool_choice=auto`. Set `MODELS_DIR` to the local checkpoint
 directory. Override the Qwen weights directory with `LLM_MODEL_PATH` or
@@ -29,7 +29,7 @@ export MODELS_DIR=/mnt/rag-data/models
 runs/all_experiments.sh plain 'Qwen 3.6 35B' bl_tiny
 source runs/common.sh
 DATASET_NAME=bl_tiny
-config='engines/shared/configs/agent bash thinking.sh'
+config='engines/shared/configs/agentB thinking.sh'
 source "$config"
 load_model_preset 'Qwen 3.6 35B' "$config"
 source runs/set_paths.sh
@@ -39,49 +39,49 @@ stop_rest_api
 ```
 
 For a full evaluation, omit `--limit-questions`. To start inference, run
-`runs/all_experiments.sh 'agent bash thinking' 'Qwen 3.6 35B'`. When running manually, call
+`runs/all_experiments.sh 'agentB thinking' 'Qwen 3.6 35B'`. When running manually, call
 `stop_rest_api` even if the client returns an error.
 
 | Config | Tools and model settings |
 |---|---|
-| agent grep thinking | grep (rg regular expressions), read_file, list_files |
-| agent bash thinking | Bash with rg, grep, sed, awk, jq, and standard utilities |
-| agent bash tools | Bash, Qwen with thinking disabled, mandatory first tool call |
-| agent dense bash tools | Same as agent bash tools, with the top ten Dense chunks before the first Bash call |
-| agent comb bash thinking bm25 | Dense + BM25 with reranking, Bash and search, thinking enabled, tool_choice=auto |
-| agent comb bash thinking 3calls bm25 | Same retrieval, with at least three tool calls before answering (`--min-calls 3`). The inference CLI records per-question HTTP 5xx failures as empty answers and continues. |
-| agent comb30 bash thinking bm25 | Same as agent comb bash thinking bm25, with 100 candidates per retriever and 30 chunks after reranking |
-| [agent comb rocsub bash thinking bm25](configs/agent%20comb%20rocsub%20bash%20thinking%20bm25.sh) | Same as agent comb bash thinking bm25, with final ROCsub documents and the guide before the search results |
-| [agent comb bash thinking plus bm25](configs/agent%20comb%20bash%20thinking%20plus%20bm25.sh) | Same as agent comb bash thinking bm25, with an expanded system prompt to verify sources and check answer completeness (`--thorough-search`) |
-| [agent comb bash thinking plus2 bm25](configs/agent%20comb%20bash%20thinking%20plus2%20bm25.sh) | Same as the plus variant, with a system prompt requesting 2–3 additional search iterations and reflection before answering (`--additional-system-prompt`) |
-| agent comb bash tools | Same as agent bash tools, with the top ten Dense + BM25 chunks after reranking |
-| agent comb bash tools bm25 | Same as agent comb bash tools, plus the search tool for additional BM25 queries |
-| agent dense bash tools llms | Same as agent dense bash tools, with the llms.txt guide |
-| agent dense bash tools roc | Same as agent dense bash tools llms, with topic summaries in roc/ |
-| agent python thinking | Bash and a separate Python tool call |
-| agent bash | Bash with automatic tool choice |
-| agent bash llms | Bash with the corpus guide and a 4,096-token limit per step |
-| agent bash roc | Bash with the corpus guide and topic summaries |
+| agentG thinking | grep (rg regular expressions), read_file, list_files |
+| agentB thinking | Bash with rg, grep, sed, awk, jq, and standard utilities |
+| agentB tools | Bash, Qwen with thinking disabled, mandatory first tool call |
+| agentB dense tools | Same as agentB tools, with the top ten Dense chunks before the first Bash call |
+| agentB dense+ thinking bm25 | Dense + BM25 with reranking, Bash and search, thinking enabled, tool_choice=auto |
+| agentB dense+ thinking 3calls bm25 | Same retrieval, with at least three tool calls before answering (`--min-calls 3`). The inference CLI records per-question HTTP 5xx failures as empty answers and continues. |
+| agentB dense+30 thinking bm25 | Same as agentB dense+ thinking bm25, with 100 candidates per retriever and 30 chunks after reranking |
+| [agentB dense+ roc+ thinking bm25](configs/agentB%20dense%2B%20roc%2B%20thinking%20bm25.sh) | Same as agentB dense+ thinking bm25, with final ROCsub documents and the guide before the search results |
+| [agentB dense+ thinking plus bm25](configs/agentB%20dense%2B%20thinking%20plus%20bm25.sh) | Same as agentB dense+ thinking bm25, with an expanded system prompt to verify sources and check answer completeness (`--thorough-search`) |
+| [agentB dense+ thinking plus2 bm25](configs/agentB%20dense%2B%20thinking%20plus2%20bm25.sh) | Same as the plus variant, with a system prompt requesting 2–3 additional search iterations and reflection before answering (`--additional-system-prompt`) |
+| agentB dense+ tools | Same as agentB tools, with the top ten Dense + BM25 chunks after reranking |
+| agentB dense+ tools bm25 | Same as agentB dense+ tools, plus the search tool for additional BM25 queries |
+| agentB dense tools llms | Same as agentB dense tools, with the llms.txt guide |
+| agentB dense tools roc | Same as agentB dense tools llms, with topic summaries in roc/ |
+| agentP thinking | Bash and a separate Python tool call |
+| agentB | Bash with automatic tool choice |
+| agentB llms | Bash with the corpus guide and a 4,096-token limit per step |
+| agentB roc | Bash with the corpus guide and topic summaries |
 
-With `Qwen 3.6 35B`, the `agent bash tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
+With `Qwen 3.6 35B`, the `agentB tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
 The engine flag `--require-first-tool` sets `tool_choice=required` on the
 first step of each question. Later steps use `auto`.
 
-The [`agent dense bash tools` config](configs/agent%20dense%20bash%20tools.sh)
+The [`agentB dense tools` config](configs/agentB%20dense%20tools.sh)
 requires weights at `$MODELS_DIR/gte-multilingual-base`. Build `plain`
-and `dense 512` in advance, with 512-token chunks and an overlap of 64.
+and `dense` in advance, with 512-token chunks and an overlap of 64.
 For each question, `--dense-top-k 10` adds up to ten chunks with file paths
 to the prompt and stores them in `extra.context`. The engine reloads
 the saved vectors on restart.
 
-[`agent comb bash tools`](configs/agent%20comb%20bash%20tools.sh) uses `plain`,
-`dense 512`, and `bm25`. As in `dense 512 bm25 rerank`, Dense and BM25
+[`agentB dense+ tools`](configs/agentB%20dense%2B%20tools.sh) uses `plain`,
+`dense`, and `bm25`. As in `dense bm25 rerank`, Dense and BM25
 each select 30 chunks. RRF merges the lists and sends up to 30 candidates
 to `Qwen3-Reranker-0.6B`. The agent gets the top ten chunks with file
 paths before the mandatory first Bash call. Results are saved in
 `extra.context`.
 
-[`agent comb bash tools bm25`](configs/agent%20comb%20bash%20tools%20bm25.sh) adds
+[`agentB dense+ tools bm25`](configs/agentB%20dense%2B%20tools%20bm25.sh) adds
 `--bm25-search`. At any step, the agent can choose Bash or call
 `search(query="swamp mummy rare drops", top_k=5)`. Search uses the whole
 BM25 index without embeddings or reranking. `passages` returns chunks
@@ -93,21 +93,21 @@ In both combined configs, every model call, including the final answer,
 is limited to 4096 completion tokens (`--max-completion-tokens 4096`).
 
 To run the combined agent with local Qwen4 FP8, select
-`agent comb bash thinking bm25` and `Qwen 4 35B`.
+`agentB dense+ thinking bm25` and `Qwen 4 35B`.
 
 For Qwen3.5-9B through OpenRouter, set `OPENROUTER_KEY` and use
-`runs/all_experiments.sh 'agent bash' 'Qwen 3.5 9B' bl_tiny`.
+`runs/all_experiments.sh 'agentB' 'Qwen 3.5 9B' bl_tiny`.
 This mode requires neither a GPU nor `MODELS_DIR`. If needed, set
 `OPENROUTER_PROXY` before `run_rest_api` for the engine's HTTPS requests.
 For the judge, the setting is read when sourcing `runs/serve_judge.sh`.
 Use `--answer-timeout 2400` in `infer`.
 
 For DeepSeek V4.1 Flash 1017, use `DeepSeek 4.1 Flash` with
-`agent bash` or `agent bash llms`. Use the same OpenRouter settings as for
+`agentB` or `agentB llms`. Use the same OpenRouter settings as for
 Qwen. Kimi K3 writes the guide by default in the variant that uses one.
 
 To add a variant, create a file in `configs/` following
-[`agent dense bash tools roc.sh`](configs/agent%20dense%20bash%20tools%20roc.sh).
+[`agentB dense tools roc.sh`](configs/agentB%20dense%20tools%20roc.sh).
 The preset supplies `INFERENCE_LLM`. The first argument to `run_agent_api`
 selects the local serving mode (`thinking` or `tools`). Bash is available by default. `--tools` takes a comma-separated
 list of tools. `--dense-top-k N` enables the embedding model,
@@ -117,7 +117,7 @@ the guide and summaries. Other flags are passed to the server.
 
 ## Corpus guide
 
-To compare with `agent bash`, run `agent bash llms` with the same preset.
+To compare with `agentB`, run `agentB llms` with the same preset.
 After writing the documents while building `llms`,
 `moonshotai/kimi-k3` through OpenRouter receives the task,
 `agent_description.txt`, the `/corpus/docs` path, and access to Bash.
@@ -132,9 +132,9 @@ no LLM calls during indexing.
 
 ## Reasoning over Corpus (ROC)
 
-Start the [`agent dense bash tools roc` config](configs/agent%20dense%20bash%20tools%20roc.sh)
-with `runs/all_experiments.sh 'agent dense bash tools roc' 'Qwen 3.6 35B'`. Prepare
-`plain`, `dense 512`, and `roc` first. Building `roc` requires
+Start the [`agentB dense tools roc` config](configs/agentB%20dense%20tools%20roc.sh)
+with `runs/all_experiments.sh 'agentB dense tools roc' 'Qwen 3.6 35B'`. Prepare
+`plain`, `dense`, and `roc` first. Building `roc` requires
 `OPENROUTER_KEY`.
 
 After preparing the guide, the same model (`AGENT_GUIDE_MODEL`, which
@@ -240,13 +240,13 @@ and `run_rest_api`.
 
 ## ROCsub
 
-[`rocsub`](configs/rocsub.sh) builds a standalone index from the dataset
+[`roc+`](configs/roc%2B.sh) builds a standalone index from the dataset
 documents and needs no existing indexes. Kimi K3 needs `OPENROUTER_KEY`,
 and the subagents use the local vLLM preset `Qwen3.6-35B-A3B-BF16-tools`.
 To test one session with real models, run the following command.
 
 ```bash
-AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub 'Qwen 3.6 35B' bl_tiny
+AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh roc+ 'Qwen 3.6 35B' bl_tiny
 ```
 
 By default, Kimi runs eight sessions of 64 steps each
@@ -287,11 +287,11 @@ and is removed when the containers stop.
 
 ### Session statistics
 
-At the end of each `roc` or `rocsub` session, the engine logs a line
+At the end of each `roc` or `roc+` session, the engine logs a line
 with duration, Kimi input and output tokens, Bash call count, and file
 changes. The `created`, `modified`, and `deleted` counters compare
 paths and metadata in the workspace at the start and end of the session.
-For `rocsub`, the log also shows changes in `final/`, the number of
+For `roc+`, the log also shows changes in `final/`, the number of
 Qwen tasks, the share of nonempty responses, time spent waiting for
 subagents, subagent token counts, and the number of BM25 queries. Kimi's
 token counts include additional requests to create `README.md` and
@@ -308,7 +308,7 @@ incomplete and marked `missing`.
 
 ### Hybrid corpus search with ROCsub
 
-`agent comb rocsub bash thinking bm25` needs an existing `rocsub` index
+`agentB dense+ roc+ thinking bm25` needs an existing `roc+` index
 for the same dataset. During the build, the engine takes the original
 documents from the dataset and copies all final ROCsub documents directly
 into `docs/`. For example, `final/topic/limits.md` becomes
@@ -323,5 +323,5 @@ before the reranked results. Bash and the `search` tool operate on the
 same corpus. Once built, the config's own index suffices for inference.
 
 ```bash
-runs/all_experiments.sh 'agent comb rocsub bash thinking bm25' 'Qwen 3.6 35B' bl_tiny
+runs/all_experiments.sh 'agentB dense+ roc+ thinking bm25' 'Qwen 3.6 35B' bl_tiny
 ```

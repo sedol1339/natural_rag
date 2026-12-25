@@ -72,14 +72,14 @@ descriptions:
         path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
         path.write_text("""config_groups:
-  Dense: [dense 512, missing, bm25]
+  Dense: [dense, missing, bm25]
   Graph: [lightrag, hipporag]
 pareto_excluded_groups: [Graph]
 pareto_group_colors:
   Dense: "#1764cb"
 """)
         expected = {
-            "Dense": ["dense 512", "bm25"],
+            "Dense": ["dense", "bm25"],
             "Graph": ["lightrag", "hipporag"],
             "Ungrouped": ["agent_deepseek_4x1_bash", "custom", "dense_new", "llms", "plain", "roc"],
         }
@@ -98,20 +98,20 @@ pareto_group_colors:
         path = project / "engines" / "dashboard_metainfo.yaml"
         path.parent.mkdir(parents=True)
         path.write_text("""config_groups:
-  Dense: [dense 512]
-  Comparison: [dense 512]
+  Dense: [dense]
+  Comparison: [dense]
 """)
-        for config in ("dense 512", "plain"):
+        for config in ("dense", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             snapshot = summary(results)
         self.assertEqual(list(snapshot["config_groups"].items()), [
-            ("Dense", ["dense 512"]),
-            ("Comparison", ["dense 512"]),
+            ("Dense", ["dense"]),
+            ("Comparison", ["dense"]),
             ("Ungrouped", ["plain"]),
         ])
-        self.assertEqual([run["config"] for run in snapshot["runs"]], ["dense 512", "plain"])
+        self.assertEqual([run["config"] for run in snapshot["runs"]], ["dense", "plain"])
 
     def test_verdict_formats_and_missing_original(self):
         full = self.prefix + self.suffix

@@ -228,7 +228,7 @@ class DashboardServerTest(unittest.TestCase):
             self.dashboard.lookup(base + "/0.json")
 
     def test_multiple_index_owners(self):
-        for i, name in enumerate(("dense 512", "bm25", "llms"), 1):
+        for i, name in enumerate(("dense", "bm25", "llms"), 1):
             owner = self.run.with_name(name)
             (owner / "index").mkdir(parents=True)
             (owner / "index/.done").touch()
@@ -243,7 +243,7 @@ class DashboardServerTest(unittest.TestCase):
                 json.dump({"model": name, "started_at": start, "timing_ms": {"finished": 100}}, stream)
         shared = self.run.with_name("combined")
         shared.mkdir()
-        (shared / "use_index.txt").write_text("dense 512\nbm25\nllms\n")
+        (shared / "use_index.txt").write_text("dense\nbm25\nllms\n")
         runs = {run["config"]: run for run in self.start()["runs"]}
         self.assertTrue(runs["combined"]["index_done"])
         self.assertEqual(runs["combined"]["index"]["duration_ms"], 6000)
@@ -264,7 +264,7 @@ class DashboardServerTest(unittest.TestCase):
 
     def test_replacement_index_adds_build_time_and_counts_each_input_once(self):
         for name, seconds, sources in (
-            ("rocsub", 30, {}), ("combined", 10, {"rocsub": "rocsub-id"}), ("llms", 5, {}),
+            ("roc+", 30, {}), ("combined", 10, {"roc+": "roc+-id"}), ("llms", 5, {}),
         ):
             run = self.run.with_name(name)
             index = run / "index"
@@ -282,11 +282,11 @@ class DashboardServerTest(unittest.TestCase):
             }))
         shared = self.run.with_name("shared")
         shared.mkdir()
-        (shared / "use_index.txt").write_text("combined\nllms\nrocsub\n")
+        (shared / "use_index.txt").write_text("combined\nllms\nroc+\n")
         runs = {run["config"]: run for run in self.start()["runs"]}
         self.assertEqual(runs["combined"]["index"]["duration_ms"], 40000)
         self.assertEqual(runs["shared"]["index"]["duration_ms"], 45000)
-        source = self.run.with_name("rocsub") / "index/manifest.json"
+        source = self.run.with_name("roc+") / "index/manifest.json"
         source.write_text(json.dumps({"index_id": "rebuilt"}))
         runs = {run["config"]: run for run in self.dashboard.lookup("api/summary.json")["runs"]}
         self.assertTrue(runs["combined"]["index_done"])
@@ -529,9 +529,9 @@ class DashboardServerTest(unittest.TestCase):
 
     def test_build_timing_follows_revision_across_presets(self):
         for name, revision, seconds, sources in (
-            ("A/rocsub", "new", 30, {}),
-            ("B/rocsub", "original", 20, {}),
-            ("A/combined", "derived", 5, {"rocsub": "original"}),
+            ("A/roc+", "new", 30, {}),
+            ("B/roc+", "original", 20, {}),
+            ("A/combined", "derived", 5, {"roc+": "original"}),
         ):
             run = self.run.parent / name
             (run / "index").mkdir(parents=True)

@@ -162,7 +162,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  const runId = 'Qwen 3.6 35B/dense 512'
+  const runId = 'Qwen 3.6 35B/dense'
   const encoded = encodeURIComponent(runId)
   let summary, selectedTTFT
   const { window, requests, find } = mount('../static', '#/results?config=' + encoded + '&question=33',
@@ -980,11 +980,11 @@ test('merge visible rows within presets and isolate Pareto points and links', as
 })
 
 test('judge variants have separate links and only custom judges have italic labels', async () => {
-  const base = 'Example/agent dense bash tools'
+  const base = 'Example/agentB dense tools'
   const variant = base + '@qwen_3_6_35b'
   const snapshot = { ...data, config_groups: { Agent: [base, variant] },
     runs: [base, variant].map(config => ({
-      ...run, config, run_path: base, config_name: 'agent dense bash tools',
+      ...run, config, run_path: base, config_name: 'agentB dense tools',
       custom_judge: config === variant, judge: config === variant ? 'Qwen 3.6 35B' : 'Haiku 5.5',
       judge_description: config === variant ? 'Qwen 3.6 35B' : 'Haiku 5.5 (reasoning: medium)',
       judge_preset: config === variant ? 'qwen_3_6_35b' : 'haiku_5_5',

@@ -33,18 +33,18 @@ config_groups:
     - dense 1024
     - dense 128
     - dense 256
-    - dense 512
-    - dense 512 rerank
-    - dense 512 bm25 rerank
-    - dense 512 bm25 rerank llms
-    - dense 512 bm25 rerank top30
+    - dense
+    - dense rerank
+    - dense bm25 rerank
+    - dense bm25 rerank llms
+    - dense bm25 rerank top30
   Dense/BM25 + Enrichment:
-    - dense 512 roc rerank
-    - dense 512 bm25 roc rerank
-    - dense 512 bm25 roc rerank top30
-    - dense 512 bm25 rocsub rerank llms
-    - bm25 rocsub
-    - dense 512 rocsub
+    - dense roc rerank
+    - dense bm25 roc rerank
+    - dense bm25 roc rerank top30
+    - dense bm25 roc+ rerank llms
+    - bm25 roc+
+    - dense roc+
   Graph:
     - fast graphrag
     - hipporag
@@ -61,40 +61,40 @@ config_groups:
     - nano graphrag local
     - wikontic
   Agent:
-    - agent bash
-    - agent bash llms
-    - agent bash roc
-    - agent grep thinking
-    - agent python thinking
-    - agent bash thinking
-    - agent bash tools
-    - agent bash tools llms
-    - agent bash thinking llms
+    - agentB
+    - agentB llms
+    - agentB roc
+    - agentG thinking
+    - agentP thinking
+    - agentB thinking
+    - agentB tools
+    - agentB tools llms
+    - agentB thinking llms
   Custom:
     - hierarchical
   Graph + Agent:
     - graph agent lightrag
     - graph agent lightrag llms
   Graph + Dense/BM25:
-    - nano graphrag comb
+    - nano graphrag dense+
     - lightrag mix
     - lightrag mix rerank
-    - lightrag hybrid comb
+    - lightrag hybrid dense+
   Agent + Dense/BM25:
-    - agent dense bash thinking llms
-    - agent dense bash tools
-    - agent dense bash tools llms
-    - agent dense bash tools roc
-    - agent dense grep tools llms
-    - agent comb bash tools
-    - agent comb bash tools bm25
-    - agent comb bash thinking
-    - agent comb bash thinking bm25
-    - agent comb30 bash thinking bm25
-    - agent comb bash thinking plus bm25
-    - agent comb bash thinking plus2 bm25
-    - agent comb bash thinking 3calls bm25
-    - agent comb rocsub bash thinking bm25
+    - agentB dense thinking llms
+    - agentB dense tools
+    - agentB dense tools llms
+    - agentB dense tools roc
+    - agentG dense tools llms
+    - agentB dense+ tools
+    - agentB dense+ tools bm25
+    - agentB dense+ thinking
+    - agentB dense+ thinking bm25
+    - agentB dense+30 thinking bm25
+    - agentB dense+ thinking plus bm25
+    - agentB dense+ thinking plus2 bm25
+    - agentB dense+ thinking 3calls bm25
+    - agentB dense+ roc+ thinking bm25
   Other:
     - longcontext pre
     - longcontext post
@@ -103,7 +103,7 @@ config_groups:
     - nocorpus
   Oracle and custom judge:
     - oracle
-    - dense 512 ND
-    - dense 512 ND llms
-    - agent bash llms ND
-    - agent bash roc ND
+    - dense ND
+    - dense ND llms
+    - agentB llms ND
+    - agentB roc ND

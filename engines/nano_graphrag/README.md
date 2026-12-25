@@ -61,7 +61,7 @@ NATURAL_RAG_NANO_GRAPHRAG_IMAGE=natural-rag-nano-graphrag \
 
 ## Inference with combined retrieval
 
-The `nano graphrag comb` config uses existing `plain`, `dense 512`,
+The `nano graphrag dense+` config uses existing `plain`, `dense`,
 `bm25`, and `nano graphrag` indexes for the same dataset. Dense and BM25
 search with RRF return up to 30 candidates, and Qwen3-Reranker-0.6B selects
 10 passages. The passages are added to the LLM user prompt alongside the
@@ -70,7 +70,7 @@ the mode explicitly specified in `query_mode`. The response stores the
 passages in `extra.context`.
 
 ```bash
-runs/all_experiments.sh 'nano graphrag comb' 'Qwen 3.6 35B' bl_medium
+runs/all_experiments.sh 'nano graphrag dense+' 'Qwen 3.6 35B' bl_medium
 ```
 
 ## Visualizing the experiment graph

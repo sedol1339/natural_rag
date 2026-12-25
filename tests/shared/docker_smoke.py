@@ -148,7 +148,7 @@ url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
 source "engines/shared/configs/$1.sh"
 load_model_preset "Qwen 3.6 35B" "engines/shared/configs/$1.sh"
-if [[ $1 == rocsub ]]; then AGENT_ROC_ITERATIONS=1; fi
+if [[ $1 == roc+ ]]; then AGENT_ROC_ITERATIONS=1; fi
 # Substitute the test HTTP server for the local model launcher.
 configure_llm_proxy() { :; }
 serve_models() { LLM_PROXY_URL=http://127.0.0.1:$LLM_PORT; }
@@ -179,7 +179,7 @@ if [[ $mode == shared ]]; then test ! -e "$OUTPUT_DIR/index"; fi
 if [[ $mode != own ]]; then
   python -m natural_rag infer --url "$url" --dataset "$DATASET_NAME" --limit-questions 2 --answers "$ANSWERS_DIR"
 fi
-if [[ $1 == rocsub ]]; then
+if [[ $1 == roc+ ]]; then
   grep -Fx guide "$INDEX_DIR/llms.txt"
   grep -F rocsubneedle "$INDEX_DIR/docs/topic.md"
   test ! -e "$INDEX_DIR/docs/helper"
@@ -204,12 +204,12 @@ if __name__ == "__main__":
         root = Path(tmp) / "generated/bl_tiny/Qwen 3.6 35B"
         (Path(tmp) / "engines").symlink_to(Path("engines").resolve())
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
-        owners = ("plain", "dense 512", "bm25", "llms", "roc", "rocsub")
-        for mode in (*owners, "dense 512 bm25 rerank llms", "dense 512 roc rerank", "agent bash thinking", "agent grep thinking",
-                     "agent python thinking", "agent comb bash tools", "agent comb bash tools bm25",
-                     "agent comb rocsub bash thinking bm25", "dense 512 bm25 rocsub rerank llms",
-                     "bm25 rocsub", "dense 512 rocsub",
-                     "agent dense bash tools", "agent dense bash tools roc"):
+        owners = ("plain", "dense", "bm25", "llms", "roc", "roc+")
+        for mode in (*owners, "dense bm25 rerank llms", "dense roc rerank", "agentB thinking", "agentG thinking",
+                     "agentP thinking", "agentB dense+ tools", "agentB dense+ tools bm25",
+                     "agentB dense+ roc+ thinking bm25", "dense bm25 roc+ rerank llms",
+                     "bm25 roc+", "dense roc+",
+                     "agentB dense tools", "agentB dense tools roc"):
             env = dict(os.environ, LLM_PORT=str(model.server_port), MODELS_DIR=tmp,
                        OPENAI_API_KEY="dummy", TEST_DIR=tmp, PYTHONPATH=str(Path.cwd()))
             subprocess.run(["bash", "-c", SCRIPT, "test", mode], env=env, check=True)
@@ -222,11 +222,11 @@ if __name__ == "__main__":
             assert len(traces) == 2
             if mode.startswith("agent"):
                 assert all(t["steps"][0]["tools"] for t in traces)
-            elif mode in ("bm25 rocsub", "dense 512 rocsub"):
+            elif mode in ("bm25 roc+", "dense roc+"):
                 assert all("rerank_score" not in c for t in traces for c in t["context"])
             else:
                 assert all("rerank_score" in t["context"][0] for t in traces)
-            if mode == "dense 512 roc rerank":
+            if mode == "dense roc rerank":
                 assert all(t["context"][0]["doc_id"] == "roc:autosummary_topic.txt" for t in traces)
                 assert all(any(not c["doc_id"].startswith("roc:") for c in t["context"]) for t in traces)
                 manifest = json.loads((root / mode / "index/index/manifest.json").read_bytes())
@@ -234,20 +234,20 @@ if __name__ == "__main__":
                     owner: json.loads((root / owner / "index/manifest.json").read_bytes())["index_id"]
                     for owner in ("plain", "roc")
                 }
-            if mode in ("dense 512 bm25 rocsub rerank llms", "bm25 rocsub", "dense 512 rocsub"):
+            if mode in ("dense bm25 roc+ rerank llms", "bm25 roc+", "dense roc+"):
                 assert all(t["context"][0]["doc_id"] == "rocsub:topic.md" for t in traces)
                 assert all(any(not c["doc_id"].startswith("rocsub:") for c in t["context"]) for t in traces)
-            if mode == "agent comb rocsub bash thinking bm25":
+            if mode == "agentB dense+ roc+ thinking bm25":
                 for trace in traces:
                     hits = trace["steps"][0]["tools"][1]["result"]["passages"]
                     assert [p["file"] for p in hits] == ["docs/autosummary_topic.md"]
                     assert any(p["file"] == "docs/autosummary_topic.md" and "rerank_score" in p
                                for p in trace["context"])
-            if mode.startswith("agent comb"):
+            if mode.startswith("agentB dense+"):
                 expected = ["bash", "search"] if mode.endswith(" bm25") else ["bash"]
                 assert all(t["tools"] == expected for t in traces)
                 assert all("rerank_score" in c for t in traces for c in t["context"])
-            if mode.startswith(("agent dense", "agent comb")):
+            if mode.startswith("agentB dense"):
                 assert all(len(t["context"]) == 10 for t in traces)
                 assert all(c["file"].startswith("docs/") for t in traces for c in t["context"])
         assert not (root / "bm25/index/docs").exists()

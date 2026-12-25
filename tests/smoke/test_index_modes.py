@@ -72,15 +72,15 @@ class IndexModesTest(unittest.TestCase):
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_spaces_in_names_and_quoted_index_sources(self):
-        self.config = self.config.with_name("test config.sh")
-        self.config.with_name("plain.sh").rename(self.config.with_name("plain index.sh"))
-        (self.dataset / "plain").rename(self.dataset / "plain index")
-        self.launch('USE_INDEX=("plain index:/index" roc:/roc)')
-        sources = self.dataset / "test config/use_index.txt"
+    def test_spaces_and_plus_in_names_and_quoted_index_sources(self):
+        self.config = self.config.with_name("test dense+.sh")
+        self.config.with_name("plain.sh").rename(self.config.with_name("plain index+.sh"))
+        (self.dataset / "plain").rename(self.dataset / "plain index+")
+        self.launch('USE_INDEX=("plain index+:/index" roc:/roc)')
+        sources = self.dataset / "test dense+/use_index.txt"
         self.assertEqual(sources.read_text().splitlines(),
-                         [f"{self.dataset.name}/plain index", f"{self.dataset.name}/roc"])
-        self.assertIn("plain index/index", (self.root / "containers").read_text())
+                         [f"{self.dataset.name}/plain index+", f"{self.dataset.name}/roc"])
+        self.assertIn("plain index+/index", (self.root / "containers").read_text())
 
     def test_build_then_reopen_without_inputs(self):
         self.launch(DERIVED)

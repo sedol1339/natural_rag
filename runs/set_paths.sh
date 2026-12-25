@@ -56,7 +56,7 @@ prepare_index_path() {
     name=${pair%%:*}
     dst=${pair#*:}
     owner=${selected[${#names[@]}]}
-    if [[ ! $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*(\ +[a-zA-Z0-9_.-]+)*$ || ${owner#*/} != "$name" || $owner == "$MODEL_PRESET/$CONFIG_NAME" ||
+    if [[ ! $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(\ +[a-zA-Z0-9_.+-]+)*$ || ${owner#*/} != "$name" || $owner == "$MODEL_PRESET/$CONFIG_NAME" ||
           ! $dst =~ ^(/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+$ || $dst == /work ||
           ( $INDEX_MODE == replace && $dst/ == /output/* ) ||
           -n ${INDEX_SOURCES[$dst]:-} || -n ${seen[$owner]:-} ]]; then

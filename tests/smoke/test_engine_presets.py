@@ -59,7 +59,7 @@ class EnginePresetsTest(unittest.TestCase):
                     if "RESTART_FOR_INFERENCE=1" in source and "/" in models["INFERENCE_LLM"]:
                         self.assertNotIn(models["INFERENCE_LLM"], build.split())
                         self.assertNotIn(models["INDEXING_LLM"], infer.split())
-                    if path.stem in ("roc", "rocsub", "llms"):
+                    if path.stem in ("roc", "roc+", "llms"):
                         self.assertIn(models["INDEXING_HEAVY_LLM"], build.split())
                     if "RERANKER" in roles:
                         self.assertIn(models["RERANKER"], infer.split())
@@ -67,14 +67,14 @@ class EnginePresetsTest(unittest.TestCase):
                         self.assertIn(f'serve vllm {models["EMBEDDER"]}-FP16', infer)
                     if path.stem == "nocorpus":
                         self.assertIn("--max-completion-tokens 8192", infer)
-                    if path.stem in ("agent bash llms", "agent bash llms ND"):
+                    if path.stem in ("agentB llms", "agentB llms ND"):
                         self.assertIn("--max-completion-tokens 4096", infer)
 
     def test_merged_configs(self):
         names = {path.stem for path in CONFIGS}
         self.assertEqual(len(names), len(CONFIGS))
         self.assertEqual({name for name in names if name.startswith("nocorpus")}, {"nocorpus"})
-        self.assertTrue({"longcontext pre", "longcontext post", "agent bash llms"} <= names)
+        self.assertTrue({"longcontext pre", "longcontext post", "agentB llms"} <= names)
         for name in names:
             self.assertNotRegex(name, "qwen|gpt_|deepseek|subq_")
 

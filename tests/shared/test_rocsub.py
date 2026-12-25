@@ -50,6 +50,7 @@ class RocsubTest(unittest.TestCase):
         (source / "manifest.json").write_text(json.dumps(dict(manifest, roc_documents=3)))
         (source / ".done").touch()
         merged, guide = merge_rocsub(source, self.docs, document_paths(self.docs), manifest)
+        self.assertEqual(manifest["index_sources"], {"roc+": manifest["index_id"]})
         self.assertEqual(guide, "guide")
         self.assertEqual(document_paths(merged), [
             "docs/one.md", "docs/autosummary_topic.md", "docs/autosummary_2_topic.md",

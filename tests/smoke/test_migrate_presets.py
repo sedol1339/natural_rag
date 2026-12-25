@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from natural_rag.index_sources import owners
-from runs.migrate_presets import apply, plan
+from runs.migrate_presets import apply, destination, plan
 
 
 class MigrationTest(unittest.TestCase):
@@ -24,6 +24,13 @@ class MigrationTest(unittest.TestCase):
         (self.run_dir / "use_index.txt").write_text("plain\n")
         sources = {"index_sources": {"plain": "id"}}
         (self.run_dir / "answers/run.json").write_text(json.dumps(dict(sources, targeted_refresh=sources)))
+
+    def test_pipeline_names(self):
+        self.assertEqual(destination("dense_512").name, "dense")
+        self.assertEqual(destination("agent_comb_rocsub_bash_thinking_bm25").name,
+                         "agentB dense+ roc+ thinking bm25")
+        self.assertEqual(destination("agent_qwen4_comb30_bash_thinking_bm25"),
+                         Path("Qwen 4 35B/agentB dense+30 thinking bm25"))
 
     def test_move(self):
         moves, edits = plan(self.root)
