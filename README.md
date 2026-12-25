@@ -58,7 +58,7 @@ The benchmark covers the computer games domain (The Betweenlands mod for Minecra
 
 # Experimental framework
 
-RAG engines run in Docker and use a standardized REST API. Dozens of ready-to-use configs are provided (dense, BM25, GraphRAG, agentic, hybrid). An LLM proxy logs LLM requests for diagnostics. Embedding logs are optional. Your coding agent will figure out [how to run them](AGENTS.md).
+RAG engines run in Docker and use a standardized REST API. Dozens of ready-to-use configs are provided (dense, BM25, GraphRAG, agentic, hybrid). An LLM proxy logs LLM requests for diagnostics. Your coding agent will figure out [how to run them](AGENTS.md).
 
 The following methods were compared:
 

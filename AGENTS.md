@@ -1,6 +1,6 @@
 # AGENTS.md — Instructions for agents working on natural_rag
 
-Russian is the project's working language. This research framework compares
+This research framework compares
 GraphRAG engines and baselines without graphs on QA benchmarks.
 
 Run all commands from the repository root.
