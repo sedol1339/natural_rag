@@ -230,7 +230,7 @@ class DenseAPITest(unittest.TestCase):
 
     def test_build_retrieve_and_restart_without_reembedding(self):
         from components.dense import DenseServer
-        from components.retrieval.dense import QWEN_QUERY_PREFIX
+        from components.retrieval.arguments import QWEN_QUERY_PREFIX
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
         models.requests = []

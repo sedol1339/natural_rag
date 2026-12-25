@@ -1,6 +1,7 @@
 """Shared manifest and disk state operations for engine indexes."""
 
 from collections.abc import Mapping
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import shutil
@@ -24,6 +25,20 @@ def create_manifest(
         "corpus_fingerprint": fingerprint(documents),
         **extra_fields,
     }
+
+
+@contextmanager
+def lock_index_dir(index_dir: Path):
+    """Hold an exclusive, nonblocking directory lock across index rebuilds."""
+    import fcntl
+
+    index_dir.mkdir(parents=True, exist_ok=True)
+    fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
 
 
 def reset_index_dir(index_dir: Path, *, preserve: tuple[str, ...] = ()) -> None:

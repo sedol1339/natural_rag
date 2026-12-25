@@ -1,5 +1,6 @@
 """HTTP server for a single Natural RAG engine index."""
 
+from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -16,6 +17,16 @@ class APIError(ValueError):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+def require_question(request, manifest, *, mismatch="missing or mismatched index",
+                     invalid="expected non-empty question"):
+    if manifest is None or request.get("index_id") != manifest["index_id"]:
+        raise APIError(409, mismatch)
+    question = request.get("question")
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError(invalid)
+    return question
 
 
 def parse_json(data):
@@ -97,7 +108,25 @@ class EngineServer(HTTPServer):
     request_timeout = 30
 
     def __init__(self, address, *, bind_and_activate=True):
+        self._server_resources = ExitStack()
         super().__init__(address, RequestHandler, bind_and_activate=bind_and_activate)
+
+    @contextmanager
+    def startup(self):
+        """For deferred binding, acquire resources before accepting connections."""
+        try:
+            yield self._server_resources
+            self.server_bind()
+            self.server_activate()
+        except BaseException:
+            self.server_close()
+            raise
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            self._server_resources.close()
 
 
 def run_server(create_server):

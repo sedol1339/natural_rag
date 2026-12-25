@@ -8,7 +8,7 @@ from openai import OpenAI, OpenAIError
 from components.retrieval.corpus import read_documents
 from components.retrieval.sources import load_guide, retrieval_health
 from natural_rag.rest_api_rag.arguments import server_parser
-from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.rest_api_rag.server import APIError, EngineServer, require_question, run_server
 
 
 def document_title(doc):
@@ -46,11 +46,7 @@ class LongContextServer(EngineServer):
         return "\n\n".join(blocks)
 
     def answer(self, request):
-        if request.get("index_id") != self.manifest["index_id"]:
-            raise APIError(409, "missing or mismatched index")
-        question = request.get("question")
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("expected non-empty question")
+        question = require_question(request, self.manifest)
         if request.get("params") != {}:
             raise ValueError("answer params must be empty")
         try:

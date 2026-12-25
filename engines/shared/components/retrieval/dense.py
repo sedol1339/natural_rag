@@ -14,33 +14,7 @@ from components.retrieval.passages import passage_text as embedding_text
 from natural_rag.rest_api_rag.server import parse_json
 
 
-OPENAI_URL = "https://api.openai.com/v1"
-QWEN_QUERY_PREFIX = (
-    "Instruct: Given a question, retrieve relevant passages that answer the question\nQuery: "
-)
 BATCH_SIZE = 32
-
-
-def add_dense_arguments(parser):
-    parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL", OPENAI_URL))
-    parser.add_argument("--embed-api-key", default=os.environ.get("EMBED_API_KEY"))
-    parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "text-embedding-3-small"))
-    parser.add_argument("--embed-query-prefix", default=os.environ.get("EMBED_QUERY_PREFIX"))
-    parser.add_argument("--chunk-size", type=int, default=512)
-    parser.add_argument("--chunk-overlap", type=int, default=64)
-
-
-def validate_dense_arguments(parser, args):
-    args.embed_base_url = args.embed_base_url.rstrip("/")
-    if not args.embed_api_key and args.embed_base_url == args.openai_base_url.rstrip("/"):
-        args.embed_api_key = args.openai_api_key
-    if not args.embed_api_key:
-        parser.error("set EMBED_API_KEY or use the generation endpoint with OPENAI_API_KEY")
-    if args.embed_query_prefix is None:
-        model = args.embed_model.rsplit("/", 1)[-1].lower().split(":", 1)[0]
-        args.embed_query_prefix = QWEN_QUERY_PREFIX if model.startswith("qwen3-embedding") else ""
-    if not 0 <= args.chunk_overlap < args.chunk_size or args.chunk_size < 8:
-        parser.error("require chunk size >= 8 and 0 <= chunk overlap < chunk size")
 
 
 def normalize(vectors, count):

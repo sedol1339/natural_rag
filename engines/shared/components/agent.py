@@ -1,6 +1,5 @@
 """Agent with sandboxed tools and optional corpus augmentation."""
 
-from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -9,16 +8,16 @@ from time import perf_counter
 from components.indexing.agent import AgentIndexBuild, GUIDE_MODES, open_manifest
 from components.indexing.guide import GREP_TOOLS
 from components.indexing.roc import ANSWER_HINT
+from components.retrieval.arguments import add_dense_arguments, add_rerank_candidates, validate_dense_arguments
 from components.retrieval.bm25 import SEARCH
 from components.retrieval.combined import CombinedRetrieval
-from components.retrieval.hybrid import RERANK_CANDIDATES
 from components.retrieval.sources import load_guide
 from natural_rag.agent_sandbox import Agents
-from natural_rag.agent_sandbox.tools import tool_names
+from natural_rag.agent_sandbox.arguments import add_agent_arguments, validate_agent_arguments
 from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.rest_api_rag.index_manifest import index_health
 from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
-from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.rest_api_rag.server import APIError, EngineServer, require_question, run_server
 
 
 SYSTEM = """Answer the user's question in their language using evidence from the corpus.
@@ -45,13 +44,12 @@ class AgentServer(EngineServer):
     def __init__(self, options):
         self.options = options
         self.agents = None
-        with ExitStack() as resources:
+        super().__init__((options.host, options.port), bind_and_activate=False)
+        with self.startup() as resources:
             self._open_index(options, resources)
             if options.mode != "plain":
                 self.agents = Agents(options)
                 resources.callback(self.agents.close)
-            super().__init__((options.host, options.port))
-            self.resources = resources.pop_all()
 
     def _open_index(self, options, resources):
         root = options.index_dir
@@ -65,10 +63,6 @@ class AgentServer(EngineServer):
             self.guide = load_guide(options.guide_dir, self.manifest)
         if getattr(options, "dense_top_k", None):
             self.retrieval = CombinedRetrieval(resources, options, self.manifest, agent_root=root)
-
-    def server_close(self):
-        self.resources.close()
-        super().server_close()
 
     def health(self):
         return dict(index_health("agent", self.manifest), accepts_text_path=True)
@@ -95,11 +89,7 @@ class AgentServer(EngineServer):
     def answer(self, request):
         if self.options.mode != "agent":
             raise APIError(409, "index only")
-        if not self.manifest or request.get("index_id") != self.manifest["index_id"]:
-            raise APIError(409, "missing or mismatched index")
-        question = request.get("question")
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("expected non-empty question")
+        question = require_question(request, self.manifest)
         params = request.get("params")
         if (not isinstance(params, dict) or params.keys() - {"debug", "max_steps"}
                 or type(params.get("debug", True)) is not bool
@@ -145,8 +135,6 @@ class AgentServer(EngineServer):
 
 
 def main(argv):
-    from components.retrieval.dense import add_dense_arguments, validate_dense_arguments
-
     parser = server_parser(__doc__)
     add_dense_arguments(parser)
     parser.add_argument("--dense-top-k", type=int, help="Retrieve passages before the first tool call")
@@ -155,8 +143,7 @@ def main(argv):
     parser.add_argument("--bm25-dir", type=Path)
     parser.add_argument("--bm25-search", action="store_true", help="Expose BM25 search during agent inference")
     parser.add_argument("--rerank-model")
-    parser.add_argument("--rerank-candidates", type=int, default=RERANK_CANDIDATES,
-                        help="Retrieval depth before reranking, raised to dense_top_k if needed")
+    add_rerank_candidates(parser)
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--rocsub-dir", type=Path, help="Build a combined agent index from ROCsub outputs")
     parser.add_argument("--roc", action="store_true")
@@ -165,20 +152,11 @@ def main(argv):
     parser.add_argument("--guide-trace", type=Path, default=Path("/work/llms.debug.json"))
     parser.add_argument("--guide-steps", type=int)
     parser.add_argument("--roc-iterations", type=int, help="Number of corpus exploration sessions")
-    parser.add_argument("--tools", type=tool_names, required=True)
     prompt = parser.add_mutually_exclusive_group()
     prompt.add_argument("--thorough-search", action="store_true",
                         help="Prompt the agent to investigate gaps and verify coverage before answering")
     prompt.add_argument("--additional-system-prompt", help="Text appended to the agent system prompt")
-    parser.add_argument("--require-first-tool", action="store_true")
-    parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
-    parser.add_argument("--llm-model", default="gpt-4o-mini")
-    parser.add_argument("--max-completion-tokens", type=int, help="Token limit per answer-model completion")
-    parser.add_argument("--sandbox-socket", default="/read-ipc/agent.sock")
-    parser.add_argument("--max-steps", type=int, default=16)
-    parser.add_argument("--min-calls", type=int, default=0, help="Minimum tool calls before answering")
-    parser.add_argument("--max-calls", type=int, default=24)
-    parser.add_argument("--model-timeout", type=int, default=120)
+    add_agent_arguments(parser)
     args = parser.parse_args(argv)
     if (args.mode in GUIDE_MODES) != bool(args.guide_model):
         parser.error("--guide-model is required exclusively for llms, roc and rocsub")
@@ -214,10 +192,5 @@ def main(argv):
             parser.error("guide generation requires bash or all of grep, read_file, list_files")
         if args.guide_steps < 2:
             parser.error("guide generation requires >= 2 guide steps")
-    if args.max_steps < 2 or args.max_calls < 1 or args.model_timeout < 1:
-        parser.error("expected max-steps >= 2 and positive limits")
-    if not 0 <= args.min_calls <= args.max_calls:
-        parser.error("expected 0 <= --min-calls <= --max-calls")
-    if args.max_completion_tokens is not None and args.max_completion_tokens < 1:
-        parser.error("--max-completion-tokens must be positive")
+    validate_agent_arguments(parser, args)
     run_server(lambda: AgentServer(args))

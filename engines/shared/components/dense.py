@@ -1,46 +1,29 @@
 """Serve exact dense retrieval through the Natural RAG engine API."""
 
-from contextlib import ExitStack
-import fcntl
 import logging
-import os
 from pathlib import Path
 import shutil
 from time import perf_counter
 
-from natural_rag.rest_api_rag.arguments import server_parser
-from components.retrieval.bm25 import open_bm25, open_bm25_database
-from natural_rag.rest_api_rag.index_manifest import (
-    create_manifest,
-    INDEX_DONE,
-    can_open_index,
-    reset_index_dir,
-)
-from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
-from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
-
-from components.retrieval.dense import (
-    DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
-)
 from components.indexing.augment import load_roc_corpus
+from components.passages_api import answer_params, index_inputs, passage_question, passage_response
+from components.retrieval.arguments import (
+    add_answer_arguments, add_dense_arguments, add_rerank_candidates, validate_dense_arguments,
+)
+from components.retrieval.bm25 import open_bm25, open_bm25_database
+from components.retrieval.dense import DenseRetriever
 from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
 from components.retrieval.models import Models
 from components.retrieval.sources import load_guide, retrieval_health
+from natural_rag.rest_api_rag.arguments import server_parser
+from natural_rag.rest_api_rag.index_manifest import (
+    INDEX_DONE, can_open_index, create_manifest, lock_index_dir, reset_index_dir,
+)
+from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 
 ENGINE_VERSION = "0.1.0"
 LOG = logging.getLogger(__name__)
-
-
-def answer_params(params, default_top_k):
-    if not isinstance(params, dict) or params.keys() - {"top_k", "debug"}:
-        raise ValueError("answer params must be an object with optional top_k and debug")
-    top_k, debug = params.get("top_k", default_top_k), params.get("debug", False)
-    if type(top_k) is not int or top_k < 1:
-        raise ValueError("top_k must be a positive integer")
-    if type(debug) is not bool:
-        raise ValueError("debug must be a boolean")
-    return top_k, debug
 
 
 class DenseServer(EngineServer):
@@ -48,7 +31,6 @@ class DenseServer(EngineServer):
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
         self.staging_path = index_dir / "index.tmp"
-        self.resources = ExitStack()
         self.index = None
         self.default_top_k = getattr(settings, "top_k", 10)
         self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
@@ -59,12 +41,10 @@ class DenseServer(EngineServer):
         self.plain_dir = getattr(settings, "plain_dir", None)
         self.roc_dir = getattr(settings, "roc_dir", None)
         super().__init__(address, bind_and_activate=False)
-        try:
-            index_dir.mkdir(parents=True, exist_ok=True)
-            index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
-            self.resources.callback(os.close, index_fd)
-            fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            self.retriever = DenseRetriever(self.resources, settings)
+        with self.startup() as resources:
+            resources.enter_context(lock_index_dir(index_dir))
+            resources.callback(self.close_bm25)
+            self.retriever = DenseRetriever(resources, settings)
             if can_open_index(self.index_path, self.staging_path):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
                 self.index = self.retriever.load(self.index_path, manifest)
@@ -74,19 +54,7 @@ class DenseServer(EngineServer):
                     self.bm25 = open_bm25(settings.bm25_dir, manifest)
                 elif self.build_bm25:
                     self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
-            self.models = Models(self.resources, settings)
-            self.server_bind()
-            self.server_activate()
-        except BaseException:
-            self.server_close()
-            raise
-
-    def server_close(self):
-        try:
-            super().server_close()
-        finally:
-            self.close_bm25()
-            self.resources.close()
+            self.models = Models(resources, settings)
 
     def close_bm25(self):
         if self.bm25 is not None:
@@ -98,13 +66,9 @@ class DenseServer(EngineServer):
         return retrieval_health("dense", manifest)
 
     def build(self, request):
-        params = request.get("params")
-        if params != {}:
-            raise ValueError("index params must be an empty object")
-        agent_description = validate_agent_description(request.get("agent_description"))
-        documents = validate_documents(request.get("documents"))
+        documents, agent_description = index_inputs(request)
         started = perf_counter()
-        manifest = create_manifest(ENGINE_VERSION, params, documents)
+        manifest = create_manifest(ENGINE_VERSION, {}, documents)
         if self.roc_dir:
             try:
                 documents = load_roc_corpus(self.plain_dir, self.roc_dir, manifest)
@@ -142,11 +106,7 @@ class DenseServer(EngineServer):
         top_k, debug = answer_params(request.get("params"), self.default_top_k)
         if self.index is None:
             raise APIError(409, "no ready Dense index")
-        if request.get("index_id") != self.index.manifest["index_id"]:
-            raise APIError(409, "index_id does not match the open index")
-        question = request.get("question")
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("question must be a non-empty string")
+        question = passage_question(request, self.index.manifest, "index_id does not match the open index")
         started = perf_counter()
         try:
             matches = retrieve(
@@ -161,23 +121,15 @@ class DenseServer(EngineServer):
         except Exception as exc:
             LOG.exception("Dense answer failed")
             raise APIError(500, "Dense answer failed; see server logs") from exc
-        result = {"answer": answer, "extra": {"context": matches}}
-        if debug:
-            result["extra"]["debug"] = {"answer_seconds": perf_counter() - started}
-        return result
+        return passage_response(answer, matches, debug, started)
 
 
 def main(argv):
     parser = server_parser(__doc__)
     parser.add_argument("--port-file", type=Path, help="Write the bound port once the server is ready")
     add_dense_arguments(parser)
-    parser.add_argument("--openai-base-url", default=os.environ.get("OPENAI_BASE_URL", OPENAI_URL))
-    parser.add_argument("--openai-api-key", default=os.environ.get("OPENAI_API_KEY"))
-    parser.add_argument("--answer-model", default=os.environ.get("ANSWER_MODEL", "gpt-4o-mini"))
-    parser.add_argument("--rerank-model", help="Reranker served at /rerank on the generation API base URL")
-    parser.add_argument("--top-k", type=int, default=10, help="Default number of passages for the answer")
-    parser.add_argument("--rerank-candidates", type=int, default=RERANK_CANDIDATES,
-                        help="Retrieval depth before reranking, raised to top_k if needed")
+    add_answer_arguments(parser)
+    add_rerank_candidates(parser)
     bm25 = parser.add_mutually_exclusive_group()
     bm25.add_argument("--bm25-dir", type=Path)
     bm25.add_argument("--build-bm25", action="store_true", help="Build BM25 over the dense chunks in the same index")

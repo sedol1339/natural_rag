@@ -7,8 +7,6 @@ import sys
 
 
 TERMS = re.compile(r"[^\W_]+")
-DEFAULT_CHUNK_SIZE = 512
-DEFAULT_CHUNK_OVERLAP = 64
 
 
 def save_passages(path, chunks):

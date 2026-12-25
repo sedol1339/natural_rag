@@ -10,5 +10,5 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.12.9,source=/uv,target=/usr/local/bin/uv
 COPY serve.py ./
 COPY components/ ./components/
 COPY --from=rest_api_rag /__init__.py /arguments.py /index_manifest.py /protocol.py /server.py ./natural_rag/rest_api_rag/
-COPY --from=agent_sandbox /__init__.py /agent.py /tools.py ./natural_rag/agent_sandbox/
+COPY --from=agent_sandbox /__init__.py /agent.py /arguments.py /tools.py ./natural_rag/agent_sandbox/
 ENTRYPOINT ["/app/.venv/bin/python", "/app/serve.py", "--index-dir", "/index"]
