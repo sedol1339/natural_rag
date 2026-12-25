@@ -170,3 +170,20 @@ stop_rest_api() {
   unset NATURAL_RAG_SERVER_LOG
   return "$status"
 }
+
+# Call after sourcing the config. Clear previous selections even on failure.
+load_model_preset() {
+  local assignments role model
+  unset MODEL_PRESET INDEXING_LLM INDEXING_HEAVY_LLM INFERENCE_LLM EMBEDDER RERANKER
+  unset USE_INDEXING_LLM USE_INDEXING_HEAVY_LLM USE_INFERENCE_LLM USE_EMBEDDER USE_RERANKER
+  assignments=$(python -m natural_rag.model_presets "$@") || return
+  MODEL_PRESET=$1
+  while IFS='=' read -r role model; do
+    if [[ -n $model ]]; then
+      printf -v "$role" '%s' "$model"
+      printf -v "USE_$role" '%d' 1
+    else
+      printf -v "USE_$role" '%d' 0
+    fi
+  done <<< "$assignments"
+}
