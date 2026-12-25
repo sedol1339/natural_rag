@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the repository root: bash runs/oracle.sh Qwen3.6_35B_preset bl_medium
+# Run from the repository root: bash runs/oracle.sh None bl_medium
 source runs/common.sh
-load_model_preset "${1:?Specify a model preset}" /dev/null
+MODEL_PRESET=${1:?Specify None for Oracle}
+if [[ $MODEL_PRESET != None ]]; then
+  echo "Oracle requires the None preset" >&2
+  exit 1
+fi
 DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
 CONFIG_NAME=oracle
 unset USE_INDEX REPLACE_INDEX
