@@ -19,7 +19,7 @@ docker build --build-context rest_api_rag=./natural_rag/rest_api_rag \
   --build-context agent_sandbox=./natural_rag/agent_sandbox \
   -t natural-rag-shared engines/shared
 # Test with a local stub without calling external providers
-python engines/shared/smoke.py
+python tests/shared/docker_smoke.py
 ```
 
 To run with local Qwen3.6-35B-A3B, use the following commands.

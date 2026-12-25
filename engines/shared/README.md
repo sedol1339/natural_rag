@@ -1,12 +1,33 @@
 # Shared indexes
 
-A single `natural-rag-shared` image runs [Dense](dense.md), [BM25](bm25.md),
-and [agents](agent.md). From the repository root, build from HEAD and run
-the local smoke test with stub models on `bl_tiny`.
+The `natural-rag-shared` image runs [Dense](dense.md), [BM25](bm25.md),
+[agents](agent.md) and LongContext.
+
+## Code layout
+
+- [serve.py](serve.py) selects the HTTP adapter in [components/](components/).
+  Dense and BM25 share [request and response helpers](components/passages_api.py).
+- [indexing/](components/indexing/) builds agent indexes and generates guides
+  and summaries. [augment.py](components/indexing/augment.py) merges saved
+  ROC or ROCsub outputs with the original documents.
+- [retrieval/](components/retrieval/) owns catalog I/O, chunking, search,
+  reranking and passage-based generation. LightRAG and NanoGraphRAG copy this
+  directory into their images. Keep its imports independent of the other
+  shared engine components and the agent sandbox.
+- [rest_api_rag](../../natural_rag/rest_api_rag/) handles HTTP, server startup
+  and index locks. [agent_sandbox](../../natural_rag/agent_sandbox/) manages
+  tool sessions and their CLI options.
+
+## Tests
+
+From the repository root, activate the project environment, build from HEAD
+and run the [Docker smoke test](../../tests/shared/docker_smoke.py) with
+stub models on `bl_tiny`. The test uses a temporary run directory.
 
 ```bash
+source .venv/bin/activate
 bash runs/runner/build.sh shared
-.venv/bin/python engines/shared/smoke.py
+.venv/bin/python tests/shared/docker_smoke.py
 ```
 
 Run the shared engine tests from the repository root with the engine's
@@ -17,6 +38,8 @@ uv sync --locked --project engines/shared
 PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover -s tests/shared
 PYTHONPATH=.:engines/shared engines/shared/.venv/bin/python -m unittest discover -s tests/integration -p test_dense_api.py
 ```
+
+## Indexes and inference
 
 | Config | Index contents | Inference |
 |---|---|---|
