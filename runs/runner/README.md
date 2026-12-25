@@ -98,8 +98,8 @@ shared indexes for inference are ready. See [shared indexes](../../engines/share
 Manual runs take the same two choices. The dataset is optional.
 
 ```bash
-runs/all_experiments.sh dense_512 Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh dense_512 Astra6.3_preset bl_tiny
+runs/all_experiments.sh dense_512 Qwen3.6_35B bl_tiny
+runs/all_experiments.sh dense_512 Astra6.3 bl_tiny
 ```
 
 The second run can reuse the first vector index. Only the embedder matters
@@ -116,7 +116,7 @@ The queue pins these choices and verifies the manifests before use on the
 A100. Graph engines that need write access to a reused build get a temporary
 copy. Deletion confirmation includes affected runs across all presets.
 
-The state API accepts `?dataset=bl&preset=Astra6.3_preset`. Send separate
+The state API accepts `?dataset=bl&preset=Astra6.3`. Send separate
 `dataset`, `preset` and `config` fields to start or delete a run. Queue
 history stores the pair as `preset/config` in the existing config column.
 Legacy jobs remain visible. Copies from the old directory layout cannot be

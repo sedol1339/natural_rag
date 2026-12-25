@@ -110,7 +110,7 @@ Click the dataset name in the header to open the document list on the left and
 the selected document's source text on the right. Click a document name under
 Relevant sources to highlight every match for the current question and scroll to
 the first one. A direct link looks like
-`#/results?config=Qwen3.6_35B_preset%2Fdense_512&question=1&logs=corpus&doc=Basic+Guide+to+Survival&highlight=1`.
+`#/results?config=Qwen3.6_35B%2Fdense_512&question=1&logs=corpus&doc=Basic+Guide+to+Survival&highlight=1`.
 Omit `highlight=1` to show plain text without highlighting. Selecting a different
 document updates `doc` via `replaceState`. Back returns to the original screen.
 
@@ -231,7 +231,7 @@ the source as plain text.
   archive filename as `archive_name`, including for corrupted entries.
   Copy path copies the path to the selected archive relative to the project root.
   `request=k` and `message` are one-based. An example route is
-  `#/results?config=Qwen3.6_35B_preset%2Fdense_512&question=33&logs=inference&request=1&message=3`.
+  `#/results?config=Qwen3.6_35B%2Fdense_512&question=33&logs=inference&request=1&message=3`.
   For `#/indexing`, use `logs=index` without `question`, or use
   `requests=inference&question=33&logs=inference` to open the inference modal.
 - `App.vue` opens modals with `pushState` and changes the attempt and step with

@@ -157,7 +157,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
-  const runId = 'Qwen3.6_35B_preset/dense_512'
+  const runId = 'Qwen3.6_35B/dense_512'
   const encoded = encodeURIComponent(runId)
   let summary, selectedTTFT
   const { window, requests, find } = mount('../static', '#/results?config=' + encoded + '&question=33',

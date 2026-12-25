@@ -60,7 +60,7 @@ build the guide independently. Inference reuses the saved guide without
 model calls to prepare it.
 
 `longcontext_post` and `longcontext_pre` use the existing
-`plain` and `llms` indexes. Select `Qwen4_35B_preset` for
+`plain` and `llms` indexes. Select `Qwen4_35B` for
 [local Qwen4 FP8](../../AGENTS.md#qwen4-fp8-and-ttft) with thinking disabled. In `post`, the question follows the corpus, so
 vLLM can reuse the whole shared prefix. In `pre`, the question also
 appears before the corpus, so the corpus must be processed again whenever
@@ -75,10 +75,10 @@ the project environment with the models configured. For the first two
 configs, `RUNNER_INDEX_ONLY=1` skips answer generation.
 
 ```bash
-RUNNER_INDEX_ONLY=1 runs/all_experiments.sh dense_512 Qwen3.6_35B_preset bl_tiny
-RUNNER_INDEX_ONLY=1 runs/all_experiments.sh bm25 Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh llms Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh dense_512_bm25_rerank_llms Qwen3.6_35B_preset bl_tiny
+RUNNER_INDEX_ONLY=1 runs/all_experiments.sh dense_512 Qwen3.6_35B bl_tiny
+RUNNER_INDEX_ONLY=1 runs/all_experiments.sh bm25 Qwen3.6_35B bl_tiny
+runs/all_experiments.sh llms Qwen3.6_35B bl_tiny
+runs/all_experiments.sh dense_512_bm25_rerank_llms Qwen3.6_35B bl_tiny
 ```
 
 The [last config](configs/dense_512_bm25_rerank_llms.sh) defines
@@ -87,7 +87,7 @@ the owner's name and an absolute container path. List each direct owner
 once on a single line. The runner checks that each index is ready and
 mounts the directories read-only. The three resolved owners are saved in declaration
 order, one `preset/config` per line, in
-`generated/bl_tiny/Qwen3.6_35B_preset/dense_512_bm25_rerank_llms/use_index.txt`. Logs and
+`generated/bl_tiny/Qwen3.6_35B/dense_512_bm25_rerank_llms/use_index.txt`. Logs and
 timings stay with the owners. Answers record all index IDs in `answers/run.json`.
 
 `bm25_rerank` uses `bm25`. The `dense_512_*` variants without ROC use
@@ -118,9 +118,9 @@ Prepare `plain` and `roc` on the same dataset. If both already exist,
 run only the last command. Building `roc` uses OpenRouter.
 
 ```bash
-runs/all_experiments.sh plain Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh roc Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh dense_512_roc_rerank Qwen3.6_35B_preset bl_tiny
+runs/all_experiments.sh plain Qwen3.6_35B bl_tiny
+runs/all_experiments.sh roc Qwen3.6_35B bl_tiny
+runs/all_experiments.sh dense_512_roc_rerank Qwen3.6_35B bl_tiny
 ```
 
 The runner mounts source indexes read-only during the build. The container

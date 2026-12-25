@@ -10,9 +10,9 @@ from natural_rag.model_presets import (
     MODEL_PRESETS, ROLES, compatible_index_presets, config_roles, models_for,
 )
 
-QWEN = "Qwen3.6_35B_preset"
-QWEN4 = "Qwen4_35B_preset"
-ASTRA = "Astra6.3_preset"
+QWEN = "Qwen3.6_35B"
+QWEN4 = "Qwen4_35B"
+ASTRA = "Astra6.3"
 
 
 class ExperimentPresetsTest(unittest.TestCase):
@@ -66,11 +66,11 @@ class ExperimentPresetsTest(unittest.TestCase):
                 ["bash", "-euc", """
                 source runs/common.sh
                 source "$1"
-                load_model_preset Astra6.3_preset "$1"
+                load_model_preset Astra6.3 "$1"
                 [[ $INFERENCE_LLM == openai/gpt-6.3-astra && $USE_INFERENCE_LLM == 1 ]]
                 [[ $USE_INDEXING_LLM == 0 && ! -v INDEXING_LLM ]]
-                load_model_preset Qwen4_35B_preset /dev/null
-                [[ $MODEL_PRESET == Qwen4_35B_preset && ! -v INFERENCE_LLM && $USE_INFERENCE_LLM == 0 ]]
+                load_model_preset Qwen4_35B /dev/null
+                [[ $MODEL_PRESET == Qwen4_35B && ! -v INFERENCE_LLM && $USE_INFERENCE_LLM == 0 ]]
                 if load_model_preset absent "$1"; then exit 1; fi
                 [[ ! -v MODEL_PRESET && ! -v INFERENCE_LLM ]]
                 """, "bash", str(config)],

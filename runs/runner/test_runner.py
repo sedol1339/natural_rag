@@ -17,7 +17,7 @@ from .transport import LAUNCH, POLL, STOP, Offline, Remote, clear_previous, publ
 from .worker import Workers, evaluate, run
 
 
-PRESET = "Qwen3.6_35B_preset"
+PRESET = "Qwen3.6_35B"
 
 
 def key(name):
@@ -995,14 +995,14 @@ class PresetQueueTest(unittest.TestCase):
                                     json=dict(dataset="bl_tiny", config="dense_512", **extra))
         self.assertEqual(post().status_code, 400)
         self.assertEqual(post(preset="../bad").status_code, 400)
-        for preset in [PRESET, "Astra6.3_preset"]:
+        for preset in [PRESET, "Astra6.3"]:
             self.assertEqual(post(preset=preset).status_code, 201)
             self.assertEqual(post(preset=preset).status_code, 409)
         self.assertEqual(len(self.queue.history()), 2)
 
     def test_compatible_builds_and_cross_preset_deletion_guard(self):
         complete(self.root / key("lightrag_hybrid"))
-        target = "Astra6.3_preset/lightrag_hybrid"
+        target = "Astra6.3/lightrag_hybrid"
         self.queue.submit("bl_tiny", target)
         job = self.queue.claim("gpu")
         self.assertEqual(job["base"], key("lightrag_hybrid"))
@@ -1016,17 +1016,17 @@ class PresetQueueTest(unittest.TestCase):
         self.assertTrue(flags(dest)[0])
         with self.assertRaises(Conflict):
             self.queue.delete("bl_tiny", job["base"], "all")
-        self.queue.submit("bl_tiny", "Qwen4_35B_preset/lightrag_hybrid")
+        self.queue.submit("bl_tiny", "Qwen4_35B/lightrag_hybrid")
         self.assertIsNone(self.queue.claim("gpu")["base"])
         self.queue.delete("bl_tiny", job["base"], "all", dependents=[target])
         self.assertFalse((dest / "answers").exists())
 
     def test_mixed_owners_and_reported_missing_inputs(self):
         complete(self.root / key("dense_512"))
-        complete(self.root / "Astra6.3_preset/bm25")
-        url = "/api/state?dataset=bl_tiny&preset=Qwen4_35B_preset"
+        complete(self.root / "Astra6.3/bm25")
+        url = "/api/state?dataset=bl_tiny&preset=Qwen4_35B"
         state = self.client.get(url, headers=self.headers).json
         self.assertIn(state["preset"], state["presets"])
         info = state["configs"]["dense_512_bm25_rerank_llms"]
-        self.assertEqual(info["missing_inputs"], ["Qwen4_35B_preset/llms"])
-        self.assertEqual(info["base"].split(",")[:2], [key("dense_512"), "Astra6.3_preset/bm25"])
+        self.assertEqual(info["missing_inputs"], ["Qwen4_35B/llms"])
+        self.assertEqual(info["base"].split(",")[:2], [key("dense_512"), "Astra6.3/bm25"])

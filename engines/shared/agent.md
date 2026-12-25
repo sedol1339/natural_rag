@@ -26,12 +26,12 @@ To run with local Qwen3.6-35B-A3B, use the following commands.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
-runs/all_experiments.sh plain Qwen3.6_35B_preset bl_tiny
+runs/all_experiments.sh plain Qwen3.6_35B bl_tiny
 source runs/common.sh
 DATASET_NAME=bl_tiny
 config=engines/shared/configs/agent_bash_thinking.sh
 source "$config"
-load_model_preset Qwen3.6_35B_preset "$config"
+load_model_preset Qwen3.6_35B "$config"
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --limit-questions 2
@@ -39,7 +39,7 @@ stop_rest_api
 ```
 
 For a full evaluation, omit `--limit-questions`. To start inference, run
-`runs/all_experiments.sh agent_bash_thinking Qwen3.6_35B_preset`. When running manually, call
+`runs/all_experiments.sh agent_bash_thinking Qwen3.6_35B`. When running manually, call
 `stop_rest_api` even if the client returns an error.
 
 | Config | Tools and model settings |
@@ -63,7 +63,7 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | agent_bash_llms | Bash with the corpus guide and a 4,096-token limit per step |
 | agent_bash_roc | Bash with the corpus guide and topic summaries |
 
-With `Qwen3.6_35B_preset`, the `agent_bash_tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
+With `Qwen3.6_35B`, the `agent_bash_tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
 The engine flag `--require-first-tool` sets `tool_choice=required` on the
 first step of each question. Later steps use `auto`.
 
@@ -93,16 +93,16 @@ In both combined configs, every model call, including the final answer,
 is limited to 4096 completion tokens (`--max-completion-tokens 4096`).
 
 To run the combined agent with local Qwen4 FP8, select
-`agent_comb_bash_thinking_bm25` and `Qwen4_35B_preset`.
+`agent_comb_bash_thinking_bm25` and `Qwen4_35B`.
 
 For Qwen3.5-9B through OpenRouter, set `OPENROUTER_KEY` and use
-`runs/all_experiments.sh agent_bash Qwen3.5_9B_preset bl_tiny`.
+`runs/all_experiments.sh agent_bash Qwen3.5_9B bl_tiny`.
 This mode requires neither a GPU nor `MODELS_DIR`. If needed, set
 `OPENROUTER_PROXY` before `run_rest_api` for the engine's HTTPS requests.
 For the judge, the setting is read when sourcing `runs/serve_judge.sh`.
 Use `--answer-timeout 2400` in `infer`.
 
-For DeepSeek V4.1 Flash 1017, use `DeepSeek4.1Flash_preset` with
+For DeepSeek V4.1 Flash 1017, use `DeepSeek4.1Flash` with
 `agent_bash` or `agent_bash_llms`. Use the same OpenRouter settings as for
 Qwen. Kimi K3 writes the guide by default in the variant that uses one.
 
@@ -133,7 +133,7 @@ no LLM calls during indexing.
 ## Reasoning over Corpus (ROC)
 
 Start the [`agent_dense_bash_tools_roc` config](configs/agent_dense_bash_tools_roc.sh)
-with `runs/all_experiments.sh agent_dense_bash_tools_roc Qwen3.6_35B_preset`. Prepare
+with `runs/all_experiments.sh agent_dense_bash_tools_roc Qwen3.6_35B`. Prepare
 `plain`, `dense_512`, and `roc` first. Building `roc` requires
 `OPENROUTER_KEY`.
 
@@ -246,7 +246,7 @@ and the subagents use the local vLLM preset `Qwen3.6-35B-A3B-BF16-tools`.
 To test one session with real models, run the following command.
 
 ```bash
-AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub Qwen3.6_35B_preset bl_tiny
+AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub Qwen3.6_35B bl_tiny
 ```
 
 By default, Kimi runs eight sessions of 64 steps each
@@ -323,5 +323,5 @@ before the reranked results. Bash and the `search` tool operate on the
 same corpus. Once built, the config's own index suffices for inference.
 
 ```bash
-runs/all_experiments.sh agent_comb_rocsub_bash_thinking_bm25 Qwen3.6_35B_preset bl_tiny
+runs/all_experiments.sh agent_comb_rocsub_bash_thinking_bm25 Qwen3.6_35B bl_tiny
 ```

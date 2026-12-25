@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# From the repository root: runs/all_experiments.sh dense_512 Qwen3.6_35B_preset [bl_medium]
+# From the repository root: runs/all_experiments.sh dense_512 Qwen3.6_35B [bl_medium]
 set -euo pipefail
 
 if (( $# < 2 || $# > 3 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then

@@ -67,7 +67,7 @@ queues evaluation separately on the VPS.
 
 For manual indexing and inference, activate `.venv`, configure the proxy and
 build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
-with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh dense_128 Qwen3.6_35B_preset bl_tiny`.
+with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh dense_128 Qwen3.6_35B bl_tiny`.
 Use the config filename without `.sh`. The dataset defaults to `DATASET_NAME`
 or `bl_medium` when unset. The script ends after inference for configs that
 generate answers. OpenRouter requests require an API key and incur charges. You can also run the stages
@@ -127,8 +127,8 @@ Define experiment presets in [model_presets.py](natural_rag/model_presets.py).
 Each role maps to a model ID. A partial preset must supply every role enabled
 by the config. Choose the algorithm and generation settings in the config.
 Use a new preset name when changing models so existing results retain their
-meaning. For example, compare `nocorpus` with `Sol6.2_preset` and
-`Astra6.3_preset`. Both runs have an 8,192-token output limit.
+meaning. For example, compare `nocorpus` with `Sol6.2` and
+`Astra6.3`. Both runs have an 8,192-token output limit.
 The 4,096-token limit in `agent_bash_llms` applies to each generation step.
 
 For reference answers use `bash runs/oracle.sh None bl_medium`. The special
@@ -573,7 +573,7 @@ runs/bl_analysis.sh                         # review all remaining questions wit
 
 The script reads `datasets/bl/` and the `answers/` and `evals/` directories
 from both `agent_bash_roc` and `agent_bash_roc_ND` in
-`generated/bl/Astra6.3_preset/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
+`generated/bl/Astra6.3/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
 on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
 completed `plain` and `roc` indexes, and the sandbox image
 (`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).

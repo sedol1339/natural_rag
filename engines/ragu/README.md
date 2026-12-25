@@ -141,7 +141,7 @@ of the RAGU fork.
 
 [Visualizing the saved graph](analysis/README.md).
 
-`runs/all_experiments.sh ragu_local_30k Qwen3.6_35B_preset` loads
+`runs/all_experiments.sh ragu_local_30k Qwen3.6_35B` loads
 [`ragu_local_30k`](configs/ragu_local_30k.sh). `Qwen3.6-35B-A3B` builds
 the graph and answers questions. The `local` mode searches the graph
 directly. The embedding model is `gte-multilingual-base`. Both models

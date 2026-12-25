@@ -15,7 +15,7 @@ mkdir -p "$OUTPUT_DIR"
 exec 9>"$OUTPUT_DIR/.lock"
 flock -n 9 || { echo "BL analysis is already running" >&2; exit 1; }
 
-selection=$(python -m runs.runner.indexes bl Astra6.3_preset agent_bash_roc)
+selection=$(python -m runs.runner.indexes bl Astra6.3 agent_bash_roc)
 IFS=, read -r plain roc <<< "${selection#* }"
 index_dir=$(realpath "generated/bl/$plain/index")
 declare -A INDEX_SOURCES=([/roc]="$(realpath "generated/bl/$roc/index")")

@@ -457,18 +457,18 @@ class DashboardServerTest(unittest.TestCase):
 
     def test_preset_run_ids_and_shared_index(self):
         root = self.run.parent
-        owner = root / "Qwen3.6_35B_preset/plain"
+        owner = root / "Qwen3.6_35B/plain"
         owner.parent.mkdir()
         self.run.rename(owner)
         (owner / "index.log").write_text("shared log")
-        for preset in ("Astra6.3_preset", "Sol6.2_preset"):
+        for preset in ("Astra6.3", "Sol6.2"):
             path = root / preset / "nocorpus"
             (path / "answers").mkdir(parents=True)
             (path / "answers/.done").touch()
             (path / "answers/0.json").write_text(json.dumps({"answer": preset}))
-            (path / "use_index.txt").write_text("Qwen3.6_35B_preset/plain\n")
+            (path / "use_index.txt").write_text("Qwen3.6_35B/plain\n")
         runs = self.start()
-        self.assertEqual(runs["config_groups"]["Other"], ["Astra6.3_preset/nocorpus", "Sol6.2_preset/nocorpus"])
+        self.assertEqual(runs["config_groups"]["Other"], ["Astra6.3/nocorpus", "Sol6.2/nocorpus"])
         for row in runs["runs"][1:]:
             self.assertEqual(row["config_name"], "nocorpus")
             self.assertEqual(set(row["models"]), {"INFERENCE_LLM"})

@@ -9,22 +9,22 @@ from natural_rag.index_sources import manifest_path, owners
 from natural_rag.model_presets import MODEL_PRESETS
 
 PREFIXES = {
-    "agent_gpt_6_3_astra_": ("Astra6.3_preset", "agent_"),
-    "agent_gpt_6_2_sol_": ("Sol6.2_preset", "agent_"),
-    "agent_deepseek_4.1_": ("DeepSeek4.1Flash_preset", "agent_"),
-    "agent_qwen3_5_9b_": ("Qwen3.5_9B_preset", "agent_"),
-    "agent_qwen4_": ("Qwen4_35B_preset", "agent_"),
-    "longcontext_qwen4_": ("Qwen4_35B_preset", "longcontext_"),
-    "longcontext_subq_": ("SubQSavant1.5_preset", "longcontext_"),
+    "agent_gpt_6_3_astra_": ("Astra6.3", "agent_"),
+    "agent_gpt_6_2_sol_": ("Sol6.2", "agent_"),
+    "agent_deepseek_4.1_": ("DeepSeek4.1Flash", "agent_"),
+    "agent_qwen3_5_9b_": ("Qwen3.5_9B", "agent_"),
+    "agent_qwen4_": ("Qwen4_35B", "agent_"),
+    "longcontext_qwen4_": ("Qwen4_35B", "longcontext_"),
+    "longcontext_subq_": ("SubQSavant1.5", "longcontext_"),
 }
 NOCORPUS = {
-    "claude_opus_5_5": "ClaudeOpus5.5_preset",
-    "claude_opus_5_6": "ClaudeOpus5.6_preset",
-    "gpt_6_2_sol": "Sol6.2_preset",
-    "gpt_6_3_astra": "Astra6.3_preset",
-    "gpt_6_luna": "Luna6_preset",
-    "gemini_4_carbon": "Gemini4Carbon_preset",
-    "kimi_k3_1_pro": "KimiK3.1Pro_preset",
+    "claude_opus_5_5": "ClaudeOpus5.5",
+    "claude_opus_5_6": "ClaudeOpus5.6",
+    "gpt_6_2_sol": "Sol6.2",
+    "gpt_6_3_astra": "Astra6.3",
+    "gpt_6_luna": "Luna6",
+    "gemini_4_carbon": "Gemini4Carbon",
+    "kimi_k3_1_pro": "KimiK3.1Pro",
 }
 
 
@@ -36,7 +36,7 @@ def destination(name):
     for prefix, (preset, replacement) in PREFIXES.items():
         if name.startswith(prefix):
             return Path(preset, replacement + name.removeprefix(prefix))
-    return Path("Qwen3.6_35B_preset", name)
+    return Path("Qwen3.6_35B", name)
 
 
 def plan(dataset):

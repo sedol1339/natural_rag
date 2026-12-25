@@ -69,7 +69,7 @@ The following methods were compared:
 - LLM summarization to enrich the corpus
 - Hybrid approaches
 
-Most experiments use `Qwen3.6_35B_preset`. Each pipeline uses the roles it needs.
+Most experiments use `Qwen3.6_35B`. Each pipeline uses the roles it needs.
 
 - Qwen 3.6 35B A3B (fits on an A100) as the LLM for indexing and inference
 - Kimi K3 (a large open model) for indexing in pipelines that use a fixed number of Bash sessions regardless of corpus size, e.g., generating `llms.txt` for the corpus in a single Bash session
@@ -83,14 +83,14 @@ Choose a config and a [model preset](natural_rag/model_presets.py) in the
 [setup instructions](AGENTS.md) and pass both names before the optional dataset.
 
 ```bash
-runs/all_experiments.sh dense_512 Qwen3.6_35B_preset bl_tiny
-runs/all_experiments.sh dense_512 Astra6.3_preset bl_tiny
+runs/all_experiments.sh dense_512 Qwen3.6_35B bl_tiny
+runs/all_experiments.sh dense_512 Astra6.3 bl_tiny
 ```
 
 The second run uses Astra 6.3 via OpenRouter for inference and can reuse the
 first run's vector index. OpenRouter requests incur charges. Both runs keep
 their own answers in `generated/bl_tiny/<model_preset>/dense_512/answers/`.
-`Qwen4_35B_preset` switches both standard indexing and inference to Qwen 4.
+`Qwen4_35B` switches both standard indexing and inference to Qwen 4.
 The cloud inference presets retain Qwen 3.6 for standard indexing and Kimi K3
 for heavy indexing. The [dashboard](natural_rag/dashboard/README.md) groups
 results by preset and pipeline type.

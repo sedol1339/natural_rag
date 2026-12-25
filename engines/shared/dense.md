@@ -42,7 +42,7 @@ uvx --from huggingface_hub hf download Qwen/Qwen3-Reranker-0.6B \
   --local-dir "$MODELS_DIR/Qwen3-Reranker-0.6B"
 ```
 
-Run `runs/all_experiments.sh dense_512_rerank Qwen3.6_35B_preset` to start. When running the
+Run `runs/all_experiments.sh dense_512_rerank Qwen3.6_35B` to start. When running the
 server directly, use `--rerank-model` to name a model on the same proxy
 as the generator. Dense selects 30 candidates by cosine similarity, sends
 them to `/v1/rerank` in batches of up to four pairs, and passes the top ten
@@ -77,14 +77,14 @@ and `dense_score` and `bm25_score` are present for the respective lists
 that returned the chunk. The server opens the existing SQLite database
 from `bm25` read-only and checks that its corpus, tokenizer, window size,
 and overlap match `dense_512`. After preparing both indexes, run
-`runs/all_experiments.sh dense_512_bm25_rerank Qwen3.6_35B_preset`.
+`runs/all_experiments.sh dense_512_bm25_rerank Qwen3.6_35B`.
 
 The [`dense_512_bm25_rerank_top30` config](configs/dense_512_bm25_rerank_top30.sh)
 sets `--rerank-candidates 100 --top-k 30`. Dense and BM25 each return up
 to 100 chunks. After RRF, the reranker scores up to 100 of the best
 chunks and passes the top 30 to the LLM. A request's explicit `top_k`
 takes precedence over `--top-k`. Run
-`runs/all_experiments.sh dense_512_bm25_rerank_top30 Qwen3.6_35B_preset` to start.
+`runs/all_experiments.sh dense_512_bm25_rerank_top30 Qwen3.6_35B` to start.
 
 The [`dense_512_bm25_roc_rerank`](configs/dense_512_bm25_roc_rerank.sh) and
 [`dense_512_bm25_roc_rerank_top30`](configs/dense_512_bm25_roc_rerank_top30.sh)
@@ -93,8 +93,8 @@ counterparts to source documents and summaries from `plain` and `roc`.
 `--build-bm25` writes `passages.sqlite3` alongside the Dense vectors and
 manifest using the same chunks. The resulting index is self-contained for
 inference. After preparing `plain` and `roc`, run
-`runs/all_experiments.sh dense_512_bm25_roc_rerank Qwen3.6_35B_preset` or
-`runs/all_experiments.sh dense_512_bm25_roc_rerank_top30 Qwen3.6_35B_preset`.
+`runs/all_experiments.sh dense_512_bm25_roc_rerank Qwen3.6_35B` or
+`runs/all_experiments.sh dense_512_bm25_roc_rerank_top30 Qwen3.6_35B`.
 
 The [`dense_512_bm25_rerank_llms` config](configs/dense_512_bm25_rerank_llms.sh)
 loads a [prepared guide](README.md) from `llms/index/llms.txt`. Qwen receives
@@ -109,7 +109,7 @@ data=(--dataset-path datasets/bl_tiny)
 api=(--url http://127.0.0.1:8080)
 python -m natural_rag index "${data[@]}" "${api[@]}"
 python -m natural_rag infer "${data[@]}" "${api[@]}" \
-  --answers generated/bl_tiny/Qwen3.6_35B_preset/dense_512/answers --params '{"top_k":10}'
+  --answers generated/bl_tiny/Qwen3.6_35B/dense_512/answers --params '{"top_k":10}'
 ```
 
 `GET /v1/health` reports the index state. After the build, the directory
