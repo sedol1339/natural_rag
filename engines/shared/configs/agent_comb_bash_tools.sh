@@ -1,13 +1,15 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_comb_bash_tools
-CONFIG_DESCRIPTION='Model (inference): Qwen3.6-35B-A3B
-Model (rerank): Qwen3-Reranker-0.6B
-Model (embeddings): gte-multilingual-base
-Inference:
+USE_INDEXING_LLM=0
+USE_INDEXING_HEAVY_LLM=0
+USE_INFERENCE_LLM=1
+USE_EMBEDDER=1
+USE_RERANKER=1
+CONFIG_DESCRIPTION='Inference:
 - Corpus agent with Bash (thinking off, tool_choice=required on step 1, then auto, max 4,096 tokens per step).
 - BM25 and vector search (512-token chunks, overlap 64) each retrieve 30 chunks. RRF (k=60) merges the rankings. The reranker selects the top 10 from the first 30 results.'
 USE_INDEX=(plain:/index dense_512:/dense bm25:/bm25)
 
 run_rest_api() {
-  run_agent_api tools --require-first-tool --max-completion-tokens 4096 --dense-top-k 10 --bm25-dir /bm25 --rerank-model Qwen3-Reranker-0.6B
+  run_agent_api tools --require-first-tool --max-completion-tokens 4096 --dense-top-k 10 --bm25-dir /bm25 --rerank-model "$RERANKER"
 }

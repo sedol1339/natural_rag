@@ -1,8 +1,11 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=agent_bash_thinking_llms
-CONFIG_DESCRIPTION='Model (indexing): Kimi K3
-Model (inference): Qwen3.6-35B-A3B
-Indexing: A single Kimi K3 Bash session generates llms.txt.
+USE_INDEXING_LLM=0
+USE_INDEXING_HEAVY_LLM=1
+USE_INFERENCE_LLM=1
+USE_EMBEDDER=0
+USE_RERANKER=0
+CONFIG_DESCRIPTION='Indexing: A single Bash session generates llms.txt.
 Inference:
 - Corpus agent with Bash (thinking on, tool_choice=auto).
 - The context includes llms.txt.'

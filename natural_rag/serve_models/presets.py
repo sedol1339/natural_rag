@@ -30,7 +30,7 @@ def qwen_args(*, thinking=False, tools=False):
     return args
 
 
-def qwen4_args(*, thinking=False):
+def qwen4_args(*, thinking=False, tools=False):
     args = [
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.94",
         "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "1048576",
@@ -44,7 +44,7 @@ def qwen4_args(*, thinking=False):
         else '{"reasoning_effort":"off","enable_thinking":false}',
         "--trust-remote-code",
     ]
-    if thinking:
+    if thinking or tools:
         args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "qwen4"])
     return args
 
@@ -90,6 +90,10 @@ PRESETS = {
     ("vllm", "Qwen4-35B-A3B-FP8-thinking"): Preset(
         model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
         args=lambda: qwen4_args(thinking=True), qwen4=True,
+    ),
+    ("vllm", "Qwen4-35B-A3B-FP8-tools"): Preset(
+        model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
+        args=lambda: qwen4_args(tools=True), qwen4=True,
     ),
     ("vllm", "Qwen3.6-35B-A3B-BF16"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000, args=qwen_args,

@@ -187,3 +187,26 @@ load_model_preset() {
     fi
   done <<< "$assignments"
 }
+
+# Local tool parsing and thinking are independent of the experiment model ID.
+serve_llm() {
+  local model=$1 mode=${2:-} preset
+  case $model in
+    Qwen3.6-35B-A3B) preset=$model-BF16 ;;
+    Qwen4-35B-A3B)
+      preset=$model-FP8
+      if [[ ${USE_EMBEDDER:-0} == 1 || ${USE_RERANKER:-0} == 1 ]]; then
+        local LLM_GPU_MEMORY_UTILIZATION=${LLM_GPU_MEMORY_UTILIZATION:-0.85}
+      fi ;;
+    */*) serve_models openrouter "$model"; return ;;
+    *) echo "Unsupported LLM: $model" >&2; return 1 ;;
+  esac
+  serve_models vllm "$preset${mode:+-$mode}"
+}
+
+serve_pipeline_models() {
+  serve_llm "$INDEXING_LLM" || return
+  if [[ $INFERENCE_LLM != "$INDEXING_LLM" ]]; then
+    serve_llm "$INFERENCE_LLM" || return
+  fi
+}

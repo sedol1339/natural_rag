@@ -1,7 +1,10 @@
 CONFIG_NAME=wikontic
-CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
-Model (embeddings): facebook/contriever
-Indexing: Wikontic extracts triples and stores them with aliases in Qdrant.
+USE_INDEXING_LLM=1
+USE_INDEXING_HEAVY_LLM=0
+USE_INFERENCE_LLM=1
+USE_EMBEDDER=0
+USE_RERANKER=0
+CONFIG_DESCRIPTION='Indexing: Wikontic uses its built-in facebook/contriever embedder. It extracts triples and stores them with aliases in Qdrant.
 Inference: Wikontic graph search (hop_depth=1).'
 
 start_wikontic_qdrant() {
@@ -37,11 +40,10 @@ start_wikontic_qdrant() {
 }
 
 run_rest_api() {
-  local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B}
   local qdrant_url=${WIKONTIC_QDRANT_URL:-}
   prepare_rest_api "${WIKONTIC_IMAGE:-natural-rag-wikontic}" || return
   local batch_size=${WIKONTIC_BATCH_SIZE:-8}
-  LLM_MAX_NUM_SEQS="$batch_size" serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
+  LLM_MAX_NUM_SEQS="$batch_size" serve_pipeline_models || return
   if [[ -z $qdrant_url ]]; then
     start_wikontic_qdrant || { stop_rest_api 1; return 1; }
   else
@@ -51,5 +53,5 @@ run_rest_api() {
   start_engine \
     --batch-size "$batch_size" \
     --openai-base-url "$LLM_PROXY_URL/v1" \
-    --llm-model "$llm" --answer-model "$llm" --qdrant-url "$qdrant_url"
+    --llm-model "$INDEXING_LLM" --answer-model "$INFERENCE_LLM" --qdrant-url "$qdrant_url"
 }

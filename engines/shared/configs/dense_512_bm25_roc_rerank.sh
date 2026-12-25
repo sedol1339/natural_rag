@@ -1,10 +1,11 @@
 source engines/shared/run.sh || return
 CONFIG_NAME=dense_512_bm25_roc_rerank
-CONFIG_DESCRIPTION='Model (indexing): Kimi K3
-Model (inference): Qwen3.6-35B-A3B
-Model (rerank): Qwen3-Reranker-0.6B
-Model (embeddings): gte-multilingual-base
-Indexing: Kimi K3 generates llms.txt in one Bash session, then writes corpus summaries over 20 sequential Bash sessions. Both original documents and summaries are indexed in BM25 and vector indexes.
+USE_INDEXING_LLM=0
+USE_INDEXING_HEAVY_LLM=1
+USE_INFERENCE_LLM=1
+USE_EMBEDDER=1
+USE_RERANKER=1
+CONFIG_DESCRIPTION='Indexing: The heavy indexing model generates llms.txt in one Bash session, then writes corpus summaries over 20 sequential Bash sessions. Both original documents and summaries are indexed in BM25 and vector indexes.
 Inference: BM25 and vector search (512-token chunks, overlap 64) each retrieve 30 chunks. RRF (k=60) merges the rankings. The reranker selects the top 10 from the first 30 results.'
 USE_INDEX=(plain:/index roc:/roc)
 REPLACE_INDEX=1
@@ -14,5 +15,5 @@ run_rest_api() {
   if [[ $INDEX_MODE == replace ]]; then
     args=(--plain-dir /index --roc-dir /roc)
   fi
-  run_retrieval dense 512 --build-bm25 --rerank-model Qwen3-Reranker-0.6B "${args[@]}"
+  run_retrieval dense 512 --build-bm25 --rerank-model "$RERANKER" "${args[@]}"
 }

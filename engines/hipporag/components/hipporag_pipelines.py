@@ -30,6 +30,7 @@ class HippoRAGPipeline:
         force_index_from_scratch: bool = False,
         *,
         agent_description: str | None = None,
+        answer_model: str | None = None,
         qa_prompt_tokens: int | None = None,
         **config_overrides: Any,
     ):
@@ -51,6 +52,15 @@ class HippoRAGPipeline:
             **config_overrides,
         )
         self._rag = HippoRAG(global_config=config)
+        if answer_model and answer_model != llm_model_name:
+            # HippoRAG derives storage paths from llm_name. Keep OpenIE and the
+            # index on the builder model, and switch retrieval filtering and QA.
+            from hipporag.llm import _get_llm_class
+
+            answer_llm = _get_llm_class(replace(config, llm_name=answer_model))
+            self._rag.llm_model = answer_llm
+            self._rag.rerank_filter.llm_infer_fn = answer_llm.infer
+            self._rag.rerank_filter.model_name = answer_model
         if agent_description is not None:
             self._add_agent_description(agent_description)
 

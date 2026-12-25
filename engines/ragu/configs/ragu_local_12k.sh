@@ -1,22 +1,24 @@
 CONFIG_NAME=ragu_local_12k
-CONFIG_DESCRIPTION='Model (indexing & inference): Qwen3.6-35B-A3B
-Model (embeddings): gte-multilingual-base
-Indexing: RAGU builds the graph with LLM summarization (chunk size 2048, overlap 0).
+USE_INDEXING_LLM=1
+USE_INDEXING_HEAVY_LLM=0
+USE_INFERENCE_LLM=1
+USE_EMBEDDER=1
+USE_RERANKER=0
+CONFIG_DESCRIPTION='Indexing: RAGU builds the graph with LLM summarization (chunk size 2048, overlap 0).
 Inference: RAGU local search (qa_top_k=20, context budget 12,000 tokens, source chunks only).'
 USE_INDEX=(ragu_local_30k:/index)
 
 run_rest_api() {
-  local llm=${LLM_MODEL_NAME:-Qwen3.6-35B-A3B} embedder=gte-multilingual-base
   prepare_rest_api "${RAGU_IMAGE:-natural-rag-ragu}" || return
-  serve_models vllm Qwen3.6-35B-A3B-BF16 --alias "$llm" || return
-  serve_models vllm gte-multilingual-base-FP16 || return
+  serve_llm "$INFERENCE_LLM" || return
+  serve_models vllm "$EMBEDDER-FP16" || return
 
   start_engine \
     --log-level "${RAGU_LOG_LEVEL:-TRACE}" \
     --openai-base-url "$LLM_PROXY_URL/v1" \
     --embed-base-url "$LLM_PROXY_URL/v1" \
-    --builder-model-name "$llm" --assistant-model-name "$llm" \
-    --embedding-model-name "$embedder" --embedding-dim 768 --embed-batch-size 32 \
+    --builder-model-name "$INDEXING_LLM" --assistant-model-name "$INFERENCE_LLM" \
+    --embedding-model-name "$EMBEDDER" --embedding-dim 768 --embed-batch-size 32 \
     --decision-model-name '' --openai-rate-min-delay 2 --openai-rate-max-simultaneous 10 \
     --max-completion-tokens auto --llm-cache /work \
     --index-params '{"simple_chunk_size":2048,"simple_chunk_overlap":0,"use_llm_summarization":true}' \

@@ -88,6 +88,12 @@ class NoCorpusAPITest(unittest.TestCase):
                     )
                     with self.assertRaisesRegex(EngineHTTPError, "OpenRouter returned a completion error"):
                         EngineClient(running).answer(manifest["index_id"], "Question", {})
+                    options.llm_model = "Qwen4-35B-A3B"
+                    complete.return_value = BytesIO(b'{"choices":[{"message":{"content":"Local"}}]}')
+                    EngineClient(running).answer(manifest["index_id"], "Question", {})
+                    local = json.loads(complete.call_args.args[0].data)
+                    self.assertEqual(local["max_tokens"], 8192)
+                    self.assertNotIn("plugins", local)
                 finally:
                     server.shutdown()
 

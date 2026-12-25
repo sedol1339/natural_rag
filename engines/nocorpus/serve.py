@@ -1,4 +1,4 @@
-"""Answer questions with a text-only OpenRouter completion."""
+"""Answer questions with a text-only completion."""
 
 import json
 import os
@@ -75,9 +75,12 @@ class NoCorpusServer(EngineServer):
         payload = {
             "model": self.options.llm_model,
             "messages": messages,
-            # Override the account default. Server tools are opt-in via `tools`.
-            "plugins": [{"id": "web", "enabled": False}],
         }
+        remote = "/" in self.options.llm_model
+        provider = "OpenRouter" if remote else "Local model"
+        if remote:
+            # Disable account-level web search for OpenRouter completions.
+            payload["plugins"] = [{"id": "web", "enabled": False}]
         if self.options.max_completion_tokens is not None:
             payload["max_tokens"] = self.options.max_completion_tokens
         model_request = Request(
@@ -94,29 +97,29 @@ class NoCorpusServer(EngineServer):
             answer = message.get("content")
         except HTTPError as exc:
             exc.close()
-            raise APIError(502, f"OpenRouter returned HTTP {exc.code}") from exc
+            raise APIError(502, f"{provider} returned HTTP {exc.code}") from exc
         except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
-            raise APIError(502, f"OpenRouter completion failure ({type(exc).__name__})") from exc
+            raise APIError(502, f"{provider} completion failure ({type(exc).__name__})") from exc
         if completion.get("error") or choice.get("error") or finish_reason == "error":
-            raise APIError(502, "OpenRouter returned a completion error")
+            raise APIError(502, f"{provider} returned a completion error")
         if message.get("tool_calls") or message.get("function_call") or message.get("annotations"):
-            raise APIError(502, "OpenRouter returned unexpected tool calls or annotations")
+            raise APIError(502, f"{provider} returned unexpected tool calls or annotations")
         if isinstance(answer, str) and answer.strip():
             return {"answer": answer}
         if (answer is None or isinstance(answer, str)) and finish_reason in ("length", "stop"):
             return {"answer": "", "extra": {"empty_completion": finish_reason}}
-        raise APIError(502, "OpenRouter returned no answer")
+        raise APIError(502, f"{provider} returned no answer")
 
 
 if __name__ == "__main__":
     parser = server_parser(__doc__)
     parser.add_argument("--openai-base-url", required=True)
-    parser.add_argument("--llm-model", required=True, help="OpenRouter model ID without a variant")
+    parser.add_argument("--llm-model", required=True, help="Local model ID or OpenRouter provider/model")
     parser.add_argument("--model-timeout", type=int, default=300)
     parser.add_argument("--max-completion-tokens", type=int)
     args = parser.parse_args()
-    if not re.fullmatch(r"[a-z0-9._-]+/[a-z0-9._-]+", args.llm_model):
-        parser.error("expected a bare OpenRouter model ID (provider/model)")
+    if not re.fullmatch(r"(?:[a-z0-9._-]+/)?[A-Za-z0-9._-]+", args.llm_model):
+        parser.error("expected a local model ID or provider/model")
     if args.model_timeout < 1:
         parser.error("expected a positive model timeout")
     if args.max_completion_tokens is not None and args.max_completion_tokens < 1:

@@ -86,6 +86,7 @@ class HippoRAGServer(EngineServer):
         return HippoRAGPipeline(
             save_dir=self.storage_dir,
             llm_model_name=self.settings.llm_model,
+            answer_model=self.settings.answer_model,
             embedding_model_name=self.settings.embed_model,
             llm_base_url=self.settings.openai_base_url,
             embedding_base_url=self.settings.embed_base_url or self.settings.openai_base_url,
@@ -173,6 +174,7 @@ def main():
     ))
     parser.add_argument("--embed-base-url", default=os.environ.get("EMBED_BASE_URL"))
     parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "gpt-4o-mini"))
+    parser.add_argument("--answer-model", help="Defaults to the indexing LLM")
     parser.add_argument("--embed-model", default=os.environ.get("EMBED_MODEL", "text-embedding-3-small"))
     parser.add_argument("--vllm-embedding-truncation", action="store_true",
                         help="Truncate embedding inputs to the vLLM model's context limit")
