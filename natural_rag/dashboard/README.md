@@ -25,7 +25,10 @@ for artifact formats.
    In Indexing, Quality, and Timings, hover over the `?` before the config name.
    Each summary request reads `runs[].description` from `CONFIG_DESCRIPTION='…'`
    in `engines/<engine>/configs/<config>.sh`.
-   The tooltip lists the models enabled by the config’s `USE_*` flags.
+   The tooltip shows the preset and the models enabled by the config’s
+   `USE_*` flags above the config name and description. Edit `tooltip_labels`
+   in `engines/dashboard_metainfo.yaml` to change the headings, role labels
+   or judge caption. Reload the page to see the changes.
    The YAML `descriptions` section can supply a description, for example for `oracle`.
    *Judged by* appears below the description with the model from `runs[].judge`.
    The judge defaults to `default_judge`. If the name ends in a suffix from

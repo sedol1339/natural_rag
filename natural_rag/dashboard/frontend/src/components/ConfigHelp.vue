@@ -3,14 +3,14 @@ import { ref } from 'vue'
 import type { Run } from '../types'
 import ConfigTooltip from './ConfigTooltip.vue'
 
-const props = defineProps<Pick<Run, 'config' | 'description' | 'judge'>>()
+defineProps<{ run: Run; labels: Record<string, string> }>()
 const tooltip = ref<InstanceType<typeof ConfigTooltip>>()
 </script>
 
 <template>
-  <span v-if="description" class="config-help" title="" :aria-label="description"
-        @mouseenter="tooltip?.show($event, props)" @mouseleave="tooltip?.scheduleHide()" @click.stop>?</span>
-  <ConfigTooltip v-if="description" ref="tooltip" />
+  <span v-if="run.description" class="config-help" title="" :aria-label="run.description"
+        @mouseenter="tooltip?.show($event, run)" @mouseleave="tooltip?.scheduleHide()" @click.stop>?</span>
+  <ConfigTooltip v-if="run.description" ref="tooltip" :labels />
 </template>
 
 <style scoped>

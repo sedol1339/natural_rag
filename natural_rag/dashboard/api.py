@@ -159,9 +159,6 @@ def summary(results: Results) -> dict:
         preset = key.partition("/")[0] if "/" in key else "Legacy"
         description = descriptions.get(base)
         models = models_for(preset, roles.get(base, frozenset())) if preset in MODEL_PRESETS else {}
-        if models:
-            lines = [f"{role}: {model}" for role, model in models.items()]
-            description = "\n".join(([description] if description else []) + lines)
         runs.append(dict(run_summary(results.runs[key], description, judge),
                          config=key, preset=preset, models=models))
     grouped = {config for configs in groups.values() for config in configs}
@@ -172,6 +169,7 @@ def summary(results: Results) -> dict:
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "question_count": len(results.dataset.questions), "rubric_questions": results.rubric_questions,
         "runs": runs,
+        "tooltip_labels": metainfo.get("tooltip_labels", {}),
         "config_groups": groups,
         "pareto_group_colors": metainfo.get("pareto_group_colors", {}),
         "pareto_excluded_groups": metainfo.get("pareto_excluded_groups", []),

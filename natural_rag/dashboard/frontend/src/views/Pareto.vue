@@ -9,7 +9,9 @@ const props = defineProps<{ data: Summary }>()
 const { timingData, timingError } = useTimings()
 const tooltip = ref<InstanceType<typeof ConfigTooltip>>()
 
-interface Point extends Pick<Run, 'config' | 'description' | 'judge'> {
+interface Point {
+  config: string
+  run: Run
   group: string
   color: string
   seconds: number
@@ -32,7 +34,7 @@ const points = computed(() => {
       if (run?.mean == null) continue
       const median = medianTTFT(timingData.value, config, rubric_questions)
       if (median != null) result.push({
-        config, description: run.description, judge: run.judge,
+        config, run,
         group, color, seconds: median / 1000, quality: run.mean,
       })
     }
@@ -76,7 +78,7 @@ const line = computed(() => frontier.value.map(p => [x.value.scale(p.seconds), y
 
 function show(event: Event, point: Point) {
   selected.value = point
-  tooltip.value?.show(event, point)
+  tooltip.value?.show(event, point.run)
 }
 
 function leave() {
@@ -120,7 +122,7 @@ function label(p: Point) {
         </a>
       </svg>
     </div>
-    <ConfigTooltip ref="tooltip" />
+    <ConfigTooltip ref="tooltip" :labels="data.tooltip_labels" />
     <aside>
       <strong>{{ visible.length }} of {{ points.length }} pipelines</strong>
       <div v-for="[group, color] in legend" :key="group"><i :style="{ background: color }"></i>{{ group }}</div>

@@ -1,5 +1,15 @@
 default_judge: anthropic/claude-haiku-5.5 (reasoning medium)
 
+tooltip_labels:
+  preset: Preset
+  config: Config
+  judge: Judged by
+  INDEXING_LLM: LLM (indexing)
+  INDEXING_HEAVY_LLM: LLM (heavy indexing)
+  INFERENCE_LLM: LLM (inference)
+  EMBEDDER: Embedder
+  RERANKER: Reranker
+
 judge_suffixes:
   _judgeAstra: openai/gpt-6.3-astra
   _judgeFlash: google/gemini-3-flash-preview

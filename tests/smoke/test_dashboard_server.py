@@ -472,7 +472,8 @@ class DashboardServerTest(unittest.TestCase):
         for row in runs["runs"][1:]:
             self.assertEqual(row["config_name"], "nocorpus")
             self.assertEqual(set(row["models"]), {"INFERENCE_LLM"})
-            self.assertIn(row["models"]["INFERENCE_LLM"], row["description"])
+            self.assertNotIn(row["models"]["INFERENCE_LLM"], row["description"])
+            self.assertEqual(runs["tooltip_labels"]["INFERENCE_LLM"], "LLM (inference)")
             url = "api/runs/" + row["config"]
             self.assertEqual(self.dashboard.lookup(url + "/0.json")["answer"], row["preset"])
             self.assertEqual(self.dashboard.lookup(url + "/index.txt"), "shared log")

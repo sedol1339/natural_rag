@@ -169,7 +169,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
         <tr v-for="{ run, type, presetSpan, typeSpan } in rows" :key="type + '/' + run.config">
             <GroupCells :preset="run.preset" :type :preset-span :type-span />
             <th class="pipeline" scope="row" :title="run.config">
-              <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />{{ run.config_name }}
+              <ConfigHelp :run :labels="data.tooltip_labels" />{{ run.config_name }}
             </th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"

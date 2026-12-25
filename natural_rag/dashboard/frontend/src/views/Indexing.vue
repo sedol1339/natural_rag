@@ -41,7 +41,7 @@ function select(run: Run) {
         <tr v-for="{ run, type, presetSpan, typeSpan } in rowsByPreset" :key="type + '/' + run.config" :class="{ current: selection.run === run }" @click="select(run)">
           <GroupCells :preset="run.preset" :type :preset-span :type-span />
           <th>
-            <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />
+            <ConfigHelp :run :labels="data.tooltip_labels" />
             <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config_name }}</a>
           </th>
           <td>

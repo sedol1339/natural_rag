@@ -7,6 +7,7 @@ export interface Cell {
   evaluation: number
 }
 export interface Run {
+  models: Record<string, string>
   preset: string
   config_name: string
   // Qualified run ID for links, request logs and timings.
@@ -29,6 +30,7 @@ export interface Run {
   cells: Record<number, Cell>
 }
 export interface Summary {
+  tooltip_labels: Record<string, string>
   schema_version: number
   dataset: string
   rubric_questions: number[]

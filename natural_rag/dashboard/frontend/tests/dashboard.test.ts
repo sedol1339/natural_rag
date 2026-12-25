@@ -9,6 +9,7 @@ import { dialogue } from '../src/components/logs/steps.ts'
 
 const config = 'a & b'
 const run = {
+  models: { INFERENCE_LLM: 'model-a', EMBEDDER: 'model-b' },
   preset: 'Example', config_name: config, config, judge: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
@@ -16,7 +17,10 @@ const run = {
     2: { has_answer: true, score: { actual: 1, maximum: 1 } },
   },
 }
-const data = { schema_version: 2, dataset: 'Example', question_count: 3, rubric_questions: [0, 1], questions: [0,1,2],
+const tooltipLines = ['Preset: Example', 'Generation: model-a', 'Embedder: model-b',
+  'Config: ' + config, ...run.description.split('\n'), 'Judged by ' + run.judge]
+const data = { schema_version: 2,
+  tooltip_labels: { preset: 'Preset', config: 'Config', judge: 'Judged by', INFERENCE_LLM: 'Generation', EMBEDDER: 'Embedder' }, dataset: 'Example', question_count: 3, rubric_questions: [0, 1], questions: [0,1,2],
   config_groups: { Dense: [config], Graph: ['second'] }, runs: [
   run, { ...run, config: 'second', description: null, cells: { 1: run.cells[1] } },
 ] }
@@ -54,8 +58,9 @@ async function checkConfigHelp(window, icon) {
   assert.equal(icon.title, '')
   icon.dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
-  assert.equal(tooltip().querySelector('p:first-child > strong').textContent, config)
-  const lines = [config, ...run.description.split('\n'), 'Judged by ' + run.judge]
+  assert.deepEqual(Array.from(tooltip().querySelectorAll('strong'), el => el.textContent), ['Example', config])
+  assert.equal(tooltip().querySelector('hr + p strong').textContent, config)
+  const lines = tooltipLines
   assert.equal(tooltip().querySelector('hr + p > em').textContent, lines.at(-1))
   assert.deepEqual(Array.from(tooltip().querySelectorAll('p'), p => p.textContent), lines)
   icon.dispatchEvent(new window.MouseEvent('mouseleave'))
@@ -653,7 +658,7 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   const [first, next] = window.document.querySelectorAll('.matrix .config-help')
   first.dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
-  assert.equal(find('[role=tooltip] strong').textContent, config)
+  assert.equal(find('[role=tooltip] strong').textContent, 'Example')
   first.dispatchEvent(new window.MouseEvent('mouseleave'))
   next.dispatchEvent(new window.MouseEvent('mouseenter'))
   await Promise.resolve()
@@ -901,7 +906,7 @@ test('Pareto selects the first allowed group, uses rubric medians and connects o
   await wait(10)
   assert.equal(find('aside p').textContent, 'a & b\nDense\nMean 0.500\nMedian TTFT 1.50 s')
   assert.deepEqual(Array.from(window.document.querySelectorAll('[role=tooltip] p'), el => el.textContent),
-    [config, ...run.description.split('\n'), 'Judged by ' + run.judge])
+    tooltipLines)
   point.dispatchEvent(new window.MouseEvent('mouseleave'))
   dots[2].parentElement.dispatchEvent(new window.MouseEvent('mouseenter'))
   await wait(10)

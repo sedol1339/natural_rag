@@ -6,8 +6,8 @@ let closeActive: (() => void) | undefined
 import { nextTick, onUnmounted, ref, shallowRef } from 'vue'
 import type { Run } from '../types'
 
-type Details = Pick<Run, 'config' | 'description' | 'judge'>
-const details = shallowRef<Details>()
+defineProps<{ labels: Record<string, string> }>()
+const details = shallowRef<Run>()
 const tooltip = ref<HTMLElement>()
 
 let hideTimer: number | undefined
@@ -31,7 +31,7 @@ onUnmounted(hide)
 
 defineExpose({ show, scheduleHide })
 
-async function show(event: Event, run: Details) {
+async function show(event: Event, run: Run) {
   if (!run.description) {
     closeActive?.()
     return
@@ -56,11 +56,14 @@ async function show(event: Event, run: Details) {
   <Teleport v-if="details?.description" to="body">
     <div ref="tooltip" class="config-tooltip" role="tooltip"
          @mouseenter="cancelHide" @mouseleave="scheduleHide">
-      <p><strong>{{ details.config }}</strong></p>
+      <p>{{ labels.preset }}: <strong>{{ details.preset }}</strong></p>
+      <p v-for="(model, role) in details.models" :key="role">{{ labels[role] ?? role }}: {{ model }}</p>
+      <hr>
+      <p>{{ labels.config }}: <strong>{{ details.config_name }}</strong></p>
       <p v-for="(line, index) in details.description.split(/\r?\n/)" :key="index">{{ line }}</p>
       <template v-if="details.judge">
         <hr>
-        <p><em>Judged by {{ details.judge }}</em></p>
+        <p><em>{{ labels.judge }} {{ details.judge }}</em></p>
       </template>
     </div>
   </Teleport>
@@ -74,6 +77,8 @@ async function show(event: Event, run: Details) {
   cursor: text;
   box-sizing: border-box;
   max-width: min(32rem, 100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: 10px 14px;
   border-radius: 6px;
   border: 1px solid #dce2e8;
