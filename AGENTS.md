@@ -140,6 +140,10 @@ five pipeline roles.
 
 ## Adding an experiment config
 
+When renaming a config, update links, names, commands and result paths in
+the root [README.md](README.md) and any affected engine or dashboard READMEs.
+Encode spaces as `%20` in link targets and quote names in shell commands.
+
 First read the [experiment script](runs/all_experiments.sh) and the
 [shared functions](runs/common.sh). Check flags, variable names, and container
 paths against the target engine's `serve.py`, `Dockerfile`, and README.
