@@ -286,7 +286,7 @@ class Remote:
         if not reuse and size - partial > shutil.disk_usage(root).free:
             raise RuntimeError(f"Insufficient space on the VPS. Required: {size} bytes")
         path = f"workdir/natural_rag/generated/{dataset}/{name}/"
-        cmd = ["rsync", "-a", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
+        cmd = ["rsync", "-a", "--protect-args", "--partial", "--timeout=120", "--stats", "-e", shlex.join(self.ssh),
                *(["--link-dest=" + str(dest.resolve())] if reuse else []),
                *(["--exclude=/answers", "--exclude=/evals", "--exclude=/requests/infer",
                   "--exclude=/requests/evaluate"] if index_only else []),

@@ -3,24 +3,25 @@ from graphlib import TopologicalSorter
 import os
 from pathlib import Path
 import re
+import shlex
 import sys
 
-from natural_rag.index_sources import owners
+from natural_rag.index_sources import NAME, owners
 from natural_rag.model_presets import compatible_index_presets, config_roles, models_for
 from .results import bases, input_ready
 
-NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
+COMPONENT = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
 
 
 def read_catalog(root):
     configs = {}
     for path in sorted((root / "engines").glob("*/configs/*.sh")):
         name, engine = path.stem, path.parents[1].name
-        if not NAME.fullmatch(name) or not NAME.fullmatch(engine) or name in configs:
+        if not re.fullmatch(NAME, name) or not COMPONENT.fullmatch(engine) or name in configs:
             raise ValueError(f"Invalid or duplicate config {path}")
         script = path.read_text()
         match = re.search(r"^USE_INDEX=\(([^)]*)\)$", script, re.M)
-        pairs = match[1].split() if match else []
+        pairs = shlex.split(match[1]) if match else []
         names = [pair.partition(":")[0] for pair in pairs]
         paths = [pair.partition(":")[2] for pair in pairs]
         index_only = bool(re.search(r"^INDEX_ONLY=1$", script, re.M))
@@ -32,7 +33,7 @@ def read_catalog(root):
                 or len(set(names)) != len(names)
                 or len(set(paths)) != len(paths) or "/work" in paths
                 or (index_only and pairs and not replace) or any(not re.fullmatch(
-                    r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*:(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+", pair)
+                    rf"{NAME}:(?:/{COMPONENT.pattern})+", pair)
                     for pair in pairs)):
             raise ValueError(f"Invalid USE_INDEX in {path}")
         inputs = ",".join(names) or None

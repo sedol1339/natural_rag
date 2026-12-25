@@ -41,7 +41,7 @@ run_pipeline() {
     stop_rest_api
 }
 
-while read -r origin dataset engine config indices; do
+while IFS=$'\t' read -r origin dataset engine config indices; do
     [[ -n $origin ]] || continue
     echo "=== $(date -Is) $origin/$dataset/$config legacy questions $indices ==="
     set +e

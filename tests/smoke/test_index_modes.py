@@ -58,9 +58,10 @@ class IndexModesTest(unittest.TestCase):
             (index / "manifest.json").write_text("{}")
 
     def launch(self, settings, *, start="index", checkpoint=False, error=None, preset="Qwen3.6_35B", **env):
-        self.config.write_text(f"CONFIG_NAME=sample\n{settings}\n{LAUNCH}")
+        self.config.write_text(f"CONFIG_NAME='{self.config.stem}'\n{settings}\n{LAUNCH}")
         result = subprocess.run(
-            ["bash", "-c", 'python() { :; }; source runs/all_experiments.sh sample "$1" bl_tiny', "bash", preset],
+            ["bash", "-c", 'python() { :; }; source runs/all_experiments.sh "$1" "$2" bl_tiny',
+             "bash", self.config.stem, preset],
             cwd=self.root, capture_output=True, text=True, timeout=15,
             env={"PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin", "HOME": str(self.root),
                  "RUNNER_START_AT": start, "RUNNER_INDEX_ONLY": str(int(checkpoint)), **env},
@@ -70,6 +71,16 @@ class IndexModesTest(unittest.TestCase):
             self.assertIn(error, result.stderr)
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_spaces_in_names_and_quoted_index_sources(self):
+        self.config = self.config.with_name("test config.sh")
+        self.config.with_name("plain.sh").rename(self.config.with_name("plain index.sh"))
+        (self.dataset / "plain").rename(self.dataset / "plain index")
+        self.launch('USE_INDEX=("plain index:/index" roc:/roc)')
+        sources = self.dataset / "test config/use_index.txt"
+        self.assertEqual(sources.read_text().splitlines(),
+                         [f"{self.dataset.name}/plain index", f"{self.dataset.name}/roc"])
+        self.assertIn("plain index/index", (self.root / "containers").read_text())
 
     def test_build_then_reopen_without_inputs(self):
         self.launch(DERIVED)

@@ -68,7 +68,10 @@ queues evaluation separately on the VPS.
 For manual indexing and inference, activate `.venv`, configure the proxy and
 build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
 with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh dense_128 Qwen3.6_35B bl_tiny`.
-Use the config filename without `.sh`. The dataset defaults to `DATASET_NAME`
+Use the config filename without `.sh`. Names can contain internal spaces.
+Quote each config and preset argument, the `CONFIG_NAME` value and each
+`USE_INDEX` entry containing spaces, e.g. `USE_INDEX=("my index:/index")`.
+The dataset defaults to `DATASET_NAME`
 or `bl_medium` when unset. The script ends after inference for configs that
 generate answers. OpenRouter requests require an API key and incur charges. You can also run the stages
 separately in one Bash session.

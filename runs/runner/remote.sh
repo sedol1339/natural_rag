@@ -42,7 +42,8 @@ if [[ $phase != continue ]]; then
 fi
 preset=${config%/*}
 name=${config#*/}
-[[ $config =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
+name_pattern='[a-zA-Z0-9_][a-zA-Z0-9_.-]*(\ +[a-zA-Z0-9_.-]+)*'
+[[ $config =~ ^$name_pattern/$name_pattern$ ]]
 root=generated/$dataset
 [[ ! -L $root/$preset ]]
 mkdir -p "$root/$preset"

@@ -34,7 +34,7 @@ run_pipeline() {
 }
 
 plan=${2:-$batch/plan.tsv}
-while read -r origin dataset engine config indices; do
+while IFS=$'\t' read -r origin dataset engine config indices; do
     [[ -n $origin ]] || continue
     echo "=== $(date -Is) $origin/$dataset/$config questions $indices ==="
     ln -sfn "$batch/$origin" generated

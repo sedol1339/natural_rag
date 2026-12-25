@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 
-NAME = r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*"
+NAME = r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*(?: +[a-zA-Z0-9_.-]+)*"
 RUN_ID = re.compile(f"{NAME}/{NAME}")
 
 
