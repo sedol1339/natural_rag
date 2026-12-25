@@ -15,8 +15,10 @@ mkdir -p "$OUTPUT_DIR"
 exec 9>"$OUTPUT_DIR/.lock"
 flock -n 9 || { echo "BL analysis is already running" >&2; exit 1; }
 
-index_dir=$(realpath generated/bl/plain/index)
-declare -A INDEX_SOURCES=([/roc]="$(realpath generated/bl/roc/index)")
+selection=$(python -m runs.runner.indexes bl Astra6.3_preset agent_bash_roc)
+IFS=, read -r plain roc <<< "${selection#* }"
+index_dir=$(realpath "generated/bl/$plain/index")
+declare -A INDEX_SOURCES=([/roc]="$(realpath "generated/bl/$roc/index")")
 for dir in "$index_dir" "${INDEX_SOURCES[/roc]}"; do
   test -f "$dir/.done" && test -d "$dir/docs" || { echo "Incomplete index: $dir" >&2; exit 1; }
 done

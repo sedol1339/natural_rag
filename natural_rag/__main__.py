@@ -15,7 +15,7 @@ from typing import Any
 from natural_rag.cli_arguments import add_answers_argument, add_dataset_arguments
 from natural_rag.serve_models.client import logged_first_token, recording, set_directory
 from natural_rag.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError
-from natural_rag.index_sources import owners, manifest_path
+from natural_rag.index_sources import owners, owner_path, manifest_path
 from natural_rag.rest_api_rag.protocol import canonical_json, fingerprint
 from natural_rag.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag.utils import atomic_write, lock_output
@@ -152,9 +152,11 @@ def run_http_command(args: argparse.Namespace) -> None:
 
     index_id = health["index_id"]
     run = args.answers_dir.parent
-    sources = [run.parent / name for name in owners(run)]
+    names = owners(run)
+    sources = [owner_path(run, name) for name in names]
     if not sources and (run / "index").is_symlink():
         sources = [run]
+        names = [run.name]
     if sources:
         ids = {}
         manifests = {source: json.loads(manifest_path(source).read_bytes()) for source in sources}
@@ -163,10 +165,11 @@ def run_http_command(args: argparse.Namespace) -> None:
                 or health["corpus_fingerprint"] != corpus_fingerprint):
             raise ValueError("Shared index does not match the engine or dataset")
         retrieval = primary.get("retrieval_fingerprint", corpus_fingerprint)
-        for source, data in manifests.items():
+        for name, source in zip(names, sources, strict=True):
+            data = manifests[source]
             if data.get("retrieval_fingerprint", data["corpus_fingerprint"]) != retrieval:
                 raise ValueError(f"Shared index {source} does not match the dataset")
-            ids[source.name] = data["index_id"]
+            ids[name] = data["index_id"]
     validate_public_params(health["params"])
     manifest = {
         "engine": health["engine"],

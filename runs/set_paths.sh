@@ -1,10 +1,11 @@
-# Source this script again for each dataset and config pair.
-OUTPUT_DIR=generated/${DATASET_NAME:?Set the dataset}/${CONFIG_NAME:?Source the engine config}
+# Source this script again for each dataset, preset and config.
+OUTPUT_DIR=generated/${DATASET_NAME:?Set the dataset}/${MODEL_PRESET:?Load a model preset}/${CONFIG_NAME:?Source the engine config}
 WORK_DIR=${work_dir_override:-$OUTPUT_DIR/work}
 ANSWERS_DIR=$OUTPUT_DIR/answers
 EVAL_DIR=$OUTPUT_DIR/evals
 
 use_own_index() {
+  PRIVATE_INDEX_COPY=0
   INDEX_MODE=own
   INDEX_DIR=$OUTPUT_DIR/index
   INDEX_MOUNTS=()
@@ -12,10 +13,23 @@ use_own_index() {
 }
 
 prepare_index_path() {
-  local pair name dst dir tmp
+  local pair name dst dir tmp selection owner engine
+  local -a selected=()
   local -a pairs=("${USE_INDEX[@]}") names=()
   use_own_index
-  if [[ -v REPLACE_INDEX ]]; then
+  if [[ -L ${OUTPUT_DIR%/*} || -L $OUTPUT_DIR ]]; then
+    echo "Unsafe result path: $OUTPUT_DIR" >&2
+    return 1
+  fi
+  selection=$(command python -m runs.runner.indexes "$DATASET_NAME" "$MODEL_PRESET" "$CONFIG_NAME") || return
+  read -r engine selection <<< "$selection"
+  if [[ $selection != - ]]; then IFS=, read -ra selected <<< "$selection"; fi
+  if [[ ${selected[0]:-} == */"$CONFIG_NAME" ]]; then
+    # Reuse a completed build of this same config from another preset.
+    pairs=("$CONFIG_NAME:/index")
+    INDEX_MODE=shared
+    if [[ $engine != shared ]]; then PRIVATE_INDEX_COPY=1; fi
+  elif [[ -v REPLACE_INDEX ]]; then
     if [[ $REPLACE_INDEX != 1 || ${#pairs[@]} == 0 ]]; then
       unset USE_INDEX REPLACE_INDEX
       echo "Set REPLACE_INDEX=1 together with a non-empty USE_INDEX" >&2
@@ -33,24 +47,29 @@ prepare_index_path() {
     fi
     if [[ $INDEX_MODE == own ]]; then return 0; fi
   fi
+  if (( ${#selected[@]} != ${#pairs[@]} )); then
+    echo "Unexpected index owners for $CONFIG_NAME" >&2
+    return 1
+  fi
   for pair in "${pairs[@]}"; do
     name=${pair%%:*}
     dst=${pair#*:}
-    if [[ ! $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || $name == "$CONFIG_NAME" ||
+    owner=${selected[${#names[@]}]}
+    if [[ ! $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || ${owner#*/} != "$name" || $owner == "$MODEL_PRESET/$CONFIG_NAME" ||
           ! $dst =~ ^(/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+$ || $dst == /work ||
           ( $INDEX_MODE == replace && $dst/ == /output/* ) ||
-          -n ${INDEX_SOURCES[$dst]:-} || " ${names[*]} " == *" $name "* ]]; then
+          -n ${INDEX_SOURCES[$dst]:-} || " ${names[*]} " == *" $owner "* ]]; then
       echo "Invalid USE_INDEX: $pair" >&2
       return 1
     fi
-    dir=generated/$DATASET_NAME/$name/index
-    if [[ -L $dir || -L ${dir%/*} || ! -f $dir/.done ||
+    dir=generated/$DATASET_NAME/$owner/index
+    if [[ -L ${dir%/*/*} || -L $dir || -L ${dir%/*} || ! -f $dir/.done ||
           ( ! -f $dir/manifest.json && ! -f $dir/index/manifest.json ) ]]; then
       echo "No completed index at $dir" >&2
       return 1
     fi
     dir=$(realpath -- "$dir") || return
-    names+=("$name")
+    names+=("$owner")
     INDEX_SOURCES[$dst]=$dir
     INDEX_MOUNTS+=(--mount "type=bind,\"src=${dir//\"/\"\"}\",dst=$dst,readonly")
   done

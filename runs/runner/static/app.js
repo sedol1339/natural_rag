@@ -4,7 +4,7 @@ const labels = {idle:"Idle", busy:"Busy", offline:"Offline", queued:"Queued",
   running:"Running", done:"Done", failed:"Failed", cancelled:"Cancelled", cancelling:"Cancelling…",
   deploy:"Deploy commit", build:"Build", clean:"Clean", index:"Index", infer:"Inference",
   evaluate:"Evaluation · VPS", copy_index:"Copy index", copy:"Copy answers"};
-let key = sessionStorage.keyValue || "", dataset = "bl", state, selected, offset = 0;
+let key = sessionStorage.keyValue || "", dataset = "bl", preset = "", state, selected, offset = 0;
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
 const stamp = date => new Date(date).toLocaleString("en-GB");
@@ -42,12 +42,12 @@ function renderConfigs(){
   $("configs").innerHTML = entries.filter(([name,c]) =>
     (name+" "+c.engine).toLowerCase().includes($("filter").value.trim().toLowerCase())
   ).map(([name,c])=>{
-    const busy = state.jobs.find(j=>j.config===name && j.dataset===dataset && active(j));
+    const busy = state.jobs.find(j=>j.config===state.preset+"/"+name && j.dataset===dataset && active(j));
     const needsInputs = c.build_base ? !c.resume || c.resume==="index" : c.resume!=="evaluate";
     const missing = needsInputs && c.missing_inputs.length>0;
     const why = "The VPS is missing completed indexes for " + c.missing_inputs.join(", ");
     const sources = c.build_base ? " · build inputs: "+c.build_base.split(",").join(", ") : c.base ? " · index: "+c.base : "";
-    const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+name]!=null);
+    const remote = Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+state.preset+"/"+name]!=null);
     const repeat = (!c.resume && (ready(name)||remote)) ||
       ((!c.resume || c.resume==="index") && c.dependents.length>0);
     const action = busy ? labels[statusOf(busy)] : missing ? "Missing inputs" : c.resume ? "Resume" : repeat ? "Rerun" : "Start";
@@ -121,9 +121,11 @@ function select(id){
 function report(err){$("error").textContent=err.message}
 async function refresh(){
   if(!key) return;
-  const current=dataset;
-  const result=await api("state?dataset="+current);
-  if(current!==dataset) return;
+  const current=dataset, requested=preset;
+  const result=await api("state?dataset="+current+(requested?"&preset="+encodeURIComponent(requested):""));
+  if(current!==dataset || requested!==preset) return;
+  preset=result.preset;
+  $("preset").replaceChildren(...result.presets.map(p=>new Option(p,p,false,p===preset)));
   state=result;
   sessionStorage.keyValue=key;
   $("login").hidden=true;
@@ -226,11 +228,11 @@ $("deleteForm").onsubmit=async e=>{
 };
 $("configs").onclick=async e=>{
   const btn=e.target.closest("button");
-  if(!btn) return;
+  if(!btn || state.preset!==preset || state.dataset!==dataset) return;
   const config=btn.dataset.name, c=state.configs[config];
   if(btn.classList.contains("delete")){
-    deleting={config,dataset,dependents:c.dependents};
-    $("deleteName").textContent=dataset+" / "+config;
+    deleting={config,dataset,preset,dependents:c.dependents};
+    $("deleteName").textContent=dataset+" / "+preset+" / "+config;
     const options=$("deleteForm").elements.scope;
     options[0].disabled=!c.flags[1];
     options[1].disabled=c.index_only||!c.flags[0];
@@ -241,14 +243,14 @@ $("configs").onclick=async e=>{
   }
   const replace=btn.dataset.repeat==="true";
   const overwriteRemote=c.resume==="infer" && !c.reset &&
-    Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+config]!=null);
+    Object.values(state.hosts).some(h=>h.ready?.[dataset+"/"+state.preset+"/"+config]!=null);
   const confirmed=replace||overwriteRemote;
   if(overwriteRemote && !confirm("Copy the saved index from the VPS and replace the previous result on the selected A100?")) return;
-  if(replace && !confirm(`Delete the results for ${dataset}/${config} on the VPS and the selected A100, then start a new run?\n${sharedWarning(c.dependents)}`)) return;
+  if(replace && !confirm(`Delete the results for ${dataset}/${preset}/${config} on the VPS and the selected A100, then start a new run?\n${sharedWarning(c.dependents)}`)) return;
   btn.disabled=true;
   try{
     $("error").textContent="";
-    select((await api("jobs",{config,dataset,confirmed,resume:Boolean(c.resume),dependents:replace?c.dependents:[]})).id);
+    select((await api("jobs",{config,dataset,preset,confirmed,resume:Boolean(c.resume),dependents:replace?c.dependents:[]})).id);
     await refresh();
   }catch(err){report(err);btn.disabled=false}
 };
@@ -281,6 +283,7 @@ $("login").onsubmit=e=>{
   refresh().catch(report);
 };
 $("filter").oninput=renderConfigs;
+$("preset").onchange=e=>{preset=e.target.value;refresh().catch(report)};
 $("dataset").onchange=e=>{dataset=e.target.value;refresh().catch(report)};
 $("logout").onclick=logout;
 async function poll(){

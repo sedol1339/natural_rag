@@ -14,16 +14,17 @@ export OPENROUTER_PROXY=${OPENROUTER_PROXY:-http://127.0.0.1:17890}
 export RUNNER_START_AT=infer
 run_pipeline() {
     DATASET_NAME=$1
-    local engine=$2 config=$3
+    local engine=$2 config=${3#*/} preset=${3%/*}
     shift 3
     bash runs/runner/build.sh "$engine"
     # Configurations can register the same model with different parameters.
     systemctl --user restart natural-rag-models@8100.service
     source runs/common.sh
     source "engines/$engine/configs/$config.sh"
+    load_model_preset "$preset" "engines/$engine/configs/$config.sh"
     source runs/set_paths.sh
     [[ ${INDEX_ONLY:-0} != 1 && -f $INDEX_DIR/.done ]]
-    run_rest_api
+    run_rest_api infer
     local timeout=2400
     if [[ $engine == nocorpus ]]; then timeout=300; fi
     python -m natural_rag infer --dataset "$DATASET_NAME" \

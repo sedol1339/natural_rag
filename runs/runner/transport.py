@@ -19,16 +19,16 @@ INVENTORY = """
 from pathlib import Path
 import hashlib, json
 ready = {}
-for path in Path('generated').glob('*/*/index/.done'):
+for path in Path('generated').glob('*/*/*/index/.done'):
     run = path.parents[1]
     if not (run/'index').is_symlink():
         manifest = run/'index/manifest.json'
         if not manifest.is_file():
             manifest = run/'index/index/manifest.json'
-        ready[run.parent.name+'/'+run.name] = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else ''
-for path in Path('generated').glob('*/*/answers/.done'):
+        ready[str(run.relative_to('generated'))] = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.is_file() else ''
+for path in Path('generated').glob('*/*/*/answers/.done'):
     run = path.parents[1]
-    ready.setdefault(run.parent.name+'/'+run.name, '')
+    ready.setdefault(str(run.relative_to('generated')), '')
 print(json.dumps(ready))
 """
 
@@ -173,7 +173,7 @@ class Remote:
                 raise RuntimeError(f"Input index {name} has changed on the VPS")
             if ready.get(f"{dataset}/{name}") != digest:
                 # rsync -R preserves only the path following /./
-                sources.append(f"{source.parent}/./{name}/index")
+                sources.append(f"{source.parents[1]}/./{name}/index")
         if not sources:
             return
         staging = f"workdir/natural_rag/generated/{dataset}/.runner-incoming/{job['token']}-inputs"
@@ -326,8 +326,8 @@ def publish(incoming, dest, job, *, index_only=False):
                 or (incoming / "index").is_symlink()):
             raise RuntimeError("Invalid list of shared indexes")
         for name, digest in dependencies(job):
-            base = dest.parent / name
-            if (not (base / "index/.done").is_file() or (base / "index").is_symlink()
+            base = dest.parents[1] / name
+            if (not input_ready(base)
                     or fingerprint(base) != digest):
                 raise RuntimeError(f"Shared index {name} has changed")
     elif owners(incoming) or (incoming / "index").is_symlink() or not flags(incoming)[0]:

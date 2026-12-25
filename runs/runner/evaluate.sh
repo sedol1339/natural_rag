@@ -4,8 +4,10 @@ set -euo pipefail
 DATASET_NAME=$1
 export LLM_PROXY_PORT=8111
 source runs/common.sh
-source "engines/$2/configs/$3.sh"
-[[ $CONFIG_NAME == "$3" ]]
+config=engines/$2/configs/${3#*/}.sh
+source "$config"
+[[ $CONFIG_NAME == "${3#*/}" ]]
+load_model_preset "${3%/*}" "$config"
 OUTPUT_DIR=$4
 test -f "$OUTPUT_DIR/answers/.done"
 trap 'stop_models' EXIT

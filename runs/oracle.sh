@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the repository root: bash runs/oracle.sh bl_medium
+# Run from the repository root: bash runs/oracle.sh Qwen3.6_35B_preset bl_medium
 source runs/common.sh
-DATASET_NAME=${1:-${DATASET_NAME:-bl_medium}}
+load_model_preset "${1:?Specify a model preset}" /dev/null
+DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
 CONFIG_NAME=oracle
 unset USE_INDEX REPLACE_INDEX
-source runs/set_paths.sh
+OUTPUT_DIR=generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME
+ANSWERS_DIR=$OUTPUT_DIR/answers
+EVAL_DIR=$OUTPUT_DIR/evals
 
 python - "$DATASET_NAME" "$ANSWERS_DIR" "$EVAL_DIR" <<'PY'
 import json

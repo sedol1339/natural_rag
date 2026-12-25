@@ -62,9 +62,9 @@ so user systemd services keep running after you log out of SSH.
 
 ## Running experiments
 
-The default dataset is `bl`. Select a dataset and click **Start**. The runner
+The default dataset is `bl`. Select a dataset and a model preset, then click **Start** beside a config. The runner
 reads the completion flags for indexes, answers, and evaluations from
-`generated/<dataset>/<config>/` on the VPS. A full experiment includes paid
+`generated/<dataset>/<model_preset>/<config>/` on the VPS. A full experiment includes paid
 Luna evaluation. Check `bl_tiny` before a larger run. Open a row in the queue
 to see its stages and log. The log shows engine output during indexing and
 inference. The queue keeps running after you close the page.
@@ -81,8 +81,8 @@ config stay busy. The cancellation request survives a runner restart. If SSH
 disconnects, the runner waits to reconnect to the A100. If the server is gone,
 use **Mark as failed** as described below.
 
-Each idle server takes the first eligible job. Each dataset and config pair
-can have only one job in the queue. `USE_INDEX` requires completed indexes on
+Each idle server takes the first eligible job. The queue accepts one active job per
+dataset, model preset and config. `USE_INDEX` requires completed indexes on
 the VPS. The runner checks `index/.done` and the manifest for each owner.
 Before a run, the runner copies indexes from the VPS to the idle A100 if
 they are missing on the A100 or their manifests differ. It reuses completed
@@ -92,6 +92,35 @@ for example
 A blue dot in the **Index** column means at least one index is unavailable.
 Hover over it to see which indexes are missing. A blue check mark means all
 shared indexes for inference are ready. See [shared indexes](../../engines/shared/README.md).
+
+### Reusing indexes across presets
+
+Manual runs take the same two choices. The dataset is optional.
+
+```bash
+runs/all_experiments.sh dense_512 Qwen3.6_35B_preset bl_tiny
+runs/all_experiments.sh dense_512 Astra6.3_preset bl_tiny
+```
+
+The second run can reuse the first vector index. Only the embedder matters
+for this build. Graph indexes can also require the same indexing LLM, and
+ROCsub requires both indexing LLMs. The runner compares the builder's
+enabled indexing roles in [the preset catalog](../../natural_rag/model_presets.py).
+Inference and reranking models do not affect this decision.
+
+A completed local build stays with its owner. For shared runs, the runner
+keeps a previously recorded compatible owner when available. Otherwise it
+checks the selected preset and then the other presets in catalog order.
+Each line of `use_index.txt` identifies a direct owner as `preset/config`.
+The queue pins these choices and verifies the manifests before use on the
+A100. Graph engines that need write access to a reused build get a temporary
+copy. Deletion confirmation includes affected runs across all presets.
+
+The state API accepts `?dataset=bl&preset=Astra6.3_preset`. Send separate
+`dataset`, `preset` and `config` fields to start or delete a run. Queue
+history stores the pair as `preset/config` in the existing config column.
+Legacy jobs remain visible. Copies from the old directory layout cannot be
+retried through the new queue.
 
 ### Building an index from other indexes
 

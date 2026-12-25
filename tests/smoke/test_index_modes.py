@@ -1,6 +1,7 @@
 """Exercise the actual Bash launcher with no Docker, model service or dataset."""
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -47,21 +48,22 @@ class IndexModesTest(unittest.TestCase):
             (self.root / name).symlink_to(ROOT / name)
         self.config = self.root / "engines/test/configs/sample.sh"
         self.config.parent.mkdir(parents=True)
-        self.dataset = self.root / "generated/bl_tiny"
+        self.dataset = self.root / "generated/bl_tiny/Qwen3.6_35B_preset"
         self.output = self.dataset / "sample"
         for name in ("plain", "roc"):
+            self.config.with_name(name + ".sh").write_text("INDEX_ONLY=1\n")
             index = self.dataset / name / "index"
             index.mkdir(parents=True)
             (index / ".done").touch()
             (index / "manifest.json").write_text("{}")
 
-    def launch(self, settings, *, start="index", checkpoint=False, error=None):
+    def launch(self, settings, *, start="index", checkpoint=False, error=None, preset="Qwen3.6_35B_preset", **env):
         self.config.write_text(f"CONFIG_NAME=sample\n{settings}\n{LAUNCH}")
         result = subprocess.run(
-            ["bash", "-c", 'python() { :; }; source runs/all_experiments.sh sample bl_tiny'],
+            ["bash", "-c", 'python() { :; }; source runs/all_experiments.sh sample "$1" bl_tiny', "bash", preset],
             cwd=self.root, capture_output=True, text=True, timeout=15,
-            env={"PATH": "/usr/bin:/bin", "HOME": str(self.root),
-                 "RUNNER_START_AT": start, "RUNNER_INDEX_ONLY": str(int(checkpoint))},
+            env={"PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin", "HOME": str(self.root),
+                 "RUNNER_START_AT": start, "RUNNER_INDEX_ONLY": str(int(checkpoint)), **env},
         )
         if error:
             self.assertNotEqual(result.returncode, 0)
@@ -95,7 +97,7 @@ class IndexModesTest(unittest.TestCase):
     def test_invalid_build_stops_before_docker(self):
         self.launch("REPLACE_INDEX=1", error="REPLACE_INDEX")
         self.launch(INPUTS + "\nREPLACE_INDEX=2", error="REPLACE_INDEX")
-        self.launch(DERIVED.replace("/roc", "/output"), error="Invalid USE_INDEX")
+        self.launch(DERIVED.replace("/roc", "/output"), error="Invalid REPLACE_INDEX")
         (self.dataset / "roc/index/.done").unlink()
         self.launch(DERIVED, error="No completed index")
         self.assertFalse((self.root / "containers").exists())
@@ -103,7 +105,7 @@ class IndexModesTest(unittest.TestCase):
 
     def test_shared_checkpoint_and_ownership_guard(self):
         self.launch(INPUTS, checkpoint=True)
-        self.assertEqual((self.output / "use_index.txt").read_text(), "plain\nroc\n")
+        self.assertEqual((self.output / "use_index.txt").read_text(), "Qwen3.6_35B_preset/plain\nQwen3.6_35B_preset/roc\n")
         self.launch(DERIVED, error="belongs to another config")
         self.assertFalse((self.root / "containers").exists())
         self.launch(INPUTS, start="infer")
@@ -117,3 +119,31 @@ class IndexModesTest(unittest.TestCase):
     def test_config_inference_arguments(self):
         self.launch(INPUTS + "\nINFER_ARGS=(--continue-on-answer-error)")
         self.assertIn("--continue-on-answer-error", (self.root / "infer-args").read_text().splitlines())
+
+    def test_pinned_cross_preset_inputs_survive_local_alternatives(self):
+        other = self.dataset.parent / "Astra6.3_preset"
+        index = other / "plain/index"
+        index.mkdir(parents=True)
+        (index / ".done").touch()
+        (index / "manifest.json").write_text("{}")
+        inputs = "Astra6.3_preset/plain,Qwen3.6_35B_preset/roc"
+        self.launch(INPUTS, checkpoint=True, RUNNER_INPUTS=inputs)
+        self.assertEqual((self.output / "use_index.txt").read_text().splitlines(), inputs.split(","))
+        self.launch(INPUTS, start="infer")
+        self.assertIn("Astra6.3_preset/plain/index", (self.root / "containers").read_text())
+
+    def test_shared_same_config_skips_build(self):
+        index = self.dataset.parent / "Astra6.3_preset/sample/index"
+        index.mkdir(parents=True)
+        (index / ".done").touch()
+        (index / "manifest.json").write_text("{}")
+        self.launch("USE_INDEXING_LLM=1")
+        self.assertEqual((self.output / "use_index.txt").read_text(), "Astra6.3_preset/sample\n")
+        self.assertEqual((self.root / "events").read_text().splitlines(), ["infer", "stop"])
+        self.assertFalse((self.output / "index").exists())
+        self.assertNotIn(str(index), (self.root / "containers").read_text())
+
+    def test_stage_specific_llm_restarts_engine(self):
+        self.launch("USE_INDEXING_LLM=1\nUSE_INFERENCE_LLM=1\nRESTART_FOR_INFERENCE=1",
+                    preset="Astra6.3_preset")
+        self.assertEqual((self.root / "events").read_text().splitlines(), ["index", "stop", "infer", "stop"])

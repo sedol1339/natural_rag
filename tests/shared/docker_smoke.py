@@ -147,6 +147,7 @@ ENGINE_PORT=$(python -c 'import socket; print(socket.create_server(("127.0.0.1",
 url=http://127.0.0.1:$ENGINE_PORT
 DATASET_NAME=bl_tiny
 source engines/shared/configs/$1.sh
+load_model_preset Qwen3.6_35B_preset engines/shared/configs/$1.sh
 if [[ $1 == rocsub ]]; then AGENT_ROC_ITERATIONS=1; fi
 # Substitute the test HTTP server for the local model launcher.
 configure_llm_proxy() { :; }
@@ -200,7 +201,8 @@ test -z "$(docker ps -aq --filter name="$name")"
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, HTTPServer(("127.0.0.1", 0), Model) as model:
         threading.Thread(target=model.serve_forever, daemon=True).start()
-        root = Path(tmp) / "generated/bl_tiny"
+        root = Path(tmp) / "generated/bl_tiny/Qwen3.6_35B_preset"
+        (Path(tmp) / "engines").symlink_to(Path("engines").resolve())
         (Path(tmp) / "datasets").symlink_to(Path("datasets").resolve())
         owners = ("plain", "dense_512", "bm25", "llms", "roc", "rocsub")
         for mode in (*owners, "dense_512_bm25_rerank_llms", "dense_512_roc_rerank", "agent_bash_thinking", "agent_grep_thinking",

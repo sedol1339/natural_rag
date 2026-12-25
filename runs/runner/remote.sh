@@ -40,7 +40,13 @@ if [[ $phase != continue ]]; then
     bash runs/runner/build.sh "$engine"
     stage clean
 fi
+preset=${config%/*}
+name=${config#*/}
+[[ $config =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
 root=generated/$dataset
+[[ ! -L $root/$preset ]]
+mkdir -p "$root/$preset"
+export RUNNER_INPUTS=$inputs
 out=$root/$config
 index_ready() {
     if [[ $base == - ]]; then
@@ -52,7 +58,7 @@ index_ready() {
 complete() {
     index_ready "$1" && [[ -f $1/answers/.done ]]
 }
-[[ -f engines/$engine/configs/$config.sh && -f datasets/$dataset/questions.yaml ]]
+[[ -f engines/$engine/configs/$name.sh && -f datasets/$dataset/questions.yaml ]]
 verify_input() {
     local dir=$1 file=$1/manifest.json
     [[ -f $dir/.done && ! -L $dir ]] || { echo "No completed result at $dir"; exit 1; }
@@ -66,7 +72,7 @@ if [[ $inputs != - ]]; then
     for i in "${!sources[@]}"; do
         owner=$root/${sources[i]}
         staged=$incoming/${sources[i]}/index
-        [[ ! -L $owner ]] || { echo "Unsafe path $owner"; exit 1; }
+        [[ ! -L $owner && ! -L ${owner%/*} ]] || { echo "Unsafe path $owner"; exit 1; }
         if [[ $phase != continue && -d $staged ]]; then
             verify_input "$staged" "${hashes[i]}"
             mkdir -p "$owner"
@@ -81,6 +87,7 @@ if [[ $inputs != - ]]; then
             fi
             rm -rf -- "$previous"
             rmdir "${staged%/*}"
+            rmdir --ignore-fail-on-non-empty "${staged%/*/*}"
         fi
         verify_input "$owner/index" "${hashes[i]}"
     done
@@ -91,7 +98,7 @@ if [[ -L $out || ( -e $out && ! -d $out ) ]]; then
 fi
 prepare_output() {
     if [[ $confirmed != 1 ]] && { [[ -f $out/answers/.done ]] ||
-        { [[ -f $out/index/.done ]] && grep -qx INDEX_ONLY=1 "engines/$engine/configs/$config.sh"; }; }; then
+        { [[ -f $out/index/.done ]] && grep -qx INDEX_ONLY=1 "engines/$engine/configs/$name.sh"; }; }; then
         echo "A completed result for $config already exists on the A100. Confirm the rerun."; exit 1
     fi
     saved=$root/.runner-incoming/$token
@@ -119,10 +126,10 @@ else
     prepare_output
 fi
 if [[ $phase == index ]]; then
-    RUNNER_INDEX_ONLY=1 bash runs/all_experiments.sh "$config" "$dataset"
+    RUNNER_INDEX_ONLY=1 bash runs/all_experiments.sh "$name" "$preset" "$dataset"
     index_ready "$out"
 else
-    RUNNER_START_AT=infer bash runs/all_experiments.sh "$config" "$dataset"
+    RUNNER_START_AT=infer bash runs/all_experiments.sh "$name" "$preset" "$dataset"
     complete "$out"
 fi
 du -sb "$out" | cut -f1 > "$RUNNER_STATE/bytes"

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# From the repository root: runs/all_experiments.sh dense_512 [bl_medium]
+# From the repository root: runs/all_experiments.sh dense_512 Qwen3.6_35B_preset [bl_medium]
 set -euo pipefail
 
-if (( $# < 1 || $# > 2 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then
-  echo 'Usage: runs/all_experiments.sh CONFIG [DATASET]' >&2
+if (( $# < 2 || $# > 3 )) || [[ ! $1 =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]; then
+  echo 'Usage: runs/all_experiments.sh CONFIG MODEL_PRESET [DATASET]' >&2
   exit 2
 fi
-DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
+DATASET_NAME=${3:-${DATASET_NAME:-bl_medium}}
 python -c 'import sys; from natural_rag.datasets.benchmarks import get_benchmark; get_benchmark(sys.argv[1])' "$DATASET_NAME"
 shopt -s nullglob
 configs=(engines/*/configs/"$1.sh")
@@ -25,10 +25,11 @@ stage() {
 }
 
 source runs/common.sh
-unset USE_INDEX REPLACE_INDEX INDEX_ONLY
+unset USE_INDEX REPLACE_INDEX INDEX_ONLY RESTART_FOR_INFERENCE
 INFER_ARGS=()
 source "${configs[0]}"
 [[ $CONFIG_NAME == "$1" ]] || { echo "CONFIG_NAME=$CONFIG_NAME does not match $1" >&2; exit 2; }
+load_model_preset "$2" "${configs[0]}"
 dataset_args=(--dataset "$DATASET_NAME" "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}")
 infer_args=()
 case ${configs[0]} in
@@ -50,10 +51,14 @@ if [[ $start_at == infer && ! -f $INDEX_DIR/.done ]]; then
   exit 1
 fi
 # Shared runs only publish their source list during the queue checkpoint.
-if [[ $INDEX_MODE == shared && ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
+if [[ $INDEX_MODE == shared && ( ${RUNNER_INDEX_ONLY:-0} == 1 || ${INDEX_ONLY:-0} == 1 ) ]]; then
   exit 0
 fi
-run_rest_api
+if [[ $INDEX_MODE == shared ]]; then
+  run_rest_api infer
+else
+  run_rest_api "$start_at"
+fi
 if [[ $start_at == infer ]]; then
   echo "Using the completed index at $INDEX_DIR"
 elif [[ $INDEX_MODE == shared ]]; then
@@ -74,10 +79,11 @@ if [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then
   exit 0
 fi
 if [[ $start_at != infer ]]; then stage infer; fi
-if [[ $INDEX_MODE == replace ]]; then
+if [[ $INDEX_MODE == replace || ( $INDEX_MODE == own && $start_at == index &&
+      ${RESTART_FOR_INFERENCE:-0} == 1 && ${INDEXING_LLM:-} != "${INFERENCE_LLM:-}" ) ]]; then
   KEEP_MODELS=1 stop_rest_api
   use_own_index
-  run_rest_api
+  run_rest_api infer
 fi
 python -m natural_rag infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"

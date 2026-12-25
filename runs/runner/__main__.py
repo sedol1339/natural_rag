@@ -9,6 +9,8 @@ from dotenv import dotenv_values
 from flask import Flask, abort, jsonify, request
 from waitress import serve
 
+from natural_rag.model_presets import MODEL_PRESETS
+from .indexes import resolve_config
 from .dashboards import register_routes
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
 from .results import active_inputs, bases, has_outputs, index_dependents, input_ready, next_stage
@@ -25,7 +27,7 @@ def settings():
 
 def create_app(queue, workers, key):
     app = Flask(__name__, static_folder="static")
-    app.config["MAX_CONTENT_LENGTH"] = 2048
+    app.config["MAX_CONTENT_LENGTH"] = 65536
 
     @app.before_request
     def authorize():
@@ -52,26 +54,39 @@ def create_app(queue, workers, key):
         dataset = request.args.get("dataset", "bl")
         if dataset not in BENCHMARKS:
             abort(400)
-        configs = catalog()
+        preset = request.args.get("preset", next(iter(MODEL_PRESETS)))
+        if preset not in MODEL_PRESETS:
+            abort(400)
+        raw = catalog()
+        configs = {}
+        root = queue.generated / dataset
         resets = queue.resets(dataset)
-        dependents = index_dependents(queue.generated, dataset, configs)
-        inputs = {owner for c in configs.values() for owner in bases(c["base"] or c["build_base"])}
-        missing = {owner for owner in inputs if not input_ready(queue.generated / dataset / owner)}
-        for name, config in configs.items():
-            directory = queue.generated / dataset / name
-            config["dependents"] = [child for child in dependents.get(name, [])
-                                    if has_outputs(directory.parent / child)]
+        dependents = index_dependents(queue.generated, dataset, raw)
+        for name in raw:
+            key = f"{preset}/{name}"
+            directory = root / key
+            if directory.parent.is_symlink() or directory.is_symlink():
+                continue
+            try:
+                config = resolve_config(root, raw, preset, name)
+            except ValueError:
+                continue  # A partial preset may omit required roles.
+            configs[name] = config
+            config["dependents"] = [child for child in dependents.get(key, [])
+                                    if has_outputs(root / child)]
             config["missing_inputs"] = [owner for owner in bases(config["base"] or config["build_base"])
-                                        if owner in missing]
+                                        if not input_ready(root / owner)]
             config["flags"] = flags(directory, own=bool(config["build_base"]))
             config["exists"] = directory.is_dir()
-            config["resume"] = next_stage(config["flags"], config["index_only"]) if config["flags"][0] or name in resets else None
-            config["reset"] = resets.get(name)
+            config["resume"] = next_stage(config["flags"], config["index_only"]) if config["flags"][0] or key in resets else None
+            config["reset"] = resets.get(key)
         jobs = queue.history()
         for job in jobs:
             job["inputs"] = active_inputs(job)
+            if "/" not in job["config"]:
+                job["copy_invalidated"] = True
             job["can_force"] = workers.can_force(job)
-        return jsonify(configs=configs, datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
+        return jsonify(configs=configs, dataset=dataset, preset=preset, presets=list(MODEL_PRESETS), datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
                        hosts=workers.hosts.copy(), stages=STAGES)
 
     @app.errorhandler(Conflict)
@@ -81,9 +96,9 @@ def create_app(queue, workers, key):
     @app.post("/api/jobs")
     def submit():
         data = request.get_json()
-        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "config")):
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "preset", "config")):
             abort(400)
-        dataset, config = data["dataset"], data["config"]
+        dataset, config = data["dataset"], data["preset"] + "/" + data["config"]
         confirmed = data.get("confirmed") is True
         remote_ready = any(f"{dataset}/{config}" in host.get("ready", {})
                            for host in workers.hosts.copy().values())
@@ -97,12 +112,12 @@ def create_app(queue, workers, key):
     @app.post("/api/results/delete")
     def delete():
         data = request.get_json()
-        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "config", "scope")):
+        if not isinstance(data, dict) or not all(isinstance(data.get(k), str) for k in ("dataset", "preset", "config", "scope")):
             abort(400)
         if data.get("confirmed") is not True:
             raise Conflict("Confirm deletion of the results")
         try:
-            queue.delete(data["dataset"], data["config"], data["scope"], dependents=data.get("dependents"))
+            queue.delete(data["dataset"], data["preset"] + "/" + data["config"], data["scope"], dependents=data.get("dependents"))
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         return jsonify(ok=True)
@@ -149,4 +164,4 @@ if __name__ == "__main__":
     workers = Workers(queue, settings)
     Thread(target=workers.supervise, daemon=True).start()
     serve(create_app(queue, workers, env["DASHBOARD_KEY"]), host="0.0.0.0",
-          port=int(env.get("PORT", "8052")), max_request_body_size=2048, channel_timeout=30)
+          port=int(env.get("PORT", "8052")), max_request_body_size=65536, channel_timeout=30)

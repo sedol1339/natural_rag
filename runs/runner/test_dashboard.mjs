@@ -56,3 +56,28 @@ test("show required input transfer before the build", t=>{
   assert.doesNotMatch(show({},[job],{first}).history, /requires a copy from the VPS/);
   assert.doesNotMatch(show({},[{...job,stage:"copy_index",inputs:null}]).history, /requires a copy from the VPS/);
 });
+
+test("switch presets and submit the selected pair", async t=>{
+  const {window} = new JSDOM(source("index.html"), {url:"http://localhost/", runScripts:"outside-only"});
+  t.after(()=>window.close());
+  window.setTimeout = ()=>{};
+  const presets = ["Qwen3.6_35B_preset", "Astra6.3_preset"];
+  const posts = [];
+  window.fetch = async (url, init)=>{
+    if(init.body) posts.push(JSON.parse(init.body));
+    const preset = new URL(url,window.location).searchParams.get("preset") || presets[0];
+    const sample = {engine:"shared",dependents:[],flags:[false,false,false],missing_inputs:[]};
+    return {ok:true,json:async()=>({preset,presets,dataset:"bl",datasets:["bl"],configs:{sample},
+      hosts:{},jobs:[],stages:[],id:1,offset:0})};
+  };
+  window.eval(source("app.js") + '\nkey="test"; window.refreshRuns=refresh;');
+  await window.refreshRuns();
+  const select = window.document.getElementById("preset");
+  assert.equal(select.value,presets[0]);
+  select.value=presets[1];
+  select.dispatchEvent(new window.Event("change"));
+  await new Promise(resolve=>setImmediate(resolve));
+  await window.document.getElementById("configs").onclick({target:window.document.querySelector("#configs button")});
+  assert.equal(posts[0].config,"sample");
+  assert.equal(posts[0].preset,presets[1]);
+});

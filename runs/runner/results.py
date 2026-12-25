@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import shutil
 
-from natural_rag.index_sources import manifest_path, owners
+from natural_rag.index_sources import RUN_ID, manifest_path, owner_path, owners
 
 
 class Conflict(Exception):
@@ -17,7 +17,7 @@ def flags(path, *, own=False):
         if own and (names or (path / "index").is_symlink()):
             sources = []
         else:
-            sources = [path.parent / name for name in names] or [path]
+            sources = [owner_path(path, name) for name in names] or [path]
     except (OSError, ValueError):
         sources = []
     ready = bool(sources) and all((run / "index/.done").is_file() for run in sources)
@@ -26,7 +26,9 @@ def flags(path, *, own=False):
 
 def input_ready(path):
     index = path / "index"
-    return (not path.is_symlink() and not index.is_symlink()
+    link = path / "use_index.txt"
+    return (not path.parent.is_symlink() and not path.is_symlink() and not index.is_symlink()
+            and not link.exists() and not link.is_symlink()
             and (index / ".done").is_file() and manifest_path(path).is_file())
 
 
@@ -48,6 +50,8 @@ def dependencies(job):
 
 
 def checked_path(root, dataset, config):
+    if not RUN_ID.fullmatch(config) or (root / dataset).is_symlink():
+        raise Conflict("Unsafe result path")
     directory = root / dataset / config
     if directory.parent.is_symlink() or directory.is_symlink() or (directory.exists() and not directory.is_dir()):
         raise Conflict("Unsafe result path")
@@ -60,23 +64,26 @@ def index_dependents(root, dataset, configs):
     children = defaultdict(set)
     if not parent.is_dir() or parent.is_symlink():
         return {}
-    for run in parent.iterdir():
-        if run.is_symlink() or not run.is_dir() or run.name.startswith("."):
+    for folder in parent.iterdir():
+        if folder.is_symlink() or not folder.is_dir() or folder.name.startswith("."):
             continue
-        names = owners(run)
-        if not names and not (run / "index").exists():
-            names = bases(configs.get(run.name, {}).get("base"))
-        for base in names:
-            children[base].add(run.name)
-        index = run / "index"
-        if index.is_symlink():
-            # Keep the immediate target, including dangling links and chains.
-            try:
-                target = Path(os.path.abspath(run / index.readlink()))
-            except FileNotFoundError:
-                continue  # Concurrent removal while rendering the dashboard.
-            if target.parent.parent == parent and target.name == "index":
-                children[target.parent.name].add(run.name)
+        for run in folder.iterdir():
+            key = f"{folder.name}/{run.name}"
+            if not RUN_ID.fullmatch(key) or run.is_symlink() or not run.is_dir():
+                continue
+            names = owners(run)
+            index = run / "index"
+            if not names and not index.exists() and not index.is_symlink():
+                names = bases(configs.get(run.name, {}).get("base"))
+            for base in names:
+                children[base if "/" in base else f"{folder.name}/{base}"].add(key)
+            if index.is_symlink():
+                try:
+                    target = Path(os.path.abspath(run / index.readlink()))
+                except FileNotFoundError:
+                    continue
+                if target.parent.parent.parent == parent and target.name == "index":
+                    children[str(target.parent.relative_to(parent))].add(key)
     result = {}
     for base in children:
         seen = {base}

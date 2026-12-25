@@ -3,6 +3,15 @@ from pathlib import Path
 import re
 
 
+NAME = r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*"
+RUN_ID = re.compile(f"{NAME}/{NAME}")
+
+
+def owner_path(run: Path, name: str) -> Path:
+    # Historical result folders used sibling names without a preset.
+    return (run.parent.parent if "/" in name else run.parent) / name
+
+
 def owners(run: Path) -> list[str]:
     path = run / "use_index.txt"
     if path.is_symlink():
@@ -11,11 +20,14 @@ def owners(run: Path) -> list[str]:
         names = path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return []
-    if not names or len(set(names)) != len(names) or any(
-        not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", name) or name == run.name
-        or (run.parent / name).is_symlink() for name in names
-    ):
+    if not names or len(set(names)) != len(names):
         raise ValueError(f"Invalid index owners in {path}")
+    for name in names:
+        if not (RUN_ID.fullmatch(name) or re.fullmatch(NAME, name)):
+            raise ValueError(f"Invalid index owner in {path}")
+        target = owner_path(run, name)
+        if target == run or target.is_symlink() or target.parent.is_symlink():
+            raise ValueError(f"Invalid index owner in {path}")
     return names
 
 

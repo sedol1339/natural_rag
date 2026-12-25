@@ -1,17 +1,17 @@
 """Persistent queue that assigns each job to a single thread and server."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from graphlib import TopologicalSorter
 import hashlib
 import json
 import logging
 from pathlib import Path
-import re
 import shutil
 import sqlite3
 import uuid
 
 from natural_rag.index_sources import manifest_path
+from natural_rag.model_presets import MODEL_PRESETS
+from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage)
 
@@ -20,44 +20,10 @@ from natural_rag.datasets.benchmarks import BENCHMARKS
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STAGES = ("deploy", "build", "clean", "index", "copy_index", "infer", "copy", "evaluate")
-NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
 
 
 def catalog():
-    configs = {}
-    for path in sorted((ROOT / "engines").glob("*/configs/*.sh")):
-        name, engine = path.stem, path.parents[1].name
-        if not NAME.fullmatch(name) or not NAME.fullmatch(engine) or name in configs:
-            raise ValueError(f"Invalid or duplicate config {path}")
-        script = path.read_text()
-        match = re.search(r"^USE_INDEX=\(([^)]*)\)$", script, re.M)
-        pairs = match[1].split() if match else []
-        names = [pair.partition(":")[0] for pair in pairs]
-        paths = [pair.partition(":")[2] for pair in pairs]
-        index_only = bool(re.search(r"^INDEX_ONLY=1$", script, re.M))
-        replace = re.findall(r"^[ \t]*REPLACE_INDEX=(.*)$", script, re.M)
-        if replace and (replace != ["1"] or not pairs
-                        or any(p == "/output" or p.startswith("/output/") for p in paths)):
-            raise ValueError(f"Invalid REPLACE_INDEX in {path}")
-        if (("USE_INDEX=" in script and not pairs) or len(re.findall(r"^[ \t]*USE_INDEX=", script, re.M)) > 1
-                or len(set(names)) != len(names)
-                or len(set(paths)) != len(paths) or "/work" in paths
-                or (index_only and pairs and not replace) or any(not re.fullmatch(
-                    r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*:(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)+", pair)
-                    for pair in pairs)):
-            raise ValueError(f"Invalid USE_INDEX in {path}")
-        inputs = ",".join(names) or None
-        configs[name] = dict(engine=engine, base=None if replace else inputs,
-                             build_base=inputs if replace else None, index_only=index_only)
-    graph = TopologicalSorter()
-    for name, info in configs.items():
-        inputs = bases(info["base"] or info["build_base"])
-        for owner in inputs:
-            if owner not in configs or configs[owner]["base"]:
-                raise ValueError(f"{name}: {owner} does not own an index")
-        graph.add(name, *inputs)
-    graph.prepare()  # Reject cycles between configs that both produce their own index.
-    return configs
+    return read_catalog(ROOT)
 
 
 def now():
@@ -126,13 +92,16 @@ class Queue:
 
     def _select(self, dataset, config):
         configs = catalog()
-        if dataset not in BENCHMARKS or config not in configs:
-            raise ValueError("Unknown dataset or config")
-        return checked_path(self.generated, dataset, config), configs
+        preset, _, name = config.partition("/")
+        if dataset not in BENCHMARKS or preset not in MODEL_PRESETS or name not in configs:
+            raise ValueError("Unknown dataset, model preset or config")
+        directory = checked_path(self.generated, dataset, config)
+        info = resolve_config(self.generated / dataset, configs, preset, name)
+        return directory, configs, info
 
-    def _check(self, db, directory, configs, *, replacing=False, dependents=None, exclude=None, build_base=None):
-        dataset, config = directory.parent.name, directory.name
-        inputs = bases(configs[config]["base"] or build_base)
+    def _check(self, db, directory, configs, info, *, replacing=False, dependents=None, exclude=None, build_base=None):
+        dataset, config = directory.parents[1].name, f"{directory.parent.name}/{directory.name}"
+        inputs = bases(info["base"] or build_base)
         linked = index_dependents(self.generated, dataset, configs).get(config, []) if replacing else []
         targets = {config, *linked}
         for job in db.execute("""SELECT id,config,base,build_base,stage,dependents FROM jobs
@@ -142,7 +111,7 @@ class Queue:
             reserved = {job["config"], *json.loads(job["dependents"])}
             if targets & reserved or targets.intersection(bases(active_inputs(job))) or reserved.intersection(inputs):
                 raise Conflict("The config or a related index is already in use")
-        affected = [name for name in linked if has_outputs(directory.parent / name)]
+        affected = [name for name in linked if has_outputs(directory.parents[1] / name)]
         if replacing:
             approved = [] if dependents is None else dependents
             # A restart during cleanup can leave a subset of the approved results.
@@ -158,17 +127,18 @@ class Queue:
                           AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, config))
 
     def _clear_dependents(self, db, directory, affected):
-        dataset = directory.parent.name
+        dataset = directory.parents[1].name
         for name in affected:
             self._delete(db, dataset, name, "infer")
         # A failed transfer can leave all answers on the A100 and only a link on the VPS.
         db.execute("""UPDATE jobs SET copy_invalidated=1 WHERE dataset=? AND instr(','||base||',', ','||?||',')>0
-                      AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, directory.name))
+                      AND status='failed' AND stage IN ('copy_index','copy')""", (dataset, f"{directory.parent.name}/{directory.name}"))
 
     def clear_dependents(self, job):
         with self.running(job) as db:
-            directory, configs = self._select(job["dataset"], job["config"])
-            affected = self._check(db, directory, configs, replacing=True,
+            directory, configs, info = self._select(job["dataset"], job["config"])
+            info["base"] = job["base"]
+            affected = self._check(db, directory, configs, info, replacing=True,
                                    dependents=json.loads(job["dependents"]), exclude=job["id"],
                                    build_base=job["build_base"])
             self._clear_dependents(db, directory, affected)
@@ -181,8 +151,8 @@ class Queue:
         if scope not in ("evaluate", "infer", "all"):
             raise ValueError("Invalid deletion scope")
         with self.db() as db:
-            directory, configs = self._select(dataset, config)
-            affected = self._check(db, directory, configs, replacing=scope == "all", dependents=dependents)
+            directory, configs, info = self._select(dataset, config)
+            affected = self._check(db, directory, configs, info, replacing=scope == "all", dependents=dependents)
             if not directory.is_dir():
                 raise Conflict("No results to delete on the VPS")
             if scope == "all":
@@ -191,14 +161,13 @@ class Queue:
 
     def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False, dependents=None):
         with self.db() as db:
-            directory, configs = self._select(dataset, config)
-            info = configs[config]
+            directory, configs, info = self._select(dataset, config)
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             ready = flags(directory, own=bool(info["build_base"]))
             start = next_stage(ready, info["index_only"]) if resume else "index"
             build_base = info["build_base"] if start == "index" else None
-            affected = self._check(db, directory, configs, replacing=start == "index", dependents=dependents,
+            affected = self._check(db, directory, configs, info, replacing=start == "index", dependents=dependents,
                                    build_base=build_base)
             if affected and not confirmed:
                 raise Conflict("Confirm deletion of the dependent results")
@@ -260,6 +229,8 @@ class Queue:
             if db.execute("SELECT 1 FROM jobs WHERE host=? AND status='running'", (host,)).fetchone():
                 return None
             for job in db.execute("SELECT * FROM jobs WHERE status='queued' ORDER BY id"):
+                if "/" not in job["config"]:
+                    raise Conflict("Cancel legacy jobs before starting preset-based runs")
                 if (host == "VPS") != (job["stage"] == "evaluate"):
                     continue
                 if job["stage"] in ("copy_index", "copy") and job["host"] != host:
@@ -327,7 +298,7 @@ class Queue:
         with self.db() as db:
             job = db.execute("SELECT * FROM jobs WHERE id=? AND status='failed' AND stage IN ('copy_index','copy')",
                              (number,)).fetchone()
-            if not job or job["copy_invalidated"] or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
+            if not job or "/" not in job["config"] or job["copy_invalidated"] or db.execute("""SELECT 1 FROM jobs WHERE dataset=? AND
                     (config=? OR instr(','||?||',', ','||config||',')>0
                     OR instr(','||base||',', ','||?||',')>0) AND (id>? OR status IN ('queued','running'))""",
                     (job["dataset"], job["config"], job["base"], job["config"], number)).fetchone():

@@ -35,6 +35,12 @@ prepare_rest_api() {
   mkdir -p -- "$index_dir" "$work_dir" || return
   configure_llm_proxy || return
   init_engine_runtime 40 "${ENGINE_LOG_DIR:-}" || return
+  if [[ ${PRIVATE_INDEX_COPY:-0} == 1 ]]; then
+    # Some graph stores open databases for writing even during inference.
+    cp -a --reflink=auto -- "$index_dir" "$runtime_dir/index" || return
+    index_dir=$runtime_dir/index
+    INDEX_MOUNTS=(--mount "type=bind,src=$index_dir,dst=/index")
+  fi
   aux_containers=()
   engine_docker_args=()
   engine_container="natural-rag-${runtime_dir##*/}"
@@ -176,7 +182,7 @@ load_model_preset() {
   local assignments role model
   unset MODEL_PRESET INDEXING_LLM INDEXING_HEAVY_LLM INFERENCE_LLM EMBEDDER RERANKER
   unset USE_INDEXING_LLM USE_INDEXING_HEAVY_LLM USE_INFERENCE_LLM USE_EMBEDDER USE_RERANKER
-  assignments=$(python -m natural_rag.model_presets "$@") || return
+  assignments=$(command python -m natural_rag.model_presets "$@") || return
   MODEL_PRESET=$1
   while IFS='=' read -r role model; do
     if [[ -n $model ]]; then
