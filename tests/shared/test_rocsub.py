@@ -11,7 +11,8 @@ from unittest.mock import Mock, patch
 from components.agent import AgentServer
 from components.retrieval.corpus import document_paths, read_documents, write_documents
 from components.retrieval.sources import retrieval_fingerprint
-from components.rocsub import Delegation, WorkspaceSearch, collect_outputs, merge_rocsub
+from components.indexing.augment import merge_rocsub
+from components.indexing.rocsub import Delegation, WorkspaceSearch, collect_outputs
 from natural_rag.agent_sandbox import Agents
 from natural_rag.rest_api_rag.index_manifest import create_manifest
 from natural_rag.rest_api_rag.server import APIError
@@ -158,7 +159,7 @@ class RocsubTest(unittest.TestCase):
     @patch.dict("os.environ", SANDBOXES="read,write")
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
-    @patch("components.rocsub.complete")
+    @patch("components.indexing.rocsub.complete")
     def test_missing_files_get_one_request_each(self, followup, complete, connect):
         self.enterContext(patch.object(Agents, "workspace", self.work))
         self.opts.guide_steps = 2

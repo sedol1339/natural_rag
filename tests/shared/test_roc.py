@@ -9,8 +9,10 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from natural_rag.agent_sandbox.agent import complete
-from components.guide import guide_options
-from components.roc import build_roc, check_roc_paths
+from components.agent import AgentServer
+from components.indexing.guide import guide_options
+from components.retrieval.corpus import read_documents
+from components.indexing.roc import build_roc, check_roc_paths
 from natural_rag.rest_api_rag.protocol import validate_documents
 from natural_rag.rest_api_rag.server import APIError
 
@@ -40,6 +42,27 @@ class RocTest(unittest.TestCase):
         agents = Namespace(run=session, workspace=self.workspace)
         return build_roc(self.options, agents, "scope", "guide", source_dir=self.source,
                          source_ids=["roc:autosummary_topic.txt"], trace_dir=self.workspace.parent / "traces")
+
+    @patch("components.agent.Agents")
+    @patch("components.indexing.agent.build_guide", return_value=("guide", {"steps": []}))
+    @patch("components.indexing.agent.build_roc")
+    def test_agent_publishes_only_summaries_and_counts_originals(self, generate, guide, agents):
+        root = self.source.parent / "index"
+        opts = Namespace(**vars(self.options), mode="roc", host="127.0.0.1", port=0,
+                         index_dir=root, guide_trace=self.source.parent / "guide.json")
+        docs = [dict(id=str(i), title=None, text="original", metadata={}) for i in range(2)]
+        summary = dict(id="roc:autosummary_topic.txt", title=None, text="summary",
+                       metadata={"generated_by": "roc", "text_path": "autosummary_topic.txt"})
+        generate.return_value = [summary]
+        with AgentServer(opts) as server:
+            result = server.build(dict(documents=docs, params={}))
+            self.assertEqual(result["count"], 2)
+        with AgentServer(opts) as server:
+            self.assertEqual(server.health()["index_id"], result["index_id"])
+            self.assertEqual(server.manifest["roc_documents"], 1)
+        self.assertEqual((root / "llms.txt").read_text(), "guide")
+        self.assertEqual(list((root / "docs").iterdir()), [root / "docs/autosummary_topic.txt"])
+        self.assertEqual(read_documents(root), [summary])
 
     def test_only_generated_text_is_exported(self):
         def edit():

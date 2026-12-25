@@ -3,8 +3,8 @@
 from pathlib import Path
 import shutil
 
-from components.guide import guide_options
-from components.roc_stats import session_stats
+from components.indexing.guide import guide_options
+from components.indexing.roc_stats import session_stats
 from natural_rag.agent_sandbox.tools import valid_path
 from natural_rag.rest_api_rag.index_manifest import write_staging_json
 from natural_rag.rest_api_rag.server import APIError

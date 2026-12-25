@@ -8,6 +8,7 @@ import numpy as np
 from openai import OpenAI
 
 from natural_rag.rest_api_rag.index_manifest import write_staging_json
+from components.retrieval.bm25 import save_passages
 from components.retrieval.passages import TOKENIZER, split_documents
 from components.retrieval.passages import passage_text as embedding_text
 from natural_rag.rest_api_rag.server import parse_json
@@ -69,12 +70,16 @@ class DenseIndex:
                 match["chunk_index"] = int(row)
         return matches
 
-    def save(self, path):
+    def save(self, path, *, build_bm25=False):
         write_staging_json(path / "chunks.json", self.chunks, mode="xb")
         with (path / "vectors.npy").open("xb") as file:
             np.save(file, self.vectors, allow_pickle=False)
             file.flush()
             os.fsync(file.fileno())
+        if build_bm25:
+            # FTS row IDs must follow the vector index's chunk order.
+            save_passages(path / "passages.sqlite3", self.chunks)
+        write_staging_json(path / "manifest.json", self.manifest, mode="xb")
 
     @classmethod
     def load(cls, path, manifest):

@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from natural_rag.agent_sandbox import Agents
 from natural_rag.agent_sandbox.agent import run_agent
-from components.guide import build_guide
+from components.indexing.guide import build_guide
 from natural_rag.agent_sandbox.tools import command
 from natural_rag.rest_api_rag.server import APIError
 from components.agent import AgentServer
@@ -30,6 +30,39 @@ class AgentTest(unittest.TestCase):
             (root / "docs/000001.txt").write_text("changed")
             with AgentServer(opts) as server:
                 self.assertEqual(server.health()["index_id"], result["index_id"])
+
+    def test_rebuild_preserves_index_until_inputs_are_valid(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        opts = Namespace(mode="plain", guide_dir=None, guide_model=None, index_dir=root,
+                         host="127.0.0.1", port=0)
+        doc = dict(id="1", title=None, metadata={}, text="original")
+        with AgentServer(opts) as server:
+            first = server.build(dict(documents=[doc], params={}))
+            invalid = dict(doc, metadata={"text_path": "../outside"})
+            with self.assertRaisesRegex(ValueError, "text_path"):
+                server.build(dict(documents=[invalid], params={}))
+            self.assertEqual(server.health()["index_id"], first["index_id"])
+            self.assertEqual((root / "docs/000001.txt").read_text(), "original")
+        with AgentServer(opts) as server:
+            self.assertEqual(server.health()["index_id"], first["index_id"])
+
+    def test_failed_manifest_write_leaves_no_ready_index(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        opts = Namespace(mode="plain", guide_dir=None, guide_model=None, index_dir=root,
+                         host="127.0.0.1", port=0)
+        request = dict(documents=[dict(id="1", title=None, metadata={}, text="text")], params={})
+        with AgentServer(opts) as server:
+            first = server.build(request)
+            with patch("components.indexing.agent.write_staging_json", side_effect=OSError("disk full")):
+                with self.assertRaisesRegex(APIError, "index I/O failed"):
+                    server.build(request)
+            self.assertEqual(server.health()["state"], "empty")
+            self.assertFalse((root / ".done").exists())
+        with AgentServer(opts) as server:
+            self.assertEqual(server.health()["state"], "empty")
+            rebuilt = server.build(request)
+            self.assertNotEqual(rebuilt["index_id"], first["index_id"])
+            self.assertEqual(server.health()["index_id"], rebuilt["index_id"])
 
     @patch.dict("os.environ", SANDBOXES="read,write")
     @patch("natural_rag.agent_sandbox.agent.Sandbox")

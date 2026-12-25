@@ -161,8 +161,8 @@ a reminder to look for summaries and verify them against sources.
 
 The shared [agent_sandbox](../../natural_rag/agent_sandbox) runs commands
 and manages the model conversation. The engine defines the tasks, prepares
-the input, and checks the results for the [guide](components/guide.py) and
-[ROC](components/roc.py).
+the input, and checks the results for the [guide](components/indexing/guide.py) and
+[ROC](components/indexing/roc.py).
 
 1. Add the `COPY --from=agent_sandbox` line from the [Dockerfile](Dockerfile)
    to your Dockerfile alongside the standard HTTP server. The command

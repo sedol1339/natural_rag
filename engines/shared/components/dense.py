@@ -9,44 +9,27 @@ import shutil
 from time import perf_counter
 
 from natural_rag.rest_api_rag.arguments import server_parser
-from components.retrieval.bm25 import open_bm25, open_bm25_database, save_passages
+from components.retrieval.bm25 import open_bm25, open_bm25_database
 from natural_rag.rest_api_rag.index_manifest import (
-    create_manifest, write_staging_json,
+    create_manifest,
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
 )
-from natural_rag.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.retrieval.dense import (
     DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
-from components.retrieval.corpus import read_documents
+from components.indexing.augment import load_roc_corpus
 from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
 from components.retrieval.models import Models
-from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint, retrieval_health
+from components.retrieval.sources import load_guide, retrieval_health
 
 
 ENGINE_VERSION = "0.1.0"
 LOG = logging.getLogger(__name__)
-
-
-def load_roc_corpus(plain_dir, roc_dir, manifest):
-    plain = compatible_manifest(plain_dir, manifest)
-    roc = compatible_manifest(roc_dir, plain)
-    originals = read_documents(plain_dir)
-    if retrieval_fingerprint(originals) != manifest["corpus_fingerprint"]:
-        raise ValueError("Plain documents do not match the dataset")
-    summaries = read_documents(roc_dir)
-    if (roc.get("roc_documents") != len(summaries)
-            or any(doc["metadata"].get("generated_by") != "roc" for doc in summaries)):
-        raise ValueError("Invalid ROC summaries")
-    documents = validate_documents(originals + summaries)
-    # Keep corpus_fingerprint tied to the benchmark for health checks and index reuse.
-    manifest.update(index_sources={"plain": plain["index_id"], "roc": roc["index_id"]},
-                    roc_documents=len(summaries), indexed_corpus_fingerprint=fingerprint(documents))
-    return documents
 
 
 def answer_params(params, default_top_k):
@@ -137,10 +120,7 @@ class DenseServer(EngineServer):
             index = self.retriever.build(documents, manifest)
             self.staging_path.mkdir()
             try:
-                index.save(self.staging_path)
-                if self.build_bm25:
-                    save_passages(self.staging_path / "passages.sqlite3", index.chunks)
-                write_staging_json(self.staging_path / "manifest.json", manifest, mode="xb")
+                index.save(self.staging_path, build_bm25=self.build_bm25)
                 self.staging_path.rename(self.index_path)
             except Exception:
                 shutil.rmtree(self.staging_path)
