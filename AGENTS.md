@@ -126,7 +126,7 @@ The agent returns a tool-call trace in `extra`.
 
 ## Model presets
 
-Define experiment presets in [model_presets.py](natural_rag/model_presets.py).
+Define experiment presets in [model_presets.yaml](engines/model_presets.yaml).
 Each role maps to a model ID. A partial preset must supply every role enabled
 by the config. Choose the algorithm and generation settings in the config.
 Use a new preset name when changing models so existing results retain their

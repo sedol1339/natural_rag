@@ -3,35 +3,25 @@ import argparse
 from pathlib import Path
 import re
 
+import yaml
+
+from natural_rag.index_sources import NAME
+
 ROLES = ("INDEXING_LLM", "INDEXING_HEAVY_LLM", "INFERENCE_LLM", "EMBEDDER", "RERANKER")
 INDEX_ROLES = frozenset({"INDEXING_LLM", "INDEXING_HEAVY_LLM", "EMBEDDER"})
 
-
-def _preset(inference: str, indexing: str = "Qwen3.6-35B-A3B") -> dict[str, str]:
-    return {
-        "INDEXING_LLM": indexing,
-        "INDEXING_HEAVY_LLM": "moonshotai/kimi-k3",
-        "INFERENCE_LLM": inference,
-        "EMBEDDER": "gte-multilingual-base",
-        "RERANKER": "Qwen3-Reranker-0.6B",
-    }
-
-
-# These are API model IDs. The engine selects serving options such as thinking.
-MODEL_PRESETS = {
-    "Qwen 3.6 35B": _preset("Qwen3.6-35B-A3B"),
-    "Qwen 4 35B": _preset("Qwen4-35B-A3B", indexing="Qwen4-35B-A3B"),
-    "Astra 6.3": _preset("openai/gpt-6.3-astra"),
-    "Sol 6.2": _preset("openai/gpt-6.2-sol"),
-    "Luna 6": _preset("openai/gpt-6-luna"),
-    "Claude Opus 5.5": _preset("anthropic/claude-opus-5.5"),
-    "Claude Opus 5.6": _preset("anthropic/claude-opus-5.6"),
-    "Gemini 4 Carbon": _preset("google/gemini-4-carbon"),
-    "Kimi K3.1 Pro": _preset("moonshotai/kimi-k3.1-pro"),
-    "DeepSeek 4.1 Flash": _preset("deepseek/deepseek-v4.1-flash-1017"),
-    "Qwen 3.5 9B": _preset("qwen/qwen3.5-9b"),
-    "SubQ Savant 1.5": _preset("subquadratic/subq-savant-1.5"),
-}
+PRESETS_PATH = Path(__file__).resolve().parents[1] / "engines/model_presets.yaml"
+MODEL_PRESETS: dict[str, dict[str, str]] = yaml.safe_load(PRESETS_PATH.read_text(encoding="utf-8"))
+if not isinstance(MODEL_PRESETS, dict) or not MODEL_PRESETS:
+    raise ValueError(f"Expected a non-empty preset catalog in {PRESETS_PATH}")
+for name, models in MODEL_PRESETS.items():
+    if not isinstance(name, str) or not re.fullmatch(NAME, name) or name == "None":
+        raise ValueError(f"Invalid model preset name in {PRESETS_PATH}: {name!r}")
+    if not isinstance(models, dict) or not models or models.keys() - set(ROLES):
+        raise ValueError(f"Invalid model roles for {name} in {PRESETS_PATH}")
+    for role, model in models.items():
+        if not isinstance(model, str) or not model.strip() or len(model.splitlines()) != 1:
+            raise ValueError(f"Invalid {role} for {name} in {PRESETS_PATH}")
 
 
 def config_roles(script: str) -> frozenset[str]:

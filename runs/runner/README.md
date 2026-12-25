@@ -105,7 +105,7 @@ runs/all_experiments.sh 'dense 512' 'Astra 6.3' bl_tiny
 The second run can reuse the first vector index. Only the embedder matters
 for this build. Graph indexes can also require the same indexing LLM, and
 ROCsub requires both indexing LLMs. The runner compares the builder's
-enabled indexing roles in [the preset catalog](../../natural_rag/model_presets.py).
+enabled indexing roles in [the preset catalog](../../engines/model_presets.yaml).
 Inference and reranking models do not affect this decision.
 
 A completed local build stays with its owner. For shared runs, the runner

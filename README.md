@@ -78,7 +78,7 @@ Most experiments use `Qwen 3.6 35B`. Each pipeline uses the roles it needs.
 
 ## Running a config with different models
 
-Choose a config and a [model preset](natural_rag/model_presets.py) in the
+Choose a config and a [model preset](engines/model_presets.yaml) in the
 [experiment runner](runs/runner/README.md). For manual runs, follow the
 [setup instructions](AGENTS.md) and pass both names before the optional dataset.
 

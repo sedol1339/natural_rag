@@ -1,0 +1,83 @@
+Qwen 3.6 35B:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: Qwen3.6-35B-A3B
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Qwen 4 35B:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: Qwen4-35B-A3B
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Astra 6.3:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: openai/gpt-6.3-astra
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Sol 6.2:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: openai/gpt-6.2-sol
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Luna 6:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: openai/gpt-6-luna
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Claude Opus 5.5:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: anthropic/claude-opus-5.5
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Claude Opus 5.6:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: anthropic/claude-opus-5.6
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Gemini 4 Carbon:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: google/gemini-4-carbon
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Kimi K3.1 Pro:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: moonshotai/kimi-k3.1-pro
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+DeepSeek 4.1 Flash:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: deepseek/deepseek-v4.1-flash-1017
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+Qwen 3.5 9B:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: qwen/qwen3.5-9b
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
+
+SubQ Savant 1.5:
+  INDEXING_LLM: Qwen3.6-35B-A3B
+  INDEXING_HEAVY_LLM: moonshotai/kimi-k3
+  INFERENCE_LLM: subquadratic/subq-savant-1.5
+  EMBEDDER: gte-multilingual-base
+  RERANKER: Qwen3-Reranker-0.6B
