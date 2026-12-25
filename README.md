@@ -69,14 +69,31 @@ The following methods were compared:
 - LLM summarization to enrich the corpus
 - Hybrid approaches
 
-For a fair comparison, the main comparison uses the same models where applicable:
+Most experiments use `Qwen3.6_35B_preset`. Each pipeline uses the roles it needs.
 
 - Qwen 3.6 35B A3B (fits on an A100) as the LLM for indexing and inference
 - Kimi K3 (a large open model) for indexing in pipelines that use a fixed number of Bash sessions regardless of corpus size, e.g., generating `llms.txt` for the corpus in a single Bash session
 - `gte-multilingual-base` as the embedding model
 - `Qwen3-Reranker-0.6B` as the reranker
 
-There are also a few pipelines with other models for comparison.
+## Running a config with different models
+
+Choose a config and a [model preset](natural_rag/model_presets.py) in the
+[experiment runner](runs/runner/README.md). For manual runs, follow the
+[setup instructions](AGENTS.md) and pass both names before the optional dataset.
+
+```bash
+runs/all_experiments.sh dense_512 Qwen3.6_35B_preset bl_tiny
+runs/all_experiments.sh dense_512 Astra6.3_preset bl_tiny
+```
+
+The second run uses Astra 6.3 via OpenRouter for inference and can reuse the
+first run's vector index. OpenRouter requests incur charges. Both runs keep
+their own answers in `generated/bl_tiny/<model_preset>/dense_512/answers/`.
+`Qwen4_35B_preset` switches both standard indexing and inference to Qwen 4.
+The cloud inference presets retain Qwen 3.6 for standard indexing and Kimi K3
+for heavy indexing. The [dashboard](natural_rag/dashboard/README.md) groups
+results by preset and pipeline type.
 
 # Results
 
@@ -93,7 +110,7 @@ There are also a few pipelines with other models for comparison.
 
 **Agents vs. classical retrieval.** With Qwen 3.6, the [Bash and BM25 agent](engines/shared/configs/agent_comb_bash_thinking_bm25.sh) scored 74.5% vs. 58.1% for [classical retrieval alone](engines/shared/configs/dense_512_bm25_rerank.sh), a difference of 16.4 percentage points at a similar median TTFT (0.71 vs. 0.59 seconds). Agents often make just 0 or 1 tool calls. Bash-only agents and classical retrieval alone are comparable in quality and TTFT. For classical retrieval, TTFT is driven by the long context, and for Bash agents, by command execution.
 
-**Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields a median end-to-end TTFT of just 0.43 seconds with [the question after the corpus and thinking enabled](engines/shared/configs/longcontext_qwen4_post_thinking.sh). However, we did not conduct a full comparison with other approaches on Qwen 4.
+**Long context.** Including the entire corpus in the context (600K tokens) also worked very well with Qwen 4 35B A3B. Thanks to attention optimizations and KV caching, this fits on an A100 and yields a median end-to-end TTFT of just 0.43 seconds with [the question after the corpus and thinking enabled](engines/shared/configs/longcontext_post_thinking.sh). However, we did not conduct a full comparison with other approaches on Qwen 4.
 
 **GraphRAG.** Indexing takes a long time in GraphRAG engines even with parallel requests, and the results for answer quality and TTFT are mediocre for the best performing engines. Quality also varies greatly from engine to engine. In almost every engine, we had to fix cases where a request exceeded the context window during indexing or Qwen 3.6 35B A3B returned malformed JSON.
 

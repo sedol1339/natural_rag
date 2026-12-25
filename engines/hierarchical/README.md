@@ -7,7 +7,7 @@ Graph-free, tree-structured RAG.
 The [`hierarchical`](configs/hierarchical.sh) config launches a local
 `Qwen3.6-35B-A3B` model through vLLM to build the tree and generate answers.
 The `gte-multilingual-base` model computes embeddings through vLLM, as in
-the dense baseline. Run `runs/all_experiments.sh hierarchical` to start.
+the dense baseline. Run `runs/all_experiments.sh hierarchical Qwen3.6_35B_preset` to start.
 
 ## HTTP server
 

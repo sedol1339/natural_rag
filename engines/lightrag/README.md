@@ -64,9 +64,9 @@ modes. They disable the internal LLM cache so the index can be opened
 read-only.
 
 ```bash
-runs/all_experiments.sh lightrag_local bl_medium
-runs/all_experiments.sh lightrag_global bl_medium
-runs/all_experiments.sh lightrag_mix bl_medium
+runs/all_experiments.sh lightrag_local Qwen3.6_35B_preset bl_medium
+runs/all_experiments.sh lightrag_global Qwen3.6_35B_preset bl_medium
+runs/all_experiments.sh lightrag_mix Qwen3.6_35B_preset bl_medium
 ```
 
 The `lightrag_mix_rerank` config also enables Qwen3-Reranker-0.6B via
@@ -74,7 +74,7 @@ The `lightrag_mix_rerank` config also enables Qwen3-Reranker-0.6B via
 and vector retrieval before assembling the answer context.
 
 ```bash
-runs/all_experiments.sh lightrag_mix_rerank bl_medium
+runs/all_experiments.sh lightrag_mix_rerank Qwen3.6_35B_preset bl_medium
 ```
 
 ## Inference with llms.txt
@@ -85,7 +85,7 @@ indexes for the same dataset. `--guide-dir /llms` appends the contents of
 internal LLM cache is disabled so the index can be opened read-only.
 
 ```bash
-runs/all_experiments.sh lightrag_hybrid_llms bl_medium
+runs/all_experiments.sh lightrag_hybrid_llms Qwen3.6_35B_preset bl_medium
 ```
 
 ## Inference with combined retrieval
@@ -99,7 +99,7 @@ LightRAG performs its own search in hybrid mode and generates an answer.
 The response stores the passages in `extra.context`.
 
 ```bash
-runs/all_experiments.sh lightrag_hybrid_comb bl_medium
+runs/all_experiments.sh lightrag_hybrid_comb Qwen3.6_35B_preset bl_medium
 ```
 
 ## Indexing with ROC
@@ -111,7 +111,7 @@ stores `llms.txt` from `/llms` and uses it when generating answers. Once built,
 the index contains everything needed for inference.
 
 ```bash
-runs/all_experiments.sh lightrag_hybrid_roc bl_medium
+runs/all_experiments.sh lightrag_hybrid_roc Qwen3.6_35B_preset bl_medium
 ```
 
 ## Checking a relocated index
@@ -119,13 +119,13 @@ runs/all_experiments.sh lightrag_hybrid_roc bl_medium
 ```bash
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --index-dir generated/bl_tiny/lightrag_hybrid/index \
+  --index-dir generated/bl_tiny/Qwen3.6_35B_preset/lightrag_hybrid/index \
   --make-dirs
 
 # The full probe requires running embedding and LLM endpoints
 PYTHONPATH=. engines/lightrag/.venv/bin/python engines/lightrag/analysis/check_index_ready.py \
   --dataset-path datasets/bl_tiny \
-  --index-dir generated/bl_tiny/lightrag_hybrid/index \
+  --index-dir generated/bl_tiny/Qwen3.6_35B_preset/lightrag_hybrid/index \
   --probe
 ```
 
@@ -145,7 +145,7 @@ and Graphviz.
 ```bash
 sudo apt-get install graphviz
 engines/lightrag/.venv/bin/python engines/lightrag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/lightrag_hybrid/index
+  --index-dir generated/bl_medium/Qwen3.6_35B_preset/lightrag_hybrid/index
 ```
 
 The result is saved as `graph.svg` next to `index/`. Use `--output` to

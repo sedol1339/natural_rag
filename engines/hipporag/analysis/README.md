@@ -17,7 +17,7 @@ graph is stored in pickle. Run the commands from the repository root.
 ```bash
 sudo apt-get install graphviz
 uv run --no-project --with igraph==0.11.9 python engines/hipporag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/hipporag/index
+  --index-dir generated/bl_medium/Qwen3.6_35B_preset/hipporag/index
 ```
 
 By default, the script saves the result as `graph.svg` next to `index/`.

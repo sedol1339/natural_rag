@@ -67,14 +67,16 @@ queues evaluation separately on the VPS.
 
 For manual indexing and inference, activate `.venv`, configure the proxy and
 build the engine image. Run [`runs/all_experiments.sh`](runs/all_experiments.sh)
-with `CONFIG [DATASET]`, for example `runs/all_experiments.sh dense_128 bl_tiny`.
+with `CONFIG MODEL_PRESET [DATASET]`, for example `runs/all_experiments.sh dense_128 Qwen3.6_35B_preset bl_tiny`.
 Use the config filename without `.sh`. The dataset defaults to `DATASET_NAME`
-or `bl_medium` when unset. The script ends after inference. OpenRouter
-configs require an API key and incur charges. You can also run the stages
+or `bl_medium` when unset. The script ends after inference for configs that
+generate answers. OpenRouter requests require an API key and incur charges. You can also run the stages
 separately in one Bash session.
 
 1. The script starts the model proxy, selects a dataset, and sources the engine
-   config. `runs/set_paths.sh` sets paths for the dataset and config.
+   config. Call `load_model_preset "$preset" "$config_path"` after sourcing
+   the config and before sourcing `runs/set_paths.sh`. The latter resolves
+   output paths and any shared indexes.
 2. The config's `run_rest_api` function registers models with the proxy, starts
    the engine in Docker, and waits for the HTTP API to become ready. The proxy
    routes engine requests to local models in llama.cpp or vLLM, or to OpenRouter.
@@ -119,6 +121,20 @@ A successful `POST /v1/answer` response includes a string `answer`, an
 JSON value. Dense puts retrieved chunks and their scores in `extra.context`.
 The agent returns a tool-call trace in `extra`.
 
+## Model presets
+
+Define experiment presets in [model_presets.py](natural_rag/model_presets.py).
+Each role maps to a model ID. A partial preset must supply every role enabled
+by the config. Choose the algorithm and generation settings in the config.
+Use a new preset name when changing models so existing results retain their
+meaning. For example, compare `nocorpus` with `Sol6.2_preset` and
+`Astra6.3_preset`. Both runs have an 8,192-token output limit.
+The 4,096-token limit in `agent_bash_llms` applies to each generation step.
+
+For reference answers use `bash runs/oracle.sh None bl_medium`. The special
+name `None` is reserved for Oracle. The evaluation judge is separate from the
+five pipeline roles.
+
 ## Adding an experiment config
 
 First read the [experiment script](runs/all_experiments.sh) and the
@@ -130,11 +146,29 @@ paths against the target engine's `serve.py`, `Dockerfile`, and README.
    repository-wide unique `CONFIG_NAME` and define `run_rest_api`. Start
    processes only when that function is called. Declare its variables with
    `local` so settings do not leak into the next experiment in the same Bash
-   session.
+   session. Declare all five flags as literal assignments, one per line.
+   For example, a dense pipeline with reranking uses
+
+   ```bash
+   USE_INDEXING_LLM=0
+   USE_INDEXING_HEAVY_LLM=0
+   USE_INFERENCE_LLM=1
+   USE_EMBEDDER=1
+   USE_RERANKER=1
+   ```
+
+   Include roles used by shared and build-only inputs. Write a single-quoted
+   `CONFIG_DESCRIPTION` describing the algorithm. The dashboard adds the
+   selected models and judge. Add the config name to `config_groups` in
+   [dashboard_metainfo.yaml](engines/dashboard_metainfo.yaml).
 2. In `run_rest_api`, call `prepare_rest_api "$image" || return`, prepare the
    models, and finish by calling `start_engine` with the server arguments.
    Propagate failures from intermediate steps with `|| return`, including
    during manual runs without `set -e`.
+   - Use `serve_llm "$INFERENCE_LLM" || return` for answer generation,
+     or pass `"$INDEXING_LLM"` or `"$INDEXING_HEAVY_LLM"` for indexing.
+     The optional second argument selects a local mode such as `tools` or
+     `thinking`. Use `"$EMBEDDER"` and `"$RERANKER"` for the other roles.
    - Each call to `serve_models` registers one model. For local models,
      specify a backend and a preset name from
      [serve_models/presets.py](natural_rag/serve_models/presets.py).
@@ -173,7 +207,7 @@ index's direct owner and use distinct container paths. Set `INDEX_ONLY=1`
 for configs that skip inference and evaluation. See
 [shared indexes](engines/shared/README.md).
 
-`set_paths.sh` sets paths relative to `generated/$DATASET_NAME/$CONFIG_NAME`.
+`set_paths.sh` sets paths relative to `generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME`.
 Keep the index in `INDEX_DIR` (`/index` in the container) and the engine's
 cache, logs, and temporary files in a separate `WORK_DIR` (`/work`). Both
 directories persist after shutdown. For `infer` and `evaluate`, pass
@@ -182,7 +216,7 @@ directories persist after shutdown. For `infer` and `evaluate`, pass
 `infer`, including when running through experiment scripts. `infer` writes
 answers for the selected questions atomically using their original numbers.
 It preserves the other answers. `evaluate` updates verdicts. Use different
-`CONFIG_NAME` values to keep results for multiple variants.
+config names for algorithm variants and different presets for model variants.
 
 ## HTTP model proxy and logs
 
@@ -310,7 +344,7 @@ number. When using the local proxy, `evaluate` checks the answers, clears
 `evaluate/{header:X-Natural-RAG-Question-Index}/raw` template. The proxy
 expands `{header:Header-Name}` components for each HTTP request individually,
 including during parallel evaluation. Paths are relative to
-`generated/$DATASET_NAME/$CONFIG_NAME/requests/`. Rerunning a stage clears
+`generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME/requests/`. Rerunning a stage clears
 its subdirectory. A value of `null` in `directory` stops recording. The proxy
 captures the path when it accepts the request and waits for pending writes
 when switching directories. It saves each attempt in a separate JSON.gz file
@@ -364,7 +398,7 @@ omits TTFT.
 
 Look in `generated/` at the repository root on the machine that ran the
 experiment. Git ignores these files. Each stage creates its own empty
-completion marker under `generated/<dataset>/<config>/` after successfully
+completion marker under `generated/<dataset>/<model_preset>/<config>/` after successfully
 writing its results. Rerunning a stage removes its previous marker. `index`
 builds the index from scratch, and `infer` preserves prior answers.
 
@@ -390,7 +424,10 @@ its own log. When running the CLI manually, pass `index --run-dir <directory>`.
 Launching through `runs/common.sh` enables engine output capture.
 
 For a run with `use_index.txt`, check `index/.done` for every owner listed in
-the file. For `INDEX_ONLY=1`, the run's own `index/.done` is sufficient. Other
+the file. Each line is a `preset/config` path relative to the dataset.
+The runner can [reuse indexes across presets](runs/runner/README.md#reusing-indexes-across-presets)
+when the indexing roles match. For `INDEX_ONLY=1`, readiness of the local
+or shared index is sufficient. Other
 configs also need `answers/.done` and `evals/.done` to count as complete.
 
 ### Answer files
@@ -467,7 +504,7 @@ reflect the new answers.
 ### Cache invalidation for individual results
 
 After writing corrected files and before refreshing the dashboard, delete the
-caches from `generated/<dataset>/<config>/` on each machine where you replaced
+caches from `generated/<dataset>/<model_preset>/<config>/` on each machine where you replaced
 results. If recomputing or copying results preserves the `.done` marker's
 `mtime`, follow these rules even if you replaced only one question.
 
@@ -535,8 +572,8 @@ runs/bl_analysis.sh                         # review all remaining questions wit
 ```
 
 The script reads `datasets/bl/` and the `answers/` and `evals/` directories
-from both `agent_gpt_6_3_astra_bash_roc` and `agent_gpt_6_3_astra_bash_roc_ND` in
-`generated/bl/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
+from both `agent_bash_roc` and `agent_bash_roc_ND` in
+`generated/bl/Astra6.3_preset/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
 on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),
 completed `plain` and `roc` indexes, and the sandbox image
 (`docker build -t natural-rag-sandbox natural_rag/agent_sandbox`).

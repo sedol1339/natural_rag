@@ -56,7 +56,7 @@ The config uses `Qwen3.6-35B-A3B` for triplet extraction and answers.
 The `facebook/contriever` model from the Docker image computes embeddings.
 `run_rest_api` starts Qdrant in Docker with storage under
 `$INDEX_DIR/qdrant_storage/`. For `bl_medium`, this resolves to
-`generated/bl_medium/wikontic/index/qdrant_storage/`. `stop_rest_api`
+`generated/bl_medium/Qwen3.6_35B_preset/wikontic/index/qdrant_storage/`. `stop_rest_api`
 stops the container. To move a run, stop it and copy the entire `index/`
 directory, including the manifest and `qdrant_storage/`. Restarting with
 the same directory opens the existing index for `infer`. To continue an
@@ -66,13 +66,15 @@ For an existing external Qdrant instance, set `WIKONTIC_QDRANT_URL` and,
 if needed, `WIKONTIC_QDRANT_API_KEY`. If only the manifest remains from an
 older run and the previous database is gone, move the old `index/` out of
 the way and run `index` again. To run indexing and inference, use
-`runs/all_experiments.sh wikontic`.
+`runs/all_experiments.sh wikontic Qwen3.6_35B_preset`.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/wikontic/configs/wikontic.sh
+config=engines/wikontic/configs/wikontic.sh
+source "$config"
+load_model_preset Qwen3.6_35B_preset "$config"
 source runs/set_paths.sh
 run_rest_api
 ```
@@ -86,7 +88,7 @@ The `wikontic.sh` config uses `WIKONTIC_BATCH_SIZE=8` as a starting point
 for the A100 80 GB. It sets the batch size in triplets and the limit on
 concurrent model requests (`--max-num-seqs` in vLLM). To restore sequential
 processing, set `WIKONTIC_BATCH_SIZE=1` before starting
-`runs/all_experiments.sh wikontic`. Use separate result directories to
+`runs/all_experiments.sh wikontic Qwen3.6_35B_preset`. Use separate result directories to
 compare settings, since an existing index retains the graph already built.
 
 In `dynamic` mode, documents are processed one at a time. In each batch,

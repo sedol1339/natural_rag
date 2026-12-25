@@ -157,28 +157,31 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
 })
 
 test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, async () => {
+  const runId = 'Qwen3.6_35B_preset/dense_512'
+  const encoded = encodeURIComponent(runId)
   let summary, selectedTTFT
-  const { window, requests, find } = mount('../static', '#/results?config=dense_512&question=33',
+  const { window, requests, find } = mount('../static', '#/results?config=' + encoded + '&question=33',
     async file => {
       const response = await fetch(new URL(file, process.env.DASHBOARD_URL))
       if (file.endsWith('.txt')) return response.text()
       const payload = await response.json()
       if (file === 'api/summary.json') summary = payload
-      if (file === 'api/runs/dense_512/33.json') {
+      if (file === 'api/runs/' + encoded + '/33.json') {
         selectedTTFT = payload.timing?.first_token_offset_ms
       }
       return payload
     })
-  for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
+  for (let i = 0; i < 200 && !find('.ttft'); i++) await wait(25)
   assert.equal(find('h1').textContent, 'bl_medium')
-  const selectedRun = summary.runs.find(run => run.config === 'dense_512')
+  const selectedRun = summary.runs.find(run => run.config === runId)
   const score = selectedRun.cells[33].score
-  const cells = summary.runs.flatMap(run => Object.values(run.cells))
+  const runs = new Map(summary.runs.map(run => [run.config, run]))
+  const cells = Object.values(summary.config_groups).flat().flatMap(id => Object.values(runs.get(id).cells))
   assert.equal(find('[aria-current=true]').closest('tr').querySelector('.mean').textContent.trim(), selectedRun.mean?.toFixed(3) ?? '—')
-  assert.equal(find('[aria-current=true]').textContent.trim(), score.actual + '/' + score.maximum)
+  assert.equal(find('[aria-current=true]').textContent.trim(), score ? score.actual + '/' + score.maximum : '—')
   assert.equal(window.document.querySelectorAll('.matrix tbody a').length, cells.length)
   assert.equal(window.document.querySelectorAll('.matrix td.unrated').length, cells.filter(cell => !cell.score).length)
-  assert.ok(find('.rules tbody tr'))
+  assert.equal(find('[data-stage=evaluation]').disabled, !selectedRun.cells[33].evaluation)
   for (let i = 0; i < 100 && !find('.index-requests'); i++) await wait(20)
   assert.equal(requests.length, 4)
   assert.match(find('.ttft strong').textContent, /^(—|.*s)$/)
@@ -188,22 +191,13 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.match(find('dialog[open] .engine-log').textContent, /started/)
   find('dialog[open] button').click()
   await wait(10)
-  find('[data-stage=evaluation]').click()
-  for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
-  assert.doesNotMatch(find('dialog[open]').textContent, /Duration/)
-  assert.match(find('dialog .toolbar').textContent, /gpt-/)
-  assert.equal(find('dialog select'), null)
-  assert.equal(window.document.querySelectorAll('.steps button').length, 2)
-  assert.match(find('.steps button:last-child').textContent, /assistant.*Reply/)
-  find('dialog[open] button').click()
-  await wait(10)
   find('.index-requests button').click()
   for (let i = 0; i < 100 && !find('dialog .steps'); i++) await wait(20)
   assert.match(find('.toolbar').textContent, /Qwen.*TTFT.*Full duration/)
   assert.deepEqual(Array.from(window.document.querySelectorAll('.role'), el => el.textContent),
     ['system', 'user', 'assistant'])
-  assert.deepEqual(requests.slice(5), ['evaluation.json', 'evaluation/1.json', 'inference/1.json']
-    .map(file => 'api/runs/dense_512/33/' + file))
+  assert.deepEqual(requests.slice(5), ['inference/1.json']
+    .map(file => 'api/runs/' + encoded + '/33/' + file))
   find('dialog[open] button').click()
   await wait(10)
   find('.table-switch button:last-child').click()
@@ -214,12 +208,29 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.ok(find('.timing-matrix .index-time'))
   find('nav a').click()
   for (let i = 0; i < 100 && !find('.index-details'); i++) await wait(20)
-  assert.equal(find('.requests-heading .number').textContent, 'dense_512')
+  assert.equal(find('.requests-heading .number').textContent, runId)
   assert.match(find('.index-details').textContent, /No recorded requests/)
   find('.index-table .current button').click()
   for (let i = 0; i < 100 && !find('dialog .engine-log'); i++) await wait(20)
   assert.match(find('dialog .engine-log').textContent, /index started/)
   find('dialog button').click()
+  await wait(20)
+  window.location.hash = '#/results?config=None%2Foracle_judgeAstra&question=33'
+  for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
+  const oracleScore = runs.get('None/oracle_judgeAstra').cells[33].score
+  assert.equal(find('[aria-current=true]').textContent.trim(), oracleScore.actual + '/' + oracleScore.maximum)
+  assert.ok(find('.rules tbody tr'))
+  find('[data-stage=evaluation]').click()
+  for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
+  assert.doesNotMatch(find('dialog[open]').textContent, /Duration/)
+  assert.match(find('dialog .toolbar').textContent, /gpt-/)
+  assert.equal(find('dialog select'), null)
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.steps .role'), el => el.textContent), ['system', 'user', 'assistant'])
+  assert.match(find('.steps button:last-child').textContent, /assistant.*Reply/)
+  find('dialog[open] button').click()
+  await wait(10)
+  assert.deepEqual(requests.slice(-2), ['evaluation.json', 'evaluation/1.json']
+    .map(file => 'api/runs/None%2Foracle_judgeAstra/33/' + file))
   window.close()
 })
 

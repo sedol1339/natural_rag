@@ -10,11 +10,13 @@ for artifact formats.
    The server loads questions and rules once, leaving the corpus documents on disk.
    Restart the server after changing them.
 2. On mount, `App.vue` requests `api/summary.json`.
-   `Dashboard.lookup` calls `scan` on `generated/<dataset>/<config>/` while holding a lock.
+   `Dashboard.lookup` calls `scan` on `generated/<dataset>/<model_preset>/<config>/` while holding a lock.
    `api.py:summary` returns configs, completion flags, sparse `cells`, scores,
    and archive counts without unpacking the archives.
    Reload the page to refresh the results.
-   The Quality and Timings tables group configs by `config_groups` in the summary.
+   Indexing, Quality and Timings group rows by preset in catalog order,
+   then by type. The Preset and Type cells span the visible rows in each group.
+   Oracle uses `None`. Older flat archives appear under `Legacy`.
    Define groups in the `config_groups` section of [engines/dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
    Group and row order follow the order of the YAML keys and lists.
    Each group lists exact config names. A config can appear in multiple groups.
@@ -23,6 +25,7 @@ for artifact formats.
    In Indexing, Quality, and Timings, hover over the `?` before the config name.
    Each summary request reads `runs[].description` from `CONFIG_DESCRIPTION='…'`
    in `engines/<engine>/configs/<config>.sh`.
+   The tooltip lists the models enabled by the config’s `USE_*` flags.
    The YAML `descriptions` section can supply a description, for example for `oracle`.
    *Judged by* appears below the description with the model from `runs[].judge`.
    The judge defaults to `default_judge`. If the name ends in a suffix from
@@ -54,7 +57,7 @@ for artifact formats.
 
 ## Pareto
 
-Open `#/pareto` to plot Mean quality against median end-to-end inference TTFT
+Open `#/pareto` and select a preset to plot Mean quality against median end-to-end inference TTFT
 in seconds. The chart uses the same rubric questions and completeness rules as
 Quality and Timings. Pipelines missing either metric are omitted. The dashed
 line connects the best available scores as the latency budget increases.
@@ -83,7 +86,7 @@ receive an automatic color based on their position in `config_groups`.
 ## Summary cache
 
 The first API request scans the runs. Each request to `api/summary.json` scans
-them again using `generated/<dataset>/<config>/dashboard_summary.json`.
+them again using `generated/<dataset>/<model_preset>/<config>/dashboard_summary.json`.
 For completed stages, the cache stores archive counts, whether logs and answers
 exist, and scores by question. The position in the `questions` array is the
 question number.
@@ -107,7 +110,7 @@ Click the dataset name in the header to open the document list on the left and
 the selected document's source text on the right. Click a document name under
 Relevant sources to highlight every match for the current question and scroll to
 the first one. A direct link looks like
-`#/results?config=dense_512&question=1&logs=corpus&doc=Basic+Guide+to+Survival&highlight=1`.
+`#/results?config=Qwen3.6_35B_preset%2Fdense_512&question=1&logs=corpus&doc=Basic+Guide+to+Survival&highlight=1`.
 Omit `highlight=1` to show plain text without highlighting. Selecting a different
 document updates `doc` via `replaceState`. Back returns to the original screen.
 
@@ -128,7 +131,10 @@ the source as plain text.
 
 - API v2. When changing fields, keep `api.py`, `logs.py`, and `server.py` in sync
   with `types/index.ts` and `api/index.ts`.
-  Paths are relative. With `R = api/runs/<encoded-config>`, the card routes are
+  Each run has a `preset`, a `config_name` and a `models` mapping.
+  The `config` field holds the full run ID (`preset/config`) for links,
+  groups and timing lookups. Encode the slash as `%2F` in URLs.
+  Paths are relative. With `R = api/runs/<encoded-run-id>`, the card routes are
   `api/questions/i.json` and `R/i.json`, and the engine log routes are
   `R/index.txt` and `R/i.txt`. Attempt lists are at `R/S.json` and attempt details
   at `R/S/k.json`, where `S` is one of `index`, `i/inference`, or `i/evaluation`.
@@ -162,7 +168,7 @@ the source as plain text.
   displays dashes.
   For each summary request, `graph_stats.py` reads GraphML, GML, or an igraph
   edge list and caches the result in
-  `generated/<dataset>/<config>/graph_stats.json`.
+  `generated/<dataset>/<model_preset>/<config>/graph_stats.json`.
   Each config has its own cache, including configs using a shared index.
   The dashboard recomputes the statistics if the graph file path, size,
   or modification time changes, or if `index/.done` has a new modification time.
@@ -193,7 +199,7 @@ the source as plain text.
   The answer card shows each request's input and output token counts in the
   inference table. The dashboard caches the last call's token counts alongside TTFT.
   Opening the answer card or Timings table saves the result in milliseconds
-  by question number in `generated/<dataset>/<config>/infer_ttft.json`.
+  by question number in `generated/<dataset>/<model_preset>/<config>/infer_ttft.json`.
   The Timings table requests `api/timings.json` the first time it opens.
   After a full calculation, `_batch` stores the version, the modification time
   of `answers/.done` in nanoseconds, and the answer numbers. If these values match,
@@ -225,7 +231,7 @@ the source as plain text.
   archive filename as `archive_name`, including for corrupted entries.
   Copy path copies the path to the selected archive relative to the project root.
   `request=k` and `message` are one-based. An example route is
-  `#/results?config=dense_512&question=33&logs=inference&request=1&message=3`.
+  `#/results?config=Qwen3.6_35B_preset%2Fdense_512&question=33&logs=inference&request=1&message=3`.
   For `#/indexing`, use `logs=index` without `question`, or use
   `requests=inference&question=33&logs=inference` to open the inference modal.
 - `App.vue` opens modals with `pushState` and changes the attempt and step with
@@ -254,11 +260,12 @@ Check focus and scrolling in a browser.
 
 ## Multiple indexes
 
-`use_index.txt` lists index owners for the same dataset, one name per line.
+`use_index.txt` lists index owners for the same dataset, one `preset/config` per line.
 The dashboard totals the durations from their `index_timing.json` files.
 With `REPLACE_INDEX=1`, the total includes the run's own build time and the
 time for every input index in the manifest's `index_sources`. Shared inputs
-count once. If an input was deleted or its ID changed, the overall duration
+count once. The dashboard looks for the recorded index ID across presets.
+If no matching input remains, the overall duration
 is unknown. The run's completed index remains available for inference.
 If any duration is unknown, the total is blank.
 Complete requires all `index/.done` flags. Logs and `requests/index` records

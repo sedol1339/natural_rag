@@ -27,6 +27,6 @@ Once the required indexes are ready, run these commands from the repository root
 
 ```bash
 bash runs/runner/build.sh graph_agent
-bash runs/all_experiments.sh graph_agent_lightrag bl_medium
-bash runs/all_experiments.sh graph_agent_lightrag_llms bl_medium
+bash runs/all_experiments.sh graph_agent_lightrag Qwen3.6_35B_preset bl_medium
+bash runs/all_experiments.sh graph_agent_lightrag_llms Qwen3.6_35B_preset bl_medium
 ```

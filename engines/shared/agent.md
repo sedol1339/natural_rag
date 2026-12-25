@@ -26,10 +26,12 @@ To run with local Qwen3.6-35B-A3B, use the following commands.
 
 ```bash
 export MODELS_DIR=/mnt/rag-data/models
-runs/all_experiments.sh plain bl_tiny
+runs/all_experiments.sh plain Qwen3.6_35B_preset bl_tiny
 source runs/common.sh
 DATASET_NAME=bl_tiny
-source engines/shared/configs/agent_bash_thinking.sh
+config=engines/shared/configs/agent_bash_thinking.sh
+source "$config"
+load_model_preset Qwen3.6_35B_preset "$config"
 source runs/set_paths.sh
 run_rest_api
 python -m natural_rag infer --dataset "$DATASET_NAME" --answers "$ANSWERS_DIR" --limit-questions 2
@@ -37,7 +39,7 @@ stop_rest_api
 ```
 
 For a full evaluation, omit `--limit-questions`. To start inference, run
-`runs/all_experiments.sh agent_bash_thinking`. When running manually, call
+`runs/all_experiments.sh agent_bash_thinking Qwen3.6_35B_preset`. When running manually, call
 `stop_rest_api` even if the client returns an error.
 
 | Config | Tools and model settings |
@@ -49,7 +51,6 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | agent_comb_bash_thinking_bm25 | Dense + BM25 with reranking, Bash and search, thinking enabled, tool_choice=auto |
 | agent_comb_bash_thinking_3calls_bm25 | Same retrieval, with at least three tool calls before answering (`--min-calls 3`). The inference CLI records per-question HTTP 5xx failures as empty answers and continues. |
 | agent_comb30_bash_thinking_bm25 | Same as agent_comb_bash_thinking_bm25, with 100 candidates per retriever and 30 chunks after reranking |
-| agent_qwen4_comb_bash_thinking_bm25 | Same retrieval and tools with local Qwen4 FP8, high thinking, and a 4096-token limit per step. Qwen4 uses 85% of VRAM by default. |
 | [agent_comb_rocsub_bash_thinking_bm25](configs/agent_comb_rocsub_bash_thinking_bm25.sh) | Same as agent_comb_bash_thinking_bm25, with final ROCsub documents and the guide before the search results |
 | [agent_comb_bash_thinking_plus_bm25](configs/agent_comb_bash_thinking_plus_bm25.sh) | Same as agent_comb_bash_thinking_bm25, with an expanded system prompt to verify sources and check answer completeness (`--thorough-search`) |
 | [agent_comb_bash_thinking_plus2_bm25](configs/agent_comb_bash_thinking_plus2_bm25.sh) | Same as the plus variant, with a system prompt requesting 2–3 additional search iterations and reflection before answering (`--additional-system-prompt`) |
@@ -58,9 +59,11 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | agent_dense_bash_tools_llms | Same as agent_dense_bash_tools, with the llms.txt guide |
 | agent_dense_bash_tools_roc | Same as agent_dense_bash_tools_llms, with topic summaries in roc/ |
 | agent_python_thinking | Bash and a separate Python tool call |
-| agent_qwen3_5_9b_bash | Bash and the qwen/qwen3.5-9b model through OpenRouter |
+| agent_bash | Bash with automatic tool choice |
+| agent_bash_llms | Bash with the corpus guide and a 4,096-token limit per step |
+| agent_bash_roc | Bash with the corpus guide and topic summaries |
 
-The `agent_bash_tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
+With `Qwen3.6_35B_preset`, the `agent_bash_tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
 The engine flag `--require-first-tool` sets `tool_choice=required` on the
 first step of each question. Later steps use `auto`.
 
@@ -89,22 +92,24 @@ shared tool limit and are saved in `extra.steps` when debugging is enabled.
 In both combined configs, every model call, including the final answer,
 is limited to 4096 completion tokens (`--max-completion-tokens 4096`).
 
-For Qwen3.5-9B through OpenRouter, source
-`engines/shared/configs/agent_qwen3_5_9b_bash.sh` and set `OPENROUTER_KEY`.
+To run the combined agent with local Qwen4 FP8, select
+`agent_comb_bash_thinking_bm25` and `Qwen4_35B_preset`.
+
+For Qwen3.5-9B through OpenRouter, set `OPENROUTER_KEY` and use
+`runs/all_experiments.sh agent_bash Qwen3.5_9B_preset bl_tiny`.
 This mode requires neither a GPU nor `MODELS_DIR`. If needed, set
 `OPENROUTER_PROXY` before `run_rest_api` for the engine's HTTPS requests.
 For the judge, the setting is read when sourcing `runs/serve_judge.sh`.
 Use `--answer-timeout 2400` in `infer`.
 
-For DeepSeek V4.1 Flash 1017, use `agent_deepseek_4.1_bash` or
-`agent_deepseek_4.1_bash_llms`. Use the same OpenRouter settings as for
+For DeepSeek V4.1 Flash 1017, use `DeepSeek4.1Flash_preset` with
+`agent_bash` or `agent_bash_llms`. Use the same OpenRouter settings as for
 Qwen. Kimi K3 writes the guide by default in the variant that uses one.
 
 To add a variant, create a file in `configs/` following
 [`agent_dense_bash_tools_roc.sh`](configs/agent_dense_bash_tools_roc.sh).
-The first argument to `run_agent_api` selects local Qwen3.6 (`thinking`
-or `tools`), local `Qwen4-35B-A3B` with thinking, or a full OpenRouter
-model ID. Bash is available by default. `--tools` takes a comma-separated
+The preset supplies `INFERENCE_LLM`. The first argument to `run_agent_api`
+selects the local serving mode (`thinking` or `tools`). Bash is available by default. `--tools` takes a comma-separated
 list of tools. `--dense-top-k N` enables the embedding model,
 `--guide-dir /llms` loads the guide, and `--guide-dir /roc --roc` adds
 the guide and summaries. Other flags are passed to the server.
@@ -112,7 +117,7 @@ the guide and summaries. Other flags are passed to the server.
 
 ## Corpus guide
 
-For a comparison with plain Qwen, source `agent_qwen3_5_9b_bash_llms`.
+To compare with `agent_bash`, run `agent_bash_llms` with the same preset.
 After writing the documents while building `llms`,
 `moonshotai/kimi-k3` through OpenRouter receives the task,
 `agent_description.txt`, the `/corpus/docs` path, and access to Bash.
@@ -128,7 +133,7 @@ no LLM calls during indexing.
 ## Reasoning over Corpus (ROC)
 
 Start the [`agent_dense_bash_tools_roc` config](configs/agent_dense_bash_tools_roc.sh)
-with `runs/all_experiments.sh agent_dense_bash_tools_roc`. Prepare
+with `runs/all_experiments.sh agent_dense_bash_tools_roc Qwen3.6_35B_preset`. Prepare
 `plain`, `dense_512`, and `roc` first. Building `roc` requires
 `OPENROUTER_KEY`.
 
@@ -241,7 +246,7 @@ and the subagents use the local vLLM preset `Qwen3.6-35B-A3B-BF16-tools`.
 To test one session with real models, run the following command.
 
 ```bash
-AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub bl_tiny
+AGENT_ROC_ITERATIONS=1 runs/all_experiments.sh rocsub Qwen3.6_35B_preset bl_tiny
 ```
 
 By default, Kimi runs eight sessions of 64 steps each
@@ -318,5 +323,5 @@ before the reranked results. Bash and the `search` tool operate on the
 same corpus. Once built, the config's own index suffices for inference.
 
 ```bash
-runs/all_experiments.sh agent_comb_rocsub_bash_thinking_bm25 bl_tiny
+runs/all_experiments.sh agent_comb_rocsub_bash_thinking_bm25 Qwen3.6_35B_preset bl_tiny
 ```

@@ -70,7 +70,7 @@ the mode explicitly specified in `query_mode`. The response stores the
 passages in `extra.context`.
 
 ```bash
-runs/all_experiments.sh nano_graphrag_comb bl_medium
+runs/all_experiments.sh nano_graphrag_comb Qwen3.6_35B_preset bl_medium
 ```
 
 ## Visualizing the experiment graph
@@ -87,7 +87,7 @@ and Graphviz.
 ```bash
 sudo apt-get install graphviz
 engines/nano_graphrag/.venv/bin/python engines/nano_graphrag/analysis/render_graph.py \
-  --index-dir generated/bl_medium/nano_graphrag/index
+  --index-dir generated/bl_medium/Qwen3.6_35B_preset/nano_graphrag/index
 ```
 
 The result is saved as `graph.svg` next to `index/`. Use `--output` to

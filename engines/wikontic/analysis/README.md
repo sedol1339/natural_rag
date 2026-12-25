@@ -17,7 +17,7 @@ storage, and use the same Qdrant binary version that created the index.
 
 ```bash
 python engines/wikontic/analysis/render_graph.py \
-  --index-dir generated/bl_medium/wikontic/index \
+  --index-dir generated/bl_medium/Qwen3.6_35B_preset/wikontic/index \
   --qdrant-bin /path/to/qdrant
 ```
 
