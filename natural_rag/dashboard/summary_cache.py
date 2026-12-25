@@ -74,7 +74,7 @@ class SummaryCache(BaseModel):
     version: Literal[2]
     index: Index | None = None
     inference: InferenceStage | None = None
-    evaluation: EvaluationStage | None = None
+    evaluations: dict[str, EvaluationStage] = {}
 
     @classmethod
     def load(cls, run: Path) -> "SummaryCache":

@@ -180,5 +180,5 @@ onUnmounted(() => window.removeEventListener('hashchange', navigate))
   </main>
   <CorpusModal v-if="selection?.corpus && data" :dataset="data.dataset" :doc="selection.corpus.doc"
                :question="selection.corpus.highlight ? selection.question : undefined" @select="changeDocument" @close="closeModal" />
-  <LogsModal v-if="logs && data" :key="contextKey" :context="logs" :dataset="data.dataset" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeModal" />
+  <LogsModal v-if="logs && data && selection?.run" :run="selection.run" :key="contextKey" :context="logs" :dataset="data.dataset" :index-rows="indexRows" :index-error="indexError" :index-offset="indexOffset" :index-count="indexRun?.index.requests ?? 0" :shared-inference="selection?.tab === 'results' && logs.stage === 'inference'" :inference-rows="resultRows" :inference-error="resultError" @update="updateLogs" @close="closeModal" />
 </template>

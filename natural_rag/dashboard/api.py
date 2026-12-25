@@ -54,13 +54,14 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
             raise FileNotFoundError
         saved = load_answer(directory, index)
     if index in run.scores:
-        path = run.directory / "evals" / f"{index}.json"
+        path = run.evals_dir / f"{index}.json"
         if not local_file(path.parent / ".done") or not local_file(path):
             raise FileNotFoundError
         payload = json.loads(path.read_bytes())
         if not isinstance(payload, dict):
             raise ValueError("Expected an evaluation object")
-        cls = results.dataset.eval_class
+        cls = (JUDGE_PRESETS[run.judge_preset].resolve_class(results.dataset)
+               if run.judge_preset else results.dataset.eval_class)
         if "rubrics" in payload and "answer" not in payload:
             verdicts = RubricsEvaluated.model_validate(payload, strict=True)
             entry = cls(answer=saved.answer if saved else "", rubric_evals=verdicts)
@@ -107,16 +108,14 @@ def config_metadata(configs: set[str]) -> tuple[dict[str, str], dict[str, frozen
     return descriptions, roles
 
 
-def resolve_config(name: str, metainfo: dict) -> tuple[str, str | None]:
+def resolve_config(name: str, metainfo: dict, judge: str | None = None) -> tuple[str, str | None]:
     preset = metainfo.get("default_judge")
     for suffix, variant in metainfo.get("judge_suffixes", {}).items():
         if name.endswith(suffix):
             name = name.removesuffix(suffix)
             preset = variant
             break
-    if preset is None:
-        return name, None
-    return name, metainfo.get("judge_labels", {}).get(preset, JUDGE_PRESETS[preset].llm)
+    return name, judge or preset
 
 
 def run_summary(run: Run, description: str | None = None, judge: str | None = None) -> dict:
@@ -130,7 +129,6 @@ def run_summary(run: Run, description: str | None = None, judge: str | None = No
             "evaluation": run.evaluation[i].requests,
         }
     return {
-        "config_name": run.directory.name,
         "description": description,
         "judge": judge,
         "index_done": run.index_done,
@@ -157,16 +155,23 @@ def summary(results: Results) -> dict:
         name: [key for config in dict.fromkeys(configs) for key in by_config.get(config, [])]
         for name, configs in metainfo.get("config_groups", {}).items()
     }
-    resolved = {key: resolve_config(run.directory.name, metainfo) for key, run in results.runs.items()}
+    resolved = {key: resolve_config(run.directory.name, metainfo, run.judge_preset)
+                for key, run in results.runs.items()}
     descriptions, roles = config_metadata({base for base, _ in resolved.values()})
     descriptions.update(metainfo.get("descriptions", {}))
     runs = []
-    for key, (base, judge) in resolved.items():
+    for key, (base, judge_key) in resolved.items():
+        run = results.runs[key]
+        judge = None
+        if judge_key:
+            judge = metainfo.get("judge_labels", {}).get(judge_key, JUDGE_PRESETS[judge_key].llm)
         preset = key.partition("/")[0] if "/" in key else "Legacy"
         description = descriptions.get(base)
         models = models_for(preset, roles.get(base, frozenset())) if preset in MODEL_PRESETS else {}
-        runs.append(dict(run_summary(results.runs[key], description, judge),
-                         config=key, preset=preset, models=models))
+        runs.append(dict(run_summary(run, description, judge),
+                         config=key, config_name=base, preset=preset, models=models,
+                         run_path=key.partition("@")[0], judge_preset=run.judge_preset,
+                         custom_judge=bool(judge_key and judge_key != metainfo.get("default_judge"))))
     grouped = {config for configs in groups.values() for config in configs}
     for config in results.runs:
         if config not in grouped:
@@ -199,13 +204,14 @@ def _timing_answers(run: Run) -> Iterator[tuple[int, SavedAnswer]]:
 
 
 def timing_summary(results: Results) -> dict:
-    return {
-        "runs": {
-            config: ttft_batch(run.directory, run.answers, _timing_answers(run))
-            for config, run in results.runs.items()
-            if run.answers
-        },
-    }
+    timings = {}
+    by_directory = {}
+    for key, run in results.runs.items():
+        if run.answers:
+            if run.directory not in by_directory:
+                by_directory[run.directory] = ttft_batch(run.directory, run.answers, _timing_answers(run))
+            timings[key] = by_directory[run.directory]
+    return {"runs": timings}
 
 
 def _matches(text: str, loc: str | tuple[int, int]) -> Iterator[tuple[int, int]]:

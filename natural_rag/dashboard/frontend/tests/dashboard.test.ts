@@ -978,3 +978,43 @@ test('merge visible rows within presets and isolate Pareto points and links', as
   assert.equal(find('svg a').getAttribute('href'), '#/results?config=B%2Fx')
   window.close()
 })
+
+test('judge variants have separate links and only custom judges have italic labels', async () => {
+  const base = 'Example/agent dense bash tools'
+  const variant = base + '@qwen_3_6_35b'
+  const snapshot = { ...data, config_groups: { Agent: [base, variant] },
+    runs: [base, variant].map(config => ({
+      ...run, config, run_path: base, config_name: 'agent dense bash tools',
+      custom_judge: config === variant, judge: config === variant ? 'Qwen 3.6 35B' : 'Haiku 5.5',
+      judge_preset: config === variant ? 'qwen_3_6_35b' : 'haiku_5_5',
+    })) }
+  const { window, find } = mount('../static', '', file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file === 'api/timings.json') return { runs: { [base]: [100, 100], [variant]: [100, 100] } }
+    if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
+    return { answer: 'A', verdicts: null, timing: null }
+  })
+  await wait(30)
+  const checkRows = selector => {
+    const rows = window.document.querySelectorAll(selector + ' tbody tr')
+    assert.equal(rows.length, 2)
+    assert.equal(rows[0].querySelector('em'), null)
+    assert.equal(rows[1].querySelector('em').textContent.trim(), '[judge: Qwen 3.6 35B]')
+    assert.ok(rows[1].querySelector('a').href.includes('%40qwen_3_6_35b'))
+    assert.doesNotMatch(rows[1].textContent, /qwen_3_6_35b/)
+  }
+  checkRows('.matrix')
+  find('.matrix .config-help').dispatchEvent(new window.MouseEvent('mouseenter'))
+  await Promise.resolve()
+  assert.equal(find('[role=tooltip] em').textContent, 'Judged by Haiku 5.5')
+  find('.table-switch button:last-child').click()
+  await wait(30)
+  checkRows('.timing-matrix')
+  window.location.hash = '#/indexing'
+  await wait(30)
+  checkRows('.index-table')
+  window.location.hash = '#/pareto'
+  await wait(30)
+  assert.equal(window.document.querySelectorAll('circle').length, 1)
+  window.close()
+})

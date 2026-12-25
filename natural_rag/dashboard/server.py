@@ -108,7 +108,7 @@ class Dashboard:
         if detail[2] == ".txt":
             return api.read_log(run.directory / f"answers/{index}/infer.log")
         stage = {"inference": "infer", "evaluation": "evaluate"}[detail[3]]
-        directory = run.directory / "requests" / stage / str(index)
+        directory = (run.evaluation_logs if stage == "evaluate" else run.directory / "requests/infer") / str(index)
         if detail[4]:
             record = attempt(directory, int(detail[4]))
             if stage == "evaluate":

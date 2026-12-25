@@ -1,5 +1,11 @@
 import type { Summary, Run, LogContext } from '../types'
 
+export function runLabel(run: Run) {
+  if (!run.custom_judge) return run.config
+  const prefix = run.preset === 'Legacy' ? '' : run.preset + '/'
+  return prefix + run.config_name + ' [judge: ' + run.judge + ']'
+}
+
 export const INDEX_PAGE_SIZE = 1000
 
 export type Tab = 'results' | 'indexing' | 'pareto'
@@ -78,8 +84,8 @@ function resolvePage(data: Summary, path: string, params: URLSearchParams): Sele
     return hasLogs ? withLogs(base, params) : base
   }
   const question = raw === null ? data.questions.find(i => run.cells[i]) : Number(raw)
-  if (question === undefined) return fail('No results for ' + run.config + '.')
-  if (!run.cells[question]) return fail('Question ' + question + ' is unavailable for ' + run.config + '.')
+  if (question === undefined) return fail('No results for ' + runLabel(run) + '.')
+  if (!run.cells[question]) return fail('Question ' + question + ' is unavailable for ' + runLabel(run) + '.')
   return hasLogs ? withLogs({ tab, run, question }, params) : { tab, run, question }
 }
 

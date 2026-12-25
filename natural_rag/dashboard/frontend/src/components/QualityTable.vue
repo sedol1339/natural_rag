@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { link, type Selection } from '../router'
+import { link, runLabel, type Selection } from '../router'
 import type { Summary, Score, Run } from '../types'
 import { groupedRows } from '../groups'
 import GroupCells from './GroupCells.vue'
+import ConfigName from '../components/ConfigName.vue'
 import ConfigHelp from './ConfigHelp.vue'
 import { medianTTFT, useTimings } from '../timings'
 
@@ -87,7 +88,7 @@ function cellColor(run: Run, question: number) {
 }
 
 function cellTitle(run: Run, question: number) {
-  const title = run.config + ' · Question ' + question
+  const title = runLabel(run) + ' · Question ' + question
   if (showTimings.value) return title + ' · ' + timeTitle(ttft(run, question))
   return title + (run.cells[question]?.score ? '' : ' · No evaluation')
 }
@@ -168,8 +169,8 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
       <tbody>
         <tr v-for="{ run, type, presetSpan, typeSpan } in rows" :key="type + '/' + run.config">
             <GroupCells :preset="run.preset" :type :preset-span :type-span />
-            <th class="pipeline" scope="row" :title="run.config">
-              <ConfigHelp :run :labels="data.tooltip_labels" />{{ run.config_name }}
+            <th class="pipeline" scope="row" :title="runLabel(run)" :class="{ 'custom-judge': run.custom_judge }">
+              <ConfigHelp :run :labels="data.tooltip_labels" /><ConfigName :run />
             </th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"
@@ -221,6 +222,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
   width: calc(2 * var(--group-width) + var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));
 }
 .timing-matrix .preset-column, .timing-matrix .type-column { width: var(--group-width) }
+.matrix .pipeline.custom-judge { white-space: normal; overflow-wrap: anywhere }
 .timing-matrix .pipeline-column { width: var(--pipeline) }
 .timing-matrix .index-column { width: var(--index-width) }
 .timing-matrix .mean-column { width: var(--mean-width) }

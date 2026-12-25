@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { LogContext, Summary, Run, RequestInfo } from '../types'
-import { link, type Selection } from '../router'
+import { link, runLabel, type Selection } from '../router'
 import { duration } from '../time'
 import { groupedRows } from '../groups'
 import GroupCells from '../components/GroupCells.vue'
+import ConfigName from '../components/ConfigName.vue'
 import ConfigHelp from '../components/ConfigHelp.vue'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
 import RequestRange from '../components/logs/RequestRange.vue'
@@ -42,7 +43,7 @@ function select(run: Run) {
           <GroupCells :preset="run.preset" :type :preset-span :type-span />
           <th>
             <ConfigHelp :run :labels="data.tooltip_labels" />
-            <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config_name }}</a>
+            <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop><ConfigName :run /></a>
           </th>
           <td>
             {{ run.index.status ?? '—' }}
@@ -65,7 +66,7 @@ function select(run: Run) {
         <a :href="link('indexing', selection.run, undefined, undefined, 'waterfall')" :aria-current="waterfall ? 'page' : undefined">Indexing waterfall</a>
       </nav>
       <RequestRange v-if="!waterfall" v-model="pageOffset" :count="inference ? inferenceCount : selection.run.index.requests" />
-      <span class="number">{{ selection.run.config }}</span>
+      <span class="number">{{ runLabel(selection.run) }}</span>
     </div>
     <IndexWaterfall v-if="waterfall" :config="selection.run.config" :count="selection.run.index.requests" />
     <RequestTable v-else :rows :error :offset="pageOffset" :show-question="inference" @open="open" />

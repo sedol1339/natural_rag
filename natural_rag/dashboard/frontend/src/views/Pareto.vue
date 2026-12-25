@@ -22,7 +22,7 @@ const presets = computed(() => [...new Set(props.data.runs.map(run => run.preset
 const preset = ref(presets.value[0])
 const points = computed(() => {
   const { config_groups, runs, rubric_questions, pareto_excluded_groups } = props.data
-  const remaining = new Map(runs.filter(run => run.preset === preset.value).map(run => [run.config, run]))
+  const remaining = new Map(runs.filter(run => run.preset === preset.value && !run.custom_judge).map(run => [run.config, run]))
   const groups = config_groups ?? { Ungrouped: [...remaining.keys()] }
   const result: Point[] = []
   Object.entries(groups).forEach(([group, members], index) => {

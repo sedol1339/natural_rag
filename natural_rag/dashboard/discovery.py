@@ -15,6 +15,7 @@ from natural_rag.dashboard.summary_cache import (
 from natural_rag.dashboard.timings import IndexTiming, load_index_timing
 from natural_rag.index_sources import manifest_path, owner_path, owners
 from natural_rag.model_presets import MODEL_PRESETS
+from natural_rag.judge_presets import DEFAULT_JUDGE, JUDGE_PRESETS
 
 
 # Editable installs use the checkout. Wheels contain the UI but no datasets.
@@ -121,6 +122,15 @@ class Run:
     index_has_log: bool
     inference: dict[int, Answer]
     evaluation: dict[int, Evaluation]
+    judge_preset: str | None
+
+    @property
+    def evals_dir(self) -> Path:
+        return self.directory / "evals" / (self.judge_preset or "")
+
+    @property
+    def evaluation_logs(self) -> Path:
+        return self.directory / "requests/evaluate" / (self.judge_preset or "")
 
 
 @dataclass(frozen=True)
@@ -187,15 +197,16 @@ class Scan:
             self.changed.add(owner)
         return True, entry.requests, entry.has_log
 
-    def load(self, directory: Path) -> Run:
+    def load(self, directory: Path, judge: str | None = None) -> Run:
         cache = self.cache(directory)
         answers_dir = directory / "answers"
-        evals_dir = directory / "evals"
+        evals_dir = directory / "evals" / (judge or "")
+        logs = directory / "requests/evaluate" / (judge or "")
         requests = directory / "requests"
         answer_stamp = revision(answers_dir / ".done")
         eval_stamp = revision(evals_dir / ".done")
         questions = self.dataset.questions
-        inf, ev = cache.inference, cache.evaluation
+        inf, ev = cache.inference, cache.evaluations.get(judge or "")
         if answer_stamp is not None and (
             inf is None or inf.done_mtime_ns != answer_stamp or len(inf.questions) != len(questions)
         ):
@@ -210,9 +221,9 @@ class Scan:
             ev is None or ev.done_mtime_ns != eval_stamp or ev.rubrics_hash != self.rules
             or len(ev.questions) != len(questions)
         ):
-            cache.evaluation = ev = EvaluationStage(done_mtime_ns=eval_stamp, rubrics_hash=self.rules, questions=[
+            cache.evaluations[judge or ""] = ev = EvaluationStage(done_mtime_ns=eval_stamp, rubrics_hash=self.rules, questions=[
                 Evaluation(score=read_score(evals_dir / f"{i}.json", q.eval_rules),
-                           requests=count_archives(requests / "evaluate" / str(i)))
+                           requests=count_archives(logs / str(i)))
                 for i, q in enumerate(questions)
             ])
             self.changed.add(directory)
@@ -227,12 +238,12 @@ class Scan:
                 inference[i] = Answer(has_answer=False, has_log=local_file(answers_dir / f"{i}/infer.log"),
                                       requests=count_archives(requests / "infer" / str(i)))
             if i not in evaluation:
-                evaluation[i] = Evaluation(score=None, requests=count_archives(requests / "evaluate" / str(i)))
+                evaluation[i] = Evaluation(score=None, requests=count_archives(logs / str(i)))
 
         owners = index_runs(directory)
         indexes = [self.index(owner) for owner in owners]
         return Run(
-            directory=directory,
+            directory=directory, judge_preset=judge,
             index_done=bool(indexes) and all(done for done, _, _ in indexes),
             index_requests=sum(count for _, count, _ in indexes),
             index_has_log=any(has_log for _, _, has_log in indexes),
@@ -244,9 +255,25 @@ class Scan:
         )
 
 
+def judge_folders(directory: Path) -> list[str | None]:
+    """Include in-progress evaluations with logs and runs without verdicts."""
+    roots = (directory / "evals", directory / "requests/evaluate")
+    folders = {
+        child.name for root in roots if root.resolve() == root and root.is_dir()
+        for child in root.iterdir()
+        if child.name in JUDGE_PRESETS and not child.is_symlink() and child.is_dir()
+    }
+    variants = [name for name in JUDGE_PRESETS if name in folders and name != DEFAULT_JUDGE]
+    if DEFAULT_JUDGE in folders:
+        return [DEFAULT_JUDGE, *variants]
+    if not variants or local_file(directory / "evals/.done"):
+        return [None, *variants]
+    return variants
+
+
 def load_run(directory: Path, dataset: RAGDataset) -> Run:
     current = Scan(dataset)
-    run = current.load(directory)
+    run = current.load(directory, judge_folders(directory)[0])
     current.save()
     return run
 
@@ -279,6 +306,13 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
             "use_index.txt", "index", "answers", "evals", "index.log", "index_timing.json", "requests",
         ))
 
+    def add_runs(directory: Path) -> None:
+        base = str(directory.relative_to(root))
+        for judge in judge_folders(directory):
+            # @ is excluded from config and preset names.
+            key = base if judge in (None, DEFAULT_JUDGE) else f"{base}@{judge}"
+            runs[key] = current.load(directory, judge)
+
     if root.is_dir():
         folders = directories(root)
         # Keep flat archives readable, without scanning inside their index or answers.
@@ -289,8 +323,8 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
         for preset in current.presets:
             for directory in directories(preset):
                 if has_artifacts(directory):
-                    runs[str(directory.relative_to(root))] = current.load(directory)
+                    add_runs(directory)
         for directory in legacy:
-            runs[directory.name] = current.load(directory)
+            add_runs(directory)
     current.save()
     return Results(name, dataset, runs, current.rubric_questions)

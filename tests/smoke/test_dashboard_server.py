@@ -455,6 +455,50 @@ class DashboardServerTest(unittest.TestCase):
         cell = self.start()["runs"][0]["cells"][0]
         self.assertEqual(cell["score"]["maximum"], 7)
 
+    def test_judge_rows_share_answers_but_isolate_verdicts_logs_and_cache(self):
+        base = "Claude Opus 5.6/nocorpus"
+        run = self.run.parent / base
+        run.parent.mkdir()
+        self.run.rename(run)
+        (run / "evals").rename(run / "trimmed")
+        (run / "evals").mkdir()
+        (run / "trimmed").rename(run / "evals/haiku_5_5")
+        full = run / "evals/haiku_5_5_no_trim"
+        full.mkdir()
+        self.verdict["answer"] = self.prefix + " tail"
+        self.verdict["rubric_evals"]["rubrics"]["id"]["decision"] = True
+        (full / "0.json").write_text(json.dumps(self.verdict))
+        (full / ".done").touch()
+        stamp = (run / "evals/haiku_5_5/.done").stat().st_mtime_ns
+        os.utime(full / ".done", ns=(stamp, stamp))
+        for judge in ("haiku_5_5", "haiku_5_5_no_trim"):
+            raw = run / "requests/evaluate" / judge / "0/raw"
+            raw.mkdir(parents=True)
+            with gzip.open(raw / "1.json.gz", "wt") as stream:
+                json.dump({"model": judge, "request": {"body": {}}, "response": {}}, stream)
+        snapshot = self.start()
+        self.assertEqual(self.start(), snapshot)
+        trimmed, untrimmed = snapshot["runs"]
+        self.assertEqual(snapshot["config_groups"]["Other"], [base, base + "@haiku_5_5_no_trim"])
+        self.assertEqual([r["mean"] for r in snapshot["runs"]], [0, 1])
+        self.assertFalse(trimmed["custom_judge"])
+        self.assertTrue(untrimmed["custom_judge"])
+        self.assertEqual(untrimmed["judge"], "Haiku 5.5 noTrim")
+        for row, tail in ((trimmed, " tail"), (untrimmed, None)):
+            self.assertEqual(row["run_path"], base)
+            self.assertEqual(row["config_name"], "nocorpus")
+            url = "api/runs/" + row["config"] + "/0"
+            self.assertEqual(self.dashboard.lookup(url + ".json")["unevaluated_tail"], tail)
+            self.assertEqual(row["cells"][0]["evaluation"], 1)
+            logs = self.dashboard.lookup(url + "/evaluation.json")["requests"]
+            self.assertEqual(logs[0]["model"], row["judge_preset"])
+            self.assertEqual(self.dashboard.lookup(url + "/evaluation/1.json")["model"], row["judge_preset"])
+        (full / ".done").unlink()
+        default, pending = self.start()["runs"]
+        self.assertEqual(default["mean"], 0)
+        self.assertIsNone(pending["mean"])
+        self.assertEqual(pending["cells"][0]["evaluation"], 1)
+
     def test_preset_run_ids_and_shared_index(self):
         root = self.run.parent
         owner = root / "Qwen 3.6 35B/plain"

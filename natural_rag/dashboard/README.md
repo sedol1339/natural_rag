@@ -35,7 +35,13 @@ for artifact formats.
    The dashboard uses `judge_labels` for display and falls back to the model ID.
    Each preset specifies the judge's API model ID in `llm` and either a registered
    evaluation class or `default_for_dataset` in `eval_class`.
-   If the name ends in a suffix from
+   Each judge with verdicts in `evals/<judge>/` or logs in
+   `requests/evaluate/<judge>/` gets its own table row. Rows share the
+   index, answers and inference timings. The default judge appears only
+   in the tooltip. Other judges also appear beside the config name in italics,
+   e.g. *[judge: Qwen 3.6 35B]*. Restart the dashboard after changing the
+   default judge or the judge preset catalog.
+   For legacy runs, if the name ends in a suffix from
    `judge_suffixes`, the matching rule supplies the judge and the description
    lookup uses the name without the suffix.
    For example, `oracle judgeAstra` inherits the description of `oracle` even
@@ -66,7 +72,7 @@ for artifact formats.
 
 Open `#/pareto` and select a preset to plot Mean quality against median end-to-end inference TTFT
 in seconds. The chart uses the same rubric questions and completeness rules as
-Quality and Timings. Pipelines missing either metric are omitted. The dashed
+Quality and Timings. Only the default judge contributes points. Pipelines missing either metric are omitted. The dashed
 line connects the best available scores as the latency budget increases.
 Hover or focus a point to see its config, group, Mean and median TTFT on
 separate lines in the sidebar. If a description is available, the point shows
@@ -97,7 +103,7 @@ them again using `generated/<dataset>/<model_preset>/<config>/dashboard_summary.
 For completed stages, the cache stores archive counts, whether logs and answers
 exist, and scores by question. The position in the `questions` array is the
 question number.
-The `index`, `inference`, and `evaluation` sections refresh independently based
+The `index`, `inference`, and per-judge `evaluations` entries refresh independently based
 on the corresponding `.done` modification time in nanoseconds. Evaluation
 also checks the rule hash, and indexing checks artifact paths. Counts for shared
 indexes are read from their owners and added together. If a stage has no
@@ -139,8 +145,12 @@ the source as plain text.
 - API v2. When changing fields, keep `api.py`, `logs.py`, and `server.py` in sync
   with `types/index.ts` and `api/index.ts`.
   Each run has a `preset`, a `config_name` and a `models` mapping.
-  The `config` field holds the full run ID (`preset/config`) for links,
-  groups and timing lookups. Encode the slash as `%2F` in URLs.
+  The `config` field holds the row ID for links, groups and timing lookups.
+  It is `preset/config` for the default judge and `preset/config@judge` for
+  other judges. Encode the slash as `%2F` and the at sign as `%40` in URLs.
+  Use `run_path` for the physical run directory and `judge_preset` for
+  its evaluation subdirectory. Older flat evaluations have a null `judge_preset`.
+  Render the `judge` label beside the config when `custom_judge` is true.
   Paths are relative. With `R = api/runs/<encoded-run-id>`, the card routes are
   `api/questions/i.json` and `R/i.json`, and the engine log routes are
   `R/index.txt` and `R/i.txt`. Attempt lists are at `R/S.json` and attempt details

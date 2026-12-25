@@ -2,12 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { attempt, requests } from '../../api'
 import { duration } from '../../time'
-import type { Attempt, RequestInfo } from '../../types'
-import type { LogRoute } from '../../router'
+import type { Attempt, RequestInfo, Run } from '../../types'
+import { runLabel, type LogRoute } from '../../router'
 import Dialogue from './Dialogue.vue'
 import RequestRange from './RequestRange.vue'
 
-const props = defineProps<{ context: LogRoute; dataset: string; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number;
+const props = defineProps<{ run: Run; context: LogRoute; dataset: string; indexRows?: RequestInfo[]; indexError: string; indexOffset: number; indexCount: number;
   sharedInference: boolean; inferenceRows?: RequestInfo[]; inferenceError: string }>()
 const emit = defineEmits<{ close: []; update: [route: LogRoute] }>()
 const modal = ref<HTMLDialogElement>()
@@ -28,8 +28,9 @@ const archivePath = computed(() => {
   const filename = current.value?.archive_name
   if (!filename) return ''
   const { config, stage, question } = props.context
-  const directory = stage === 'index' ? 'index' : `${stage === 'inference' ? 'infer' : 'evaluate'}/${question}`
-  return `generated/${props.dataset}/${config}/requests/${directory}/raw/${filename}`
+  const folder = props.run.judge_preset ? 'evaluate/' + props.run.judge_preset : 'evaluate'
+  const directory = stage === 'index' ? 'index' : `${stage === 'inference' ? 'infer' : folder}/${question}`
+  return `generated/${props.dataset}/${props.run.run_path ?? config}/requests/${directory}/raw/${filename}`
 })
 const copiedPath = ref('')
 watch(archivePath, () => { copiedPath.value = '' })
@@ -110,7 +111,7 @@ function status(row: RequestInfo) {
   <dialog ref="modal" aria-labelledby="log-title" @cancel.prevent="$emit('close')" @click.self="$emit('close')">
     <section class="viewer">
       <div class="heading">
-        <h2 id="log-title">{{ context.config }} · {{ context.stage }}<template v-if="context.question !== undefined"> · Question #{{ context.question }}</template></h2>
+        <h2 id="log-title">{{ runLabel(run) }} · {{ context.stage }}<template v-if="context.question !== undefined"> · Question #{{ context.question }}</template></h2>
         <button type="button" aria-label="Close" autofocus @click="$emit('close')">×</button>
       </div>
       <div v-if="rows && current" class="toolbar">
