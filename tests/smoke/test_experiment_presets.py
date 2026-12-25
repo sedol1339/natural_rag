@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from natural_rag.model_presets import (
-    MODEL_PRESETS, ROLES, compatible_index_presets, config_roles, models_for,
+    MODEL_PRESETS, ROLES, compatible_index_presets, config_roles, load_presets, models_for,
 )
 
 QWEN = "Qwen 3.6 35B"
@@ -16,6 +16,18 @@ ASTRA = "Astra 6.3"
 
 
 class ExperimentPresetsTest(unittest.TestCase):
+    def test_default_and_overrides(self):
+        defaults = {role: role.lower() for role in ROLES}
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "presets.yaml"
+            path.write_text(f"_default: {defaults}\nBase: {{}}\nOther: {{INFERENCE_LLM: cloud}}\n")
+            self.assertEqual(load_presets(path), {
+                "Base": defaults, "Other": defaults | {"INFERENCE_LLM": "cloud"},
+            })
+            path.write_text("_default: {INFERENCE_LLM: cloud}\nBase: {}\n")
+            with self.assertRaisesRegex(ValueError, "_default"):
+                load_presets(path)
+
     def test_models(self):
         for name in (QWEN, QWEN4, ASTRA):
             models = MODEL_PRESETS[name]

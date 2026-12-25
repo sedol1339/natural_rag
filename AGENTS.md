@@ -127,8 +127,9 @@ The agent returns a tool-call trace in `extra`.
 ## Model presets
 
 Define experiment presets in [model_presets.yaml](engines/model_presets.yaml).
-Each role maps to a model ID. A partial preset must supply every role enabled
-by the config. Choose the algorithm and generation settings in the config.
+Set all five model IDs in `_default`. Each named preset lists only its
+overrides. Use `{}` to inherit all five defaults. Only named presets are
+selectable. Choose the algorithm and generation settings in the config.
 Use a new preset name when changing models so existing results retain their
 meaning. For example, compare `nocorpus` with `Sol 6.2` and
 `Astra 6.3`. Both runs have an 8,192-token output limit.

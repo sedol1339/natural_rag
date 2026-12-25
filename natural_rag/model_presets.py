@@ -11,17 +11,27 @@ ROLES = ("INDEXING_LLM", "INDEXING_HEAVY_LLM", "INFERENCE_LLM", "EMBEDDER", "RER
 INDEX_ROLES = frozenset({"INDEXING_LLM", "INDEXING_HEAVY_LLM", "EMBEDDER"})
 
 PRESETS_PATH = Path(__file__).resolve().parents[1] / "engines/model_presets.yaml"
-MODEL_PRESETS: dict[str, dict[str, str]] = yaml.safe_load(PRESETS_PATH.read_text(encoding="utf-8"))
-if not isinstance(MODEL_PRESETS, dict) or not MODEL_PRESETS:
-    raise ValueError(f"Expected a non-empty preset catalog in {PRESETS_PATH}")
-for name, models in MODEL_PRESETS.items():
-    if not isinstance(name, str) or not re.fullmatch(NAME, name) or name == "None":
-        raise ValueError(f"Invalid model preset name in {PRESETS_PATH}: {name!r}")
-    if not isinstance(models, dict) or not models or models.keys() - set(ROLES):
-        raise ValueError(f"Invalid model roles for {name} in {PRESETS_PATH}")
-    for role, model in models.items():
-        if not isinstance(model, str) or not model.strip() or len(model.splitlines()) != 1:
-            raise ValueError(f"Invalid {role} for {name} in {PRESETS_PATH}")
+
+
+def load_presets(path: Path) -> dict[str, dict[str, str]]:
+    catalog = yaml.safe_load(path.read_text(encoding="utf-8"))
+    defaults = catalog.get("_default") if isinstance(catalog, dict) else None
+    if not isinstance(defaults, dict) or defaults.keys() != set(ROLES):
+        raise ValueError(f"Expected all five model roles in _default in {path}")
+    if len(catalog) == 1:
+        raise ValueError(f"Expected at least one named preset in {path}")
+    for name, models in catalog.items():
+        if not isinstance(name, str) or not re.fullmatch(NAME, name) or name == "None":
+            raise ValueError(f"Invalid model preset name in {path}: {name!r}")
+        if not isinstance(models, dict) or models.keys() - set(ROLES):
+            raise ValueError(f"Invalid model roles for {name} in {path}")
+        for role, model in models.items():
+            if not isinstance(model, str) or not model.strip() or len(model.splitlines()) != 1:
+                raise ValueError(f"Invalid {role} for {name} in {path}")
+    return {name: defaults | overrides for name, overrides in catalog.items() if name != "_default"}
+
+
+MODEL_PRESETS = load_presets(PRESETS_PATH)
 
 
 def config_roles(script: str) -> frozenset[str]:
