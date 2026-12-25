@@ -588,7 +588,7 @@ runs/bl_analysis.sh --limit-questions 10    # review up to 10 new questions per 
 runs/bl_analysis.sh                         # review all remaining questions with a reference answer
 ```
 
-The script reads `datasets/bl/` and the `answers/` and `evals/` directories
+The script reads `datasets/bl/` and the `answers/` and `evals/<default_judge>/` directories
 from both `agent bash roc` and `agent bash roc ND` in
 `generated/bl/Astra 6.3/`. A paid run requires an exported `OPENROUTER_KEY`, a model proxy
 on a dedicated port (8112 by default, configurable via `BL_ANALYSIS_PORT`),

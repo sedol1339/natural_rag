@@ -108,16 +108,6 @@ def config_metadata(configs: set[str]) -> tuple[dict[str, str], dict[str, frozen
     return descriptions, roles
 
 
-def resolve_config(name: str, metainfo: dict, judge: str | None = None) -> tuple[str, str | None]:
-    preset = metainfo.get("default_judge")
-    for suffix, variant in metainfo.get("judge_suffixes", {}).items():
-        if name.endswith(suffix):
-            name = name.removesuffix(suffix)
-            preset = variant
-            break
-    return name, judge or preset
-
-
 def run_summary(run: Run, description: str | None = None, judge: str | None = None) -> dict:
     cells = {}
     for i in sorted(run.answers | run.scores.keys()):
@@ -155,13 +145,12 @@ def summary(results: Results) -> dict:
         name: [key for config in dict.fromkeys(configs) for key in by_config.get(config, [])]
         for name, configs in metainfo.get("config_groups", {}).items()
     }
-    resolved = {key: resolve_config(run.directory.name, metainfo, run.judge_preset)
-                for key, run in results.runs.items()}
-    descriptions, roles = config_metadata({base for base, _ in resolved.values()})
+    descriptions, roles = config_metadata(set(by_config))
     descriptions.update(metainfo.get("descriptions", {}))
     runs = []
-    for key, (base, judge_key) in resolved.items():
-        run = results.runs[key]
+    for key, run in results.runs.items():
+        base = run.directory.name
+        judge_key = run.judge_preset or metainfo.get("default_judge")
         judge = None
         if judge_key:
             judge = metainfo.get("judge_labels", {}).get(judge_key, JUDGE_PRESETS[judge_key].llm)

@@ -25,7 +25,7 @@ def key(name):
 
 
 def complete(path):
-    for sub in ("index", "answers", "evals"):
+    for sub in ("index", "answers", "evals/haiku_5_5"):
         (path / sub).mkdir(parents=True, exist_ok=True)
         (path / sub / ".done").touch()
     (path / "index/manifest.json").write_text("{}")
@@ -324,7 +324,7 @@ class RunnerTest(unittest.TestCase):
         job = self.queue.claim("gpu")
         self.queue.update(job, stage="copy")
         complete(self.base)
-        (self.base / "evals/.done").unlink()
+        (self.base / "evals/haiku_5_5/.done").unlink()
         (self.base / ".runner-id").write_text(job["token"])
         self.queue.cancel(number)
         self.queue.finish_cancel(job)
@@ -334,7 +334,7 @@ class RunnerTest(unittest.TestCase):
 
     def test_cancel_silent_process_and_resume_judge(self):
         complete(self.base)
-        (self.base / "evals/.done").unlink()
+        (self.base / "evals/haiku_5_5/.done").unlink()
         number = self.queue.submit("bl_tiny", key("bm25"), resume=True)
         job = self.queue.claim("VPS")
         def consume(stream):
@@ -352,17 +352,16 @@ class RunnerTest(unittest.TestCase):
     def test_only_default_judge_finishes_evaluation(self):
         complete(self.base)
         root = self.base / "evals"
-        (root / ".done").unlink()
+        (root / "haiku_5_5/.done").unlink()
         (root / "astra_6_3").mkdir()
         (root / "astra_6_3/.done").touch()
         self.assertEqual(flags(self.base), [True, True, False])
-        (root / "haiku_5_5").mkdir()
         (root / "haiku_5_5/.done").touch()
         self.assertTrue(all(flags(self.base)))
 
     def test_cancel_does_not_undo_completed_evaluation(self):
         complete(self.base)
-        done = self.base / "evals/.done"
+        done = self.base / "evals/haiku_5_5/.done"
         done.unlink()
         number = self.queue.submit("bl_tiny", key("bm25"), resume=True)
         self.queue.claim("VPS")
@@ -552,7 +551,7 @@ class RunnerTest(unittest.TestCase):
         self.submit("dense 512")
         first = self.queue.claim("gpu")
         complete(self.base)
-        (self.base / "evals/.done").unlink()
+        (self.base / "evals/haiku_5_5/.done").unlink()
         self.queue.enqueue_evaluation(first)
         self.assertIsNone(self.queue.current("gpu"))
         self.assertEqual(self.queue.claim("gpu")["config"], key("dense 512"))
@@ -575,7 +574,7 @@ class RunnerTest(unittest.TestCase):
         incoming = self.queue.state / "staging"
         complete(incoming)
         (incoming / ".runner-id").write_text(job["token"])
-        (incoming / "evals/.done").unlink()
+        (incoming / "evals/haiku_5_5/.done").unlink()
         (incoming / "answers/.done").unlink()
         with self.assertRaises(RuntimeError):
             publish(incoming, self.base, job)
@@ -600,8 +599,8 @@ class RunnerTest(unittest.TestCase):
         directory = self.queue.generated / dataset / key(name)
         directory.mkdir(parents=True)
         (directory / "index").symlink_to(f"../{base}/index")
-        for stage in ("answers", "evals"):
-            (directory / stage).mkdir()
+        for stage in ("answers", "evals/haiku_5_5"):
+            (directory / stage).mkdir(parents=True)
             (directory / stage / ".done").touch()
         for stage in ("infer", "evaluate"):
             (directory / "requests" / stage).mkdir(parents=True)
@@ -942,9 +941,10 @@ class RunnerTest(unittest.TestCase):
         job = self.queue.claim("gpu")
         self.queue.update(job, revision="test", stage="infer")
         complete(self.base)
-        for stage in ("answers", "evals"):
+        for stage in ("answers", "evals/haiku_5_5"):
             (self.base / stage / ".done").unlink()
             (self.base / stage).rmdir()
+        (self.base / "evals").rmdir()
         (self.base / ".runner-id").write_text(job["token"])
         restarted = Queue(self.queue.state, self.queue.generated)
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
@@ -952,7 +952,7 @@ class RunnerTest(unittest.TestCase):
             def rsync(queue, job, cmd, **kwargs):
                 incoming = Path(cmd[-1])
                 complete(incoming)
-                (incoming / "evals/.done").unlink()
+                (incoming / "evals/haiku_5_5/.done").unlink()
                 (incoming / ".runner-id").write_text(job["token"])
                 return 0
             with patch("runs.runner.transport.run_process", side_effect=rsync) as copy:

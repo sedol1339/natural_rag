@@ -4,7 +4,6 @@ import unittest
 
 import yaml
 
-from natural_rag.dashboard.api import resolve_config
 from natural_rag.datasets.data import HAIKU_5_5, RAGAnswerAndEvals
 from natural_rag.datasets.dataset import RAGDataset
 from natural_rag.judge_presets import JUDGE_PRESETS, load_presets
@@ -23,8 +22,8 @@ class JudgePresetsTest(unittest.TestCase):
     def test_dashboard_labels(self):
         meta = yaml.safe_load(Path("engines/dashboard_metainfo.yaml").read_text())
         self.assertEqual(meta["judge_labels"].keys(), JUDGE_PRESETS.keys())
-        self.assertEqual(resolve_config("nocorpus", meta), ("nocorpus", "haiku_5_5"))
-        self.assertEqual(resolve_config("oracle judgeQwen", meta), ("oracle", "qwen_3_6_35b"))
+        self.assertEqual(meta["default_judge"], "haiku_5_5")
+        self.assertEqual(meta["judge_labels"]["qwen_3_6_35b"], "Qwen 3.6 35B")
 
     def test_invalid_presets(self):
         with TemporaryDirectory() as directory:

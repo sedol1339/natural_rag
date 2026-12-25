@@ -20,7 +20,7 @@ class BlAnalysisTest(unittest.TestCase):
             run = Path(tmp) / "run"
             for folder, cmd in [(run, "rg foo docs"), (Path(tmp) / "run ND", "rg bar docs")]:
                 (folder / "answers").mkdir(parents=True)
-                (folder / "evals").mkdir()
+                (folder / "evals" / audit.DEFAULT_JUDGE).mkdir(parents=True)
                 call = {"function": {"name": "bash", "arguments": json.dumps({"command": cmd})}}
                 prefix = "A" * audit.Evaluation.TRIM_ANSWER_SYMBOLS
                 answer = {"answer": prefix + "tail", "extra": {"steps": [{"tools": [call]}]}}
@@ -28,7 +28,7 @@ class BlAnalysisTest(unittest.TestCase):
                 evaluation = {"answer": prefix + audit.Evaluation.TRIM_ANSWER_NOTE, "rubric_evals": {
                     "rubrics": {"0": {"decision": True, "confidence": "high", "reasoning": "ok"}},
                 }}
-                (folder / "evals/1.json").write_text(json.dumps(evaluation))
+                (folder / "evals" / audit.DEFAULT_JUDGE / "1.json").write_text(json.dumps(evaluation))
             with patch.object(audit, "RUN", run), patch.object(audit, "OUTPUT", Path(tmp)):
                 [(index, prompt)] = list(audit.prompts())
             self.assertEqual(index, 1)

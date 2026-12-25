@@ -41,11 +41,6 @@ for artifact formats.
    in the tooltip. Other judges also appear beside the config name in italics,
    e.g. *[judge: Qwen 3.6 35B]*. Restart the dashboard after changing the
    default judge or the judge preset catalog.
-   For legacy runs, if the name ends in a suffix from
-   `judge_suffixes`, the matching rule supplies the judge and the description
-   lookup uses the name without the suffix.
-   For example, `oracle judgeAstra` inherits the description of `oracle` even
-   if there is no base run.
    Descriptions can contain line breaks. The icon is hidden when there is no description.
 3. `router/index.ts` resolves the URL hash against the summary.
    `views/Indexing.vue` selects a config, and `views/Results.vue` selects a

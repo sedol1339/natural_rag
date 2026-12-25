@@ -16,11 +16,6 @@ tooltip_labels:
   EMBEDDER: Embedder
   RERANKER: Reranker
 
-judge_suffixes:
-  " judgeAstra": astra_6_3
-  " judgeFlash": gemini_3_flash
-  " judgeQwen": qwen_3_6_35b
-
 descriptions:
   oracle: Uses the first non-empty reference answer for each question instead of generating an answer.
 
@@ -114,11 +109,6 @@ config_groups:
     - nocorpus
   Oracle and custom judge:
     - oracle
-    - oracle judgeAstra
-    - agent dense bash tools
-    - agent dense bash tools judgeAstra
-    - agent dense bash tools judgeFlash
-    - agent dense bash tools judgeQwen
     - dense 512 ND
     - dense 512 ND llms
     - agent bash llms ND

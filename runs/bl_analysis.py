@@ -13,6 +13,7 @@ import yaml
 
 from natural_rag.datasets.data import RAGAnswerAndEvalsWithTrimmedAnswer as Evaluation
 from natural_rag.agent_sandbox import Agents
+from natural_rag.judge_presets import DEFAULT_JUDGE
 from natural_rag.serve_models.client import recording
 from natural_rag.utils import atomic_write
 
@@ -61,7 +62,7 @@ in specific wiki page titles and findings. No Markdown."""
 
 def transcript(run, index, rules):
     answer = json.loads((run / f"answers/{index}.json").read_bytes())
-    evaluation = Evaluation.model_validate_json((run / f"evals/{index}.json").read_bytes(), strict=True)
+    evaluation = Evaluation.model_validate_json((run / "evals" / DEFAULT_JUDGE / f"{index}.json").read_bytes(), strict=True)
     full = answer["answer"]
     limit = Evaluation.TRIM_ANSWER_SYMBOLS
     expected = full if len(full) <= limit else full[:limit] + Evaluation.TRIM_ANSWER_NOTE

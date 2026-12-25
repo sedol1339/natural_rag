@@ -54,21 +54,20 @@ class DashboardTest(unittest.TestCase):
 judge_labels:
   haiku_5_5: default
   astra_6_3: astra
-judge_suffixes:
-  " judgeAstra": astra_6_3
 descriptions:
   oracle: Reference answer
 """)
-        for config in ("oracle", "oracle judgeAstra", "plain judgeAstra", "plain judgeAstra extra"):
+        for config in ("oracle", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
+            self.write_stage(config, "evals/astra_6_3", self.verdict)
+        self.write_stage("oracle", "evals/haiku_5_5", self.verdict)
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             runs = summary(results)["runs"]
         self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
             "oracle": ("Reference answer", "default"),
-            "oracle judgeAstra": ("Reference answer", "astra"),
-            "plain judgeAstra": ("Base description", "astra"),
-            "plain judgeAstra extra": (None, "default"),
+            "oracle@astra_6_3": ("Reference answer", "astra"),
+            "plain@astra_6_3": ("Base description", "astra"),
         })
 
     def test_config_groups(self):
