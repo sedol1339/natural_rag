@@ -10,20 +10,19 @@ descriptions:
 
 pareto_excluded_groups:
   - Oracle and custom judge
-  - Other models
 
 pareto_group_colors:
-  Dense/BM25 (Qwen 3.6 35B): "#1764cb"
-  Dense/BM25 + Enrichment (Qwen 3.6 35B): "#102d70"
-  Agent (Qwen 3.6 35B): "#dc2026"
-  Graph + Agent (Qwen 3.6 35B): "#800e16"
-  Agent + Dense/BM25 (Qwen 3.6 35B): "#ff8080"
-  Graph (Qwen 3.6 35B): "#16a34a"
-  Graph + Dense/BM25 (Qwen 3.6 35B): "#07552b"
-  Custom (Qwen 3.6 35B): "#454950"
+  Dense/BM25: "#1764cb"
+  Dense/BM25 + Enrichment: "#102d70"
+  Agent: "#dc2026"
+  Graph + Agent: "#800e16"
+  Agent + Dense/BM25: "#ff8080"
+  Graph: "#16a34a"
+  Graph + Dense/BM25: "#07552b"
+  Custom: "#454950"
 
 config_groups:
-  Dense/BM25 (Qwen 3.6 35B):
+  Dense/BM25:
     - bm25
     - bm25_rerank
     - dense_1024
@@ -34,14 +33,14 @@ config_groups:
     - dense_512_bm25_rerank
     - dense_512_bm25_rerank_llms
     - dense_512_bm25_rerank_top30
-  Dense/BM25 + Enrichment (Qwen 3.6 35B):
+  Dense/BM25 + Enrichment:
     - dense_512_roc_rerank
     - dense_512_bm25_roc_rerank
     - dense_512_bm25_roc_rerank_top30
     - dense_512_bm25_rocsub_rerank_llms
     - bm25_rocsub
     - dense_512_rocsub
-  Graph (Qwen 3.6 35B):
+  Graph:
     - fast_graphrag
     - hipporag
     - ragu_local_8k
@@ -53,26 +52,30 @@ config_groups:
     - lightrag_hybrid_llms
     - lightrag_hybrid_roc
     - nano_graphrag
+    - nano_graphrag_global
     - nano_graphrag_local
     - wikontic
-  Agent (Qwen 3.6 35B):
+  Agent:
+    - agent_bash
+    - agent_bash_llms
+    - agent_bash_roc
     - agent_grep_thinking
     - agent_python_thinking
     - agent_bash_thinking
     - agent_bash_tools
     - agent_bash_tools_llms
     - agent_bash_thinking_llms
-  Custom (Qwen 3.6 35B):
+  Custom:
     - hierarchical
-  Graph + Agent (Qwen 3.6 35B):
+  Graph + Agent:
     - graph_agent_lightrag
     - graph_agent_lightrag_llms
-  Graph + Dense/BM25 (Qwen 3.6 35B):
+  Graph + Dense/BM25:
     - nano_graphrag_comb
     - lightrag_mix
     - lightrag_mix_rerank
     - lightrag_hybrid_comb
-  Agent + Dense/BM25 (Qwen 3.6 35B):
+  Agent + Dense/BM25:
     - agent_dense_bash_thinking_llms
     - agent_dense_bash_tools
     - agent_dense_bash_tools_llms
@@ -87,27 +90,12 @@ config_groups:
     - agent_comb_bash_thinking_plus2_bm25
     - agent_comb_bash_thinking_3calls_bm25
     - agent_comb_rocsub_bash_thinking_bm25
-  Other models:
-    - agent_qwen4_comb_bash_thinking_bm25
-    - longcontext_qwen4_pre
-    - longcontext_qwen4_post
-    - longcontext_qwen4_pre_thinking
-    - longcontext_qwen4_post_thinking
-    - longcontext_subq_post
-    - nocorpus_gpt_6_luna
-    - nocorpus_gpt_6_2_sol
-    - nocorpus_gpt_6_3_astra
-    - nocorpus_kimi_k3_1_pro
-    - nocorpus_gemini_4_carbon
-    - nocorpus_claude_opus_5_5
-    - nocorpus_claude_opus_5_6
-    - agent_deepseek_4.1_bash
-    - agent_deepseek_4.1_bash_llms
-    - agent_gpt_6_2_sol_bash_llms
-    - agent_gpt_6_3_astra_bash_llms
-    - agent_gpt_6_3_astra_bash_roc
-    - agent_qwen3_5_9b_bash
-    - agent_qwen3_5_9b_bash_llms
+  Other:
+    - longcontext_pre
+    - longcontext_post
+    - longcontext_pre_thinking
+    - longcontext_post_thinking
+    - nocorpus
   Oracle and custom judge:
     - oracle
     - oracle_judgeAstra
@@ -117,5 +105,5 @@ config_groups:
     - agent_dense_bash_tools_judgeQwen
     - dense_512_ND
     - dense_512_ND_llms
-    - agent_gpt_6_2_sol_bash_llms_ND
-    - agent_gpt_6_3_astra_bash_roc_ND
+    - agent_bash_llms_ND
+    - agent_bash_roc_ND

@@ -13,7 +13,8 @@ from natural_rag.dashboard.summary_cache import (
     count_archives, local_file, revision, rubrics_hash,
 )
 from natural_rag.dashboard.timings import IndexTiming, load_index_timing
-from natural_rag.index_sources import manifest_path, owners
+from natural_rag.index_sources import manifest_path, owner_path, owners
+from natural_rag.model_presets import MODEL_PRESETS
 
 
 # Editable installs use the checkout. Wheels contain the UI but no datasets.
@@ -39,7 +40,7 @@ def index_runs(run: Path) -> list[Path]:
     except (OSError, ValueError) as exc:
         logging.warning("Invalid index sources: %s", exc)
         return []
-    return [run.parent / name for name in names] or [run]
+    return [owner_path(run, name) for name in names] or [run]
 
 
 def index_artifacts(run: Path, name: str) -> list[Path]:
@@ -57,7 +58,7 @@ def combined_timing(paths: list[Path]) -> IndexTiming:
                        duration_ms=sum(t.duration_ms for t in timings))
 
 
-def pipeline_timing(owners: list[Path]) -> IndexTiming:
+def pipeline_timing(owners: list[Path], presets: list[Path]) -> IndexTiming:
     """Include build-only inputs without making them required for inference."""
     paths: set[Path] = set()
     visiting: set[Path] = set()
@@ -82,7 +83,18 @@ def pipeline_timing(owners: list[Path]) -> IndexTiming:
             if (not name or Path(name).name != name or name == ".." or "\x00" in name
                     or not isinstance(index_id, str) or not index_id):
                 raise ValueError(f"Invalid index source at {run}")
-            include(run.parent / name, index_id)
+            # Build manifests store a logical config and the exact index revision.
+            for parent in dict.fromkeys([run.parent, *presets]):
+                candidate = parent / name
+                file = manifest_path(candidate)
+                if candidate.is_symlink() or not local_file(file):
+                    continue
+                metadata = json.loads(file.read_bytes())
+                if isinstance(metadata, dict) and metadata.get("index_id") == index_id:
+                    include(candidate, index_id)
+                    break
+            else:
+                raise ValueError(f"Missing or replaced index {name} at {run}")
         visiting.remove(run)
         paths.add(timing)
 
@@ -140,6 +152,7 @@ class Scan:
 
     def __init__(self, dataset: RAGDataset):
         self.dataset = dataset
+        self.presets: list[Path] = []
         self.rubric_questions = [i for i, q in enumerate(dataset.questions) if q.eval_rules and q.eval_rules.rubrics]
         self.rules = rubrics_hash(dataset)
         self.caches: dict[Path, SummaryCache] = {}
@@ -225,7 +238,7 @@ class Scan:
             index_has_log=any(has_log for _, _, has_log in indexes),
             answers_done=answer_stamp is not None,
             evals_done=eval_stamp is not None,
-            index_timing=pipeline_timing(owners),
+            index_timing=pipeline_timing(owners, self.presets),
             answers=answers, scores=scores, mean=mean_score(scores.values(), len(self.rubric_questions)),
             inference=inference, evaluation=evaluation,
         )
@@ -256,13 +269,28 @@ def scan(name: str, dataset: RAGDataset, generated: Path) -> Results:
     current = Scan(dataset)
     if root.is_symlink():
         raise ValueError(f"Unexpected dataset symlink: {root}")
+
+    def directories(parent: Path):
+        return sorted(p for p in parent.iterdir()
+                      if not p.name.startswith(".") and not p.is_symlink() and p.is_dir())
+
+    def has_artifacts(directory: Path) -> bool:
+        return any((directory / item).exists() for item in (
+            "use_index.txt", "index", "answers", "evals", "index.log", "index_timing.json", "requests",
+        ))
+
     if root.is_dir():
-        for directory in sorted(root.iterdir()):
-            if directory.is_symlink() or not directory.is_dir():
-                continue
-            if any((directory / item).exists() for item in (
-                "use_index.txt", "index", "answers", "evals", "index.log", "index_timing.json", "requests",
-            )):
-                runs[directory.name] = current.load(directory)
+        folders = directories(root)
+        # Keep flat archives readable, without scanning inside their index or answers.
+        legacy = [p for p in folders if has_artifacts(p)]
+        order = {preset: i for i, preset in enumerate(MODEL_PRESETS)}
+        current.presets = sorted((p for p in folders if p not in legacy),
+                                 key=lambda p: order.get(p.name, len(order)))
+        for preset in current.presets:
+            for directory in directories(preset):
+                if has_artifacts(directory):
+                    runs[str(directory.relative_to(root))] = current.load(directory)
+        for directory in legacy:
+            runs[directory.name] = current.load(directory)
     current.save()
     return Results(name, dataset, runs, current.rubric_questions)

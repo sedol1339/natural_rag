@@ -76,7 +76,10 @@ class Dashboard:
                 raise FileNotFoundError
             return api.question_card(results.dataset.questions[index])
 
-        match = re.fullmatch(r"api/runs/([^/]+)/(.+)", name)
+        # Only serve runs discovered by the scan, including flat archives.
+        match = re.fullmatch(r"api/runs/([^/]+/[^/]+)/(.+)", name)
+        if not match or match[1] not in results.runs:
+            match = re.fullmatch(r"api/runs/([^/]+)/(.+)", name)
         if not match or (run := results.runs.get(match[1])) is None:
             raise FileNotFoundError
         resource = match[2]

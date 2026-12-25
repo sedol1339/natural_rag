@@ -9,7 +9,7 @@ import { dialogue } from '../src/components/logs/steps.ts'
 
 const config = 'a & b'
 const run = {
-  config, judge: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
+  preset: 'Example', config_name: config, config, judge: 'openai/gpt-6-luna', description: 'First line\nSecond line', mean: 0.5, index_done: true, index: { requests: 0 },
   cells: {
     0: { has_answer: true, score: null },
     1: { has_answer: true, score: { actual: 0, maximum: 2 }, has_log: true },
@@ -99,7 +99,7 @@ test('built app renders cells, rejects stale responses and escapes HTML', async 
   assert.equal(find('.stack:last-child .markdown strong').textContent, 'hello')
   assert.equal(find('img'), null)
   assert.match(find('.stack:last-child').textContent, /No evaluation/)
-  assert.deepEqual(Array.from(window.document.querySelectorAll('.group-heading th'), el => el.textContent), ['Dense', 'Graph'])
+  assert.deepEqual(Array.from(window.document.querySelectorAll('.matrix .run-type'), el => el.textContent), ['Dense', 'Graph'])
   assert.equal(find('td.mean').style.backgroundColor, 'rgb(255, 193, 7)')
   assert.equal(find('td.missing a'), null)
   assert.equal(find('[aria-current=true]').textContent.trim(), '—')
@@ -270,7 +270,7 @@ test('JSON dialogue steps toggle between original text and indented JSON', async
 })
 
 test('index-only runs, missing times and recorded requests', async () => {
-  const snapshot = { ...data, questions: [], runs: [
+  const snapshot = { ...data, questions: [], config_groups: { Dense: [config, 'next'] }, runs: [
     { ...run, cells: {}, index: { requests: 0, graph: { nodes: 42, edges: 0 } } },
     { ...run, config: 'next', cells: {}, index_done: false,
       index: { requests: 2, status: 'error', has_log: true, duration_ms: 0,
@@ -295,7 +295,7 @@ test('index-only runs, missing times and recorded requests', async () => {
   assert.equal(find('.requests-heading .number').textContent, run.config)
   assert.ok(find('.index-table button').disabled)
   assert.deepEqual(Array.from(window.document.querySelectorAll(".index-table tbody tr"), row =>
-    Array.from(row.cells).slice(3, 5).map(cell => cell.textContent)), [["42", "0"], ["—", "—"]])
+    Array.from(row.querySelectorAll('td')).slice(2, 4).map(cell => cell.textContent)), [["42", "0"], ["—", "—"]])
   assert.equal(requests.length, 1)
   find('.index-table tbody tr:last-child a').click()
   await wait(25)
@@ -655,12 +655,12 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   find('.table-switch button:last-child').click()
   await wait(30)
   const headers = Array.from(window.document.querySelectorAll('.matrix th'), el => el.textContent.trim())
-  assert.deepEqual(headers.slice(0, 3), ['Pipeline', 'Index', 'Median'])
-  const rows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
+  assert.deepEqual(headers.slice(0, 5), ['Preset', 'Type', 'Config', 'Index', 'Median'])
+  const rows = window.document.querySelectorAll('.matrix tbody tr')
   assert.equal(rows.length, 5)
   await checkConfigHelp(window, rows[0].querySelector('.config-help'))
-  assert.equal(rows[3].outerHTML, rows[2].outerHTML)
-  assert.equal(rows[4].outerHTML, rows[0].outerHTML)
+  assert.equal(rows[3].querySelector('.pipeline').outerHTML, rows[2].querySelector('.pipeline').outerHTML)
+  assert.equal(rows[4].querySelector('.pipeline').outerHTML, rows[0].querySelector('.pipeline').outerHTML)
   assert.equal(rows[0].querySelector('.mean').textContent.trim(), '1.50')
   assert.equal(rows[0].querySelector('.mean').title, '1.5 s')
   assert.equal(rows[1].querySelector('.mean').textContent.trim(), '—')
@@ -687,10 +687,10 @@ test('timings table shows TTFT, medians and an independent index duration scale'
   await wait(10)
   assert.equal(find('.index-time'), null)
   assert.equal(find('[aria-current=true]').textContent.trim(), '0/2')
-  const qualityRows = window.document.querySelectorAll('.matrix tbody tr:not(.group-heading)')
+  const qualityRows = window.document.querySelectorAll('.matrix tbody tr')
   assert.equal(qualityRows.length, 5)
-  assert.equal(qualityRows[3].outerHTML, qualityRows[2].outerHTML)
-  assert.equal(qualityRows[4].outerHTML, qualityRows[0].outerHTML)
+  assert.equal(qualityRows[3].querySelector('.pipeline').outerHTML, qualityRows[2].querySelector('.pipeline').outerHTML)
+  assert.equal(qualityRows[4].querySelector('.pipeline').outerHTML, qualityRows[0].querySelector('.pipeline').outerHTML)
   find('.table-switch button:last-child').click()
   await wait(10)
   assert.equal(requests.filter(file => file === 'api/timings.json').length, 1)
@@ -928,5 +928,37 @@ test('Pareto uses interpolated quantile bounds before hiding outliers', async ()
   assert.equal(find('aside strong').textContent, '4 of 6 pipelines')
   assert.equal(find('svg circle').getAttribute('cx'), find('svg g line[x1]').getAttribute('x1'))
   assert.equal(find('polyline').getAttribute('points').split(' ').length, 4)
+  window.close()
+})
+
+test('merge visible rows within presets and isolate Pareto points and links', async () => {
+  const snapshot = { ...data, config_groups: { Dense: ['A/x', 'A/y', 'A/z', 'B/x'] },
+    runs: ['A/x', 'A/y', 'A/z', 'B/x'].map(config => ({
+      ...run, config, preset: config[0], config_name: config[2],
+      cells: config === 'A/z' ? {} : run.cells, mean: config === 'A/z' ? null : run.mean,
+    })) }
+  const { window, find } = mount('../static', '', file => {
+    if (file === 'api/summary.json') return snapshot
+    if (file === 'api/timings.json') return { runs: { 'A/x': [100, 100], 'A/y': [200, 200], 'B/x': [300, 300] } }
+    if (file.includes('questions/')) return { text: 'Q', metadata: {}, reference_answers: [], rules: {} }
+    return { answer: 'A', verdicts: null, timing: null }
+  })
+  await wait(20)
+  const spans = selector => Array.from(window.document.querySelectorAll(selector), el => el.rowSpan)
+  assert.deepEqual(spans('.matrix .preset'), [2, 1])
+  assert.deepEqual(spans('.matrix .run-type'), [2, 1])
+  assert.equal(window.document.querySelectorAll('.matrix tbody tr').length, 3)
+  assert.ok(find('.matrix a[href*="B%2Fx"]'))
+  window.location.hash = '#/indexing'
+  await wait(20)
+  assert.deepEqual(spans('.index-table .preset'), [3, 1])
+  window.location.hash = '#/pareto'
+  await wait(20)
+  assert.equal(window.document.querySelectorAll('circle').length, 2)
+  find('select').value = 'B'
+  find('select').dispatchEvent(new window.Event('change'))
+  await wait(10)
+  assert.equal(window.document.querySelectorAll('circle').length, 1)
+  assert.equal(find('svg a').getAttribute('href'), '#/results?config=B%2Fx')
   window.close()
 })

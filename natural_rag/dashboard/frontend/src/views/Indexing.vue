@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import type { LogContext, Summary, Run, RequestInfo } from '../types'
 import { link, type Selection } from '../router'
 import { duration } from '../time'
+import { groupedRows } from '../groups'
+import GroupCells from '../components/GroupCells.vue'
 import ConfigHelp from '../components/ConfigHelp.vue'
 import ConsoleLogButton from '../components/ConsoleLogButton.vue'
 import RequestRange from '../components/logs/RequestRange.vue'
@@ -10,6 +12,7 @@ import RequestTable from '../components/logs/RequestTable.vue'
 import IndexWaterfall from '../components/IndexWaterfall.vue'
 
 const props = defineProps<{ data: Summary; selection: Selection; rows?: RequestInfo[]; error: string; inferenceCount: number }>()
+const rowsByPreset = computed(() => groupedRows(props.data, props.data.runs))
 const offset = defineModel<number>('offset', { required: true })
 const inferenceOffset = defineModel<number>('inferenceOffset', { required: true })
 const waterfall = computed(() => props.selection.requestStage === 'waterfall')
@@ -33,12 +36,13 @@ function select(run: Run) {
   <p v-if="!data.runs.length">No pipelines found.</p>
   <div v-else class="panel scroll index-configs">
     <table class="index-table">
-      <thead><tr><th>Pipeline</th><th>Status</th><th>Duration</th><th>Nodes</th><th title="Includes parallel edges">Edges</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
+      <thead><tr><th>Preset</th><th>Type</th><th>Config</th><th>Status</th><th>Duration</th><th>Nodes</th><th title="Includes parallel edges">Edges</th><th>Recorded requests</th><th>Console logs</th></tr></thead>
       <tbody>
-        <tr v-for="run in data.runs" :key="run.config" :class="{ current: selection.run === run }" @click="select(run)">
+        <tr v-for="{ run, type, presetSpan, typeSpan } in rowsByPreset" :key="type + '/' + run.config" :class="{ current: selection.run === run }" @click="select(run)">
+          <GroupCells :preset="run.preset" :type :preset-span :type-span />
           <th>
             <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />
-            <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config }}</a>
+            <a :href="link('indexing', run, undefined, undefined, selection.requestStage)" @click.stop>{{ run.config_name }}</a>
           </th>
           <td>
             {{ run.index.status ?? '—' }}

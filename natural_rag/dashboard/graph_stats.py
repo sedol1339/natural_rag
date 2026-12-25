@@ -105,7 +105,7 @@ def graph_stats(run: Run) -> dict[str, int] | None:
         else:
             return None
         stat = path.stat()
-        source = [str(path.relative_to(run.directory.parent)), stat.st_size, stat.st_mtime_ns,
+        source = [os.path.relpath(path, run.directory.parent), stat.st_size, stat.st_mtime_ns,
                   (index / ".done").stat().st_mtime_ns]
         if local_file(cache):
             try:

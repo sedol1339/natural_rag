@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { link, type Selection } from '../router'
 import type { Summary, Score, Run } from '../types'
+import { groupedRows } from '../groups'
+import GroupCells from './GroupCells.vue'
 import ConfigHelp from './ConfigHelp.vue'
 import { medianTTFT, useTimings } from '../timings'
 
@@ -11,13 +13,7 @@ const showTimings = ref(false)
 const { timingData, timingError } = useTimings(() => showTimings.value)
 const visibleRuns = computed(() => props.data.runs.filter(run => Object.keys(run.cells).length))
 
-const groups = computed(() => {
-  const configs = props.data.config_groups ?? { Other: visibleRuns.value.map(run => run.config) }
-  const runsByConfig = new Map(visibleRuns.value.map(run => [run.config, run]))
-  return Object.entries(configs).map(([name, members]) => ({
-    name, runs: members.map(config => runsByConfig.get(config)).filter(run => run !== undefined),
-  })).filter(group => group.runs.length)
-})
+const rows = computed(() => groupedRows(props.data, visibleRuns.value))
 
 function ttft(run: Run, question: number) {
   return timingData.value?.runs[run.config]?.[question] ?? null
@@ -102,7 +98,7 @@ function noMeasurement(run: Run, question: number) {
 
 watch([viewport, showTimings], ([box, timing], _, cleanup) => {
   if (!box || timing) return
-  const pipeline = box.querySelector<HTMLElement>('thead th')!
+  const pipeline = box.querySelector<HTMLElement>('thead .pipeline')!
   const updateOffset = () => {
     box.style.setProperty('--quality-pipeline-width', `${pipeline.getBoundingClientRect().width}px`)
   }
@@ -122,7 +118,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
   const rect = active.getBoundingClientRect()
   const bounds = box.getBoundingClientRect()
   const mean = box.querySelector<HTMLElement>('thead .mean')!
-  const sticky = getComputedStyle(mean).left !== 'auto' && getComputedStyle(mean).position === 'sticky' ? mean : box.querySelector('thead th')!
+  const sticky = getComputedStyle(mean).left !== 'auto' && getComputedStyle(mean).position === 'sticky' ? mean : box.querySelector('thead .pipeline')!
   const left = sticky.getBoundingClientRect().right
   const top = box.querySelector('thead')!.getBoundingClientRect().bottom
   if (rect.left < left) box.scrollLeft += rect.left - left
@@ -157,26 +153,23 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
        :style="{ '--question-count': data.questions.length }">
     <table :aria-label="showTimings ? 'Timings by question (s)' : 'Quality by question'">
       <colgroup v-if="showTimings">
+        <col class="preset-column" /><col class="type-column" />
         <col class="pipeline-column" />
         <col class="index-column" />
         <col class="mean-column" />
         <col class="question-column" :span="data.questions.length" />
       </colgroup>
       <thead><tr>
-        <th>Pipeline</th>
+        <th>Preset</th><th>Type</th><th class="pipeline">Config</th>
         <th v-if="showTimings" class="index-time">Index</th>
         <th class="mean">{{ showTimings ? 'Median' : 'Mean' }}</th>
         <th v-for="i in data.questions" :key="i">{{ i }}</th>
       </tr></thead>
-      <tbody v-for="group in groups" :key="group.name">
-        <tr class="group-heading">
-          <th scope="rowgroup">{{ group.name }}</th>
-          <td :colspan="data.questions.length + (showTimings ? 2 : 1)"></td>
-        </tr>
-        <template v-for="run in group.runs" :key="run.config">
-          <tr>
-            <th scope="row" :title="run.config">
-              <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />{{ run.config }}
+      <tbody>
+        <tr v-for="{ run, type, presetSpan, typeSpan } in rows" :key="type + '/' + run.config">
+            <GroupCells :preset="run.preset" :type :preset-span :type-span />
+            <th class="pipeline" scope="row" :title="run.config">
+              <ConfigHelp :config="run.config" :description="run.description" :judge="run.judge" />{{ run.config_name }}
             </th>
             <td v-if="showTimings" class="index-time"
                 :class="{ unrated: run.index.duration_ms == null }"
@@ -202,8 +195,7 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
               </a>
               <span v-else title="No answer">·</span>
             </td>
-          </tr>
-        </template>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -216,12 +208,8 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .table-switch button[aria-pressed=true] { background: #dceaff; border-color: #709bdb }
 .legend { flex-wrap: wrap }
 .legend .time-gradient { width: 44px; margin: 0 5px; background: linear-gradient(to right, #4caf50, #ffc107, #f44336) }
-.matrix .group-heading > * { background: #e2e8f0; border-top: 1px solid #bac5d2; border-bottom: 1px solid #bac5d2 }
-.matrix .group-heading th { padding-block: 4px; font-weight: 750; color: #334155 }
-.matrix .group-heading td { border-left: 0 }
-.matrix tbody:not(:last-child) tr:last-child > * { border-bottom: 1px solid var(--line) }
 .matrix:not(.timing-matrix) table { width: max-content }
-.matrix:not(.timing-matrix) tr > :first-child {
+.matrix:not(.timing-matrix) .pipeline {
   width: auto; min-width: 20px; max-width: none; padding-inline: 10px;
 }
 .matrix:not(.timing-matrix) .mean {
@@ -230,13 +218,14 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 .timing-matrix { --index-width: 90px; --mean-width: 92px; --question-width: 30px }
 .timing-matrix table {
   table-layout: fixed;
-  width: calc(var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));
+  width: calc(2 * var(--group-width) + var(--pipeline) + var(--index-width) + var(--mean-width) + var(--question-count) * var(--question-width));
 }
+.timing-matrix .preset-column, .timing-matrix .type-column { width: var(--group-width) }
 .timing-matrix .pipeline-column { width: var(--pipeline) }
 .timing-matrix .index-column { width: var(--index-width) }
 .timing-matrix .mean-column { width: var(--mean-width) }
 .timing-matrix .question-column { width: var(--question-width) }
-.timing-matrix tr > :nth-child(n+4) {
+.timing-matrix .mean ~ * {
   width: var(--question-width); min-width: var(--question-width); max-width: var(--question-width);
   overflow: hidden; text-overflow: ellipsis;
 }
@@ -251,8 +240,11 @@ watch([() => props.selection.run, () => props.selection.question, viewport, show
 }
 .timing-matrix thead .index-time { z-index: 3 }
 .timing-matrix .index-time.unrated, .timing-matrix .mean.unrated { background: #dbe3ee }
-.timing-matrix td:not(:first-child) { padding: 0 }
+.timing-matrix td { padding: 0 }
 @media (max-width: 700px) {
+  .matrix:not(.timing-matrix) .pipeline { max-width: 40vw }
+  .matrix:not(.timing-matrix) .mean { position: static }
+  .matrix:not(.timing-matrix) thead .mean { position: sticky; left: auto; z-index: 2 }
   .timing-matrix .index-time, .timing-matrix .mean { position: static }
   .timing-matrix thead .index-time, .timing-matrix thead .mean { position: sticky; left: auto; z-index: 2 }
 }

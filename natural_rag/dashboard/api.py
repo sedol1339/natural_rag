@@ -14,6 +14,7 @@ from natural_rag.dashboard.discovery import PROJECT_ROOT, Results, Run, index_ar
 from natural_rag.dashboard.graph_stats import graph_stats
 from natural_rag.dashboard.timings import inference_timing, timestamp_ms
 from natural_rag.dashboard.ttft_calculation import FinalRequestMetrics, final_request_metrics, ttft_batch
+from natural_rag.model_presets import MODEL_PRESETS, config_roles, models_for
 from natural_rag.load_results import SavedAnswer, load_answer
 
 
@@ -87,8 +88,9 @@ def answer_card(results: Results, run: Run, index: int) -> dict:
     }
 
 
-def config_descriptions(configs: set[str]) -> dict[str, str]:
+def config_metadata(configs: set[str]) -> tuple[dict[str, str], dict[str, frozenset[str]]]:
     descriptions = {}
+    roles = {}
     for path in (PROJECT_ROOT / "engines").glob("*/configs/*.sh"):
         if path.stem not in configs:
             continue
@@ -97,10 +99,11 @@ def config_descriptions(configs: set[str]) -> dict[str, str]:
         except (OSError, UnicodeError):
             logging.warning("Cannot read config %s", path, exc_info=True)
             continue
+        roles[path.stem] = config_roles(source)
         match = re.search(r"^CONFIG_DESCRIPTION='([^']*)'[ \t]*$", source, re.MULTILINE)
         if match:
             descriptions[path.stem] = match[1]
-    return descriptions
+    return descriptions, roles
 
 
 def resolve_config(name: str, metainfo: dict) -> tuple[str, str | None]:
@@ -121,7 +124,7 @@ def run_summary(run: Run, description: str | None = None, judge: str | None = No
             "evaluation": run.evaluation[i].requests,
         }
     return {
-        "config": run.directory.name,
+        "config_name": run.directory.name,
         "description": description,
         "judge": judge,
         "index_done": run.index_done,
@@ -141,13 +144,26 @@ def run_summary(run: Run, description: str | None = None, judge: str | None = No
 def summary(results: Results) -> dict:
     path = PROJECT_ROOT / "engines/dashboard_metainfo.yaml"
     metainfo = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    by_config: dict[str, list[str]] = {}
+    for key, run in results.runs.items():
+        by_config.setdefault(run.directory.name, []).append(key)
     groups = {
-        name: [config for config in dict.fromkeys(configs) if config in results.runs]
+        name: [key for config in dict.fromkeys(configs) for key in by_config.get(config, [])]
         for name, configs in metainfo.get("config_groups", {}).items()
     }
-    resolved = {name: resolve_config(name, metainfo) for name in results.runs}
-    descriptions = config_descriptions({base for base, _ in resolved.values()})
+    resolved = {key: resolve_config(run.directory.name, metainfo) for key, run in results.runs.items()}
+    descriptions, roles = config_metadata({base for base, _ in resolved.values()})
     descriptions.update(metainfo.get("descriptions", {}))
+    runs = []
+    for key, (base, judge) in resolved.items():
+        preset = key.partition("/")[0] if "/" in key else "Legacy"
+        description = descriptions.get(base)
+        models = models_for(preset, roles.get(base, frozenset())) if preset in MODEL_PRESETS else {}
+        if models:
+            lines = [f"{role}: {model}" for role, model in models.items()]
+            description = "\n".join(([description] if description else []) + lines)
+        runs.append(dict(run_summary(results.runs[key], description, judge),
+                         config=key, preset=preset, models=models))
     grouped = {config for configs in groups.values() for config in configs}
     for config in results.runs:
         if config not in grouped:
@@ -155,10 +171,7 @@ def summary(results: Results) -> dict:
     return {
         "schema_version": 2, "dataset": results.name, "questions": results.question_indices,
         "question_count": len(results.dataset.questions), "rubric_questions": results.rubric_questions,
-        "runs": [
-            run_summary(results.runs[name], descriptions.get(base), judge)
-            for name, (base, judge) in resolved.items()
-        ],
+        "runs": runs,
         "config_groups": groups,
         "pareto_group_colors": metainfo.get("pareto_group_colors", {}),
         "pareto_excluded_groups": metainfo.get("pareto_excluded_groups", []),

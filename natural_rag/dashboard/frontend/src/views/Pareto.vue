@@ -16,9 +16,11 @@ interface Point extends Pick<Run, 'config' | 'description' | 'judge'> {
   quality: number
 }
 
+const presets = computed(() => [...new Set(props.data.runs.map(run => run.preset))])
+const preset = ref(presets.value[0])
 const points = computed(() => {
   const { config_groups, runs, rubric_questions, pareto_excluded_groups } = props.data
-  const remaining = new Map(runs.map(run => [run.config, run]))
+  const remaining = new Map(runs.filter(run => run.preset === preset.value).map(run => [run.config, run]))
   const groups = config_groups ?? { Ungrouped: [...remaining.keys()] }
   const result: Point[] = []
   Object.entries(groups).forEach(([group, members], index) => {
@@ -89,6 +91,11 @@ function label(p: Point) {
 
 <template>
   <h2>Mean quality vs. median inference TTFT</h2>
+  <label v-if="presets.length">Preset
+    <select v-model="preset" @change="leave">
+      <option v-for="name in presets" :key="name" :value="name">{{ name }}</option>
+    </select>
+  </label>
   <p v-if="timingError" role="alert">{{ timingError }}</p>
   <p v-else-if="!timingData" class="muted">Loading timings…</p>
   <p v-else-if="!points.length" class="muted">No eligible pipelines with both mean quality and median TTFT.</p>
@@ -126,6 +133,8 @@ function label(p: Point) {
 
 <style scoped>
 h2 { text-align: center }
+label { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 16px }
+select { font: inherit; background: white; border: 1px solid var(--line); padding: 5px 10px; border-radius: 6px }
 .pareto { display: flex; flex-wrap: wrap; align-items: flex-start; max-width: 720px; margin-inline: auto; padding: 14px; gap: 14px }
 .chart { flex: 3 1 440px; min-width: 0 }
 svg { display: block; width: 100%; text-anchor: middle; fill: var(--muted); font-size: 12px }

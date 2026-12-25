@@ -7,6 +7,9 @@ export interface Cell {
   evaluation: number
 }
 export interface Run {
+  preset: string
+  config_name: string
+  // Qualified run ID for links, request logs and timings.
   config: string
   description: string | null
   judge: string | null

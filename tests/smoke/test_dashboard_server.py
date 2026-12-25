@@ -454,3 +454,46 @@ class DashboardServerTest(unittest.TestCase):
         self.dataset.questions[0].eval_rules.rubrics["id"].score = 7
         cell = self.start()["runs"][0]["cells"][0]
         self.assertEqual(cell["score"]["maximum"], 7)
+
+    def test_preset_run_ids_and_shared_index(self):
+        root = self.run.parent
+        owner = root / "Qwen3.6_35B_preset/plain"
+        owner.parent.mkdir()
+        self.run.rename(owner)
+        (owner / "index.log").write_text("shared log")
+        for preset in ("Astra6.3_preset", "Sol6.2_preset"):
+            path = root / preset / "nocorpus"
+            (path / "answers").mkdir(parents=True)
+            (path / "answers/.done").touch()
+            (path / "answers/0.json").write_text(json.dumps({"answer": preset}))
+            (path / "use_index.txt").write_text("Qwen3.6_35B_preset/plain\n")
+        runs = self.start()
+        self.assertEqual(runs["config_groups"]["Other"], ["Astra6.3_preset/nocorpus", "Sol6.2_preset/nocorpus"])
+        for row in runs["runs"][1:]:
+            self.assertEqual(row["config_name"], "nocorpus")
+            self.assertEqual(set(row["models"]), {"INFERENCE_LLM"})
+            self.assertIn(row["models"]["INFERENCE_LLM"], row["description"])
+            url = "api/runs/" + row["config"]
+            self.assertEqual(self.dashboard.lookup(url + "/0.json")["answer"], row["preset"])
+            self.assertEqual(self.dashboard.lookup(url + "/index.txt"), "shared log")
+        with self.assertRaises(FileNotFoundError):
+            self.dashboard.lookup("api/runs/../plain/index.txt")
+
+    def test_build_timing_follows_revision_across_presets(self):
+        for name, revision, seconds, sources in (
+            ("A/rocsub", "new", 30, {}),
+            ("B/rocsub", "original", 20, {}),
+            ("A/combined", "derived", 5, {"rocsub": "original"}),
+        ):
+            run = self.run.parent / name
+            (run / "index").mkdir(parents=True)
+            (run / "index/.done").touch()
+            (run / "index/manifest.json").write_text(json.dumps({
+                "index_id": revision, "index_sources": sources,
+            }))
+            (run / "index_timing.json").write_text(json.dumps({
+                "started_at": "2026-01-01T00:00:00+00:00",
+                "finished_at": f"2026-01-01T00:00:{seconds:02d}+00:00",
+            }))
+        runs = {run["config"]: run for run in self.start()["runs"]}
+        self.assertEqual(runs["A/combined"]["index"]["duration_ms"], 25000)
