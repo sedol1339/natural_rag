@@ -8,8 +8,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from openai import OpenAI
-
 from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.rest_api_rag.index_manifest import (
     INDEX_DONE,
@@ -18,15 +16,12 @@ from natural_rag.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from components.retrieval.sources import retrieval_health
-from components.retrieval.passages import (
-    RERANK_CANDIDATES,
-    answer_from_passages,
-    rerank_passages,
-)
+from components.retrieval.models import Models
+from components.retrieval.hybrid import RERANK_CANDIDATES
 from natural_rag.rest_api_rag.protocol import validate_agent_description, validate_documents
 from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
-from components.index import (
+from components.retrieval.bm25 import (
     DEFAULT_CHUNK_SIZE, DEFAULT_CHUNK_OVERLAP, build_index, search,
 )
 
@@ -55,9 +50,7 @@ class BM25Server(EngineServer):
                 self.manifest = parse_json(self.manifest_path.read_bytes())
                 if not self.database_path.is_file():
                     raise ValueError("the BM25 index database is missing")
-            self.generator = self.resources.enter_context(
-                OpenAI(base_url=options.openai_base_url, api_key=options.openai_api_key)
-            )
+            self.models = Models(self.resources, options)
             self.server_bind()
             self.server_activate()
         except BaseException:
@@ -132,9 +125,9 @@ class BM25Server(EngineServer):
             candidate_count = max(RERANK_CANDIDATES, top_k) if rerank_model else top_k
             matches = search(self.database_path, question, candidate_count)
             if rerank_model:
-                matches = rerank_passages(self.generator, rerank_model, question, matches, top_k)
-            answer = answer_from_passages(
-                self.generator, self.options.answer_model, question, matches,
+                matches = self.models.rerank(question, matches, top_k)
+            answer = self.models.answer(
+                question, matches,
                 agent_description=self.manifest.get("agent_description"),
             )
         except Exception as exc:

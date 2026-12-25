@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from components.corpus import document_paths, write_documents
+from components.retrieval.corpus import document_paths, write_documents
 from components.dense import DenseServer, load_roc_corpus
 from components.retrieval.sources import retrieval_fingerprint
 from natural_rag.rest_api_rag.protocol import fingerprint
@@ -69,8 +69,8 @@ class DenseRocTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid document index"):
             self.load()
 
-    @patch("components.models.Models.answer", return_value="answer")
-    @patch("components.models.Models.rerank", side_effect=lambda q, matches, k: matches[:k])
+    @patch("components.retrieval.models.Models.answer", return_value="answer")
+    @patch("components.retrieval.models.Models.rerank", side_effect=lambda q, matches, k: matches[:k])
     @patch("components.retrieval.dense.DenseRetriever.embed")
     def test_hybrid_roc_after_restart(self, embed, rerank, answer):
         embed.side_effect = [np.array([[1., 0.], [0., 1.]]), np.array([[1., 0.]])]

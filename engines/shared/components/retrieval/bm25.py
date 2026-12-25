@@ -1,10 +1,50 @@
 """SQLite FTS5 indexing and BM25 search over passages."""
 
+from contextlib import closing
 import re
+import sqlite3
 import sys
 
 
 TERMS = re.compile(r"[^\W_]+")
+DEFAULT_CHUNK_SIZE = 512
+DEFAULT_CHUNK_OVERLAP = 64
+
+
+def save_passages(path, chunks):
+    with closing(sqlite3.connect(path)) as db:
+        index_passages(db, chunks)
+
+
+def open_bm25(root, dense):
+    from components.retrieval.sources import compatible_manifest
+
+    manifest = compatible_manifest(root, dense)
+    for key in ("chunk_size", "chunk_overlap", "tokenizer"):
+        if manifest["build_settings"][key] != dense["build_settings"][key]:
+            raise ValueError(f"Incompatible BM25 and dense indexes: {key}")
+    return open_bm25_database(root / "passages.sqlite3")
+
+
+def open_bm25_database(path):
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
+
+
+def build_index(path, documents, chunk_size, chunk_overlap):
+    from components.retrieval.passages import TOKENIZER, split_documents
+
+    chunks = split_documents(documents, chunk_size, chunk_overlap)
+    save_passages(path, chunks)
+    return dict(tokenizer=TOKENIZER, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+
+
+def search(path, question, top_k):
+    with closing(open_bm25_database(path)) as db:
+        rows = search_passages(db, question, top_k)
+        return [
+            {"doc_id": doc_id, "title": title, "text": text, "score": score}
+            for _, doc_id, title, text, score in rows
+        ]
 
 
 def index_passages(db, chunks):

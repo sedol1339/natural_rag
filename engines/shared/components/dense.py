@@ -1,32 +1,30 @@
 """Serve exact dense retrieval through the Natural RAG engine API."""
 
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 import fcntl
 import logging
 import os
 from pathlib import Path
 import shutil
-import sqlite3
 from time import perf_counter
 
 from natural_rag.rest_api_rag.arguments import server_parser
-from components.retrieval.bm25 import index_passages
+from components.retrieval.bm25 import open_bm25, open_bm25_database, save_passages
 from natural_rag.rest_api_rag.index_manifest import (
     create_manifest, write_staging_json,
     INDEX_DONE,
     can_open_index,
     reset_index_dir,
 )
-from components.retrieval.passages import RERANK_CANDIDATES
 from natural_rag.rest_api_rag.protocol import fingerprint, validate_agent_description, validate_documents
 from natural_rag.rest_api_rag.server import APIError, EngineServer, parse_json, run_server
 
 from components.retrieval.dense import (
-    DenseIndex, DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
+    DenseRetriever, OPENAI_URL, add_dense_arguments, validate_dense_arguments,
 )
 from components.retrieval.corpus import read_documents
-from components.retrieval.hybrid import open_bm25, open_bm25_database, retrieve
-from components.models import Models
+from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
+from components.retrieval.models import Models
 from components.retrieval.sources import compatible_manifest, load_guide, retrieval_fingerprint, retrieval_health
 
 
@@ -83,21 +81,16 @@ class DenseServer(EngineServer):
             index_fd = os.open(index_dir, os.O_RDONLY | os.O_DIRECTORY)
             self.resources.callback(os.close, index_fd)
             fcntl.flock(index_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.retriever = DenseRetriever(self.resources, settings)
             if can_open_index(self.index_path, self.staging_path):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
-                self.index = DenseIndex.load(self.index_path, manifest)
+                self.index = self.retriever.load(self.index_path, manifest)
                 if settings.guide_dir:
                     self.guide = load_guide(settings.guide_dir, manifest)
                 if settings.bm25_dir:
                     self.bm25 = open_bm25(settings.bm25_dir, manifest)
                 elif self.build_bm25:
                     self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
-            self.retriever = DenseRetriever(self.resources, settings)
-            if self.index and any(
-                manifest["build_settings"][key] != value
-                for key, value in self.retriever.build_settings.items() if key != "embed_base_url"
-            ):
-                raise ValueError("Incompatible dense settings")
             self.models = Models(self.resources, settings)
             self.server_bind()
             self.server_activate()
@@ -146,8 +139,7 @@ class DenseServer(EngineServer):
             try:
                 index.save(self.staging_path)
                 if self.build_bm25:
-                    with closing(sqlite3.connect(self.staging_path / "passages.sqlite3")) as db:
-                        index_passages(db, index.chunks)
+                    save_passages(self.staging_path / "passages.sqlite3", index.chunks)
                 write_staging_json(self.staging_path / "manifest.json", manifest, mode="xb")
                 self.staging_path.rename(self.index_path)
             except Exception:

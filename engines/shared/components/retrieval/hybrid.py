@@ -1,26 +1,10 @@
 """Fuse dense and lexical rankings over the same chunk positions."""
 
-import sqlite3
-
 from components.retrieval.bm25 import search_passages
-from components.retrieval.passages import RERANK_CANDIDATES
 
 
 RRF_K = 60
-
-
-def open_bm25(root, dense):
-    from components.retrieval.sources import compatible_manifest
-
-    manifest = compatible_manifest(root, dense)
-    for key in ("chunk_size", "chunk_overlap", "tokenizer"):
-        if manifest["build_settings"][key] != dense["build_settings"][key]:
-            raise ValueError(f"Incompatible BM25 and dense indexes: {key}")
-    return open_bm25_database(root / "passages.sqlite3")
-
-
-def open_bm25_database(path):
-    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
+RERANK_CANDIDATES = 30
 
 
 def retrieve(retriever, index, question, top_k, *, bm25=None, rerank=None, rerank_candidates=RERANK_CANDIDATES):

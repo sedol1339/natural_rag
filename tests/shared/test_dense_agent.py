@@ -84,10 +84,10 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertTrue(run.call_args.kwargs["require_first_tool"])
                 self.assertEqual(run.call_args.kwargs["system"], SYSTEM)
                 self.assertFalse(run.call_args.kwargs["server_tools"])
-                self.assertEqual(len(server.search({"query": "Document"})["passages"]), 5)
+                self.assertEqual(len(server.retrieval.search_tool({"query": "Document"})["passages"]), 5)
                 for args in (None, {}, {"query": " "}, {"query": "x", "top_k": True},
                              {"query": "x", "top_k": 0}, {"query": "x", "top_k": 11}):
-                    self.assertIn("error", server.search(args))
+                    self.assertIn("error", server.retrieval.search_tool(args))
 
             opts.thorough_search = True
             opts.require_first_tool = False
@@ -100,7 +100,7 @@ class DenseAgentTest(unittest.TestCase):
                         for i, args in enumerate([{"query": "absent"}, {"query": "11", "top_k": 1}], 2)]
             complete.side_effect = [{"choices": [{"message": {"tool_calls": [tool]}}]}
                                     for tool in [*searches, call]] + [{"choices": [{"message": {"content": "ok"}}]}]
-            with AgentServer(opts) as server, patch.object(server, "rerank", side_effect=lambda q, m, k: m[:k]):
+            with AgentServer(opts) as server, patch.object(server.retrieval, "rerank", side_effect=lambda q, m, k: m[:k]):
                 result = server.answer(dict(index_id=index["index_id"], question="9 10", params={}))
                 first = complete.call_args_list[-4]
                 self.assertEqual(first.args[1][0]["content"], SYSTEM + "\n" + THOROUGH_SEARCH)
@@ -112,7 +112,7 @@ class DenseAgentTest(unittest.TestCase):
                 self.assertEqual(hit["file"], "docs/sub/11.md")
                 self.assertIn("bm25_score", hit)
                 self.assertEqual(sandbox.return_value.call_count, 2)
-                server.rerank.assert_called_once()
+                server.retrieval.rerank.assert_called_once()
                 self.assertEqual(opts.tools, ["bash"])
             manifest = opts.dense_dir / "index/manifest.json"
             data = json.loads(manifest.read_text())

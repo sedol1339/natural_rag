@@ -97,6 +97,13 @@ class DenseRetriever:
             OpenAI(base_url=settings.embed_base_url, api_key=settings.embed_api_key)
         )
 
+    def load(self, path, manifest):
+        # The same embedding model can be served at a different endpoint.
+        if any(manifest["build_settings"][key] != value
+               for key, value in self.build_settings.items() if key != "embed_base_url"):
+            raise ValueError("Incompatible dense settings")
+        return DenseIndex.load(path, manifest)
+
     def embed(self, texts):
         response = self.embedder.embeddings.create(
             model=self.build_settings["embed_model"], input=texts, encoding_format="float",

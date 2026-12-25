@@ -8,7 +8,7 @@ import sqlite3
 
 from components.guide import MAX_CHARS, guide_options
 from components.roc_stats import SessionStats, session_stats
-from components.retrieval.bm25 import SEARCH, index_passages, search_chunks
+from components.retrieval.bm25 import SEARCH, index_passages, save_passages, search_chunks
 from components.retrieval.passages import split_documents
 from natural_rag.agent_sandbox.agent import complete
 from natural_rag.agent_sandbox.tools import valid_path
@@ -304,6 +304,5 @@ def build_combined_search(root, options, documents, manifest):
     with ExitStack() as resources:
         index = DenseRetriever(resources, options).build(documents, manifest)
     index.save(path)
-    with closing(sqlite3.connect(path / "passages.sqlite3")) as db:
-        index_passages(db, index.chunks)
+    save_passages(path / "passages.sqlite3", index.chunks)
     write_staging_json(path / "manifest.json", manifest, mode="xb")

@@ -9,8 +9,8 @@ import unittest
 from unittest.mock import Mock, patch
 
 from components.agent import AgentServer
-from components.corpus import document_paths, write_documents
-from components.retrieval.corpus import read_documents
+from components.retrieval.corpus import document_paths, read_documents, write_documents
+from components.retrieval.sources import retrieval_fingerprint
 from components.rocsub import Delegation, WorkspaceSearch, collect_outputs, merge_rocsub
 from natural_rag.agent_sandbox import Agents
 from natural_rag.rest_api_rag.index_manifest import create_manifest
@@ -58,6 +58,42 @@ class RocsubTest(unittest.TestCase):
         self.assertEqual(read_documents(source), summaries)
         with self.assertRaisesRegex(ValueError, "Different corpus"):
             merge_rocsub(source, self.docs, document_paths(self.docs), {"corpus_fingerprint": "other"})
+
+    @patch("components.retrieval.dense.DenseRetriever.embed")
+    def test_agent_opens_nested_search_indexes_after_restart(self, embed):
+        import numpy as np
+
+        source = self.root / "rocsub"
+        source.mkdir()
+        summary = dict(id="2", title=None, text="гранат",
+                       metadata={"generated_by": "rocsub", "text_path": "topic.md"})
+        write_documents(source, [summary], document_paths([summary]), mode="x")
+        (source / "llms.txt").write_text("guide")
+        manifest = create_manifest("2", {}, self.docs, roc_documents=1,
+                                   retrieval_fingerprint=retrieval_fingerprint(self.docs))
+        (source / "manifest.json").write_text(json.dumps(manifest))
+        (source / ".done").touch()
+        opts = Namespace(
+            mode="plain", host="127.0.0.1", port=0, index_dir=self.root / "combined",
+            guide_model=None, guide_dir=None, rocsub_dir=source, tools=["bash"],
+            embed_base_url="http://localhost/v1", embed_api_key="test", embed_model="embed",
+            embed_query_prefix="", chunk_size=512, chunk_overlap=64,
+        )
+        embed.side_effect = [np.eye(2), np.array([[0, 1]])]
+        with AgentServer(opts) as server:
+            server.build(dict(documents=self.docs, params={}))
+        opts.mode = "agent"
+        opts.rocsub_dir = None
+        opts.guide_dir = opts.dense_dir = opts.index_dir
+        opts.bm25_dir = opts.index_dir / "index"
+        opts.dense_top_k = 1
+        self.assertFalse((opts.bm25_dir / ".done").exists())
+        with patch("natural_rag.agent_sandbox.agent.Sandbox"), AgentServer(opts) as server:
+            self.assertEqual(server.guide, "guide")
+            hit, = server.retrieval.search("гранат")
+            self.assertEqual(hit["file"], "docs/autosummary_topic.md")
+            self.assertIn("bm25_score", hit)
+            self.assertIn("dense_score", hit)
 
     def test_refresh(self):
         db = sqlite3.connect(":memory:")
