@@ -76,27 +76,6 @@ Most experiments use `Qwen 3.6 35B`. Each pipeline uses the roles it needs.
 - `gte-multilingual-base` as the embedding model
 - `Qwen3-Reranker-0.6B` as the reranker
 
-## Running a config with different models
-
-Choose a config such as [`dense`](engines/shared/configs/dense.sh)
-and a [model preset](engines/model_presets.yaml) in the
-[experiment runner](runs/runner/README.md). For manual runs, follow the
-[setup instructions](AGENTS.md) and pass both names to
-[`runs/all_experiments.sh`](runs/all_experiments.sh) before the optional dataset.
-
-```bash
-runs/all_experiments.sh 'dense' 'Qwen 3.6 35B' bl_tiny
-runs/all_experiments.sh 'dense' 'Astra 6.3' bl_tiny
-```
-
-The second run uses Astra 6.3 via OpenRouter for inference and can reuse the
-first run's vector index. OpenRouter requests incur charges. Both runs keep
-their own answers in `generated/bl_tiny/<model_preset>/dense/answers/`.
-`Qwen 4 35B` switches both standard indexing and inference to Qwen 4.
-The cloud inference presets retain Qwen 3.6 for standard indexing and Kimi K3
-for heavy indexing. The [dashboard](natural_rag/dashboard/README.md) groups
-results by preset and pipeline type.
-
 # Results
 
 [All run results are available here](http://46.8.218.150:8052/dashboards/bl/):
