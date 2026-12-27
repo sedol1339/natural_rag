@@ -185,7 +185,24 @@ def encode_merged(text, spans):
             raise ValueError(f"Cannot encode range {a}..{b} unambiguously")
 
 
-def merge_questions(source, gap):
+def aligned_spans(original, astra):
+    """Both inputs are disjoint within each version. Only positive overlaps connect them."""
+    unions = merge_spans(original + astra, -1)
+    return tuple([span for span in unions if any(span[0] < b and a < span[1] for a, b in side)]
+                 for side in (original, astra))
+
+
+def span_index(source):
+    result = {}
+    for i, question in enumerate(yaml.load(source, Loader=CheckedLoader)):
+        for entry in question.get("relevant") or []:
+            doc = entry["doc_id"]
+            if entry.get("loc"):
+                result[i, doc] = sorted(hit for loc in entry["loc"] for hit in _matches(document(doc), loc))
+    return result
+
+
+def merge_questions(source, gap, aligned=None):
     """Rewrite only BL loc lists and remove duplicate source entries for the same page."""
     edits, review, extensions = [], [], []
     for index, question in enumerate(yaml.compose(source, Loader=Loader).value):
@@ -214,7 +231,7 @@ def merge_questions(source, gap):
 
         for doc, (nodes, hits) in grouped.items():
             text = document(doc)
-            spans = merge_spans(hits, gap)
+            spans = aligned[index, doc] if aligned is not None else merge_spans(hits, gap)
             values, actual = {}, []
             for old, (loc, span) in zip(spans, encode_merged(text, spans), strict=True):
                 if old != span:
@@ -241,10 +258,24 @@ def main():
     directory = args.output
     directory.mkdir(parents=True, exist_ok=True)
     review = {"extensions": {}}
+    versions = {}
     for key, base in [("original", DATA), ("astra", RESULTS)]:
         result, review[key] = convert((base / "questions.yaml").read_text())
         if args.merge_gap >= 0:
             result, review[key], review["extensions"][key] = merge_questions(result, args.merge_gap)
+        versions[key] = result
+    if args.merge_gap >= 0:
+        old, new = map(span_index, (versions["original"], versions["astra"]))
+        initial = {"original": old.copy(), "astra": new.copy()}
+        for pair in old.keys() & new.keys():
+            old[pair], new[pair] = aligned_spans(old[pair], new[pair])
+        for key, index in [("original", old), ("astra", new)]:
+            if index == initial[key]:
+                continue
+            versions[key], review[key], extra = merge_questions(versions[key], -1, index)
+            if extra:
+                raise ValueError(f"Alignment changed union boundaries: {extra}")
+    for key, result in versions.items():
         atomic_write(directory / f"{key}.yaml", result)
         print(key, result.count(" <...> "), "ranges,", len(review[key]), "ambiguous")
     atomic_write(directory / "review.json", json.dumps(review, ensure_ascii=False, indent=2))
@@ -252,7 +283,7 @@ def main():
     if working.exists():
         print(f"Kept existing working copy {working}")
     else:
-        atomic_write(working, result)
+        atomic_write(working, versions["astra"])
 
 
 if __name__ == "__main__":

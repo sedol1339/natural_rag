@@ -145,3 +145,21 @@ class EditorTest(unittest.TestCase):
         from prepare_dataset.bl_spans import encode_merged
         text = "Title\nEnd\nMiddle\nEnd\nNext row\n"
         self.assertEqual(list(encode_merged(text, [(0, 20)])), [("Title <...> Next row", (0, 29))])
+
+    def test_alignment_unions_chains_without_transferring_unrelated_spans(self):
+        from prepare_dataset.bl_spans import aligned_spans
+
+        old = [(0, 10), (15, 20), (35, 40)]
+        new = [(5, 17), (18, 30), (30, 35)]
+        self.assertEqual(aligned_spans(old, new),
+                         ([(0, 30), (35, 40)], [(0, 30), (30, 35)]))
+        self.assertEqual(aligned_spans([(2, 5), (8, 10)], [(1, 15)]),
+                         ([(1, 15)], [(1, 15)]))
+
+    def test_alignment_orders_repeated_quotes_by_document_position(self):
+        from unittest.mock import patch
+        from prepare_dataset.bl_spans import span_index
+
+        source = "- relevant: [{doc_id: Page, loc: [A, B]}]"
+        with patch("prepare_dataset.bl_spans.document", return_value="A B A"):
+            self.assertEqual(span_index(source)[0, "Page"], [(0, 1), (2, 3), (4, 5)])
