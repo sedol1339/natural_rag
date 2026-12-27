@@ -25,6 +25,37 @@ class JudgeError(RuntimeError):
     """The judge request or verdict failed for a question."""
 
 
+MAX_JUDGE_RETRIES = 5
+
+
+def retry_delay(exc: Exception, attempt: int) -> float | None:
+    """Only retry transient API failures. OpenRouter also reports limits in the error body."""
+    from openai import APIConnectionError
+
+    if attempt >= MAX_JUDGE_RETRIES:
+        return None
+    status = getattr(exc, "status_code", None)
+    body = getattr(exc, "body", None)
+    error = body.get("error", body) if isinstance(body, dict) else {}
+    metadata = error.get("metadata") if isinstance(error, dict) else None
+    metadata = metadata if isinstance(metadata, dict) else {}
+    budget = status == 402 and metadata.get("reason") == "in_flight_budget_exhausted"
+    if not (budget or isinstance(exc, APIConnectionError) or status in (408, 409, 429, 500, 502, 503, 504)):
+        return None
+    delay = 2 ** (attempt + 1)
+    for headers in (getattr(getattr(exc, "response", None), "headers", {}), metadata.get("headers")):
+        if not hasattr(headers, "get"):
+            continue
+        value = headers.get("Retry-After") or headers.get("retry-after")
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 < seconds <= 3600:
+            return max(delay, seconds)
+    return 120 if budget else delay
+
+
 async def judge_all(
     answers: dict[int, RAGAnswerAndEvals], questions: Sequence[Question],
     model: str, base_url: str, api_key: str, concurrency: int,
@@ -61,11 +92,22 @@ async def judge_all(
                 if failed:
                     return
                 try:
-                    await entry.evaluate(
-                        questions[index], model=model, agent_description=agent_description,
-                        client=client.with_options(default_headers={QUESTION_INDEX_HEADER: str(index)}),
-                        max_completion_tokens=max_completion_tokens, reasoning=reasoning,
-                    )
+                    for attempt in range(MAX_JUDGE_RETRIES + 1):
+                        try:
+                            await entry.evaluate(
+                                questions[index], model=model, agent_description=agent_description,
+                                client=client.with_options(default_headers={QUESTION_INDEX_HEADER: str(index)}),
+                                max_completion_tokens=max_completion_tokens, reasoning=reasoning,
+                            )
+                            break
+                        except OpenAIError as exc:
+                            delay = retry_delay(exc, attempt)
+                            if delay is None:
+                                raise
+                            reason = getattr(exc, "status_code", None) or type(exc).__name__
+                            print(f"Judge question {index}: {reason}, retry {attempt + 1}/{MAX_JUDGE_RETRIES}"
+                                  f" in {delay:g}s", file=sys.stderr, flush=True)
+                            await asyncio.sleep(delay)
                 except (OpenAIError, ValueError, IndexError) as exc:
                     if failed:
                         return

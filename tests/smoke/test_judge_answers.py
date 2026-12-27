@@ -71,7 +71,7 @@ class JudgeAnswersTest(unittest.TestCase):
         judge.with_options = MagicMock(return_value=judge)
         judge.base_url = SimpleNamespace(host=urlsplit(base_url).hostname)
         judge.chat.completions.create = create
-        fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError)
+        fake_openai = SimpleNamespace(AsyncOpenAI=client, OpenAIError=RuntimeError, APIConnectionError=ConnectionError)
         stdout, stderr = StringIO(), StringIO()
         with (
             redirect_stdout(stdout), redirect_stderr(stderr),
@@ -370,6 +370,29 @@ class JudgeAnswersTest(unittest.TestCase):
         self.assertIn("Judge 1/1 (judged: 0, failed: 1)", stderr)
         self.assertIn("Question 0: ValueError: Judge reply did not match the rubric IDs", stderr)
         self.assertFalse(self.evals_dir.exists())
+
+    def test_retry_only_throttled_question(self):
+        exc = RuntimeError("in-flight limit")
+        exc.status_code = 402
+        exc.body = {"metadata": {"reason": "in_flight_budget_exhausted", "headers": {"Retry-After": "120"}}}
+        with patch("natural_rag.judge_answers.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            log = self.evaluate([question(0), question(1)], {0: {"answer": "A"}, 1: {"answer": "B"}},
+                                [completion(VERDICT), exc, completion(VERDICT)])
+        sleep.assert_awaited_once_with(120)
+        self.assertIn("Judge question 1: 402, retry 1/5 in 120s", log)
+        self.assertIn("judged: 2, failed: 0", log)
+
+    def test_no_retry_for_insufficient_balance(self):
+        exc = RuntimeError("insufficient credits")
+        exc.status_code = 402
+        self.evaluate([question(0)], {0: {"answer": "A"}}, [exc], status=1)
+
+    def test_transient_retries_are_bounded(self):
+        exc = RuntimeError("unavailable")
+        exc.status_code = 503
+        with patch("natural_rag.judge_answers.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            self.evaluate([question(0)], {0: {"answer": "A"}}, [exc] * 6, status=1)
+        self.assertEqual([call.args[0] for call in sleep.await_args_list], [2, 4, 8, 16, 32])
 
     def test_api_error_stops_before_the_next_question(self):
         self.evals_dir.mkdir()
