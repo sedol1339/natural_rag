@@ -133,6 +133,16 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(list(encode_parts(repeated, 0, len(repeated))),
                          ["List <...> * end", "Other <...> * end"])
 
+    def test_two_adjacent_list_items_remain_readable(self):
+        from prepare_dataset.bl_spans import encode, wrap_location
+        first = "* Added config to let players start in The Betweenlands"
+        second = "* Added config to let players always respawn in The Betweenlands instead of The Overworld"
+        text = first + "\n" + second
+        loc = encode(text, 0, len(text))
+        self.assertEqual(loc, first + " <...> " + second)
+        self.assertEqual(list(wrap_location(f'    - "{loc}"')),
+                         [f'    - "{first} <...>', f'      {second}"'])
+
     def test_merge_gap_inclusive_and_transitive(self):
         from prepare_dataset.bl_spans import merge_spans
 

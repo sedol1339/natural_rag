@@ -55,6 +55,14 @@ def encode(text, a, b):
     if "\n" not in quote and len(quote) <= 150:
         return quote
     first, last = quote.split("\n")[0], quote.split("\n")[-1]
+    # Keep both adjacent rows readable when each fits on its own YAML line.
+    if quote.count("\n") == 1:
+        left, right = first.rstrip(), last.lstrip()
+        loc = left + " <...> " + right
+        if (len(json.dumps(left, ensure_ascii=False)) <= 89
+                and len(json.dumps(right, ensure_ascii=False)) <= 95
+                and list(_matches(text, loc)) == [(a, b)]):
+            return loc
     for width in (50, 75, 120, len(quote)):
         left = first[:width].rsplit(" ", 1)[0] if len(first) > width else first
         right = last[-width:].split(" ", 1)[-1] if len(last) > width else last
@@ -258,6 +266,8 @@ def wrap_location(line):
         if not cuts:
             raise ValueError(f"No safe YAML wrap point: {line[:100]}")
         cut = next((i for i in cuts if line.startswith(" <...> ", i)), cuts[-1])
+        if line.startswith(" <...> ", cut) and len(line) - cut > 95 and cut + 6 in cuts:
+            cut += 6
         yield line[:cut]
         line = "      " + line[cut + 1:]
     yield line
