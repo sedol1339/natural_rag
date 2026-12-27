@@ -104,6 +104,20 @@ class EditorTest(unittest.TestCase):
         self.assertTrue(self.file.read_text().startswith(self.sample))
         self.assertEqual(client.get(self.url).get_json()["proposed"], draft)
 
+    def test_span_yaml_layout(self):
+        from prepare_dataset.bl_editor import validate
+        from prepare_dataset.bl_spans import format_questions
+
+        loc = "long quote " * 7 + "<...> " + "more words " * 6 + "end"
+        source = ("- metadata: {}\n  eval_rules: {}\n  relevant:\n  - doc_id: Page\n"
+                  f'    loc:\n    - "{loc}"\n  reference_answers: []\n  text: Question?\n')
+        output = format_questions(source)
+        self.assertLessEqual(max(map(len, output.splitlines())), 100)
+        self.assertEqual(list(yaml.safe_load(output)[0]),
+                         ["text", "reference_answers", "relevant", "eval_rules", "metadata"])
+        self.assertEqual(validate(output, {"Page"}, True).relevant[0].loc, [loc])
+        self.assertEqual(format_questions(output), output)
+
     def test_span_conversion(self):
         from prepare_dataset.bl_spans import bounds, encode_parts
         from natural_rag.dashboard.api import _matches

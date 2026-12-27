@@ -96,7 +96,8 @@ def validate(text, documents, single_line=False):
                 for field, locations in source.value:
                     if field.value == "loc" and isinstance(locations, yaml.SequenceNode):
                         for node in locations.value:
-                            if node.start_mark.line != node.end_mark.line:
+                            # Double-quoted YAML folds physical wraps to spaces.
+                            if node.start_mark.line != node.end_mark.line and getattr(node, "style", None) != '"':
                                 raise ValueError(f"Запишите loc в одну строку (строка {node.start_mark.line + 1}).")
     if not question.text.strip():
         raise ValueError("Поле text не может быть пустым.")

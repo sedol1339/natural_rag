@@ -250,6 +250,47 @@ def merge_questions(source, gap, aligned=None):
     return apply_edits(source, edits), review, extensions
 
 
+def wrap_location(line):
+    """Fold a quoted loc at single spaces, keeping YAML's decoded value intact."""
+    while len(line) > 100:
+        cuts = [m.start() for m in re.finditer(r"(?<=\S) (?=\S)", line)
+                if 6 < m.start() <= 100]
+        if not cuts:
+            raise ValueError(f"No safe YAML wrap point: {line[:100]}")
+        cut = next((i for i in cuts if line.startswith(" <...> ", i)), cuts[-1])
+        yield line[:cut]
+        line = "      " + line[cut + 1:]
+    yield line
+
+
+def format_questions(source):
+    """Reorder top-level blocks without reserializing comments or scalar styles."""
+    priority = ("text", "reference_answers", "relevant", "eval_rules")
+    lines = source.splitlines()
+    result = []
+    for question in yaml.compose(source, Loader=Loader).value:
+        fields = {}
+        end = question.end_mark.line
+        for key, _ in reversed(question.value):
+            start = key.start_mark.line
+            fields[key.value] = [lines[start][2:], *lines[start + 1:end]]
+            end = start
+        prefix = "- "
+        for name in dict.fromkeys((*priority, *reversed(fields))):
+            if name in fields:
+                first, *rest = fields[name]
+                result.append(prefix + first)
+                result.extend(rest)
+                prefix = "  "
+    output = "".join(part + "\n" for line in result for part in
+                     (wrap_location(line) if line.startswith('    - "') else [line]))
+    if any(len(line) > 100 for line in output.splitlines()):
+        raise ValueError("A YAML line exceeds 100 characters")
+    if yaml.load(output, Loader=CheckedLoader) != yaml.load(source, Loader=CheckedLoader):
+        raise ValueError("Formatting changed question values")
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
@@ -275,6 +316,7 @@ def main():
             versions[key], review[key], extra = merge_questions(versions[key], -1, index)
             if extra:
                 raise ValueError(f"Alignment changed union boundaries: {extra}")
+    versions = {key: format_questions(source) for key, source in versions.items()}
     for key, result in versions.items():
         atomic_write(directory / f"{key}.yaml", result)
         print(key, result.count(" <...> "), "ranges,", len(review[key]), "ambiguous")
