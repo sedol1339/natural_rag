@@ -610,6 +610,18 @@ change, move stale results to another directory before rerunning.
 After a successful review, `generated/bl_analysis/requests/infer/<i>/raw/`
 contains one JSON.gz archive with the final request, tool history, and response.
 
+Use `prepare_dataset/bl_analysis.sh --relevant --dry-run --question 5` to preview
+the source review. Drop `--dry-run` for a paid run. The same question and batch
+options apply. This mode needs only the plain index for Bash access. It sends
+the complete YAML sample and every cited wiki page to Astra, without agent
+answers or evaluations. Questions with reference answers but no citations
+start with an empty source list.
+
+`generated/bl_analysis/relevant/answers/<i>.json` contains `edited_relevant`
+(original and additional sources grouped by `file`, with phrases in `loc`)
+and `problem` (an English description of a serious grading error or JSON null).
+An empty `loc` denotes a whole page. New phrases must occur verbatim in the file.
+
 ## Installation
 
 Use Python 3.12 or later. Run `uv sync --locked` from the repository root to

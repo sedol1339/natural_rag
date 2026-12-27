@@ -9,6 +9,43 @@ from prepare_dataset import bl_analysis as audit
 
 
 class BlAnalysisTest(unittest.TestCase):
+    def test_relevant_without_runs(self):
+        with TemporaryDirectory() as tmp, patch.object(audit, "DATA", Path(tmp)), \
+                patch.object(audit, "OUTPUT", Path(tmp)), patch.object(audit, "transcript") as transcript:
+            (audit.DATA / "docs").mkdir()
+            (audit.DATA / "docs/Page.md").write_text("First line\nEvidence\nLast line")
+            sample = ("- text: question # comment\n  reference_answers: [ref]\n"
+                      "  relevant: [{doc_id: Page}, {doc_id: Page, loc: [Evidence]}]\n"
+                      "  metadata: {comment: note}\n  eval_rules: {rubrics: {}}")
+            (audit.DATA / "questions.yaml").write_text(
+                sample + "\n- text: uncited\n  reference_answers: [ref]\n")
+            (audit.OUTPUT / "answers").mkdir()
+            (audit.OUTPUT / "answers/0.json").write_text("{}")
+            first, second = audit.prompts(relevant=True)
+            transcript.assert_not_called()
+            self.assertIn(sample, first[1])
+            self.assertIn(json.dumps("First line\nEvidence\nLast line"), first[1])
+            self.assertEqual(second[2], [])
+            self.assertEqual(audit.output_dir(True), audit.OUTPUT / "relevant")
+
+    def test_relevant_merges_and_checks_phrases(self):
+        with TemporaryDirectory() as tmp, patch.object(audit, "DATA", Path(tmp)):
+            (audit.DATA / "docs").mkdir()
+            (audit.DATA / "docs/New.md").write_text("Supporting evidence.")
+            sources = [{"doc_id": "Old", "loc": ["<Section>"]}, {"doc_id": "Whole"}]
+            entry = {"file": "New.md", "loc": ["Supporting evidence"]}
+            result = {"edited_relevant": [entry, entry], "problem": None}
+            self.assertEqual(audit.parse_relevant(json.dumps(result), sources), {
+                "edited_relevant": [{"file": "Old.md", "loc": ["<Section>"]},
+                                    {"file": "Whole.md", "loc": []}, entry],
+                "problem": None,
+            })
+            for invalid in [{"problem": ""}, {"score": 5},
+                            {"edited_relevant": [{"file": "New.md", "loc": ["missing"]}]},
+                            {"edited_relevant": [{"file": "../New.md", "loc": ["text"]}]}]:
+                with self.assertRaises(ValueError):
+                    audit.parse_relevant(json.dumps(result | invalid), sources)
+
     def test_prompts(self):
         with TemporaryDirectory() as tmp, patch.object(audit, "DATA", Path(tmp)):
             (audit.DATA / "agent_description.txt").write_text("Help players.")
@@ -30,7 +67,7 @@ class BlAnalysisTest(unittest.TestCase):
                 }}
                 (folder / "evals" / audit.DEFAULT_JUDGE / "1.json").write_text(json.dumps(evaluation))
             with patch.object(audit, "RUN", run), patch.object(audit, "OUTPUT", Path(tmp)):
-                [(index, prompt)] = list(audit.prompts())
+                [(index, prompt, _)] = list(audit.prompts())
             self.assertEqual(index, 1)
             self.assertNotIn("skip me", prompt)
             for part in ["Help players.", "# inline", "comment: note", "rg foo docs", "rg bar docs",

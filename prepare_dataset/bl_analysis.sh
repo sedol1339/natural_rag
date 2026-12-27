@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Run from the repository root with the project environment activated.
 set -euo pipefail
+relevant=0
 for arg in "$@"; do
   case "$arg" in
+    --relevant) relevant=1 ;;
     --dry-run|-h|--help) exec python -m prepare_dataset.bl_analysis "$@" ;;
   esac
 done
@@ -15,11 +17,22 @@ mkdir -p "$OUTPUT_DIR"
 exec 9>"$OUTPUT_DIR/.lock"
 flock -n 9 || { echo "BL analysis is already running" >&2; exit 1; }
 
-selection=$(python -m runs.runner.indexes bl "Astra 6.3" "agentB roc")
+config="agentB roc"
+if (( relevant )); then
+  OUTPUT_DIR+=/relevant
+  config=plain
+fi
+selection=$(python -m runs.runner.indexes bl "Astra 6.3" "$config")
 IFS=, read -r plain roc <<< "${selection#* }"
+if [[ $plain == - ]]; then plain="Astra 6.3/plain"; fi
 index_dir=$(realpath "generated/bl/$plain/index")
-declare -A INDEX_SOURCES=([/roc]="$(realpath "generated/bl/$roc/index")")
-for dir in "$index_dir" "${INDEX_SOURCES[/roc]}"; do
+declare -A INDEX_SOURCES=()
+indexes=("$index_dir")
+if (( ! relevant )); then
+  INDEX_SOURCES[/roc]=$(realpath "generated/bl/$roc/index")
+  indexes+=("${INDEX_SOURCES[/roc]}")
+fi
+for dir in "${indexes[@]}"; do
   test -f "$dir/.done" && test -d "$dir/docs" || { echo "Incomplete index: $dir" >&2; exit 1; }
 done
 test -s "$index_dir/catalog.jsonl"
