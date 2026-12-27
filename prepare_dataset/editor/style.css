@@ -133,14 +133,15 @@ details.warning { color: #865015; background: #fff9eb; border-color: #ebd5ac }
 .edit { position: relative; min-height: 0 }
 .scroll { overflow: auto; scrollbar-gutter: stable; scrollbar-width: thin }
 .code {
-  font: 13px/21px var(--mono);
+  --line-height: 21px;
+  font: 13px/var(--line-height) var(--mono);
   font-variant-ligatures: none;
   white-space: pre-wrap;
   overflow-wrap: break-word;
   tab-size: 2;
   padding: 12px 0 52px;
 }
-.line { position: relative; padding: 0 12px 0 49px; min-height: 21px }
+.line { position: relative; padding: 0 12px 0 49px; min-height: var(--line-height) }
 .line::before {
   content: attr(data-line);
   position: absolute;
@@ -154,12 +155,14 @@ details.warning { color: #865015; background: #fff9eb; border-color: #ebd5ac }
 .added { background: #d6f8e1; color: #094f33; box-shadow: inset 3px 0 #38ac71 }
 .removed { background: #ffebe8; box-shadow: inset 3px 0 #df8c7c }
 .line b { color: #215673; font-weight: normal }
-.added b { color: #087143 }
 .edit .scroll { position: absolute; inset: 0; width: 100%; height: 100% }
 #after { pointer-events: none; scrollbar-color: transparent transparent }
+/* Only the textarea paints editable glyphs, so hit testing and the caret agree. */
+#after .line { color: transparent }
+#after.trailing-newline::after { content: ""; display: block; height: var(--line-height) }
 #editor {
   background: transparent;
-  color: transparent;
+  color: var(--ink);
   caret-color: #162e26;
   padding-inline: 49px 12px;
   resize: none;
@@ -167,7 +170,7 @@ details.warning { color: #865015; background: #fff9eb; border-color: #ebd5ac }
   margin: 0;
   border-radius: 0;
 }
-#editor::selection { background: #6ea7ef66; color: transparent }
+#editor::selection { background: #6ea7ef66 }
 @media (max-width: 980px) {
   #picker { position: static }
   .dropdown { top: 100%; left: 2.5vw }

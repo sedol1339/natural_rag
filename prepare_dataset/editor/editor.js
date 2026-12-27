@@ -89,7 +89,7 @@ function renderLines(container, lines, unchanged, changeClass) {
     const row = document.createElement("div");
     row.className = unchanged.has(index) ? "line" : "line " + changeClass;
     row.dataset.line = index + 1;
-    const key = text.match(/^(\s*(?:- )?)([\w'"]+:)(?=\s|$)/);
+    const key = container === before && text.match(/^(\s*(?:- )?)([\w'"]+:)(?=\s|$)/);
     if (key) {
       const label = document.createElement("b");
       label.textContent = key[2];
@@ -111,6 +111,8 @@ function render() {
   matches = commonLines(left, right);
   renderLines(before, left, new Set(matches.map(pair => pair[0])), "removed");
   renderLines(after, right, new Set(matches.map(pair => pair[1])), "added");
+  // The textarea scrolls through a final blank line even though it isn't a diff row.
+  after.classList.toggle("trailing-newline", editor.value.endsWith("\n"));
   after.scrollTop = editor.scrollTop;
   before.scrollTop = previousScroll;
   const added = right.length - matches.length;
