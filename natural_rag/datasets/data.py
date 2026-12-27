@@ -60,8 +60,9 @@ class SourceLoc(BaseModel):
     loc: list[tuple[int, int] | str] | None = Field(
         default=None,
         description=(
-            'A list of relevant spans. A relevans span is represented either'
-            ' as start and end positions in characters, or as a start'
+            'A list of relevant spans. A relevant span is represented either'
+            ' as a verbatim quote, as "start <...> end" with single-line'
+            ' literal anchors, as character offsets, as a start'
             ' substring (until end of sentence), or as a heading for a section'
             ' in markdown (should be enclosed here in [brackets]).'
         )

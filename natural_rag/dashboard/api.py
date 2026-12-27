@@ -209,6 +209,20 @@ def _matches(text: str, loc: str | tuple[int, int]) -> Iterator[tuple[int, int]]
         return
     if not loc.strip():
         return
+    if "<...>" in loc:
+        if loc.count("<...>") != 1 or re.search(r"[\r\n]|\\[rn]", loc):
+            return
+        left, sep, right = loc.partition(" <...> ")
+        if not sep or not left.strip() or not right.strip():
+            return
+        # Both anchors are literal. The omitted text may cross line boundaries.
+        # A standalone heading takes precedence over its table-of-contents entry.
+        starts = list(re.finditer("^" + re.escape(left) + "$", text, re.M))
+        for start in starts or re.finditer(re.escape(left), text):
+            end = text.find(right, start.end())
+            if end >= 0:
+                yield start.start(), end + len(right)
+        return
     # Heading references in the benchmarks use <Title> or [Title].
     if (loc[0], loc[-1]) in {("<", ">"), ("[", "]")}:
         title = re.escape(loc[1:-1])

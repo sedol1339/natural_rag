@@ -101,7 +101,7 @@ function renderLines(container, lines, unchanged, changeClass) {
 }
 
 function dirty() {
-  return sample && editor.value !== (sample.saved ? sample.current : sample.proposed);
+  return sample && editor.value !== (sample.saved || sample.converted ? sample.current : sample.proposed);
 }
 
 function render() {
@@ -167,6 +167,7 @@ async function openQuestion(id) {
   error();
   try {
     sample = await api("/api/questions/" + id);
+    byId("path").textContent = sample.path;
     selected = id;
     const q = questions[id];
     q.saved = sample.saved;
@@ -182,7 +183,7 @@ async function openQuestion(id) {
     byId("problem").textContent = sample.problem || "";
     editor.disabled = false;
     scrollSource = editor;
-    editor.value = sample.saved ? sample.current : sample.proposed;
+    editor.value = sample.saved || sample.converted ? sample.current : sample.proposed;
     error(sample.missing.join("\n"));
     editor.scrollTop = before.scrollTop = 0;
     drawList();
@@ -278,3 +279,39 @@ async function init() {
   await openQuestion(questions[id]?.id ?? 0);
 }
 init().catch(e => error(e.message));
+
+byId("preview").onclick = async () => {
+  if (busy || !sample) return;
+  const dialog = byId("fragments");
+  const quotes = byId("quotes");
+  quotes.textContent = "Проверка…";
+  dialog.showModal();
+  byId("preview").disabled = true;
+  try {
+    const rows = await api("/api/preview", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text: editor.value})
+    });
+    quotes.textContent = rows.length ? "" : "Нет фрагментов";
+    for (const row of rows) {
+      const section = document.createElement("details");
+      const title = document.createElement("summary");
+      const lines = row.matches.map(m => m.line).join(", ");
+      title.textContent = row.doc + ".md · стр. " + lines + " — " + row.loc;
+      section.append(title);
+      section.open = row.matches.length > 1;
+      section.classList.toggle("warning", section.open);
+      for (const match of row.matches) {
+        const pre = document.createElement("pre");
+        pre.textContent = match.text;
+        section.append(pre);
+      }
+      quotes.append(section);
+    }
+  } catch (e) {
+    quotes.textContent = e.message;
+  } finally {
+    byId("preview").disabled = false;
+  }
+};

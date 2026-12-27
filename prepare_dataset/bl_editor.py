@@ -11,7 +11,7 @@ from textwrap import indent
 from flask import Flask, abort, jsonify, request
 import yaml
 
-from natural_rag.dashboard.api import document_card
+from natural_rag.dashboard.api import _matches, document_card
 from natural_rag.datasets.data import Question
 from natural_rag.utils import atomic_write, lock_output
 
@@ -82,11 +82,22 @@ def dump_list(items):
     return yaml.safe_dump(items, sort_keys=False, allow_unicode=True, width=88)
 
 
-def validate(text, documents):
+def validate(text, documents, single_line=False):
     parsed = yaml.load(text, Loader=CheckedLoader)
     if not isinstance(parsed, list) or len(parsed) != 1 or not text.startswith("- "):
         raise ValueError("Ожидается один вопрос в виде YAML-списка с префиксом «- ».")
     question = Question.model_validate(parsed[0])
+    if single_line:
+        root = yaml.compose(text, Loader=Loader).value[0]
+        for key, sources in root.value:
+            if key.value != "relevant" or not isinstance(sources, yaml.SequenceNode):
+                continue
+            for source in sources.value:
+                for field, locations in source.value:
+                    if field.value == "loc" and isinstance(locations, yaml.SequenceNode):
+                        for node in locations.value:
+                            if node.start_mark.line != node.end_mark.line:
+                                raise ValueError(f"Запишите loc в одну строку (строка {node.start_mark.line + 1}).")
     if not question.text.strip():
         raise ValueError("Поле text не может быть пустым.")
     for source in question.relevant or []:
@@ -122,15 +133,41 @@ def replace_yaml(path, raw, updated):
             staging.unlink(missing_ok=True)
 
 
-def create_app(data=DATA, results=RESULTS):
+def resolved_locations(question, data, strict=False):
+    """Use the same offsets as the results dashboard, including across paragraphs."""
+    rows = []
+    for source in question.relevant or []:
+        text = (data / "docs" / (source.doc_id + ".md")).read_text()
+        for loc in source.loc or []:
+            if strict and (not isinstance(loc, str) or re.search(r"[\r\n]|\\[rn]", loc)
+                           or ("<...>" not in loc and loc not in text)):
+                raise ValueError(f"{source.doc_id}.md — нужна точная цитата или начало <...> конец в одну строку: {loc!r}")
+            matches = list(_matches(text, loc))
+            if not matches:
+                raise ValueError(f"{source.doc_id}.md — фрагмент не найден: {loc!r}")
+            rows.append(dict(doc=source.doc_id, loc=loc, matches=[
+                dict(line=text.count("\n", 0, a) + 1, text=text[a:b]) for a, b in matches
+            ]))
+    return rows
+
+
+def create_app(data=DATA, results=RESULTS, spans=None):
     app = Flask(__name__, static_folder="editor")
     app.config.update(MAX_CONTENT_LENGTH=1024 * 1024, TRUSTED_HOSTS=["localhost", "127.0.0.1"])
-    path = data / "questions.yaml"
+    path = (spans or data) / "questions.yaml"
+    if spans:
+        originals = blocks((spans / "original.yaml").read_text())
+        proposals = blocks((spans / "astra.yaml").read_text())
+        if len(originals) != len(proposals) or len(proposals) != len(blocks(path.read_text())):
+            raise ValueError("Разное число вопросов в файлах редактора.")
     documents = {doc["id"] for doc in yaml.load((data / "corpus_info.yaml").read_text(), Loader=Loader)}
-    reviews = results / "reviews"
+    reviews = (spans or results) / "reviews"
 
     def read_json(file):
         return json.loads(file.read_bytes()) if file.is_file() else None
+
+    def version(block):
+        return revision("spans:" + block if spans else block)
 
     def review_path(index, block):
         return reviews / f"{index}-{revision(block)}.json"
@@ -146,10 +183,12 @@ def create_app(data=DATA, results=RESULTS):
     @app.get("/api/questions")
     def questions():
         source = path.read_text()
+        review = read_json(spans / "review.json") if spans else None
+        ambiguous = {row["question"] for row in (review or {}).get("astra", [])}
         items = []
         for i, (sample, block) in enumerate(zip(yaml.load(source, Loader=Loader), blocks(source), strict=True)):
             report = read_json(results / "answers" / f"{i}.json")
-            items.append(dict(id=i, text=sample["text"], ready=bool(report),
+            items.append(dict(id=i, text=sample["text"], ready=bool(report), ambiguous=i in ambiguous,
                               problem=bool(report and report["problem"]), saved=review_path(i, block).exists()))
         return jsonify(items)
 
@@ -162,12 +201,26 @@ def create_app(data=DATA, results=RESULTS):
         report = read_json(results / "answers" / f"{index}.json") or {}
         saved = read_json(review_path(index, block))
         original = saved["original"] if saved else block
-        proposed = suggest(original, report.get("edited_relevant"))
-        draft = block if saved else proposed
+        if spans:
+            original, proposed = originals[index], proposals[index]
+        else:
+            proposed = suggest(original, report.get("edited_relevant"))
+        draft = block if saved or spans else proposed
         missing = missing_locations(validate(draft, documents), data)
         return jsonify(original=original, current=block, proposed=proposed, saved=bool(saved),
-                       problem=report.get("problem"), ready=bool(report), revision=revision(block),
+                       path=str(path), converted=bool(spans),
+                       problem=report.get("problem"), ready=bool(report), revision=version(block),
                        missing=missing)
+
+    @app.post("/api/preview")
+    def preview():
+        payload = request.get_json()
+        if not isinstance(payload, dict) or not isinstance(payload.get("text"), str):
+            abort(400)
+        try:
+            return jsonify(resolved_locations(validate(payload["text"], documents, bool(spans)), data, bool(spans)))
+        except (ValueError, yaml.YAMLError, FileNotFoundError) as exc:
+            return jsonify(error=str(exc)), 400
 
     @app.post("/api/questions/<int:index>")
     def save(index):
@@ -178,9 +231,10 @@ def create_app(data=DATA, results=RESULTS):
             abort(400)
         text = payload["text"].replace("\r\n", "\n").rstrip("\n") + "\n"
         try:
-            sample = validate(text, documents)
-            missing = missing_locations(sample, data)
-            if missing:
+            sample = validate(text, documents, bool(spans))
+            if spans:
+                resolved_locations(sample, data, strict=True)
+            elif missing := missing_locations(sample, data):
                 return jsonify(error="\n".join(missing)), 400
             reviews.mkdir(parents=True, exist_ok=True)
             with lock_output(reviews / ".lock"):
@@ -189,7 +243,7 @@ def create_app(data=DATA, results=RESULTS):
                 if index >= len(parts):
                     abort(404)
                 current = parts[index].replace("\r\n", "\n")
-                if payload.get("revision") != revision(current):
+                if payload.get("revision") != version(current):
                     return jsonify(error="Вопрос изменён в другом окне. Обновите страницу."), 409
                 record = read_json(review_path(index, current))
                 original = record["original"] if record else current
@@ -202,9 +256,9 @@ def create_app(data=DATA, results=RESULTS):
                 atomic_write(review_path(index, text), json.dumps(dict(original=original), ensure_ascii=False))
                 if text != current:
                     replace_yaml(path, raw, updated)
-        except (ValueError, yaml.YAMLError) as exc:
+        except (ValueError, yaml.YAMLError, FileNotFoundError) as exc:
             return jsonify(error=str(exc)), 400
-        return jsonify(revision=revision(text), text=sample.text, current=text)
+        return jsonify(revision=version(text), text=sample.text, current=text)
 
     return app
 
@@ -214,6 +268,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8053)
+    parser.add_argument("--spans", type=Path, help="Directory created by prepare_dataset.bl_spans")
     args = parser.parse_args()
     print(f"BL editor: http://127.0.0.1:{args.port}/", flush=True)
-    serve(create_app(), host="127.0.0.1", port=args.port)
+    serve(create_app(spans=args.spans), host="127.0.0.1", port=args.port)

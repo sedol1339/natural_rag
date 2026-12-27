@@ -76,3 +76,45 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(self.client.post(self.url, json=body).status_code, 400)
         body["text"] = body["text"].replace("Missing", "'<Section>'")
         self.assertEqual(self.client.post(self.url, json=body).status_code, 200)
+
+    def test_range_preview_and_converted_save(self):
+        root = self.file.parent
+        spans = root / "spans"
+        spans.mkdir()
+        (spans / "original.yaml").write_text(self.sample)
+        draft = self.sample.replace("Quote", "Quote <...> example")
+        (spans / "astra.yaml").write_text(draft)
+        (spans / "questions.yaml").write_text(draft)
+        client = create_app(root, root, spans).test_client()
+        view = client.get(self.url).get_json()
+        self.assertEqual(view["original"], self.sample)
+        self.assertEqual(view["proposed"], draft)
+        preview = client.post("/api/preview", json={"text": draft}).get_json()
+        self.assertEqual(preview[0]["matches"], [{"line": 2, "text": "Quote** here. Second: example"}])
+        for bad in ["Quote <...> missing", "Quote <...> ", "Quote<...>example",
+                    "Quote <...> here <...> example", "Quote <...>\n      example",
+                    r"Quote\n <...> example", '"Quote\\n <...> example"']:
+            edited = self.sample.replace("Quote", bad)
+            body = {"text": edited, "revision": view["revision"]}
+            self.assertEqual(client.post(self.url, json=body).status_code, 400, bad)
+        edited = draft.replace("Question?", "Edited?")
+        body = {"text": edited, "revision": view["revision"]}
+        self.assertEqual(client.post(self.url, json=body).status_code, 200)
+        self.assertEqual((spans / "questions.yaml").read_text(), edited)
+        self.assertTrue(self.file.read_text().startswith(self.sample))
+        self.assertEqual(client.get(self.url).get_json()["proposed"], draft)
+
+    def test_span_conversion(self):
+        from prepare_dataset.bl_spans import bounds, encode_parts
+        from natural_rag.dashboard.api import _matches
+        doc = "Title\n-----\n\nBody.\n\n### Child\nMore.\n\nNext\n----\nText."
+        span = bounds(doc, 0, 5)
+        self.assertEqual(doc[slice(*span)], doc.split("\n\nNext")[0])
+        self.assertEqual(list(encode_parts(doc, *span)), ["Title <...> More."])
+        self.assertEqual(list(_matches(doc, "Title <...> More.")), [span])
+        self.assertEqual(list(_matches(doc, "More. <...> Title")), [])
+        self.assertEqual(bounds("A 0.5 test. Two.", 0, 3), (0, 11))
+        self.assertEqual(bounds("| A | B |", 2, 3), (0, 9))
+        repeated = "List\n* end\n\nOther\n* end"
+        self.assertEqual(list(encode_parts(repeated, 0, len(repeated))),
+                         ["List <...> * end", "Other <...> * end"])

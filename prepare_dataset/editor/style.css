@@ -177,3 +177,9 @@ details.warning { color: #865015; background: #fff9eb; border-color: #ebd5ac }
   .pane-title { min-height: 40px }
   .panes section + section { border-top: 1px solid var(--border) }
 }
+#fragments { width: min(940px, 94vw); max-height: 85vh; border: 0; border-radius: 12px; color: var(--ink); padding: 0 18px 18px }
+#fragments::backdrop { background: #10233366 }
+#fragments form { position: sticky; top: 0; background: white; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 }
+#quotes details { margin: 6px 0 }
+#quotes summary { display: list-item; overflow-wrap: anywhere }
+#quotes pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: var(--tint); font: 14px/1.5 var(--mono) }

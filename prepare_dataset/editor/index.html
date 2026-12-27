@@ -10,7 +10,7 @@
 <body>
   <header>
     <div class="brand"><span class="logo">BL</span>Редактор вопросов</div>
-    <div class="path">datasets / bl / <strong>questions.yaml</strong></div>
+    <div class="path" id="path">datasets / bl / <strong>questions.yaml</strong></div>
     <div class="actions">
       <span id="status" role="status"></span>
       <button id="save" class="primary" disabled title="Ctrl + S">Сохранить</button>
@@ -23,6 +23,7 @@
         <div class="filters">
           <button data-filter="all" aria-pressed="true">Все <span></span></button>
           <button data-filter="problem">Проблемы <span></span></button>
+          <button data-filter="ambiguous" title="Одинаковые цитаты в нескольких местах документа в версии Astra">Повторы Astra <span></span></button>
           <button data-filter="saved">Сохранено <span></span></button>
         </div>
       </div>
@@ -41,6 +42,7 @@
       </details>
       <div class="toolbar">
         <button id="jump" title="Перейти к первому изменению">К изменениям</button>
+        <button id="preview">Проверить фрагменты</button>
         <span id="stats"></span>
         <label><input id="sync" type="checkbox" checked> Общая прокрутка</label>
       </div>
@@ -61,5 +63,9 @@
       </div>
     </section>
   </main>
+  <dialog id="fragments">
+    <form method="dialog"><strong>Фрагменты новой версии</strong><button>Закрыть</button></form>
+    <div id="quotes"></div>
+  </dialog>
 </body>
 </html>
