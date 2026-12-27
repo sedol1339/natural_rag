@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from runs import bl_analysis as audit
+from prepare_dataset import bl_analysis as audit
 
 
 class BlAnalysisTest(unittest.TestCase):

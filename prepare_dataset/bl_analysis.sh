@@ -3,7 +3,7 @@
 set -euo pipefail
 for arg in "$@"; do
   case "$arg" in
-    --dry-run|-h|--help) exec python -m runs.bl_analysis "$@" ;;
+    --dry-run|-h|--help) exec python -m prepare_dataset.bl_analysis "$@" ;;
   esac
 done
 
@@ -43,4 +43,4 @@ start_sandbox read bash "$index_dir" ,readonly
 serve_models openrouter openai/gpt-6.3-astra 9>&-
 registered=1
 export SANDBOXES=read BL_ANALYSIS_SOCKET="$runtime_dir/read-ipc/agent.sock"
-python -m runs.bl_analysis "$@"
+python -m prepare_dataset.bl_analysis "$@"

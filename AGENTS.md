@@ -17,6 +17,7 @@ Run all commands from the repository root.
 | [`runs/`](runs/) | Experiment launcher, queue dashboard, Bash functions, and result paths |
 | [`tests/`](tests/) | Project tests |
 | `datasets/` | YAML benchmarks with `corpus_info.yaml`, `questions.yaml`, and `docs/` |
+| `prepare_dataset/` | Utilities for preparing and reviewing BL datasets |
 | `notebooks/` | Notebooks for preparing the BL corpus |
 | `legacy/` | Original BL questions before cleanup |
 | `generated/` | Run outputs in explicitly configured directories, ignored by Git |
@@ -583,11 +584,11 @@ questions must point to documents included in the selected snapshot.
 From the repo root with the environment activated, run the relevant command.
 
 ```bash
-runs/bl_analysis.sh --dry-run               # check inputs without Docker or API calls
-runs/bl_analysis.sh --dry-run --question 5  # print the English prompt
-runs/bl_analysis.sh --question 5            # review one question with paid API calls
-runs/bl_analysis.sh --limit-questions 10    # review up to 10 new questions per run
-runs/bl_analysis.sh                         # review all remaining questions with a reference answer
+prepare_dataset/bl_analysis.sh --dry-run               # check inputs without Docker or API calls
+prepare_dataset/bl_analysis.sh --dry-run --question 5  # print the English prompt
+prepare_dataset/bl_analysis.sh --question 5            # review one question with paid API calls
+prepare_dataset/bl_analysis.sh --limit-questions 10    # review up to 10 new questions per run
+prepare_dataset/bl_analysis.sh                         # review all remaining questions with a reference answer
 ```
 
 The script reads `datasets/bl/` and the `answers/` and `evals/<default_judge>/` directories
