@@ -140,24 +140,111 @@ def convert(source):
                     edits.append((a, b, ("\n"+prefix).join(replacements)))
                 else:
                     edits.append((a-len(prefix), b+1, ""))
+    return apply_edits(source, edits), review
+
+
+def apply_edits(source, edits):
     parts = []
     cursor = 0
-    for a, b, value in edits:
+    for a, b, value in sorted(edits):
         parts.extend((source[cursor:a], value))
         cursor = b
     output = "".join(parts) + source[cursor:]
     yaml.load(output, Loader=CheckedLoader)
-    return output, review
+    return output
+
+
+def merge_spans(spans, gap):
+    """Merge half-open character intervals, including nested and transitive matches."""
+    merged = []
+    for a, b in sorted(spans):
+        if merged and a - merged[-1][1] <= gap:
+            merged[-1] = merged[-1][0], max(merged[-1][1], b)
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def encode_merged(text, spans):
+    """Disambiguate repeated table boundaries using one adjacent line if necessary."""
+    wanted = set(spans)
+    for a, b in spans:
+        left = text.rfind("\n", 0, len(text[:a].rstrip())) + 1
+        right = text.find("\n", len(text) - len(text[b:].lstrip()))
+        if right < 0:
+            right = len(text)
+        for start, end in [(a, b), (left, b), (a, right), (left, right)]:
+            loc = encode(text, start, end)
+            if not loc or re.search(r"[\r\n]|\\[rn]", loc):
+                continue
+            hits = set(_matches(text, loc))
+            if (start, end) in hits and hits - {(start, end)} <= wanted:
+                yield loc, (start, end)
+                break
+        else:
+            raise ValueError(f"Cannot encode range {a}..{b} unambiguously")
+
+
+def merge_questions(source, gap):
+    """Rewrite only BL loc lists and remove duplicate source entries for the same page."""
+    edits, review, extensions = [], [], []
+    for index, question in enumerate(yaml.compose(source, Loader=Loader).value):
+        sources = {k.value: v for k, v in question.value}.get("relevant")
+        if not sources:
+            continue
+        grouped = {}
+        for entry in sources.value:
+            fields = {k.value: v for k, v in entry.value}
+            doc = fields["doc_id"].value
+            if "loc" not in fields:
+                continue
+            nodes = fields["loc"].value
+            if doc in grouped:
+                if set(fields) != {"doc_id", "loc"}:
+                    raise ValueError(f"Extra fields in duplicate source {doc}")
+                start = source.rfind("\n", 0, entry.start_mark.index) + 1
+                edits.append((start, nodes[-1].end_mark.index + 1, ""))
+            else:
+                grouped[doc] = (nodes, [])
+            for node in nodes:
+                hits = list(_matches(document(doc), node.value))
+                if not hits:
+                    raise ValueError((index, doc, node.value))
+                grouped[doc][1].extend(hits)
+
+        for doc, (nodes, hits) in grouped.items():
+            text = document(doc)
+            spans = merge_spans(hits, gap)
+            values, actual = {}, []
+            for old, (loc, span) in zip(spans, encode_merged(text, spans), strict=True):
+                if old != span:
+                    extensions.append(dict(question=index, doc=doc, original=old, expanded=span))
+                actual.append(span)
+                values[loc] = list(_matches(text, loc))
+            if merge_spans(actual, gap) != actual:
+                raise ValueError(f"Adjusted boundaries too close: {index}, {doc}")
+            for loc, matches in values.items():
+                if len(matches) > 1:
+                    review.append(dict(question=index, doc=doc, loc=loc,
+                                       lines=[text.count("\n", 0, a) + 1 for a, _ in matches]))
+            a, b = nodes[0].start_mark.index, nodes[-1].end_mark.index
+            prefix = source[source.rfind("\n", 0, a) + 1:a]
+            edits.append((a, b, ("\n" + prefix).join(json.dumps(v, ensure_ascii=False) for v in values)))
+    return apply_edits(source, edits), review, extensions
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    directory = parser.parse_args().output
+    parser.add_argument("--merge-gap", type=int, default=500, help="Maximum gap in characters, -1 disables merging")
+    args = parser.parse_args()
+    directory = args.output
     directory.mkdir(parents=True, exist_ok=True)
-    review = {}
+    review = {"extensions": {}}
     for key, base in [("original", DATA), ("astra", RESULTS)]:
         result, review[key] = convert((base / "questions.yaml").read_text())
+        if args.merge_gap >= 0:
+            result, review[key], review["extensions"][key] = merge_questions(result, args.merge_gap)
         atomic_write(directory / f"{key}.yaml", result)
         print(key, result.count(" <...> "), "ranges,", len(review[key]), "ambiguous")
     atomic_write(directory / "review.json", json.dumps(review, ensure_ascii=False, indent=2))

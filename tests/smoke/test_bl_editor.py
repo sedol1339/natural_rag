@@ -118,3 +118,30 @@ class EditorTest(unittest.TestCase):
         repeated = "List\n* end\n\nOther\n* end"
         self.assertEqual(list(encode_parts(repeated, 0, len(repeated))),
                          ["List <...> * end", "Other <...> * end"])
+
+    def test_merge_gap_inclusive_and_transitive(self):
+        from prepare_dataset.bl_spans import merge_spans
+
+        spans = [(520, 530), (0, 20), (10, 12), (18, 19), (1030, 1040), (1541, 1542)]
+        self.assertEqual(merge_spans(spans, 500), [(0, 1040), (1541, 1542)])
+        self.assertEqual(merge_spans([(5, 6), (0, 5), (5, 7)], 0), [(0, 7)])
+
+    def test_merge_across_duplicate_sources_only_within_question(self):
+        from unittest.mock import patch
+        from prepare_dataset.bl_spans import merge_questions
+
+        original = ("- text: One\n  relevant:\n  - doc_id: Page\n    loc:\n    - Last\n"
+                    "  - doc_id: Page\n    loc:\n    - First\n  - doc_id: Other\n"
+                    "- text: Two\n  relevant:\n  - doc_id: Page\n    loc:\n    - First\n")
+        with patch("prepare_dataset.bl_spans.document", return_value="First\n\nLast"):
+            output, review, extensions = merge_questions(original, 2)
+        first, second = yaml.safe_load(output)
+        self.assertEqual(first["relevant"], [{"doc_id": "Page", "loc": ["First <...> Last"]},
+                                             {"doc_id": "Other"}])
+        self.assertEqual(second["relevant"][0]["loc"], ["First"])
+        self.assertFalse(review or extensions)
+
+    def test_repeated_last_line_does_not_truncate_merged_range(self):
+        from prepare_dataset.bl_spans import encode_merged
+        text = "Title\nEnd\nMiddle\nEnd\nNext row\n"
+        self.assertEqual(list(encode_merged(text, [(0, 20)])), [("Title <...> Next row", (0, 29))])
