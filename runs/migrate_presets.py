@@ -42,8 +42,10 @@ def pipeline_name(legacy):
 
 
 def destination(name):
-    if name in {"oracle", "oracle_JudgeAstra", "oracle_judgeAstra"}:
-        return Path("None", name.replace("_Judge", "_judge").replace("_", " "))
+    if name == "reference_answer":
+        return Path("None", name)
+    if name in {"reference_answer_JudgeAstra", "reference_answer_judgeAstra"}:
+        return Path("None", "reference_answer judgeAstra")
     if name.startswith("nocorpus_"):
         return Path(NOCORPUS[name.removeprefix("nocorpus_")], "nocorpus")
     for prefix, (preset, replacement) in PREFIXES.items():
@@ -56,7 +58,7 @@ def plan(dataset):
     if dataset.is_symlink():
         raise ValueError(f"Expected a local dataset directory: {dataset}")
     configs = {f.stem for f in Path("engines").glob("*/configs/*.sh")}
-    configs.update({"nano graphrag global", "oracle", "oracle judgeAstra"})
+    configs.update({"nano graphrag global", "reference_answer"})
     moves = {}
     edits = {}
     for run in sorted(dataset.iterdir()):

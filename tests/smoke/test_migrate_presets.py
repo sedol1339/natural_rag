@@ -15,7 +15,7 @@ class MigrationTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         (self.root / ".runner-incoming").mkdir()
-        (self.root / "oracle_JudgeAstra").mkdir()
+        (self.root / "reference_answer_JudgeAstra").mkdir()
         index = self.root / "plain/index"
         index.mkdir(parents=True)
         (index / "manifest.json").write_text('{"index_id":"id"}')
@@ -37,7 +37,7 @@ class MigrationTest(unittest.TestCase):
         self.assertTrue(self.run_dir.exists())
         apply(moves, edits)
         self.assertTrue((self.root / ".runner-incoming").is_dir())
-        self.assertTrue((self.root / "None/oracle judgeAstra").is_dir())
+        self.assertTrue((self.root / "None/reference_answer judgeAstra").is_dir())
         run = self.root / "Qwen 4 35B/longcontext pre"
         owner = "Qwen 3.6 35B/plain"
         self.assertEqual(owners(run), [owner])
@@ -48,7 +48,7 @@ class MigrationTest(unittest.TestCase):
             plan(self.root)
 
     def test_collision(self):
-        (self.root / "oracle_judgeAstra").mkdir()
+        (self.root / "reference_answer_judgeAstra").mkdir()
         with self.assertRaises(ValueError):
             plan(self.root)
 

@@ -220,10 +220,10 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   assert.match(find('dialog .engine-log').textContent, /index started/)
   find('dialog button').click()
   await wait(20)
-  window.location.hash = '#/results?config=None%2Foracle%40astra_6_3&question=33'
+  window.location.hash = '#/results?config=None%2Freference_answer%40astra_6_3&question=33'
   for (let i = 0; i < 200 && !find('.rules'); i++) await wait(25)
-  const oracleScore = runs.get('None/oracle@astra_6_3').cells[33].score
-  assert.equal(find('[aria-current=true]').textContent.trim(), oracleScore.actual + '/' + oracleScore.maximum)
+  const referenceAnswerScore = runs.get('None/reference_answer@astra_6_3').cells[33].score
+  assert.equal(find('[aria-current=true]').textContent.trim(), referenceAnswerScore.actual + '/' + referenceAnswerScore.maximum)
   assert.ok(find('.rules tbody tr'))
   find('[data-stage=evaluation]').click()
   for (let i = 0; i < 100 && !find('dialog[open] .steps'); i++) await wait(20)
@@ -235,7 +235,7 @@ test('bl_medium API opens a direct link', { skip: !process.env.DASHBOARD_URL }, 
   find('dialog[open] button').click()
   await wait(10)
   assert.deepEqual(requests.slice(-2), ['evaluation.json', 'evaluation/1.json']
-    .map(file => 'api/runs/None%2Foracle%40astra_6_3/33/' + file))
+    .map(file => 'api/runs/None%2Freference_answer%40astra_6_3/33/' + file))
   window.close()
 })
 
@@ -883,15 +883,15 @@ test('Pareto selects the first allowed group, uses rubric medians and connects o
   const snapshot = { ...data,
     pareto_excluded_groups: ['Excluded'],
     pareto_group_colors: { Dense: '#102d70', Graph: '#16a34a' },
-    config_groups: { Excluded: [config, 'oracle'], Dense: [config, 'slow'], Graph: [config, 'second', 'tie', 'missing', 'unrated'] },
-    runs: [...data.runs, ...['oracle', 'slow', 'tie', 'missing', 'unrated'].map(name =>
+    config_groups: { Excluded: [config, 'reference_answer'], Dense: [config, 'slow'], Graph: [config, 'second', 'tie', 'missing', 'unrated'] },
+    runs: [...data.runs, ...['reference_answer', 'slow', 'tie', 'missing', 'unrated'].map(name =>
       ({ ...run, config: name, mean: name === 'unrated' ? null : name === 'tie' ? 0.8 : 0.5 }))],
   }
   const { window, find, requests } = mount('../static', '#/pareto', file => {
     if (file === 'api/summary.json') return snapshot
     return { runs: {
       [config]: [0, 3000, 90000], second: [2000, 2000], tie: [2000, 2000],
-      slow: [3000, 3000], oracle: [0, 0], missing: [1000, null], unrated: [1000, 1000],
+      slow: [3000, 3000], reference_answer: [0, 0], missing: [1000, null], unrated: [1000, 1000],
     } }
   })
   await wait(20)

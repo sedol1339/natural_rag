@@ -16,7 +16,7 @@ for artifact formats.
    Reload the page to refresh the results.
    Indexing, Quality and Timings group rows by preset in catalog order,
    then by type. The Preset and Type cells span the visible rows in each group.
-   Oracle uses `None`. Older flat archives appear under `Legacy`.
+   `reference_answer` uses `None`. Older flat archives appear under `Legacy`.
    Define groups in the `config_groups` section of [engines/dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
    Group and row order follow the order of the YAML keys and lists.
    Each group lists exact config names. A config can appear in multiple groups.
@@ -29,7 +29,7 @@ for artifact formats.
    `USE_*` flags above the config name and description. Edit `tooltip_labels`
    in `engines/dashboard_metainfo.yaml` to change the headings, role labels
    or judge caption. Reload the page to see the changes.
-   The YAML `descriptions` section can supply a description, for example for `oracle`.
+   The YAML `descriptions` section can supply a description, for example for `reference_answer`.
    *Judged by* appears below the description with the text from `runs[].judge_description`.
    Set `default_judge` to a key from [judge_presets.yaml](../../engines/judge_presets.yaml).
    Set `display_name_short` in the judge preset for table rows and

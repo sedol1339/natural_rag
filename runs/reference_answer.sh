@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run from the repository root: bash runs/oracle.sh None bl_medium
+# Run from the repository root: bash runs/reference_answer.sh None bl_medium
 source runs/common.sh
-MODEL_PRESET=${1:?Specify None for Oracle}
+MODEL_PRESET=${1:?Specify None for reference_answer}
 if [[ $MODEL_PRESET != None ]]; then
-  echo "Oracle requires the None preset" >&2
+  echo "reference_answer requires the None preset" >&2
   exit 1
 fi
 DATASET_NAME=${2:-${DATASET_NAME:-bl_medium}}
 JUDGE_PRESET=${3:-}
-CONFIG_NAME=oracle
+CONFIG_NAME=reference_answer
 unset USE_INDEX REPLACE_INDEX
 OUTPUT_DIR=generated/$DATASET_NAME/$MODEL_PRESET/$CONFIG_NAME
 ANSWERS_DIR=$OUTPUT_DIR/answers
@@ -52,7 +52,7 @@ with lock_output(answers_dir / ".infer.lock"):
         for folder in evals.glob("*"):
             if folder.is_dir() and not folder.is_symlink():
                 (folder / ".done").unlink(missing_ok=True)
-    manifest = {"engine": "oracle", "source": "reference_answers"}
+    manifest = {"engine": "reference_answer", "source": "reference_answers"}
     atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2) + "\n")
     for i, answer in answers.items():
         atomic_write(answers_dir / f"{i}.json", json.dumps({"answer": answer}, ensure_ascii=False) + "\n")

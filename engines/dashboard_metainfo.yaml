@@ -11,10 +11,10 @@ tooltip_labels:
   RERANKER: Reranker
 
 descriptions:
-  oracle: Uses the first non-empty reference answer for each question instead of generating an answer.
+  reference_answer: Uses the first non-empty reference answer for each question instead of generating an answer.
 
 pareto_excluded_groups:
-  - Oracle and custom judge
+  - Reference answer and custom judge
 
 pareto_group_colors:
   Dense/BM25: "#1764cb"
@@ -101,8 +101,8 @@ config_groups:
     - longcontext pre thinking
     - longcontext post thinking
     - nocorpus
-  Oracle and custom judge:
-    - oracle
+  Reference answer and custom judge:
+    - reference_answer
     - dense ND
     - dense ND llms
     - agentB llms ND

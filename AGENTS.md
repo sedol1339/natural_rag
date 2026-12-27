@@ -135,8 +135,8 @@ meaning. For example, compare `nocorpus` with `Sol 6.2` and
 `Astra 6.3`. Both runs have an 8,192-token output limit.
 The 4,096-token limit in `agentB llms` applies to each generation step.
 
-For reference answers use `bash runs/oracle.sh None bl_medium`. The special
-name `None` is reserved for Oracle. The evaluation judge is separate from the
+For reference answers use `bash runs/reference_answer.sh None bl_medium`. The special
+name `None` is reserved for `reference_answer`. The evaluation judge is separate from the
 five pipeline roles.
 
 ## Adding an experiment config

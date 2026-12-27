@@ -52,18 +52,18 @@ class DashboardTest(unittest.TestCase):
         path.write_text("CONFIG_DESCRIPTION='Base description'\n")
         (project / "engines/dashboard_metainfo.yaml").write_text("""default_judge: haiku_5_5
 descriptions:
-  oracle: Reference answer
+  reference_answer: Reference answer
 """)
-        for config in ("oracle", "plain"):
+        for config in ("reference_answer", "plain"):
             self.write_stage(config, "answers", {"answer": "test"})
             self.write_stage(config, "evals/astra_6_3", self.verdict)
-        self.write_stage("oracle", "evals/haiku_5_5", self.verdict)
+        self.write_stage("reference_answer", "evals/haiku_5_5", self.verdict)
         results = scan("small", self.dataset, self.generated)
         with patch("natural_rag.dashboard.api.PROJECT_ROOT", project):
             runs = summary(results)["runs"]
         self.assertEqual({r["config"]: (r["description"], r["judge"]) for r in runs}, {
-            "oracle": ("Reference answer", "Haiku 5.5"),
-            "oracle@astra_6_3": ("Reference answer", "Astra 6.3"),
+            "reference_answer": ("Reference answer", "Haiku 5.5"),
+            "reference_answer@astra_6_3": ("Reference answer", "Astra 6.3"),
             "plain@astra_6_3": ("Base description", "Astra 6.3"),
         })
 
