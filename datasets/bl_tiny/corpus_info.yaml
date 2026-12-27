@@ -1,62 +1,26 @@
-- id: Advancements
-  title: Advancements
-  source_ext: .html
-- id: Anadia Parts
-  title: Anadia Parts
+- id: Amphibious Armor
+  title: Amphibious Armor
   source_ext: .html
 - id: Anadia
   title: Anadia
   source_ext: .html
-- id: Ancient Battle Axe
-  title: Ancient Battle Axe
+- id: Angler Tooth Arrow
+  title: Angler Tooth Arrow
   source_ext: .html
-- id: Ancient Greatsword
-  title: Ancient Greatsword
+- id: Auroras
+  title: Auroras
   source_ext: .html
-- id: Armor of Legends
-  title: Armor of Legends
-  source_ext: .html
-- id: Barrishee
-  title: Barrishee
-  source_ext: .html
-- id: Basic Guide to Survival
-  title: Basic Guide to Survival
-  source_ext: .html
-- id: Block IDs
-  title: Block IDs
-  source_ext: .html
-- id: Blood Sky
-  title: Blood Sky
-  source_ext: .html
-- id: Broken Mud Tiles
-  title: Broken Mud Tiles
-  source_ext: .html
-- id: Carved Rotten Bark
-  title: Carved Rotten Bark
-  source_ext: .html
-- id: Compost Bin
-  title: Compost Bin
-  source_ext: .html
-- id: Compost
-  title: Compost
-  source_ext: .html
-- id: Cooked Anadia Meat
-  title: Cooked Anadia Meat
-  source_ext: .html
-- id: Crab Claw
-  title: Crab Claw
+- id: Crafting
+  title: Crafting
   source_ext: .html
 - id: Cragrock Tower
   title: Cragrock Tower
   source_ext: .html
-- id: Crypt Crawler
-  title: Crypt Crawler
+- id: Dense Fog
+  title: Dense Fog
   source_ext: .html
-- id: Dimensions
-  title: Dimensions
-  source_ext: .html
-- id: Dreadful Peat Mummy
-  title: Dreadful Peat Mummy
+- id: Dungeon Door Code
+  title: Dungeon Door Code
   source_ext: .html
 - id: Dungeon Door
   title: Dungeon Door
@@ -67,65 +31,23 @@
 - id: Fishing
   title: Fishing
   source_ext: .html
-- id: Gecko Cage
-  title: Gecko Cage
+- id: Greebling Coracle
+  title: Greebling Coracle
   source_ext: .html
-- id: Glowing Smooth Cragrock
-  title: Glowing Smooth Cragrock
-  source_ext: .html
-- id: Grinding
-  title: Grinding
-  source_ext: .html
-- id: Ground Items
-  title: Ground Items
-  source_ext: .html
-- id: Item IDs
-  title: Item IDs
+- id: Items
+  title: Items
   source_ext: .html
 - id: Loot Tables
   title: Loot Tables
   source_ext: .html
-- id: Lore
-  title: Lore
-  source_ext: .html
 - id: Mirages
   title: Mirages
   source_ext: .html
-- id: Mire Coral
-  title: Mire Coral
+- id: Poison Gland
+  title: Poison Gland
   source_ext: .html
-- id: Mobs
-  title: Mobs
-  source_ext: .html
-- id: Monster Spawner
-  title: Monster Spawner
-  source_ext: .html
-- id: Mortar
-  title: Mortar
-  source_ext: .html
-- id: Moss Bed
-  title: Moss Bed
-  source_ext: .html
-- id: Plant Items
-  title: Plant Items
-  source_ext: .html
-- id: Prime Wight
-  title: Prime Wight
-  source_ext: .html
-- id: Primordial Malevolence
-  title: Primordial Malevolence
-  source_ext: .html
-- id: Raw Anadia Meat
-  title: Raw Anadia Meat
-  source_ext: .html
-- id: Reed Rope
-  title: Reed Rope
-  source_ext: .html
-- id: Release 3.3.1
-  title: Release 3.3.1
-  source_ext: .html
-- id: Release 3.3.6
-  title: Release 3.3.6
+- id: Poisoned Angler Tooth Arrow
+  title: Poisoned Angler Tooth Arrow
   source_ext: .html
 - id: Release 3.4.10
   title: Release 3.4.10
@@ -136,29 +58,17 @@
 - id: Release 3.4.7
   title: Release 3.4.7
   source_ext: .html
+- id: Release 3.5.5
+  title: Release 3.5.5
+  source_ext: .html
 - id: Release 3.8.1
   title: Release 3.8.1
-  source_ext: .html
-- id: Rift
-  title: Rift
-  source_ext: .html
-- id: Ring of Gathering
-  title: Ring of Gathering
   source_ext: .html
 - id: Ring of Power
   title: Ring of Power
   source_ext: .html
-- id: Root Sprite
-  title: Root Sprite
-  source_ext: .html
-- id: Ruins
-  title: Ruins
-  source_ext: .html
-- id: Sickle
-  title: Sickle
-  source_ext: .html
-- id: Sludge Jet Turret
-  title: Sludge Jet Turret
+- id: Simulacra
+  title: Simulacra
   source_ext: .html
 - id: Sludge Menace
   title: Sludge Menace
@@ -166,33 +76,12 @@
 - id: Sludgeon
   title: Sludgeon
   source_ext: .html
-- id: Smoked Anadia Meat
-  title: Smoked Anadia Meat
-  source_ext: .html
-- id: Smoking
-  title: Smoking
-  source_ext: .html
 - id: Spirit Tree
   title: Spirit Tree
-  source_ext: .html
-- id: Sword of Legends
-  title: Sword of Legends
-  source_ext: .html
-- id: Syrmorite Shears
-  title: Syrmorite Shears
-  source_ext: .html
-- id: The Betweenlands
-  title: The Betweenlands
-  source_ext: .html
-- id: The Prime Wight's Domain
-  title: The Prime Wight's Domain
   source_ext: .html
 - id: Trimming Table
   title: Trimming Table
   source_ext: .html
-- id: Weedwood Fishing Rod
-  title: Weedwood Fishing Rod
-  source_ext: .html
-- id: Wight Fortress
-  title: Wight Fortress
+- id: Wisp
+  title: Wisp
   source_ext: .html

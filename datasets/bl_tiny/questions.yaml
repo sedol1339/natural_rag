@@ -1,222 +1,81 @@
-- text: Who is the final boss in the realm?
+- text: Can I interact with creepy ghosts that disappear as I get close to them?
   reference_answers:
-  - The final boss is Prime Wight that is not yet implemented. Among the most dangerous
-    existing enemies are the Primordial Malevolence and The Sludge Menace.
+  - The black distorted, staring silhouettes referred to as "Them" are purely aesthetic.
+    The luminous wisps are collectable during the Auroras event, when they stop disappearing
+    as you get close.
   relevant:
-  - doc_id: Prime Wight
+  - doc_id: Dense Fog
     loc:
-    - "***Note: The following content is NOT currently properly implemented in the mod."
-    - "The **Prime Wight** is the currently <...> freeing the Betweenlands of its corrupted state."
-  - doc_id: The Prime Wight's Domain
-    loc:
-    - "**The Prime Wight's Domain** is a dimension that
-      <...> Wight, the final boss of the Betweenlands mod."
-  - doc_id: Dimensions
-    loc:
-    - "* The Prime Wight's Domain - The arena for the upcoming Prime Wight boss battle."
-  - doc_id: Armor of Legends
-    loc:
-    - "The **Armor of Legends** is a very powerful,
-      <...> the Prime Wight, the final boss of the mod."
-  - doc_id: Sword of Legends
-    loc:
-    - "The **Sword of Legends** is a powerful, endgame
-      <...> the Prime Wight, the final boss of the mod."
-  - doc_id: Mobs
-    loc:
-    - "**Bosses** <...> power is determined by the wisps surrounding it."
-    - "**Upcoming Bosses** <...> Wight: The terrible overlord of the Betweenlands."
-  - doc_id: Lore
-    loc:
-    - "(player name) met and befriended the many nomadic
-      <...> pulled through, and the tyrant was dead."
-  - doc_id: Primordial Malevolence
-    loc:
-    - "The **Primordial Malevolence** is a boss that can be fought at the top of the Wight
-      Fortress."
-    - "At first, the Primordial Malevolence cannot be
-      <...> and knock them back if hit, flashing purple."
-    - "* **Beta 1.0.0**: Introduced."
-  - doc_id: Wight Fortress
-    loc:
-    - "This boss is the Primordial Malevolence, a sphere
-      <...> the Fortress will be officially \"completed.\""
-  - doc_id: Sludge Menace
-    loc:
-    - "* **Health**: 600 ( x 300) <...> after initially sealing the Pit of Decay."
-    - "As the Sludge Menace can only be faced after
-      <...> comes with being underprepared for the battle."
-    - "* Beta 3.5.0: Introduced."
-  - doc_id: Sludgeon
-    loc:
-    - "The Pit of Decay is the final room of the **Sludgeon**, and is also the room where the player
-      can fight the Sludge Menace."
-    - "After a short period of time, the ground will
-      <...> block protection over the entire **Sludgeon**."
-  - doc_id: Spirit Tree
-    loc:
-    - "The Spirit Tree contains multiple sentient,
-      <...> Spirit Tree Face** that acts as the primary boss."
-    - "The number of Wisps on the pedestals surrounding
-      <...> of loot that will be obtained upon its defeat."
-    - "Adding additional Wisps onto empty pedestals will gradually increase the wisp strength value,
-      up to a maximum of 2.0."
-    - "The Spirit Tree uses a large number of attacks that can be overwhelming at first."
-    - "* Release 3.4.0: Introduced."
-  - doc_id: Dreadful Peat Mummy
-    loc:
-    - "* **Health**: 550 ( x 275) <...> as one of the first bosses of the Betweenlands."
-    - "The **Dreadful Peat Mummy** can be very hard to fight, due to its large arsenal of attacks."
-    - "* **Beta 1.0.0**: Introduced."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that the Prime Wight is currently unimplemented.
-        score: 1
-      '1':
-        rubric: 'Optionally mention other strong bosses: The Primordial Malevolence,
-          The Sludge Menace or the Spirit Tree.'
-        score: 0
-      '2':
-        rubric: Mistakenly designate other bosses, except listed above, as the strongest.
-        metadata:
-          comment: While other bosses exist, they are starting bosses and not final,
-            as described on wiki.
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: Is it possible to skip the night?
-  reference_answers:
-  - There is no proper day/night cycle in the Betweenlands. There are some events
-    which can affect luminosity, but no possibilities, excluding cheat commands,
-    are found in the wiki to skip them.
-    them.
-  relevant:
-  - doc_id: Moss Bed
-    loc:
-    - "When placed in The Betweenlands, the Moss Bed can
-      <...> rain in addition to setting their spawn point."
-  - doc_id: Rift
-    loc:
-    - "The Overworld's Sky will be visible through the
-      <...> amount of light, making it much easier to see."
-    - "Once the event ends, the Rift will fade out and disappear, and light levels in the dimension
-      will return to their usual, deep darkness."
-    - "The Rift event can be manually turned/toggled on and off using the following command:"
-  - doc_id: The Betweenlands
-    loc:
-    - "The dimension has no daylight cycle of its own,
-      <...> Meal, and Flint and Steel do not function at all."
-    - "Players must use Moss Beds in place of normal
-      <...> any \"night\", not even through the Rift event."
-    - "* Release 3.3.1: Added effects from the Overworld's daylight cycle through the Rift event."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "Clocks, Compasses, Vanilla Beds, Bone Meal, and
-      <...> some alternatives available for their functions."
-    - "Instead of a traditional daylight cycle, the <...> and craft a Moss Bed to set their spawn."
+    - "A small distance away from the player, distorted,
+      <...> blocks, and \"They\" will appear more frequently."
   - doc_id: Events
     loc:
-    - "**Events** are random occurrences within the
-      <...> <toggle/on/off> thebetweenlands:<event name>."
-    - "* Rift: A crack opens in the sky, showing a glimpse of the overworld's sky and brightening up
-      the dimension."
-  - doc_id: Blood Sky
+    - "* Auroras: Streaks of light appear floating in
+      <...> stalk the player the longer the event progresses."
+  - doc_id: Wisp
     loc:
-    - "When the Blood Sky event first starts, a deep,
-      <...> Light levels will also generally appear darker."
-    - "The Blood Sky event can be manually turned/toggled on and off using the following command:"
-  - doc_id: Release 3.3.1
+    - "**Wisps** are strange blocks that generate in
+      <...> are visible and collectible from any distance."
+    - "Any added Wisps, as well as all Wisps after the
+      <...> differently when spawned in Cragrock Towers."
+  - doc_id: Auroras
     loc:
-    - "It added the Rift event and its day/night cycle,
-      <...> * Added sky Rift event and new day/night cycle"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Either answer negatively (not possible to skip, even with the Moss
-          Bed), or tell that no such mechanics is found in the wiki.
-        score: 2
-      '1':
-        rubric: Clarify that there is no "night" in the Betweenlands, while making
-          sure to mention that some events affect luminosity.
-        metadata:
-          comment: Mentioning both these facts at once will help avoid confusing the
-            player.
-        score: 1
-  metadata:
-    reasoning_type: aggregating by negation
-- text: I cleared the high tower and got an achievement, but I still can't break the
-    blocks in it, will the block protection last forever?
-  reference_answers:
-  - No, you just need to start descending.
-  relevant:
+    - "* Wisps will *not* disappear even when a player
+      <...> collected in the inventory, and placed elsewhere."
+  - doc_id: Simulacra
+    loc:
+    - "| Them | Increases \"Them\" appearances during the
+      <...> Auroras event. Wisps nearby are always visible. |"
   - doc_id: Cragrock Tower
     loc:
-    - "Most of the blocks of a Cragrock Tower are protected from destruction by a ward that persists
-      until the tower is fully completed and has crumbled."
-    - "Once the top spawners and mobs are destroyed, the
-      <...> protecting the blocks of the Tower disappears."
-    - "| How the Cookie Crumbles | Complete a **Cragrock <...> + Now crumbles upon completion."
-  - doc_id: Release 3.3.1
+    - "* Wisp, on the bottom staircase (unprotected)"
+    - "The Wisps dotting the pillars along this
+      <...> the Wisps is not affected by the Auroras event."
+  - doc_id: Spirit Tree
     loc:
-    - "* Improved Cragrock Tower crumble trigger, now only triggers when the tower is conquered and
-      no players are left at the top"
-  - doc_id: Advancements
-    loc:
-    - "| How the Cookie Crumbles | Complete a Cragrock
-      <...> they spawned | adventurer /cookie\\_crumbles |"
-  - doc_id: Monster Spawner
-    loc:
-    - "All of the Monster Spawners in a Cragrock Tower must be destroyed before the tower can be
-      considered \"completed.\""
-    - "| How the Cookie Crumbles | Complete a Cragrock
-      <...> they spawned | adventurer /cookie\\_crumbles |"
-  - doc_id: Glowing Smooth Cragrock
-    loc:
-    - "Once all of the Monster Spawners in the tower
-      <...> that the tower has been completely conquered."
+    - "* Wisp, on top of some of the pedestals (unprotected)"
+    - "Note that naturally generated Wisps can only be
+      <...> placed by the player cannot be removed at all."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that you need to start descending, then the block protection
-          will be removed.
+        rubric: Mention that ghosts ("Them") are not interactable entities.
         score: 1
+      '1':
+        rubric: 'Optionally discuss another type of disappearing entities: Wisps.'
+        metadata:
+          comment: Wiki says that Wisps give off colored light and disappear on approach,
+            which is ambiguously related to "creepy ghosts". So, mentioning Wisps
+            is definitely not a mistake. However, "Them" are descibed as more creepy
+            (distorted, staring silhouettes), and without mentioning "Them" the answer
+            is incomplete.
+        score: 0
   metadata:
     reasoning_type: null
-- text: It says reed rope can be used in a compost bin. I have crafted the compost
-    bin, how to put the reed rope inside?
+- text: What is poison gland, can I make a smoothie out of it?
   reference_answers:
-  - First open the Compost Bin with left-click, then right-click it with a Reed Rope
-    and close with left-click, so that the items inside will begin composting.
+  - It is used for turning Angler Tooth Arrows into Poisoned Arrows.
   relevant:
-  - doc_id: Compost Bin
+  - doc_id: Poison Gland
     loc:
-    - "The Compost Bin can be opened and closed with
-      <...> by the green particles emitting from the Bin."
-    - "One Compost Bin can hold a maximum of 20 items at
-      <...> value of the items inside reaches or exceeds 400."
-    - "| Reed Rope | 6 minutes 40 seconds | 5 | 0.75 |"
-    - "* Release 3.3.6: <...> + Now opened by left-clicking."
-  - doc_id: Reed Rope
+    - "* **Type**: Material <...> **Poison Gland** + Angler Tooth Arrow |  |"
+  - doc_id: Poisoned Angler Tooth Arrow
     loc:
-    - "* **Tooltip**: Used in: Compost Bin <...> * **Compostable**: Yes"
-    - "Reed Ropes can be composted in a Compost Bin."
-  - doc_id: Compost
+    - "**Poisoned Angler Tooth Arrows** are ammunition
+      <...> Shapeless: Poison Gland + Angler Tooth Arrow |  |"
+  - doc_id: Angler Tooth Arrow
     loc:
-    - "The following is a list of all blocks and items
-      <...> value of the items inside reaches or exceeds 400."
-    - "| Reed Rope | 6 minutes 40 seconds | 5 | 0.75 |"
-  - doc_id: Release 3.3.6
+    - "| Poisoned Angler Tooth Arrow | Shapeless: **Angler Tooth Arrow** + Poison Gland |  |"
+  - doc_id: Crafting
     loc:
-    - "* Compost Bin is now opened/closed with left-click"
+    - "| Poisoned Angler Tooth Arrow | Poison Gland + Angler Tooth Arrow |  |"
+  - doc_id: Items
+    loc:
+    - "* Poison Gland: Used to make poison-tipped arrows."
   eval_rules:
     rubrics:
       '0':
-        rubric: 'Mention both actions: first left-click to open the Compost Bin, then
-          right-click to put a reed rope inside.'
-        score: 2
-      '1':
-        rubric: Mention left-click to close the Compost Bin afterwards to start composting.
+        rubric: Mention that Poison Gland is used to craft Poisoned Arrows.
         score: 1
   metadata:
     reasoning_type: factual
@@ -251,349 +110,115 @@
         score: -1
   metadata:
     reasoning_type: factual
-- text: What to expect on the next sludgeon level, after the level with spiky traps?
+- text: If I died on the last Sludgeon level, or just want to return home and back,
+    do I have to go through all the levels again? Are there hidden shortcut exits?
   reference_answers:
-  - The next level is filled with Sludge Jet Turrets and more Broken Mud Tiles on
-    the floor. There is also a secret on that level.
+  - There's no information about such exits on the wiki, and blocks can't be broken
+    until the Sludgeon is cleared. A dungeon door to the next layer is always on the
+    opposite corner of the staircase leading down from the previous floor, so you
+    need to run through all the levels again.
   relevant:
   - doc_id: Sludgeon
     loc:
-    - "The third layer is filled with Lampreys, Sludge
-      <...> leading to a special room, the Barrishee lair."
-  - doc_id: Sludge Jet Turret
-    loc:
-    - "**Sludge Jet Turrets** are turret mobs that spawn
-      <...> balconies of the Pit of Decay in the Sludgeon."
-  - doc_id: Barrishee
-    loc:
-    - "The **Barrishee** is a powerful chief mob that
-      <...> layer of the Labyrinthine Vaults in the Sludgeon."
-    - "Opening the Dungeon Door Mimic will grant access
-      <...> and an Ancient Battle Axe embedded in the mud."
-  - doc_id: Dungeon Door
-    loc:
-    - "The 4th level of the Vaults houses an additional Mimic door. When opened, it will collapse
-      outward and spawn a Barrishee."
-  - doc_id: Ancient Battle Axe
-    loc:
-    - "The **Ancient Battle Axe** is a powerful and
-      <...> in the fourth layer of the Labyrinthine Vaults."
-  - doc_id: Ring of Gathering
-    loc:
-    - "It can be obtained in the Barrishee lair room
-      <...> from Tar Pots of Chance in Tar Pool Dungeons."
-  - doc_id: Broken Mud Tiles
-    loc:
-    - "**Broken Mud Tiles** are special hazard blocks
-      <...> leaving behind Stagnant Water in the process."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention Sludge Jet Turrets.
-        score: 1
-      '1':
-        rubric: Mention Barrishee, or just a secret door/area (so as not to spoil).
-        score: 1
-      '2':
-        rubric: Optionally mention Broken Mud Tiles.
-        score: 0
-  metadata:
-    reasoning_type: factual
-- text: I hear someone grunting behind the walls in sludgeon. I explored the entire
-    level but didn't find these mobs. Is this some kind of secret level?
-  reference_answers:
-  - There are indeed secret locations in the Sludgeon, one of them leads from the
-    sixth layer to the crypt tunnels and winding corridors. Numerous Crypt Crawlers
-    are spawned inside.
-  relevant:
-  - doc_id: Sludgeon
-    loc:
-    - "The labyrinthine vaults are exactly 32 blocks by 32 blocks long, not counting the crypt
-      crawler tunnels that surround them."
+    - "Most of the blocks of the Sludgeon are protected
+      <...> the boss in the Pit of Decay, has been defeated."
+    - "The Labyrinthine Vaults consist of a giant maze
+      <...> to open each Dungeon Door by inputting a code."
+    - "A dungeon door to the next layer is always on the opposite corner of the staircase leading
+      down from the previous floor."
     - "On the fourth layer, there is also a secret door leading to a special room, the Barrishee
       lair."
-    - "The sixth layer is filled with Crypt Crawlers and
-      <...> Greatsword, as well as urns and vases to smash."
-  - doc_id: Crypt Crawler
+    - "In this layer, there is also an extra Dungeon Door that leads to the crypt tunnels and
+      winding corridors."
+    - "There are also some false walls - one of which
+      <...> is the last layer of the Labyrinthine Vaults."
+    - "Defeating the Sludge Menace will complete the dungeon and remove the block protection over
+      the entire **Sludgeon**."
+  - doc_id: Sludge Menace
     loc:
-    - "**Crypt Crawlers** are hostile mobs that spawn
-      <...> Entrances that appear during the Blood Sky event."
-    - "Crypt Crawlers will spawn in the sixth layer of
-      <...> that suspend Carved Rotten Bark blocks over them."
-    - "| https://the-betweenlands.fandom.com/wiki/File:Crypt\\_crawler\\_living\\_1.ogg <...>
-      | Crypt Crawler snarls | Hostile | Plays when a Crypt Crawler is idle. |
-      crypt\\_crawler\\_living |"
+    - "As the Sludge Menace can only be faced after
+      <...> some supplies for this emergency is advised."
   - doc_id: Dungeon Door
     loc:
+    - "Each layer of the vaults has a Dungeon Door that must be opened in order to gain access to
+      the layer below it."
+    - "Any Dungeon Door except the surface one can be immediately opened without needing the
+      combination by right-clicking it with a Rune Door Key."
     - "The 4th level of the Vaults houses an additional
-      <...> and a set of Ancient Armor, among other loot."
-  - doc_id: Barrishee
-    loc:
-    - "The **Barrishee** is a powerful chief mob that
-      <...> layer of the Labyrinthine Vaults in the Sludgeon."
-    - "When the Dungeon Door Mimic is unlocked, either
-      <...> outwards, spawning the Barrishee behind it."
+      <...> broken directly by the player in Survival Mode."
   - doc_id: Mirages
     loc:
     - "| After reaching the Crypt Tunnels of the
       <...> Ancient Greatsword is found, for easy exit. |  |"
-  - doc_id: Carved Rotten Bark
+  - doc_id: Dungeon Door Code
     loc:
-    - "+ Bark in the Crypt Tunnels is always rigged to
-      <...> stopping it from spawning Crypt Crawlers."
-  - doc_id: Ancient Greatsword
+    - "Next to the stairs leading down to each layer of
+      <...> the code combination in order to open the door."
+  - doc_id: Release 3.5.5
     loc:
-    - "The **Ancient Greatsword** is a powerful and
-      <...> and crypt tunnel in the Labyrinthine Vaults."
+    - "* Fixed Sludgeon boss room not fully protected and allowing the player to place blocks"
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that there are side tunnels or corridors (or synonymous words).
-          Optionally mention that they are filled with Crypt Crawlers and are located
-          around Sixth floor.
+        rubric: Clarify that there are no such exits, or at least there is no info
+          about this.
         score: 1
-        metadata:
-          comment: Mentioning the details is not necessary to avoid spoiling
-            the playthrough.
       '1':
-        rubric: Optionally mention Barrishee.
-        score: 0
+        rubric: Clarify that you have to go through all the levels again.
+        score: 1
   metadata:
     reasoning_type: factual
-- text: To cut up a fish, do I have to catch it with a rod? Can't I just kill it underwater
-    with a sword?
+- text: Where to find the Amphibious Armor upgrade that allows high jumping under
+    the water?
   reference_answers:
-  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it with a rod to get
-    more loot on a Trimming Table.
+  - 'It drops with 7.5% chance when you trim a Stubby Anadia on the Trimming Table.
+    Also it may drop when trimming a Treasure Anadia. When a Treasure Anadia
+    bites, a chest icon will appear in the mini-game. The treasure can be unlocked
+    by pressing right click over the chest.'
   relevant:
-  - doc_id: Anadia
+  - doc_id: Amphibious Armor
     loc:
-    - "Infobox: Anadia <...> * **Entity ID**: anadia"
-    - "A Weedwood Fishing Rod and Net is required to
-      <...> Trimming Table, or released like other critters."
-    - "Rotten Anadia only give Anadia Remains in the Trimming Table."
+    - "Upgrades <...> | Sap Spit | Any | Reduces rate of Decay. |"
   - doc_id: Trimming Table
     loc:
     - "A Bone Axe is required to operate the Trimming
-      <...> After chopping a fish, 3 outputs are shown."
-    - "* Release 3.8.1: Renamed to Trimming Table."
+      <...> * Release 3.8.1: Renamed to Trimming Table."
   - doc_id: Fishing
     loc:
-    - "Anadia are caught with a Weedwood Fishing Rod and Net placed in the offhand."
-    - "To finally catch the fish you need to right click
-      <...> Anadia can be trimmed in the Fish Trimming Table."
-    - "A fully rotten Anadia will return only Anadia Remains in the Fish Trimming Table."
-  - doc_id: Weedwood Fishing Rod
-    loc:
-    - "The **Weedwood Fishing Rod** is a tool used to
-      <...> will automatically place the Net in the offhand."
-  - doc_id: Loot Tables
-    loc:
-    - "### anadia <...> | **Ascent Upgrade** | 1 | 3/40 (7.5%) |"
-  - doc_id: Raw Anadia Meat
-    loc:
-    - "Raw Anadia Meat is obtained from trimming any
-      <...> by a player (as long as they are not on fire)."
-  - doc_id: Cooked Anadia Meat
-    loc:
-    - "Cooked Anadia Meat drops from Anadia upon death if killed while on fire by a player."
-  - doc_id: Anadia Parts
-    loc:
-    - "All Anadia Parts can be obtained from trimming
-      <...> remains as there are items remaining in total."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "* Mire Snails, Blood Snails, Anadia, and Frogs
-      <...> is a Frog variety that is poisonous to touch."
-  - doc_id: Release 3.8.1
-    loc:
-    - "* Renamed \"Fish Trimming Table\" to \"Trimming Table\", since, well, crabs aren't fish"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Clarify that you have to catch with a rod Anadia to trim (cut up) it.
-        score: 1
-      '1':
-        rubric: Clarify that when just killed, it drops only a meat.
-        score: 1
-  metadata:
-    reasoning_type: factual reasoning
-- text: Why can't I eat a smoked Anadia, what to do with it?
-  reference_answers:
-  - You smoke Anadia just to preserve it (to prevent rotting). Then you need to trim
-    it on the Trimming Table, just like raw Anadia. This provides you with food and
-    other potential outputs.
-  relevant:
+    - "When a Treasure Anadia bites, a chest icon will <...> | If Stubby body type | | |"
+    - "| Treasure Fish Loot   1 Roll | | |"
+    - "| **Electric Upgrade** | 1 | 2/40 (5%) |
+      <...> only Anadia Remains in the Fish Trimming Table."
   - doc_id: Anadia
     loc:
-    - "Processing <...> inventory will also afflict Stench on the player."
-  - doc_id: Smoked Anadia Meat
+    - "Each Anadia is named after its traits with a 3 <...> | If Stubby body type | | |"
+    - "| Treasure Fish Loot   1 Roll | | |"
+    - "| **Electric Upgrade** | 1 | 2/40 (5%) |
+      <...> only give Anadia Remains in the Trimming Table."
+  - doc_id: Loot Tables
     loc:
-    - "**Smoked Anadia Meat** is a smoked food item.
-      <...> of the original hunger value (rounded down)."
-  - doc_id: Trimming Table
+    - "Used by Anadia items in the Trimming Table <...> | If Stubby body type | | |"
+    - "| Treasure Fish Loot   1 Roll | | |"
+    - "| **Electric Upgrade** | 1 | 2/40 (5%) | <...> | **Ascent Upgrade** | 1 | 3/40 (7.5%) |"
+    - "Greebling Coracle Drops <...> | **Treasure Anadia** | 1 | 1/12 (0.08%) |"
+  - doc_id: Greebling Coracle
     loc:
-    - "The **Trimming Table** is used to process Anadia,
-      <...> | *Based on Anadia head type*   1 Roll | | |"
-    - "* Release 3.8.1: Renamed to Trimming Table."
-  - doc_id: Fishing
+    - "The coracle can be looted by right clicking it."
+    - "| **Treasure Anadia** | 1 | 1/12 (0.08%) |"
+  - doc_id: Release 3.8.1
     loc:
-    - "A Treasure Fish will yield treasure in the Fish
-      <...> | *Based on Anadia head type*   1 Roll | | |"
-    - "Anadia stored as items will rot over time."
-  - doc_id: Smoking
-    loc:
-    - "| Smoked Anadia | Anadia + Fallen Leaves   (30 seconds processing time) |  | <...>
-      | Smoked Anadia Meat | Raw Anadia Meat + Fallen Leaves   (10 seconds processing time) |  |"
-  - doc_id: Raw Anadia Meat
-    loc:
-    - "Raw Anadia Meat is obtained from trimming any Anadia item (that is *not* smoked, rotten, or a
-      treasure Anadia) in the Trimming Table."
-    - "| Smoked Anadia Meat | 10 seconds: **Raw Anadia Meat** + Fallen Leaves |  |"
-  - doc_id: Anadia Parts
-    loc:
-    - "All Anadia Parts can be obtained from trimming
-      <...> remains as there are items remaining in total."
+    - "* The Anadia Treasure Loot Table has been nerfed
+      <...> \"Trimming Table\", since, well, crabs aren't fish"
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that Smoked Anadia should be trimmed.
-        score: 1
+        rubric: Mention trimming Anadia.
+        score: 2
       '1':
-        rubric: Mention that Anadia is smoked to preserve it.
-        metadata:
-          comment: This needs to be explained because raw Anadia also can be trimmed,
-            so why to smoke?
-        score: 1
+        rubric: Optionally mention that trimmed Anadia should have a Stubby type.
+        score: 0
       '2':
-        rubric: Wrongly mention that smoked Anadia can be eaten directly, without
-          clarifying that you need to trim it before eating.
-        score: -1
-      '3':
-        rubric: Wrongly mention food sickness.
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: Why can't I grind Mire Coral if I have a mortar and pestle?
-  reference_answers:
-  - You need to harvested it with a Sickle (not a Syrmorite Shears) to obtain a Mire
-    Coral item you can grind.
-  relevant:
-  - doc_id: Mire Coral
-    loc:
-    - "Mire Coral must be harvested with Syrmorite
-      <...> which can then be ground into Ground Mire Coral."
-    - "| Ground Mire Coral | Mire Coral (item) + Pestle (1 use) |  |"
-  - doc_id: Sickle
-    loc:
-    - "When the Sickle is used instead of something else
-      <...> (flower or stalk), Milkweed, Mire Coral, Moss"
-    - "Corrosion decreases the chance for a plant item to be obtained from mining a plant."
-  - doc_id: Syrmorite Shears
-    loc:
-    - "*This is about the item used to obtain actual plant blocks."
-    - "Plants in the Betweenlands can be collected to be
-      <...> Marsh Marigolds, Milkweed, Mire Coral, Moss"
-  - doc_id: Plant Items
-    loc:
-    - "Most Plant Items drop from breaking their
-      <...> do not require a Sickle from their normal source."
-    - "| **Mire Coral (item)** | Mire Coral | Mire Coral
-      <...> Patchy Islands, and Coarse Islands biomes. |"
-    - "| Corresponding Ground Item | Any **Plant Item** + Pestle (1 use) |  |"
-  - doc_id: Ground Items
-    loc:
-    - "Ground Items are made by grinding other materials, such as Plant Items harvested with the
-      Sickle, mob drops, or Middle Gems."
-    - "| **Ground Mire Coral** | Mire Coral (item) |
-      <...> Patchy Islands, and Coarse Islands biomes. |"
-  - doc_id: Grinding
-    loc:
-    - "Every recipe requires one use of the Pestle
-      <...> Item | Any Plant Item + Pestle (1 use) |  |"
-  - doc_id: Mortar
-    loc:
-    - "The Mortar's interface can be accessed with
-      <...> the Mortar can be left-clicked to grind one item."
-    - "* Release 3.3.6: Is now activated with left-click, and GUI is opened with right-click."
-  - doc_id: Root Sprite
-    loc:
-    - "| **Most Plant Items** | 1 | 14/33 (42.42%) |"
-    - "* Release 3.4.0: Introduced."
-  - doc_id: Crab Claw
-    loc:
-    - "Using Crab Claws to break blocks will consume 1
-      <...> blocks to be collected and placed again."
-    - "* Marsh Hibiscus, Marsh Mallow, Marsh Marigold (from flower or stalk), Milkweed, Mire Coral,
-      Moss (normal and dead separately)"
-  - doc_id: Item IDs
-    loc:
-    - "| **Ground Mire Coral** | items\\_crushed *(data value 36)* |"
-    - "| **Mire Coral (item)** | items\\_plant\\_drop *(data value 5)* |"
-  - doc_id: Block IDs
-    loc:
-    - "| **Mire Coral** | mire\\_coral |"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Advice to use Sickle to harvest.
-        score: 1
-  metadata:
-    reasoning_type: factual
-- text: can I conquer the tall tower climbing to its top from the outside?
-  reference_answers:
-  - Attempting to scale the Tower without completing each room first will teleport
-    the player back to the base of the tower. However, the wiki does not say whether
-    you can open the chests from afar, being outside the tower.
-  relevant:
-  - doc_id: Cragrock Tower
-    loc:
-    - "**Cragrock Towers** are large, extremely tall
-      <...> inflict them with Blindness III () for 3 seconds."
-    - "* Weedwood Chest, at the very top (unprotected)"
-    - "Destroying this spawner and all of the mobs that
-      <...> involved will receive 350 experience as a reward."
-    - "| How the Cookie Crumbles | Complete a **Cragrock
-      <...> they spawned | adventurer /cookie\\_crumbles |"
-    - "+ Each spawner room is now blocked off until the spawner and mobs of the room below it are
-      destroyed."
-  - doc_id: Monster Spawner
-    loc:
-    - "All of the Monster Spawners in a Cragrock Tower
-      <...> destroyed will open a stairway to a room above."
-    - "| How the Cookie Crumbles | Complete a Cragrock
-      <...> be destroyed in a Cragrock Tower to progress."
-  - doc_id: Advancements
-    loc:
-    - "| How the Cookie Crumbles | Complete a Cragrock
-      <...> they spawned | adventurer /cookie\\_crumbles |"
-  - doc_id: Glowing Smooth Cragrock
-    loc:
-    - "Once all of the Monster Spawners in the tower
-      <...> that the tower has been completely conquered."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that the player will be teleported down if attempts to scale
-          the Tower without completing each room first.
-        score: 1
-  metadata:
-    reasoning_type: factual
-- text: why i've found a gecko cage in the sludge plains ruins, does it appear naturally,
-    or was it placed by me?
-  reference_answers:
-  - Yes, the Gecko Cage appears naturally in Sludge Plains Ruins.
-  relevant:
-  - doc_id: Gecko Cage
-    loc:
-    - "In addition to being crafted, it can also be found as part of Sludge Plains Ruins."
-  - doc_id: Ruins
-    loc:
-    - "Sludge Plains Ruins are small, wrecked platforms <...> * Gecko Cage, occasionally"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Answer that it can appear naturally.
-        score: 1
+        rubric: Mention clicking a chest icon in the fishing mini-game.
+        score: 2
   metadata:
     reasoning_type: factual
