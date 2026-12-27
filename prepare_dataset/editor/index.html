@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BL · Редактор вопросов</title>
+  <link rel="stylesheet" href="/editor/style.css">
+  <script defer src="/editor/editor.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo">BL</span>Редактор вопросов</div>
+    <div class="path">datasets / bl / <strong>questions.yaml</strong></div>
+    <div class="actions">
+      <span id="status" role="status"></span>
+      <button id="save" class="primary" disabled title="Ctrl + S">Сохранить</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Номер или текст вопроса" aria-label="Поиск вопросов">
+        <div class="filters">
+          <button data-filter="all" aria-pressed="true">Все <span></span></button>
+          <button data-filter="problem">Проблемы <span></span></button>
+          <button data-filter="saved">Сохранено <span></span></button>
+        </div>
+      </div>
+      <nav id="list" aria-label="Вопросы"></nav>
+    </aside>
+    <section id="workspace">
+      <div class="heading">
+        <span id="number"></span>
+        <h1 id="question"></h1>
+        <button id="prev" title="Предыдущий вопрос" aria-label="Предыдущий вопрос">‹</button>
+        <button id="next" title="Следующий вопрос" aria-label="Следующий вопрос">›</button>
+      </div>
+      <details id="report">
+        <summary><b>Astra</b><span id="summary"></span></summary>
+        <div id="problem" lang="en"></div>
+      </details>
+      <div class="toolbar">
+        <button id="jump" title="Перейти к первому изменению">К изменениям</button>
+        <span id="stats"></span>
+        <label><input id="sync" type="checkbox" checked> Общая прокрутка</label>
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <div class="panes">
+        <section>
+          <div class="pane-title">Исходный YAML <button id="original">Вернуть исходный</button></div>
+          <div id="before" class="scroll code" tabindex="0" aria-label="Исходный YAML"></div>
+        </section>
+        <section>
+          <div class="pane-title">Новая версия <button id="proposed">Вставить версию Astra</button></div>
+          <div class="edit">
+            <div id="after" class="scroll code" aria-hidden="true"></div>
+            <textarea id="editor" class="scroll code" aria-label="Новая версия YAML" spellcheck="false"
+                      autocorrect="off" autocapitalize="off" disabled></textarea>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

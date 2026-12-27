@@ -622,6 +622,14 @@ start with an empty source list.
 and `problem` (an English description of a serious grading error or JSON null).
 An empty `loc` denotes a whole page. New phrases must occur verbatim in the file.
 
+With the `runner` extra installed, start the BL editor from the repository root
+with `python -m prepare_dataset.bl_editor` and open [the editor](http://127.0.0.1:8053/).
+Use `--port` to change the loopback port. Saving (Ctrl+S) replaces the selected
+question in `datasets/bl/questions.yaml`. The editor keeps the original block for
+comparison in `generated/bl_analysis/relevant/reviews/`, keyed by the saved revision.
+The editor checks document IDs and locators before saving. It uses the results
+dashboard's matching rules for Markdown headings, emphasis, whitespace and offsets.
+
 ## Installation
 
 Use Python 3.12 or later. Run `uv sync --locked` from the repository root to
