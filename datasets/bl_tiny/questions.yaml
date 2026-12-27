@@ -1,224 +1,126 @@
-- text: Can I interact with creepy ghosts that disappear as I get close to them?
+- text: Is a giant frog dangerous?
   reference_answers:
-  - The black distorted, staring silhouettes referred to as "Them" are purely aesthetic.
-    The luminous wisps are collectable during the Auroras event, when they stop disappearing
-    as you get close.
+  - No, it is passive, and can be tamed. It is called Harlequin Toad.
   relevant:
-  - doc_id: Dense Fog
+  - doc_id: Harlequin Toad
     loc:
-    - "A small distance away from the player, distorted,
-      <...> blocks, and \"They\" will appear more frequently."
-  - doc_id: Events
+    - "**Harlequin Toads** are passive, tamable mobs
+      <...> the attacking/attacked mob if you make it do so."
+  - doc_id: Mobs
     loc:
-    - "* Auroras: Streaks of light appear floating in
-      <...> stalk the player the longer the event progresses."
-  - doc_id: Wisp
+    - "* Frog: A small amphibian that just likes to hop around and mind its own business."
+    - "* Harlequin Toad: A big, slimy amphibian that can be tamed and ridden."
+  - doc_id: Frog
     loc:
-    - "**Wisps** are strange blocks that generate in
-      <...> are visible and collectible from any distance."
-    - "Any added Wisps, as well as all Wisps after the
-      <...> differently when spawned in Cragrock Towers."
-  - doc_id: Auroras
+    - "*Not to be confused with Harlequin Toad.* <...> target the player to inflict this upon them."
+  - doc_id: Dragonfly Wing
     loc:
-    - "* Wisps will *not* disappear even when a player
-      <...> collected in the inventory, and placed elsewhere."
-  - doc_id: Simulacra
-    loc:
-    - "| Them | Increases \"Them\" appearances during the
-      <...> Auroras event. Wisps nearby are always visible. |"
-  - doc_id: Cragrock Tower
-    loc:
-    - "* Wisp, on the bottom staircase (unprotected)"
-    - "The Wisps dotting the pillars along this
-      <...> the Wisps is not affected by the Auroras event."
-  - doc_id: Spirit Tree
-    loc:
-    - "* Wisp, on top of some of the pedestals (unprotected)"
-    - "Note that naturally generated Wisps can only be
-      <...> placed by the player cannot be removed at all."
+    - "Dragonfly Wings can be right-clicked on a
+      <...> between 8 and 30 wings, it will become tamed."
+    - "* Beta 1.0.2: Can now be used to tame Harlequin Toads."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that ghosts ("Them") are not interactable entities.
-        score: 1
+        rubric: Mention that it is not dangerous.
+        score: 2
       '1':
-        rubric: 'Optionally discuss another type of disappearing entities: Wisps.'
-        metadata:
-          comment: Wiki says that Wisps give off colored light and disappear on approach,
-            which is ambiguously related to "creepy ghosts". So, mentioning Wisps
-            is definitely not a mistake. However, "Them" are descibed as more creepy
-            (distorted, staring silhouettes), and without mentioning "Them" the answer
-            is incomplete.
-        score: 0
-  metadata:
-    reasoning_type: null
-- text: What is poison gland, can I make a smoothie out of it?
-  reference_answers:
-  - It is used for turning Angler Tooth Arrows into Poisoned Arrows.
-  relevant:
-  - doc_id: Poison Gland
-    loc:
-    - "* **Type**: Material <...> **Poison Gland** + Angler Tooth Arrow |  |"
-  - doc_id: Poisoned Angler Tooth Arrow
-    loc:
-    - "**Poisoned Angler Tooth Arrows** are ammunition
-      <...> Shapeless: Poison Gland + Angler Tooth Arrow |  |"
-  - doc_id: Angler Tooth Arrow
-    loc:
-    - "| Poisoned Angler Tooth Arrow | Shapeless: **Angler Tooth Arrow** + Poison Gland |  |"
-  - doc_id: Crafting
-    loc:
-    - "| Poisoned Angler Tooth Arrow | Poison Gland + Angler Tooth Arrow |  |"
-  - doc_id: Items
-    loc:
-    - "* Poison Gland: Used to make poison-tipped arrows."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that Poison Gland is used to craft Poisoned Arrows.
+        rubric: Mention that it is called Harlequin Toad.
         score: 1
   metadata:
     reasoning_type: factual
-- text: What is the black bar under a ring of power?
+- text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
+    music or some kind of mob or event?
   reference_answers:
-  - The charge is drained, you need to recharge it by right-clicking.
+  - This is a Stringed Greebling musician playing, which is a peaceful elusive mob.
+  relevant:
+  - doc_id: Greebling
+    loc:
+    - "**Greeblings** are elusive mobs that can be found
+      <...> of a combination of the lute and the morin khuur."
+  - doc_id: Mobs
+    loc:
+    - "**Passive Mobs** <...> creature that prefers living near shelf fungus."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention a Greebling.
+        score: 1
+  metadata:
+    reasoning_type: factual
+- text: 'In the Ring of Power help message I read: "equip using the radial menu: press
+    NONE". What means to press NONE?'
+  reference_answers:
+  - The Ring of Power is equipped through the Radial Equipment Menu, which is opened
+    by pressing C (by default). You probably have the Radial Equipment Menu not binded
+    to any key.
   relevant:
   - doc_id: Ring of Power
     loc:
-    - "* **Durability**: 1800"
-    - "The Ring of Power's charge will drain while it is
-      <...> Charge cannot be replenished through an Animator."
-  - doc_id: Release 3.4.12
+    - "The Ring of Power can be right-clicked to equip
+      <...> Menu, which is opened by pressing C (by default)."
+  - doc_id: Radial Equipment Menu
     loc:
-    - "* Fixed Ring of Power working even when fully depleted"
-  - doc_id: Release 3.4.10
-    loc:
-    - "* Fixed Rings sometimes not consuming XP correctly"
-  - doc_id: Release 3.4.7
-    loc:
-    - "* Fixed a bug with XP consumption from Rings and Bone Wayfinder"
+    - "Certain items found or crafted in the <...> player and place it back into their inventory."
+    - "* Ring of Power"
+    - "* Beta 2.0.0: Default key changed from F to C."
   eval_rules:
     rubrics:
       '0':
-        rubric: Guess that the charge is drained.
-        score: 2
-      '1':
-        rubric: Mention that recharging can be done by right-clicking.
-        score: 1
-      '2':
-        rubric: Wrongly advice other ways to recharge.
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: If I died on the last Sludgeon level, or just want to return home and back,
-    do I have to go through all the levels again? Are there hidden shortcut exits?
-  reference_answers:
-  - There's no information about such exits on the wiki, and blocks can't be broken
-    until the Sludgeon is cleared. A dungeon door to the next layer is always on the
-    opposite corner of the staircase leading down from the previous floor, so you
-    need to run through all the levels again.
-  relevant:
-  - doc_id: Sludgeon
-    loc:
-    - "Most of the blocks of the Sludgeon are protected
-      <...> the boss in the Pit of Decay, has been defeated."
-    - "The Labyrinthine Vaults consist of a giant maze
-      <...> to open each Dungeon Door by inputting a code."
-    - "A dungeon door to the next layer is always on the opposite corner of the staircase leading
-      down from the previous floor."
-    - "On the fourth layer, there is also a secret door leading to a special room, the Barrishee
-      lair."
-    - "In this layer, there is also an extra Dungeon Door that leads to the crypt tunnels and
-      winding corridors."
-    - "There are also some false walls - one of which
-      <...> is the last layer of the Labyrinthine Vaults."
-    - "Defeating the Sludge Menace will complete the dungeon and remove the block protection over
-      the entire **Sludgeon**."
-  - doc_id: Sludge Menace
-    loc:
-    - "As the Sludge Menace can only be faced after
-      <...> some supplies for this emergency is advised."
-  - doc_id: Dungeon Door
-    loc:
-    - "Each layer of the vaults has a Dungeon Door that must be opened in order to gain access to
-      the layer below it."
-    - "Any Dungeon Door except the surface one can be immediately opened without needing the
-      combination by right-clicking it with a Rune Door Key."
-    - "The 4th level of the Vaults houses an additional
-      <...> broken directly by the player in Survival Mode."
-  - doc_id: Mirages
-    loc:
-    - "| After reaching the Crypt Tunnels of the
-      <...> Ancient Greatsword is found, for easy exit. |  |"
-  - doc_id: Dungeon Door Code
-    loc:
-    - "Next to the stairs leading down to each layer of
-      <...> the code combination in order to open the door."
-  - doc_id: Release 3.5.5
-    loc:
-    - "* Fixed Sludgeon boss room not fully protected and allowing the player to place blocks"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Clarify that there are no such exits, or at least there is no info
-          about this.
+        rubric: Guess that the player have the Radial Menu not bound to any key.
         score: 1
       '1':
-        rubric: Clarify that you have to go through all the levels again.
-        score: 1
-  metadata:
-    reasoning_type: factual
-- text: Where to find the Amphibious Armor upgrade that allows high jumping under
-    the water?
-  reference_answers:
-  - 'It drops with 7.5% chance when you trim a Stubby Anadia on the Trimming Table.
-    Also it may drop when trimming a Treasure Anadia. When a Treasure Anadia
-    bites, a chest icon will appear in the mini-game. The treasure can be unlocked
-    by pressing right click over the chest.'
-  relevant:
-  - doc_id: Amphibious Armor
-    loc:
-    - "Upgrades <...> | Sap Spit | Any | Reduces rate of Decay. |"
-  - doc_id: Trimming Table
-    loc:
-    - "A Bone Axe is required to operate the Trimming
-      <...> * Release 3.8.1: Renamed to Trimming Table."
-  - doc_id: Fishing
-    loc:
-    - "When a Treasure Anadia bites, a chest icon will <...> | If Stubby body type | | |"
-    - "| Treasure Fish Loot   1 Roll | | |"
-    - "| **Electric Upgrade** | 1 | 2/40 (5%) |
-      <...> only Anadia Remains in the Fish Trimming Table."
-  - doc_id: Anadia
-    loc:
-    - "Each Anadia is named after its traits with a 3 <...> | If Stubby body type | | |"
-    - "| Treasure Fish Loot   1 Roll | | |"
-    - "| **Electric Upgrade** | 1 | 2/40 (5%) |
-      <...> only give Anadia Remains in the Trimming Table."
-  - doc_id: Loot Tables
-    loc:
-    - "Used by Anadia items in the Trimming Table <...> | If Stubby body type | | |"
-    - "| Treasure Fish Loot   1 Roll | | |"
-    - "| **Electric Upgrade** | 1 | 2/40 (5%) | <...> | **Ascent Upgrade** | 1 | 3/40 (7.5%) |"
-    - "Greebling Coracle Drops <...> | **Treasure Anadia** | 1 | 1/12 (0.08%) |"
-  - doc_id: Greebling Coracle
-    loc:
-    - "The coracle can be looted by right clicking it."
-    - "| **Treasure Anadia** | 1 | 1/12 (0.08%) |"
-  - doc_id: Release 3.8.1
-    loc:
-    - "* The Anadia Treasure Loot Table has been nerfed
-      <...> \"Trimming Table\", since, well, crabs aren't fish"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention trimming Anadia.
-        score: 2
-      '1':
-        rubric: Optionally mention that trimmed Anadia should have a Stubby type.
+        rubric: Optionally mention that the Radial Equipment Menu is opened by pressing
+          C by default.
         score: 0
-      '2':
-        rubric: Mention clicking a chest icon in the fishing mini-game.
-        score: 2
+  metadata:
+    reasoning_type: factual reasoning
+- text: Hag Hacker - what type of enemies does it have bonuses against?
+  reference_answers:
+  - Against Swamp Hags (a zombie-like common creatures).
+  relevant:
+  - doc_id: Hag Hacker
+    loc:
+    - "Against most mobs, the Hag Hacker only deals its
+      <...> Hags it is used against, making it very useful."
+  - doc_id: Swamp Hag
+    loc:
+    - "Swamp Hags can be killed in one hit using a rare loot weapon, the Hag Hacker."
+  - doc_id: Items
+    loc:
+    - "* Hag Hacker: A rare battle axe capable of great damage to Swamp Hags."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention Swamp Hag.
+        score: 1
+  metadata:
+    reasoning_type: factual
+- text: I'm climbing up to the floating island. Why does my whole screen suddenly
+    "closes" at the bottom and top when I sneak?
+  reference_answers:
+  - This has nothing to do with the floating island. You seem to wear a Ring of Dispersion
+    that allows you to go through blocks while sneaking, with the described animation.
+  relevant:
+  - doc_id: Ring of Dispersion
+    loc:
+    - "The Ring's overlay as it closes. <...> The Ring's overlay, fully closed."
+    - "While equipped, the Ring of Dispersion will allow
+      <...> player to effectively climb up and through walls."
+  - doc_id: Items
+    loc:
+    - "* Ring of Dispersion: A special equippable ring that allows the player to phase through
+      blocks."
+  - doc_id: Beta 3.5.0
+    loc:
+    - "* Added the Ring of Dispersion, which allows you to phase through blocks for a limited time
+      at the cost of experience"
+  - doc_id: Release 3.5.2
+    loc:
+    - "* Fixed Ring of Dispersion overlay clearing depth, causing some shader incompatibilities"
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention entering solid blocks while wearing a Ring of Dispersion.
+        score: 1
   metadata:
     reasoning_type: factual

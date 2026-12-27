@@ -1,87 +1,39 @@
-- id: Amphibious Armor
-  title: Amphibious Armor
+- id: Beta 3.5.0
+  title: Beta 3.5.0
   source_ext: .html
-- id: Anadia
-  title: Anadia
+- id: Dragonfly Wing
+  title: Dragonfly Wing
   source_ext: .html
-- id: Angler Tooth Arrow
-  title: Angler Tooth Arrow
+- id: Frog
+  title: Frog
   source_ext: .html
-- id: Auroras
-  title: Auroras
+- id: Greebling
+  title: Greebling
   source_ext: .html
-- id: Crafting
-  title: Crafting
+- id: Hag Hacker
+  title: Hag Hacker
   source_ext: .html
-- id: Cragrock Tower
-  title: Cragrock Tower
-  source_ext: .html
-- id: Dense Fog
-  title: Dense Fog
-  source_ext: .html
-- id: Dungeon Door Code
-  title: Dungeon Door Code
-  source_ext: .html
-- id: Dungeon Door
-  title: Dungeon Door
-  source_ext: .html
-- id: Events
-  title: Events
-  source_ext: .html
-- id: Fishing
-  title: Fishing
-  source_ext: .html
-- id: Greebling Coracle
-  title: Greebling Coracle
+- id: Harlequin Toad
+  title: Harlequin Toad
   source_ext: .html
 - id: Items
   title: Items
   source_ext: .html
-- id: Loot Tables
-  title: Loot Tables
+- id: Mobs
+  title: Mobs
   source_ext: .html
-- id: Mirages
-  title: Mirages
+- id: Radial Equipment Menu
+  title: Radial Equipment Menu
   source_ext: .html
-- id: Poison Gland
-  title: Poison Gland
+- id: Release 3.5.2
+  title: Release 3.5.2
   source_ext: .html
-- id: Poisoned Angler Tooth Arrow
-  title: Poisoned Angler Tooth Arrow
-  source_ext: .html
-- id: Release 3.4.10
-  title: Release 3.4.10
-  source_ext: .html
-- id: Release 3.4.12
-  title: Release 3.4.12
-  source_ext: .html
-- id: Release 3.4.7
-  title: Release 3.4.7
-  source_ext: .html
-- id: Release 3.5.5
-  title: Release 3.5.5
-  source_ext: .html
-- id: Release 3.8.1
-  title: Release 3.8.1
+- id: Ring of Dispersion
+  title: Ring of Dispersion
   source_ext: .html
 - id: Ring of Power
   title: Ring of Power
   source_ext: .html
-- id: Simulacra
-  title: Simulacra
-  source_ext: .html
-- id: Sludge Menace
-  title: Sludge Menace
-  source_ext: .html
-- id: Sludgeon
-  title: Sludgeon
-  source_ext: .html
-- id: Spirit Tree
-  title: Spirit Tree
-  source_ext: .html
-- id: Trimming Table
-  title: Trimming Table
-  source_ext: .html
-- id: Wisp
-  title: Wisp
+- id: Swamp Hag
+  title: Swamp Hag
   source_ext: .html
