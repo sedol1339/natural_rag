@@ -1,158 +1,122 @@
+- id: Advancements
+  title: Advancements
+  source_ext: .html
+- id: Anadia Parts
+  title: Anadia Parts
+  source_ext: .html
+- id: Anadia
+  title: Anadia
+  source_ext: .html
+- id: Ancient Battle Axe
+  title: Ancient Battle Axe
+  source_ext: .html
+- id: Ancient Greatsword
+  title: Ancient Greatsword
+  source_ext: .html
+- id: Armor of Legends
+  title: Armor of Legends
+  source_ext: .html
+- id: Barrishee
+  title: Barrishee
+  source_ext: .html
 - id: Basic Guide to Survival
   title: Basic Guide to Survival
   source_ext: .html
-- id: Crab Claw
-  title: Crab Claw
-  source_ext: .html
-- id: Sulfur Torch
-  title: Sulfur Torch
-  source_ext: .html
-- id: Decay
-  title: Decay
-  source_ext: .html
-- id: Ruins
-  title: Ruins
-  source_ext: .html
-- id: Dense Fog
-  title: Dense Fog
-  source_ext: .html
-- id: Moss Bed
-  title: Moss Bed
-  source_ext: .html
-- id: Moss
-  title: Moss
-  source_ext: .html
-- id: Greebling
-  title: Greebling
-  source_ext: .html
-- id: Food Sickness
-  title: Food Sickness
-  source_ext: .html
-- id: The Betweenlands
-  title: The Betweenlands
-  source_ext: .html
-- id: Rift
-  title: Rift
-  source_ext: .html
-- id: Auroras
-  title: Auroras
-  source_ext: .html
-- id: Ball of Sap
-  title: Ball of Sap
-  source_ext: .html
-- id: Beta 1.0.1
-  title: Beta 1.0.1
-  source_ext: .html
-- id: Beta 2.0.1
-  title: Beta 2.0.1
-  source_ext: .html
-- id: Black Hat Mushroom
-  title: Black Hat Mushroom
-  source_ext: .html
-- id: Blocks
-  title: Blocks
+- id: Block IDs
+  title: Block IDs
   source_ext: .html
 - id: Blood Sky
   title: Blood Sky
   source_ext: .html
-- id: Bone Armor
-  title: Bone Armor
+- id: Broken Mud Tiles
+  title: Broken Mud Tiles
   source_ext: .html
-- id: Bone Tools
-  title: Bone Tools
+- id: Carved Rotten Bark
+  title: Carved Rotten Bark
   source_ext: .html
-- id: Buckets
-  title: Buckets
+- id: Compost Bin
+  title: Compost Bin
   source_ext: .html
-- id: Bulb-Capped Mushroom
-  title: Bulb-Capped Mushroom
+- id: Compost
+  title: Compost
   source_ext: .html
-- id: Cave Moss
-  title: Cave Moss
+- id: Cooked Anadia Meat
+  title: Cooked Anadia Meat
   source_ext: .html
-- id: Censer
-  title: Censer
-  source_ext: .html
-- id: Chiromaw Wing
-  title: Chiromaw Wing
-  source_ext: .html
-- id: Chiromaw
-  title: Chiromaw
-  source_ext: .html
-- id: Corrosion
-  title: Corrosion
-  source_ext: .html
-- id: Crafting
-  title: Crafting
+- id: Crab Claw
+  title: Crab Claw
   source_ext: .html
 - id: Cragrock Tower
   title: Cragrock Tower
   source_ext: .html
-- id: Critter Cruncher
-  title: Critter Cruncher
+- id: Crypt Crawler
+  title: Crypt Crawler
   source_ext: .html
-- id: Damp Torch
-  title: Damp Torch
+- id: Dimensions
+  title: Dimensions
   source_ext: .html
-- id: Drinkable Brews
-  title: Drinkable Brews
+- id: Dreadful Peat Mummy
+  title: Dreadful Peat Mummy
+  source_ext: .html
+- id: Dungeon Door
+  title: Dungeon Door
   source_ext: .html
 - id: Events
   title: Events
   source_ext: .html
-- id: Flathead Mushroom
-  title: Flathead Mushroom
+- id: Fishing
+  title: Fishing
   source_ext: .html
-- id: Forbidden Fig
-  title: Forbidden Fig
+- id: Gecko Cage
+  title: Gecko Cage
   source_ext: .html
-- id: Hag Hacker
-  title: Hag Hacker
+- id: Glowing Smooth Cragrock
+  title: Glowing Smooth Cragrock
   source_ext: .html
-- id: How to Get There
-  title: How to Get There
+- id: Grinding
+  title: Grinding
   source_ext: .html
-- id: Infusions
-  title: Infusions
+- id: Ground Items
+  title: Ground Items
   source_ext: .html
-- id: Items
-  title: Items
+- id: Item IDs
+  title: Item IDs
   source_ext: .html
-- id: Lanterns
-  title: Lanterns
+- id: Loot Tables
+  title: Loot Tables
   source_ext: .html
-- id: Leech
-  title: Leech
+- id: Lore
+  title: Lore
   source_ext: .html
-- id: Lurker Skin Armor
-  title: Lurker Skin Armor
+- id: Mirages
+  title: Mirages
   source_ext: .html
-- id: Marsh
-  title: Marsh
-  source_ext: .html
-- id: Mechanics
-  title: Mechanics
+- id: Mire Coral
+  title: Mire Coral
   source_ext: .html
 - id: Mobs
   title: Mobs
   source_ext: .html
-- id: Nibblestick
-  title: Nibblestick
+- id: Monster Spawner
+  title: Monster Spawner
   source_ext: .html
-- id: Octine Tools
-  title: Octine Tools
+- id: Mortar
+  title: Mortar
   source_ext: .html
-- id: Pearled Pear
-  title: Pearled Pear
-  source_ext: .html
-- id: Peat Mummy
-  title: Peat Mummy
+- id: Moss Bed
+  title: Moss Bed
   source_ext: .html
 - id: Plant Items
   title: Plant Items
   source_ext: .html
-- id: Pot of Chance
-  title: Pot of Chance
+- id: Prime Wight
+  title: Prime Wight
+  source_ext: .html
+- id: Primordial Malevolence
+  title: Primordial Malevolence
+  source_ext: .html
+- id: Raw Anadia Meat
+  title: Raw Anadia Meat
   source_ext: .html
 - id: Reed Rope
   title: Reed Rope
@@ -160,147 +124,75 @@
 - id: Release 3.3.1
   title: Release 3.3.1
   source_ext: .html
-- id: Release 3.3.5
-  title: Release 3.3.5
+- id: Release 3.3.6
+  title: Release 3.3.6
   source_ext: .html
-- id: Release 3.3.7
-  title: Release 3.3.7
+- id: Release 3.4.10
+  title: Release 3.4.10
   source_ext: .html
-- id: Release 3.4.0
-  title: Release 3.4.0
+- id: Release 3.4.12
+  title: Release 3.4.12
   source_ext: .html
 - id: Release 3.4.7
   title: Release 3.4.7
   source_ext: .html
-- id: Release 3.5.2
-  title: Release 3.5.2
+- id: Release 3.8.1
+  title: Release 3.8.1
   source_ext: .html
-- id: Release 3.7.2
-  title: Release 3.7.2
+- id: Rift
+  title: Rift
   source_ext: .html
-- id: Rotten Bark
-  title: Rotten Bark
+- id: Ring of Gathering
+  title: Ring of Gathering
   source_ext: .html
-- id: Rubber Ball
-  title: Rubber Ball
+- id: Ring of Power
+  title: Ring of Power
   source_ext: .html
-- id: Rubber Boots
-  title: Rubber Boots
+- id: Root Sprite
+  title: Root Sprite
   source_ext: .html
-- id: Sap Jello
-  title: Sap Jello
-  source_ext: .html
-- id: Sap Spit
-  title: Sap Spit
-  source_ext: .html
-- id: Sap Tree Log
-  title: Sap Tree Log
-  source_ext: .html
-- id: Sap Tree
-  title: Sap Tree
-  source_ext: .html
-- id: Shallowbreath
-  title: Shallowbreath
-  source_ext: .html
-- id: Shockwave Sword
-  title: Shockwave Sword
-  source_ext: .html
-- id: Shrine
-  title: Shrine
+- id: Ruins
+  title: Ruins
   source_ext: .html
 - id: Sickle
   title: Sickle
   source_ext: .html
-- id: Simple Slingshot
-  title: Simple Slingshot
+- id: Sludge Jet Turret
+  title: Sludge Jet Turret
   source_ext: .html
-- id: Simulacra
-  title: Simulacra
+- id: Sludge Menace
+  title: Sludge Menace
   source_ext: .html
-- id: Sludge Plains
-  title: Sludge Plains
+- id: Sludgeon
+  title: Sludgeon
   source_ext: .html
-- id: Sludge Slicer
-  title: Sludge Slicer
+- id: Smoked Anadia Meat
+  title: Smoked Anadia Meat
   source_ext: .html
-- id: Sludge
-  title: Sludge
-  source_ext: .html
-- id: Smoked Crab Claw
-  title: Smoked Crab Claw
-  source_ext: .html
-- id: Smol Sludge
-  title: Smol Sludge
+- id: Smoking
+  title: Smoking
   source_ext: .html
 - id: Spirit Tree
   title: Spirit Tree
   source_ext: .html
-- id: Structures
-  title: Structures
-  source_ext: .html
-- id: Sulfur
-  title: Sulfur
-  source_ext: .html
 - id: Sword of Legends
   title: Sword of Legends
-  source_ext: .html
-- id: Syrmorite Armor
-  title: Syrmorite Armor
   source_ext: .html
 - id: Syrmorite Shears
   title: Syrmorite Shears
   source_ext: .html
-- id: Tar Beast
-  title: Tar Beast
+- id: The Betweenlands
+  title: The Betweenlands
   source_ext: .html
-- id: Termite
-  title: Termite
+- id: The Prime Wight's Domain
+  title: The Prime Wight's Domain
   source_ext: .html
-- id: Underground Ruins
-  title: Underground Ruins
+- id: Trimming Table
+  title: Trimming Table
   source_ext: .html
-- id: Underwater Ruins
-  title: Underwater Ruins
+- id: Weedwood Fishing Rod
+  title: Weedwood Fishing Rod
   source_ext: .html
-- id: Urn of Chance
-  title: Urn of Chance
-  source_ext: .html
-- id: Valonite Ore
-  title: Valonite Ore
-  source_ext: .html
-- id: Valonite Tools
-  title: Valonite Tools
-  source_ext: .html
-- id: Weedwood Planks
-  title: Weedwood Planks
-  source_ext: .html
-- id: Weedwood Rowboat
-  title: Weedwood Rowboat
-  source_ext: .html
-- id: Weedwood Stick
-  title: Weedwood Stick
-  source_ext: .html
-- id: Weedwood Tools
-  title: Weedwood Tools
-  source_ext: .html
-- id: Weeping Blue Petal Salad
-  title: Weeping Blue Petal Salad
-  source_ext: .html
-- id: Weeping Blue Petal
-  title: Weeping Blue Petal
-  source_ext: .html
-- id: Weeping Blue
-  title: Weeping Blue
-  source_ext: .html
-- id: Wight's Bane
-  title: Wight's Bane
-  source_ext: .html
-- id: Wight
-  title: Wight
-  source_ext: .html
-- id: Wisp
-  title: Wisp
-  source_ext: .html
-- id: Yellow Dotted Fungus
-  title: Yellow Dotted Fungus
+- id: Wight Fortress
+  title: Wight Fortress
   source_ext: .html

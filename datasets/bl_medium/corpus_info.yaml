@@ -1,377 +1,29 @@
-- id: Valonite Tools
-  source_ext: .html
-  title: Valonite Tools
-- id: Rubber Boots
-  source_ext: .html
-  title: Rubber Boots
-- id: Stalactite
-  source_ext: .html
-  title: Stalactite
-- id: Limestone Pillar
-  source_ext: .html
-  title: Limestone Pillar
-- id: Shoots
-  source_ext: .html
-  title: Shoots
-- id: Fishing Tackle Box
-  source_ext: .html
-  title: Fishing Tackle Box
-- id: Chiseled Temple Brick
-  source_ext: .html
-  title: Chiseled Temple Brick
-- id: Cave Grass
-  source_ext: .html
-  title: Cave Grass
-- id: The Snail Realm
-  source_ext: .html
-  title: The Snail Realm
-- id: Syrmorite Armor
-  source_ext: .html
-  title: Syrmorite Armor
-- id: Copper Iris
-  source_ext: .html
-  title: Copper Iris
-- id: Heavy Rain
-  source_ext: .html
-  title: Heavy Rain
-- id: Beta 3.5.0
-  source_ext: .html
-  title: Beta 3.5.0
-- id: Rubber Tree Planks
-  source_ext: .html
-  title: Rubber Tree Planks
-- id: Underground Ruins
-  source_ext: .html
-  title: Underground Ruins
-- id: AllPages_5
-  source_ext: .html
-  title: AllPages_5
-- id: Wight Fortress
-  source_ext: .html
-  title: Wight Fortress
-- id: Rotbulb
-  source_ext: .html
-  title: Rotbulb
-- id: Smoked Crabstick
-  source_ext: .html
-  title: Smoked Crabstick
-- id: Sludge (block)
-  source_ext: .html
-  title: Sludge (block)
-- id: Solid Tar
-  source_ext: .html
-  title: Solid Tar
-- id: Release 3.3.8
-  source_ext: .html
-  title: Release 3.3.8
-- id: Sap Tree Log
-  source_ext: .html
-  title: Sap Tree Log
-- id: White Pear Jello
-  source_ext: .html
-  title: White Pear Jello
-- id: Smooth Cragrock
-  source_ext: .html
-  title: Smooth Cragrock
-- id: Smoked Snail Flesh
-  source_ext: .html
-  title: Smoked Snail Flesh
-- id: Raw Frog's Leg
-  source_ext: .html
-  title: Raw Frog's Leg
-- id: Nibbletwig Tree
-  source_ext: .html
-  title: Nibbletwig Tree
-- id: Sap Spit
-  source_ext: .html
-  title: Sap Spit
-- id: Chiseled Cragrock
-  source_ext: .html
-  title: Chiseled Cragrock
-- id: Release 3.3.1
-  source_ext: .html
-  title: Release 3.3.1
-- id: Crab Claw
-  source_ext: .html
-  title: Crab Claw
-- id: Herblore
-  source_ext: .html
-  title: Herblore
-- id: Beta 2.0.3
-  source_ext: .html
-  title: Beta 2.0.3
-- id: Patchy Islands
-  source_ext: .html
-  title: Patchy Islands
-- id: Smoked Crab Claw
-  source_ext: .html
-  title: Smoked Crab Claw
-- id: Rotten Weedwood Tree
-  source_ext: .html
-  title: Rotten Weedwood Tree
-- id: Angry Pebble
-  source_ext: .html
-  title: Angry Pebble
-- id: Lyestone
-  source_ext: .html
-  title: Lyestone
-- id: Bark Amulet
-  source_ext: .html
-  title: Bark Amulet
-- id: Sword of Legends
-  source_ext: .html
-  title: Sword of Legends
-- id: Chiromaw
-  source_ext: .html
-  title: Chiromaw
-- id: Filtered Silt Glass
-  source_ext: .html
-  title: Filtered Silt Glass
-- id: Weedwood Chip Path
-  source_ext: .html
-  title: Weedwood Chip Path
-- id: Sulfur
-  source_ext: .html
-  title: Sulfur
-- id: Installation
-  source_ext: .html
-  title: Installation
-- id: Dungeon Door
-  source_ext: .html
-  title: Dungeon Door
-- id: Edge Leaf
-  source_ext: .html
-  title: Edge Leaf
-- id: Block of Syrmorite
-  source_ext: .html
-  title: Block of Syrmorite
-- id: Swamp Dirt
-  source_ext: .html
-  title: Swamp Dirt
-- id: Shallowbreath
-  source_ext: .html
-  title: Shallowbreath
-- id: Farming
-  source_ext: .html
-  title: Farming
-- id: Silk Thread
-  source_ext: .html
-  title: Silk Thread
-- id: Weedwood Bush
-  source_ext: .html
-  title: Weedwood Bush
-- id: Food Sickness
-  source_ext: .html
-  title: Food Sickness
-- id: Plant Items
-  source_ext: .html
-  title: Plant Items
-- id: Moss
-  source_ext: .html
-  title: Moss
-- id: Edge Shrooms
-  source_ext: .html
-  title: Edge Shrooms
-- id: Ruins
-  source_ext: .html
-  title: Ruins
-- id: String Roots
-  source_ext: .html
-  title: String Roots
-- id: Infestation
-  source_ext: .html
-  title: Infestation
-- id: Pale Grass
-  source_ext: .html
-  title: Pale Grass
-- id: Moss Bed
-  source_ext: .html
-  title: Moss Bed
-- id: Cryptweed
-  source_ext: .html
-  title: Cryptweed
-- id: Dentrothysts
-  source_ext: .html
-  title: Dentrothysts
-- id: Rift
-  source_ext: .html
-  title: Rift
-- id: Ring of Dispersion
-  source_ext: .html
-  title: Ring of Dispersion
-- id: Barrishee
-  source_ext: .html
-  title: Barrishee
-- id: Dense Fog
-  source_ext: .html
-  title: Dense Fog
-- id: Valonite Armor
-  source_ext: .html
-  title: Valonite Armor
-- id: Greebling
-  source_ext: .html
-  title: Greebling
-- id: Bone Armor
-  source_ext: .html
-  title: Bone Armor
-- id: Lore
-  source_ext: .html
-  title: Lore
-- id: Ancient Armor
-  source_ext: .html
-  title: Ancient Armor
-- id: Smoked Frog's Leg
-  source_ext: .html
-  title: Smoked Frog's Leg
-- id: Smoked Barnacle Flesh
-  source_ext: .html
-  title: Smoked Barnacle Flesh
-- id: Item Scroll
-  source_ext: .html
-  title: Item Scroll
-- id: Moth House
-  source_ext: .html
-  title: Moth House
-- id: Giant Weedwood Tree
-  source_ext: .html
-  title: Giant Weedwood Tree
-- id: Sulfur Torch
-  source_ext: .html
-  title: Sulfur Torch
-- id: Amphibious Armor
-  source_ext: .html
-  title: Amphibious Armor
-- id: Syrmorite Shears
-  source_ext: .html
-  title: Syrmorite Shears
-- id: Ground Items
-  source_ext: .html
-  title: Ground Items
-- id: Basic Guide to Survival
-  source_ext: .html
-  title: Basic Guide to Survival
-- id: Skull Mask
-  source_ext: .html
-  title: Skull Mask
-- id: Tall Sludgecreep
-  source_ext: .html
-  title: Tall Sludgecreep
-- id: Drinkable Brews
-  source_ext: .html
-  title: Drinkable Brews
-- id: Aspects
-  source_ext: .html
-  title: Aspects
-- id: Smoked Puffshroom Tendril
-  source_ext: .html
-  title: Smoked Puffshroom Tendril
-- id: Silk Grub Cocoon
-  source_ext: .html
-  title: Silk Grub Cocoon
-- id: Pheromone Thorax
-  source_ext: .html
-  title: Pheromone Thorax
-- id: Animator
-  source_ext: .html
-  title: Animator
-- id: Menhir
-  source_ext: .html
-  title: Menhir
-- id: Infested Weedwood Bush
-  source_ext: .html
-  title: Infested Weedwood Bush
-- id: Decay
-  source_ext: .html
-  title: Decay
-- id: Smoking Rack
-  source_ext: .html
-  title: Smoking Rack
-- id: Mire Coral
-  source_ext: .html
-  title: Mire Coral
-- id: Dry Bark
-  source_ext: .html
-  title: Dry Bark
-- id: Draeton
-  source_ext: .html
-  title: Draeton
-- id: Dyes
-  source_ext: .html
-  title: Dyes
-- id: Trimming Table
-  source_ext: .html
-  title: Trimming Table
-- id: Structures
-  source_ext: .html
-  title: Structures
-- id: Silk Grub
-  source_ext: .html
-  title: Silk Grub
-- id: Anadia
-  source_ext: .html
-  title: Anadia
-- id: Dried Swamp Reed
-  source_ext: .html
-  title: Dried Swamp Reed
-- id: Armor of Legends
-  source_ext: .html
-  title: Armor of Legends
-- id: Sludgeon
-  source_ext: .html
-  title: Sludgeon
-- id: Weedwood Bow
-  source_ext: .html
-  title: Weedwood Bow
-- id: Bottled Shallowbreath
-  source_ext: .html
-  title: Bottled Shallowbreath
-- id: Critter Cruncher
-  source_ext: .html
-  title: Critter Cruncher
-- id: Smoking
-  source_ext: .html
-  title: Smoking
-- id: Lurker Skin Armor
-  source_ext: .html
-  title: Lurker Skin Armor
-- id: Smoked Anadia Meat
-  source_ext: .html
-  title: Smoked Anadia Meat
-- id: Edge Moss
-  source_ext: .html
-  title: Edge Moss
 - id: Advancements
   title: Advancements
   source_ext: .html
-- id: Alembic
-  title: Alembic
-  source_ext: .html
-- id: Alpha 3.2.0
-  title: Alpha 3.2.0
-  source_ext: .html
-- id: Amate Map
-  title: Amate Map
-  source_ext: .html
-- id: Amate Paper
-  title: Amate Paper
-  source_ext: .html
-- id: Amulet Socket
-  title: Amulet Socket
+- id: Amphibious Armor
+  title: Amphibious Armor
   source_ext: .html
 - id: Anadia Parts
   title: Anadia Parts
   source_ext: .html
+- id: Anadia
+  title: Anadia
+  source_ext: .html
+- id: Ancient Armor
+  title: Ancient Armor
+  source_ext: .html
 - id: Ancient Greatsword
   title: Ancient Greatsword
   source_ext: .html
-- id: Animating
-  title: Animating
+- id: Ancient Temple
+  title: Ancient Temple
   source_ext: .html
-- id: Arrow Arum
-  title: Arrow Arum
+- id: Armor of Legends
+  title: Armor of Legends
   source_ext: .html
-- id: Aspectrus Fruit
-  title: Aspectrus Fruit
+- id: Aspects
+  title: Aspects
   source_ext: .html
 - id: Auroras
   title: Auroras
@@ -379,23 +31,26 @@
 - id: Ball of Sap
   title: Ball of Sap
   source_ext: .html
-- id: Beta 1.0.1
-  title: Beta 1.0.1
+- id: Barrishee
+  title: Barrishee
+  source_ext: .html
+- id: Basic Guide to Survival
+  title: Basic Guide to Survival
   source_ext: .html
 - id: Beta 1.0.4
   title: Beta 1.0.4
   source_ext: .html
-- id: Beta 1.0.5
-  title: Beta 1.0.5
+- id: Beta 2.0.0
+  title: Beta 2.0.0
   source_ext: .html
 - id: Beta 2.0.1
   title: Beta 2.0.1
   source_ext: .html
-- id: Black Hat Mushroom
-  title: Black Hat Mushroom
+- id: Beta 2.0.3
+  title: Beta 2.0.3
   source_ext: .html
-- id: Block IDs
-  title: Block IDs
+- id: Beta 3.5.0
+  title: Beta 3.5.0
   source_ext: .html
 - id: Blocks
   title: Blocks
@@ -403,8 +58,8 @@
 - id: Blood Sky
   title: Blood Sky
   source_ext: .html
-- id: Bone Tools
-  title: Bone Tools
+- id: Bone Armor
+  title: Bone Armor
   source_ext: .html
 - id: Bone Wayfinder
   title: Bone Wayfinder
@@ -412,38 +67,23 @@
 - id: Bow (disambiguation)
   title: Bow (disambiguation)
   source_ext: .html
-- id: Buckets
-  title: Buckets
-  source_ext: .html
-- id: Bulb-Capped Mushroom
-  title: Bulb-Capped Mushroom
-  source_ext: .html
 - id: Carved Rotten Bark
   title: Carved Rotten Bark
-  source_ext: .html
-- id: Cave Moss
-  title: Cave Moss
-  source_ext: .html
-- id: Cavern
-  title: Cavern
   source_ext: .html
 - id: Censer
   title: Censer
   source_ext: .html
-- id: Chiromaw Wing
-  title: Chiromaw Wing
+- id: Chiromaw Hatchling
+  title: Chiromaw Hatchling
   source_ext: .html
-- id: Clean Water
-  title: Clean Water
+- id: Chiromaw Matriarch
+  title: Chiromaw Matriarch
   source_ext: .html
-- id: Coarse Islands
-  title: Coarse Islands
+- id: Chiromaw
+  title: Chiromaw
   source_ext: .html
-- id: Cooked Anadia Meat
-  title: Cooked Anadia Meat
-  source_ext: .html
-- id: Corrosion
-  title: Corrosion
+- id: Compacted Mud
+  title: Compacted Mud
   source_ext: .html
 - id: Crafting
   title: Crafting
@@ -451,32 +91,59 @@
 - id: Cragrock Tower
   title: Cragrock Tower
   source_ext: .html
+- id: Critter Cruncher
+  title: Critter Cruncher
+  source_ext: .html
 - id: Crypt Crawler
   title: Crypt Crawler
   source_ext: .html
-- id: Damp Torch
-  title: Damp Torch
+- id: Decay
+  title: Decay
   source_ext: .html
 - id: Deep Waters
   title: Deep Waters
   source_ext: .html
-- id: Dentrothyst Shards
-  title: Dentrothyst Shards
+- id: Dense Fog
+  title: Dense Fog
   source_ext: .html
-- id: Drinkable Brews (fluid)
-  title: Drinkable Brews (fluid)
+- id: Draeton
+  title: Draeton
+  source_ext: .html
+- id: Dreadful Peat Mummy
+  title: Dreadful Peat Mummy
+  source_ext: .html
+- id: Drinkable Brews
+  title: Drinkable Brews
+  source_ext: .html
+- id: Dug Purified Swamp Dirt
+  title: Dug Purified Swamp Dirt
+  source_ext: .html
+- id: Dug Purified Swamp Grass
+  title: Dug Purified Swamp Grass
+  source_ext: .html
+- id: Dug Swamp Dirt
+  title: Dug Swamp Dirt
+  source_ext: .html
+- id: Dug Swamp Grass
+  title: Dug Swamp Grass
+  source_ext: .html
+- id: Dungeon Door
+  title: Dungeon Door
+  source_ext: .html
+- id: Elder Pyrad
+  title: Elder Pyrad
   source_ext: .html
 - id: Events
   title: Events
   source_ext: .html
-- id: Fish Oil
-  title: Fish Oil
+- id: Farming
+  title: Farming
+  source_ext: .html
+- id: Fishing Spear
+  title: Fishing Spear
   source_ext: .html
 - id: Fishing
   title: Fishing
-  source_ext: .html
-- id: Flathead Mushroom
-  title: Flathead Mushroom
   source_ext: .html
 - id: Forbidden Fig
   title: Forbidden Fig
@@ -484,17 +151,29 @@
 - id: Gecko Cage
   title: Gecko Cage
   source_ext: .html
-- id: Grinding
-  title: Grinding
+- id: Gecko
+  title: Gecko
   source_ext: .html
-- id: Grub Hub
-  title: Grub Hub
+- id: Glowing Smooth Cragrock
+  title: Glowing Smooth Cragrock
   source_ext: .html
-- id: Hag Hacker
-  title: Hag Hacker
+- id: Grappling Hook
+  title: Grappling Hook
   source_ext: .html
-- id: Hanger
-  title: Hanger
+- id: Greebling Coracle
+  title: Greebling Coracle
+  source_ext: .html
+- id: Ground Items
+  title: Ground Items
+  source_ext: .html
+- id: Harlequin Toad
+  title: Harlequin Toad
+  source_ext: .html
+- id: Heavy Rain
+  title: Heavy Rain
+  source_ext: .html
+- id: Herblore
+  title: Herblore
   source_ext: .html
 - id: How to Get There
   title: How to Get There
@@ -505,8 +184,8 @@
 - id: Infusions
   title: Infusions
   source_ext: .html
-- id: Item IDs
-  title: Item IDs
+- id: Item Scroll
+  title: Item Scroll
   source_ext: .html
 - id: Items
   title: Items
@@ -514,20 +193,23 @@
 - id: Lake Cavern
   title: Lake Cavern
   source_ext: .html
-- id: Lanterns
-  title: Lanterns
-  source_ext: .html
-- id: Leech
-  title: Leech
-  source_ext: .html
-- id: Loot Scraps
-  title: Loot Scraps
+- id: Large Sludge Worm
+  title: Large Sludge Worm
   source_ext: .html
 - id: Loot Tables
   title: Loot Tables
   source_ext: .html
-- id: Magic Item Magnet
-  title: Magic Item Magnet
+- id: Lore
+  title: Lore
+  source_ext: .html
+- id: Lurker Skin Armor
+  title: Lurker Skin Armor
+  source_ext: .html
+- id: Lurker Skin Shield
+  title: Lurker Skin Shield
+  source_ext: .html
+- id: Lurker
+  title: Lurker
   source_ext: .html
 - id: Marsh
   title: Marsh
@@ -535,53 +217,53 @@
 - id: Mechanics
   title: Mechanics
   source_ext: .html
+- id: Menhir
+  title: Menhir
+  source_ext: .html
 - id: Mirages
   title: Mirages
   source_ext: .html
 - id: Mobs
   title: Mobs
   source_ext: .html
-- id: Mortar
-  title: Mortar
+- id: Monster Spawner
+  title: Monster Spawner
   source_ext: .html
-- id: Music Discs
-  title: Music Discs
+- id: Moss Bed
+  title: Moss Bed
   source_ext: .html
-- id: Nettle
-  title: Nettle
-  source_ext: .html
-- id: Nibblestick
-  title: Nibblestick
+- id: Mud
+  title: Mud
   source_ext: .html
 - id: Octine Ingot
   title: Octine Ingot
   source_ext: .html
-- id: Octine Tools
-  title: Octine Tools
-  source_ext: .html
 - id: Offering Table
   title: Offering Table
-  source_ext: .html
-- id: Pearled Pear
-  title: Pearled Pear
   source_ext: .html
 - id: Peat Mummy
   title: Peat Mummy
   source_ext: .html
-- id: Poison Ivy
-  title: Poison Ivy
+- id: Peat
+  title: Peat
   source_ext: .html
-- id: Pot of Chance
-  title: Pot of Chance
+- id: Plant Tonic
+  title: Plant Tonic
+  source_ext: .html
+- id: Portal Tree
+  title: Portal Tree
   source_ext: .html
 - id: Predator Bow
   title: Predator Bow
   source_ext: .html
-- id: Pyrad Flame
-  title: Pyrad Flame
+- id: Prime Wight
+  title: Prime Wight
   source_ext: .html
-- id: Pyrad
-  title: Pyrad
+- id: Primordial Malevolence
+  title: Primordial Malevolence
+  source_ext: .html
+- id: Radial Equipment Menu
+  title: Radial Equipment Menu
   source_ext: .html
 - id: Raw Anadia Meat
   title: Raw Anadia Meat
@@ -589,8 +271,8 @@
 - id: Reed Rope
   title: Reed Rope
   source_ext: .html
-- id: Release 3.3.0
-  title: Release 3.3.0
+- id: Release 3.3.1
+  title: Release 3.3.1
   source_ext: .html
 - id: Release 3.3.12
   title: Release 3.3.12
@@ -598,8 +280,8 @@
 - id: Release 3.3.5
   title: Release 3.3.5
   source_ext: .html
-- id: Release 3.3.7
-  title: Release 3.3.7
+- id: Release 3.3.8
+  title: Release 3.3.8
   source_ext: .html
 - id: Release 3.3.9
   title: Release 3.3.9
@@ -613,6 +295,9 @@
 - id: Release 3.5.2
   title: Release 3.5.2
   source_ext: .html
+- id: Release 3.5.5
+  title: Release 3.5.5
+  source_ext: .html
 - id: Release 3.5.6
   title: Release 3.5.6
   source_ext: .html
@@ -622,140 +307,161 @@
 - id: Release 3.7.1
   title: Release 3.7.1
   source_ext: .html
-- id: Release 3.7.2
-  title: Release 3.7.2
-  source_ext: .html
 - id: Release 3.8.0
   title: Release 3.8.0
   source_ext: .html
-- id: Release 3.8.1
-  title: Release 3.8.1
+- id: Rift
+  title: Rift
   source_ext: .html
-- id: Release 3.9.0
-  title: Release 3.9.0
+- id: Ring of Ascent
+  title: Ring of Ascent
   source_ext: .html
-- id: Release 3.9.4
-  title: Release 3.9.4
+- id: Ring of Dispersion
+  title: Ring of Dispersion
   source_ext: .html
-- id: Removed Features
-  title: Removed Features
+- id: Rotten Food
+  title: Rotten Food
   source_ext: .html
-- id: Ring of Power
-  title: Ring of Power
+- id: Rubber Boots
+  title: Rubber Boots
   source_ext: .html
-- id: Root Sprite
-  title: Root Sprite
-  source_ext: .html
-- id: Rotten Bark
-  title: Rotten Bark
-  source_ext: .html
-- id: Rubber Ball
-  title: Rubber Ball
+- id: Ruins
+  title: Ruins
   source_ext: .html
 - id: Sap Jello
   title: Sap Jello
   source_ext: .html
+- id: Sap Spit
+  title: Sap Spit
+  source_ext: .html
+- id: Sap Tree Log
+  title: Sap Tree Log
+  source_ext: .html
 - id: Sap Tree
   title: Sap Tree
-  source_ext: .html
-- id: Shelf Fungus
-  title: Shelf Fungus
-  source_ext: .html
-- id: Shockwave Sword
-  title: Shockwave Sword
   source_ext: .html
 - id: Shrine
   title: Shrine
   source_ext: .html
-- id: Sickle
-  title: Sickle
-  source_ext: .html
-- id: Simple Slingshot
-  title: Simple Slingshot
+- id: Silt Glass Jar
+  title: Silt Glass Jar
   source_ext: .html
 - id: Simulacra
   title: Simulacra
   source_ext: .html
+- id: Sludge (block)
+  title: Sludge (block)
+  source_ext: .html
+- id: Sludge Menace
+  title: Sludge Menace
+  source_ext: .html
 - id: Sludge Plains
   title: Sludge Plains
   source_ext: .html
-- id: Sludge Slicer
-  title: Sludge Slicer
+- id: Sludge Worm Egg Sac
+  title: Sludge Worm Egg Sac
   source_ext: .html
 - id: Sludge
   title: Sludge
   source_ext: .html
+- id: Sludgeon
+  title: Sludgeon
+  source_ext: .html
+- id: Sludgy Dirt
+  title: Sludgy Dirt
+  source_ext: .html
+- id: Smoked Anadia Meat
+  title: Smoked Anadia Meat
+  source_ext: .html
+- id: Smoking
+  title: Smoking
+  source_ext: .html
 - id: Smol Sludge
   title: Smol Sludge
+  source_ext: .html
+- id: Smoldering Peat
+  title: Smoldering Peat
+  source_ext: .html
+- id: Snot
+  title: Snot
   source_ext: .html
 - id: Spirit Tree
   title: Spirit Tree
   source_ext: .html
-- id: Sporeling
-  title: Sporeling
-  source_ext: .html
 - id: Staff of the Mist Walker
   title: Staff of the Mist Walker
   source_ext: .html
-- id: Staff of the Shadow Walker
-  title: Staff of the Shadow Walker
+- id: Stagnant Water
+  title: Stagnant Water
   source_ext: .html
-- id: Steeping Pot
-  title: Steeping Pot
+- id: Stench
+  title: Stench
   source_ext: .html
-- id: Steeping
-  title: Steeping
+- id: Structures
+  title: Structures
   source_ext: .html
-- id: Swamp Reed
-  title: Swamp Reed
+- id: Sulfur Torch
+  title: Sulfur Torch
   source_ext: .html
-- id: Swamplands
-  title: Swamplands
+- id: Sulfur
+  title: Sulfur
   source_ext: .html
-- id: Swift Pick
-  title: Swift Pick
+- id: Swamp Talisman
+  title: Swamp Talisman
   source_ext: .html
-- id: Syrmorite Ingot
-  title: Syrmorite Ingot
+- id: Syrmorite Armor
+  title: Syrmorite Armor
+  source_ext: .html
+- id: Tainted Potion
+  title: Tainted Potion
   source_ext: .html
 - id: Tar Beast
   title: Tar Beast
   source_ext: .html
-- id: Termite
-  title: Termite
+- id: Tar Drip
+  title: Tar Drip
+  source_ext: .html
+- id: Tar Pool Dungeon
+  title: Tar Pool Dungeon
+  source_ext: .html
+- id: Tar
+  title: Tar
   source_ext: .html
 - id: The Betweenlands
   title: The Betweenlands
   source_ext: .html
-- id: Underwater Ruins
-  title: Underwater Ruins
+- id: Tiny Sludge Worm
+  title: Tiny Sludge Worm
   source_ext: .html
-- id: Urn of Chance
-  title: Urn of Chance
+- id: Trimming Table
+  title: Trimming Table
   source_ext: .html
-- id: Valonite Ore
-  title: Valonite Ore
+- id: Tunnel Entrances
+  title: Tunnel Entrances
+  source_ext: .html
+- id: Urchin Spike
+  title: Urchin Spike
+  source_ext: .html
+- id: Valonite Armor
+  title: Valonite Armor
   source_ext: .html
 - id: Valonite Shard
   title: Valonite Shard
   source_ext: .html
-- id: Voodoo Doll
-  title: Voodoo Doll
+- id: Volarkite
+  title: Volarkite
+  source_ext: .html
+- id: Weedwood Bow
+  title: Weedwood Bow
   source_ext: .html
 - id: Weedwood Chest
   title: Weedwood Chest
   source_ext: .html
+- id: Weedwood Chip Path
+  title: Weedwood Chip Path
+  source_ext: .html
 - id: Weedwood Fishing Rod
   title: Weedwood Fishing Rod
-  source_ext: .html
-- id: Weedwood Leaves
-  title: Weedwood Leaves
-  source_ext: .html
-- id: Weedwood Log
-  title: Weedwood Log
-  source_ext: .html
-- id: Weedwood Planks
-  title: Weedwood Planks
   source_ext: .html
 - id: Weedwood Rowboat
   title: Weedwood Rowboat
@@ -763,11 +469,8 @@
 - id: Weedwood Stick
   title: Weedwood Stick
   source_ext: .html
-- id: Weedwood Tools
-  title: Weedwood Tools
-  source_ext: .html
-- id: Weedwood
-  title: Weedwood
+- id: Weedwood Walkway
+  title: Weedwood Walkway
   source_ext: .html
 - id: Weeping Blue Petal Salad
   title: Weeping Blue Petal Salad
@@ -778,18 +481,12 @@
 - id: Weeping Blue
   title: Weeping Blue
   source_ext: .html
-- id: White Pear
-  title: White Pear
-  source_ext: .html
-- id: Wight's Bane
-  title: Wight's Bane
-  source_ext: .html
-- id: Wight
-  title: Wight
+- id: Wight Fortress
+  title: Wight Fortress
   source_ext: .html
 - id: Wisp
   title: Wisp
   source_ext: .html
-- id: Yellow Dotted Fungus
-  title: Yellow Dotted Fungus
+- id: Worm Hole
+  title: Worm Hole
   source_ext: .html

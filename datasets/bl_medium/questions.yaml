@@ -1,381 +1,101 @@
-- text: How to know if Minecraft uses GPU?
-  metadata:
-    comment: This has nothing to do with this mod.
-    reasoning_type: out of scope
-- text: Why all the enemies are so tough to kill?
+- text: Can I start a new world in the Betweenlands straight away, without slaying
+    druids and making a portal?
   reference_answers:
-  - You probably use non-Betweenlands weapons to which Betweenlands creatures are
-    resistant.
+  - According to the changelog, in Releases 3.3.8-3.3.9 a config option was added to let
+    players start in the Betweenlands.
   relevant:
-  - doc_id: Basic Guide to Survival
+  - doc_id: Release 3.3.9
     loc:
-    - "Tools and weapons can be brought but are much
-      <...> the Weedwood in the tree's floor to make tools."
-    - "Most Betweenlands tools will be affected by Corrosion, which gradually reduces their
-      effectiveness over time."
+    - "* Added config to let players start in The Betweenlands <...>
+      * Added config to let players always respawn in The Betweenlands instead of The Overworld"
+  - doc_id: Release 3.3.8
+    loc:
+    - "* Added config option to start players in the dimension"
+  - doc_id: The Betweenlands
+    loc:
+    - "The Betweenlands can be accessed by creating a Portal Tree, which contains four portals to
+      the dimension."
+    - "+ Added config to let players start in the Betweenlands. <...>
+      + Added config to let players always respawn in the Betweenlands instead of the Overworld."
+  - doc_id: Swamp Talisman
+    loc:
+    - "Swamp Talisman Pieces can be obtained by killing Dark Druids, which spawn at a Druid Circle."
+    - "Right-clicking any Sapling with the Swamp
+      <...> The Betweenlands, provided there is enough space."
   - doc_id: How to Get There
     loc:
-    - "You can go in as prepared, or unprepared as you'd
-      <...> of the Portal Tree to make basic Weedwood tools."
-  - doc_id: Weedwood Tools
+    - "Each Dark Druid has a chance to drop a Swamp <...> From there, creating a portal is easy."
+    - "All that's left is to dive into the portal to start your adventure in this dark, swampy,
+      terrifying dimension!"
+  - doc_id: Portal Tree
     loc:
-    - "Weedwood Tools have similar base damage, attack
-      <...> damage in the Betweenlands than vanilla tools."
-  - doc_id: Bone Tools
-    loc:
-    - "Like all Betweenlands tools, Bone Tools deal more damage in the Betweenlands than vanilla
-      tools."
-  - doc_id: Octine Tools
-    loc:
-    - "Like all Betweenlands tools, Octine Tools deal
-      <...> to set enemies they hit on fire for 10 seconds."
-  - doc_id: Valonite Tools
-    loc:
-    - "Like all Betweenlands tools, Valonite Tools deal more damage in the Betweenlands than vanilla
-      tools."
-  - doc_id: Shockwave Sword
-    loc:
-    - "Like all Betweenlands tools, the Shockwave Sword deals more damage in the Betweenlands than
-      vanilla tools."
-  - doc_id: Sword of Legends
-    loc:
-    - "Like all Betweenlands tools, the Sword of Legends deals more damage in the Betweenlands than
-      vanilla tools."
-  - doc_id: Critter Cruncher
-    loc:
-    - "Against most mobs, the Critter Cruncher only
-      <...> damage in the Betweenlands than vanilla tools."
-  - doc_id: Hag Hacker
-    loc:
-    - "Against most mobs, the Hag Hacker only deals its
-      <...> damage in the Betweenlands than vanilla tools."
-  - doc_id: Sludge Slicer
-    loc:
-    - "Against most mobs, the Sludge Slicer only deals
-      <...> damage in the Betweenlands than vanilla tools."
-  - doc_id: Wight's Bane
-    loc:
-    - "Against most mobs, the Wight's Bane only deals
-      <...> damage in the Betweenlands than vanilla tools."
-  - doc_id: Corrosion
-    loc:
-    - "While in the dimension, Tools and Weapons
-      <...> that non-Betweenlands equipment does not corrode."
-    - "As items corrode, equipment attack damage and block breaking effectiveness are gradually
-      reduced, down to 50% when completely corroded."
-  - doc_id: Release 3.3.1
-    loc:
-    - "* Added overworld tool damage reduction particles and sound effects"
-  - doc_id: Release 3.3.7
-    loc:
-    - "* Added more config entries for Rotten Food, Tainted Potions, Fire Tools, Fertilizers, Tool
-      Weakness, and Damp Torches"
-  - doc_id: Release 3.4.0
-    loc:
-    - "* Added several new config options regarding item
-      <...> blFertilizerBlacklist) to customize mechanics."
+    - "The **Portal Tree** is a magically imbued tree
+      <...> Betweenlands and the player will spawn inside it."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that main Betweenlands creatures are resistant to non-Betweenlands
-          (Overworld) weapons.
-        metadata:
-          comment: An assistant should understand that such a vague question can be
-            asked in early game, so should be related to using non-Betweenlands weapons.
-            But additional reasoning about specific mobs is okay.
+        rubric: Mention that the config option exists. Optionally mention that this
+          option exists from the version 3.3.9 or 3.3.8 (both accepted).
         score: 1
+      '1':
+        rubric: Optionally mention that you can obtain a Swamp Talisman via creative
+          gamemode to make a portal and start a survival mode in the Betweenlands dimension.
+        metadata:
+          comment: You still need to make a portal, but the user’s question was primarily
+            about the complexity of creating the portal, rather than the mere fact of its creation.
+        score: 0
   metadata:
     reasoning_type: factual
-- text: Are there any plants that can be used to make drinks? What types of drinks
-    are there?
+- text: Why a crocodile attacked me, if usually they do not?
   reference_answers:
-  - There are plenty of drikable brews, as well as infusions. Some of them require
-    plants. One simple example is Nettle Tea that can be crafted from nettle only
-    in a steeping pot.
+  - You either provoked one of the Lurkers nearby, or you are afflicted with Stench
+    (you contact Stagnant Water or have a rotten Anadia in the inventory).
   relevant:
-  - doc_id: Drinkable Brews
+  - doc_id: Lurker
     loc:
-    - "**Drinkable Brews** are drinkable items that have
-      <...> Drinkable Brew fluid with a Weedwood Bowl."
-    - "The following is a list of all Drinkable Brews,
-      <...> Water Breathing II effect for 20 seconds. |"
-    - "+ Nettle Soup is now a Drinkable Brew - crafting
-      <...> Shell Stock, Frog Leg Extract, and Witch Tea."
-  - doc_id: Herblore
+    - "**Lurkers** are neutral mobs that spawn in Coarse
+      <...> in which case all Lurkers will attack on sight."
+    - "* Release 3.8.0: Now act aggressive towards players afflicted with Stench."
+  - doc_id: Stench
     loc:
-    - "**Herblore** is the process of combining and refining various Plant Items to create
-      Infusions, the Betweenlands equivalent of potions."
-    - "To start out, explore the Betweenlands and gather
-      <...> discovered by testing each item on a caged Gecko."
-    - "From there, up to 6 of any combination of Ground
-      <...> require specific combinations of Aspects."
-    - "Afterwards, a valid Infusion Bucket can then be put into the Alembic, turned into a proper
-      Infusion, and be collected in Dentrothyst Vials."
-    - "When the plant is finished growing, it will drop
-      <...> each fruit will only contain 0.25 of an Aspect."
-  - doc_id: Plant Items
+    - "There are three ways that Stench can be afflicted
+      <...> be able to target them even if they are sneaking."
+    - "* Release 3.8.0: Introduced."
+  - doc_id: Mobs
     loc:
-    - "**Plant Items** are a variety of items sourced
-      <...> a Sickle to be collected from their source."
-    - "| **Algae Clump** | Algae | Large patches of
-      <...> in the wet Marsh biomes of The Betweenlands. |"
-    - "| **Mire Coral (item)** | Mire Coral | Mire Coral
-      <...> sting you if you touch them, so be careful. |"
-    - "| Corresponding Ground Item | Any **Plant Item**
-      <...> **Nettle Leaf** (3)) + Clean Water (1000 mB) |  |"
-  - doc_id: Steeping
+    - "* Lurker: A large, strong reptilian creature that attacks when provoked."
+  - doc_id: Stagnant Water
     loc:
-    - "The following is a list of all recipes that use a
-      <...> Raw Anadia Meat + Ground Algae + Clean Water |  |"
-  - doc_id: Steeping Pot
+    - "A player or mob will receive the Elixir of Decay
+      <...> Now afflicts Stench onto the player upon contact."
+  - doc_id: Anadia
     loc:
-    - "The Steeping Pot is used to create Drinkable <...> * Release 3.9.0: Added."
-  - doc_id: Nettle
+    - "Anadia in item form will rot over time. This is
+      <...> inventory will also afflict Stench on the player."
+  - doc_id: Fishing
     loc:
-    - "Nettles and Flowered Nettles must be harvested
-      <...> which can then be ground into Ground Nettle."
-  - doc_id: Clean Water
+    - "Having a Rotten Anadia in the inventory will affect the player with Stench."
+  - doc_id: Release 3.8.0
     loc:
-    - "| Nettle Tea | Nettle Leaf (3) + **Clean Water**
-      <...> + White Pear + Sap Spit + **Clean Water** |  |"
-  - doc_id: Ground Items
-    loc:
-    - "**Ground Items** are items sourced from various
-      <...> are also used in making Drinkable Brews and Dyes."
-    - "| **Ground Algae** | Algae Clump | **I** | **3**
-      <...> in the wet Marsh biomes of The Betweenlands. |"
-    - "| **Ground Mire Coral** | Mire Coral (item) |
-      <...> sting you if you touch them, so be careful. |"
-    - "Any Ground Item containing Aspects can be right-clicked on an Infuser
-      <...> or Aspect Vials, depending on whether the mixture was valid or not."
-    - "| Sturdy Stock (fluid) (1000 mB) | Silk Bundle (containing **Ground Arrow
-      <...> Crab Claw + Barnacle Flesh + Raw Anadia Meat) + Clean Water (1000 mB) |  |"
-  - doc_id: Arrow Arum
-    loc:
-    - "When harvested with a Sickle, they instead drop an Arrow Arum Leaf, which can then be ground
-      into Ground Arrow Arum."
-  - doc_id: White Pear
-    loc:
-    - "White Pears drop from breaking White Pear Plants that have grown to full maturity and have
-      not decayed."
-    - "| Pear Cordial (fluid) (1000 mB) | Silk Bundle (containing **White Pear** + Sludge Ball + Sap
-      Spit) + Clean Water (1000 mB) |  |"
-  - doc_id: Aspectrus Fruit
-    loc:
-    - "**Aspectrus Fruit** is an item that drops from
-      <...> the Infuser to create Infusions or Aspect Vials."
-  - doc_id: Infusions
-    loc:
-    - "**Infusions** are the Betweenlands equivalent of
-      <...> on the entire brewing process, see Herblore."
-    - "When infusions from Green Dentrothyst Vials are
-      <...> immediately reused without having to be cleaned."
-  - doc_id: Alembic
-    loc:
-    - "The **Alembic** is a craftable utility block that distills Infusion Buckets into either
-      drinkable Infusions or Aspect Vials."
-  - doc_id: Drinkable Brews (fluid)
-    loc:
-    - "**Drinkable Brew Fluids** are Fluids collected
-      <...> by shift-right clicking with a Weedwood Bowl."
-  - doc_id: Release 3.9.0
-    loc:
-    - "**Release 3.9.0** was a major update to the Betweenlands for Minecraft 1.12.2 that was
-      released on December 29, 2022."
-    - "* Added 11 new Drinkable Brews + fluids, some of
-      <...> Silk Bundle for Steeping Pot drinks and dyes"
-    - "* Changed Nettle Soup to be a Drinkable Brew (updating an existing world will show item is
-      missing, but this is no problem)"
+    - "* Added a new Stench mechanic and the Fumigant item to counteract it"
+    - "* Contact with Stagnant Water or having rotten
+      <...> Greebling Riders hate this smell, so be careful"
   eval_rules:
     rubrics:
       '0':
-        rubric: Answer positively and mention the concept of Drinkable Brews.
+        rubric: Mention that Lurker could be provoked.
         score: 1
       '1':
-        rubric: Answer positively and mention the concept of Infusions (potions) made
-          with Herblore.
-        score: 1
-  metadata:
-    comment: 'A wide question that is hard to evaluate: an assistant may list either
-      ingredients, or the resulting driks, or both. But a player at least needs to
-      know about the concepts of Drinkable Brew and Infusion.'
-    reasoning_type: factual wide
-- text: What are the most important items in the early game, to make the realm exploration
-    easier?
-  reference_answers:
-  - The non-Betweenlands tools and weapons are much less effective here, so you need
-    to craft Betweenlands tools, weapons and armour. You need to collect multiple
-    varieties of foods, such as mushrooms, to Food Sickness. You need Balls of Sap
-    or Weeping Blue Petals to restore a Decay bar. You need sulfur torches to see
-    better in the dark. You may need Swamp Reeds for other useful tools such as Buckets.
-  relevant:
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "Terrain can be much harder to navigate, mobs are
-      <...> filling the more times they're eaten in a row."
-    - "Some of the most important resources to look for
-      <...> is a Frog variety that is poisonous to touch."
-    - "* Sludge plains biomes, although dangerous can
-      <...> reset food sickness, dropping from Chiromaws."
-    - "While traversing the dimension, be careful not to
-      <...> at this time, even with several light sources."
-    - "When a suitable location is found, players can set up a base of operations and craft a Moss
-      Bed to set their spawn."
-  - doc_id: Sulfur Torch
-    loc:
-    - "**Sulfur Torches** are blocks that act as primary
-      <...> Torch** (4) | Weedwood Stick + Sulfur |  |"
-    - "Lit Sulfur Torches provide a light level of 14, <...> * Release 3.7.2:"
-  - doc_id: Weedwood Tools
-    loc:
-    - "**Weedwood Tools** are a basic toolset made from
-      <...> Betweenstone, Sulfur Ore, and Slimy Bone Ore."
-  - doc_id: Bone Tools
-    loc:
-    - "**Bone Tools** are a basic toolset made from
-      <...> capable of mining Octine Ore and Syrmorite Ore."
-  - doc_id: Octine Tools
-    loc:
-    - "**Octine Tools** are an intermediate toolset made
-      <...> that can mine Valonite Ore and Scabyst Ore."
-  - doc_id: Valonite Ore
-    loc:
-    - "**Valonite Ore** is an ore that drops Valonite
-      <...> and 0 within Pitstone, in the Lake Cavern layer."
-  - doc_id: Bone Armor
-    loc:
-    - "**Bone Armor** is a basic armor set. <...> from the player at the expense of durability."
-  - doc_id: Lurker Skin Armor
-    loc:
-    - "**Lurker Skin Armor** is a basic armor set.
-      <...> and decreased rate at which breath goes down."
-  - doc_id: Syrmorite Armor
-    loc:
-    - "**Syrmorite Armor** is an intermediate armor set.
-      <...> from the player at the expense of durability."
-  - doc_id: Rubber Boots
-    loc:
-    - "**Rubber Boots** are special pieces of armor that
-      <...> the slowing effects of Sludge or Sludgy Dirt."
-  - doc_id: Rubber Ball
-    loc:
-    - "**Rubber Balls** are items primarily used in
-      <...> Balls and destroy the bucket in the process."
-  - doc_id: Reed Rope
-    loc:
-    - "**Reed Ropes** are items used in making buckets,
-      <...> | **Reed Rope** (4) | Swamp Reed (item) (3) |  |"
-  - doc_id: Buckets
-    loc:
-    - "**Buckets** in the Betweenlands are equivalent to
-      <...> Bucket | Weedwood Planks (3) + Reed Rope |  |"
-    - "An empty Bucket can also be utilized as a Rubber Tap by placing it on a Rubber Tree Log that
-      is naturally grown (not directly placed by the player)."
-    - "| Rubber Ball (3) + 0.5 XP | Weedwood Bucket (Rubber) |  |"
-  - doc_id: Simple Slingshot
-    loc:
-    - "The **Simple Slingshot** is a craftable low
-      <...> Slingshot** | Reed Rope (2) + Weedwood Stick |  |"
-  - doc_id: Weedwood Rowboat
-    loc:
-    - "The **Weedwood Rowboat** is a vehicle that
-      <...> (2) + Weedwood Planks (3) + Firefly (item) |  |"
-    - "A Weedwood Rowboat Lantern Upgrade can be
-      <...> with shaders, similar to the glow of a Firefly."
-  - doc_id: Damp Torch
-    loc:
-    - "Any non-Betweenlands Torch that is placed in The
-      <...> the use of Sulfur Torches in the dimension."
-  - doc_id: Bulb-Capped Mushroom
-    loc:
-    - "* **Luminance**: Yes (15)"
-    - "**Bulb-Capped Mushrooms** are translucent,
-      <...> Bulb-Capped Mushrooms in Patchy Islands biomes."
-    - "When broken, Bulb-Capped Mushrooms drop a
-      <...> or below 10 points) from every other food item."
-  - doc_id: Lanterns
-    loc:
-    - "**Lanterns** are craftable blocks that act as <...> * Release 3.7.2: Introduced."
-  - doc_id: Release 3.7.2
-    loc:
-    - "* Added Firefly Lanterns, with several variations
-      <...> be relit with Octine Ingots, or by smelting them"
-  - doc_id: Food Sickness
-    loc:
-    - "While in the Betweenlands, players should not eat the same exact food item too much."
-    - "Eating a different type of food will help to
-      <...> different type of donuts, jello, and so forth."
-  - doc_id: Black Hat Mushroom
-    loc:
-    - "When eaten, Black Hat Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-  - doc_id: Flathead Mushroom
-    loc:
-    - "When eaten, Flathead Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-  - doc_id: Chiromaw Wing
-    loc:
-    - "**Chiromaw Wings** are food items primarily used
-      <...> sickness points and enter a \"sickening\" state."
-  - doc_id: Decay
-    loc:
-    - "Simply existing in the dimension slowly causes it
-      <...> Difficulty disables the decay mechanic entirely."
-  - doc_id: Ball of Sap
-    loc:
-    - "**Balls of Sap** are consumable items that are
-      <...> They can also drop from Leeches upon death."
-    - "When consumed, Balls of Sap restore 2 decay and
-      <...> They are not affected by Food Sickness."
-  - doc_id: Weeping Blue Petal
-    loc:
-    - "**Weeping Blue Petals** are special food items
-      <...> each time they are eaten in the Betweenlands."
-  - doc_id: Sap Jello
-    loc:
-    - "**Sap Jello** is a food item that also restores
-      <...> even if the player has full hunger or decay."
-  - doc_id: Weeping Blue Petal Salad
-    loc:
-    - "**Weeping Blue Petal Salad** is a food item that
-      <...> which restores the player's decay bar over time."
-  - doc_id: Release 3.4.0
-    loc:
-    - "* Added several new config options regarding item
-      <...> blFertilizerBlacklist) to customize mechanics."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention crafting Betweenlands tools and weapons. Optionally may mention
-          weedwood, bone or octine varieties; do not mention other tool varieties.
-        metadata:
-          comment: Mentioning other tool varieties is a mistake for early game.
-        score: 1
-      '1':
-        rubric: Mention crafting Betweenlands armour. Optionally may mention bone,
-          lurker skin or syrmorite varieties, or rubber boots; do not mention other
-          armour varieties.
-        metadata:
-          comment: Mentioning other armor varieties is a mistake for early game.
+        rubric: Mention that you may be afflicted with Stench. May also concretize
+          that Stench is applied if you contact Stagnant Water, or have a rotten Anadia
+          in the inventory, or standing in the area-of-effect produced by a Chiromaw
+          Matriarch's droppings.
         score: 1
       '2':
-        rubric: Mention Sulfur Torches or Bulb-Capped Mushroom (at lest one of them).
-        metadata:
-          comment: While torches are not mentioned in the Basic Guide to Survival,
-            the guide says that the realm is dark. Also the wiki says that Sulfur
-            Torch provides a light source.
-        score: 1
-      '3':
-        rubric: Mention that you need more than one food source.
-        score: 1
-      '4':
-        rubric: Mention that you need to cure decay with Balls of Sap or Weeping Blue
-          Petals (mention at least one of these options).
-        score: 1
+        rubric: Wrongly mention possible reasons not listed above.
+        score: -1
   metadata:
-    comment: There are some necessary things to mention, but the assitant can complement
-      the answer arbitrarily.
-    reasoning_type: factual wide
+    reasoning_type: factual
 - text: I went down into the cave with a supply of sticks, got some sulfur, why I
     cannot craft a torch?
   reference_answers:
@@ -406,103 +126,206 @@
         score: 1
   metadata:
     reasoning_type: factual
-- text: What is this bar made of circles above the hunger bar?
+- text: Why was I able to collect swamp lights before, but now they disappear when
+    I get close?
   reference_answers:
-  - This is the decay bar. Simply existing in the dimension slowly causes it to decrease.
-    As decay points drop, the player's maximum health is reduced and slowness is applied.
-    You need to consume Balls of Sap that is harvested them from the Sap Tree, or
-    consume petals collected from the Weeping Blue flower to replenish the decay bar.
-    There are also other sources to replenish the decay bar.
+  - You talk about Wisps. Only during the Auroras event they do not vanish when a
+    player get close.
   relevant:
-  - doc_id: Decay
+  - doc_id: Marsh
     loc:
-    - "**Decay** is a survival mechanic that affects any
-      <...> Difficulty disables the decay mechanic entirely."
-  - doc_id: Basic Guide to Survival
+    - "Composition <...> * Menhir, rarely"
+  - doc_id: Wisp
     loc:
-    - "While in the Betweenlands, players have a have a
-      <...> or Weeping Blue Petals from Weeping Blue flowers."
-    - "Some of the most important resources to look for
-      <...> of Sap Trees to keep your Decay bar filled."
-    - "* Sludge plains biomes, although dangerous can
-      <...> recommend not battling these until you are ready."
-  - doc_id: The Betweenlands
+    - "**Wisps** are strange blocks that generate in
+      <...> are visible and collectible from any distance."
+    - "Any added Wisps, as well as all Wisps after the
+      <...> differently when spawned in Cragrock Towers."
+  - doc_id: Auroras
     loc:
-    - "The Betweenlands is so foul that Players will decay simply by living in it."
-  - doc_id: Sap Tree
+    - "**Auroras** are a weather event that can occur
+      <...> collected in the inventory, and placed elsewhere."
+  - doc_id: Events
     loc:
-    - "Sap Trees are extremely useful because their logs are a source of Balls of Sap, one of the
-      few items capable of restoring Decay."
-  - doc_id: Sap Tree Log
+    - "**Events** are random occurrences within the
+      <...> affecting one or more aspects of the dimension."
+    - "* Auroras: Streaks of light appear floating in the sky. Wisps will not disappear and can be
+      collected."
+  - doc_id: Cragrock Tower
     loc:
-    - "When harvested normally, Sap Tree Logs drop 1-2 Balls of Sap. These items are extremely
-      important to survival for their ability to restore decay."
-  - doc_id: Ball of Sap
+    - "* Wisp, on the bottom staircase (unprotected)"
+    - "The Wisps dotting the pillars along this
+      <...> the Wisps is not affected by the Auroras event."
+  - doc_id: Spirit Tree
     loc:
-    - "**Balls of Sap** are consumable items that are <...> Balls of Sap can be found as Loot from:"
-    - "When consumed, Balls of Sap restore 2 decay and
-      <...> can be used as an effect source for the Censer."
-  - doc_id: Weeping Blue
+    - "* Wisp, on top of some of the pedestals (unprotected)"
+    - "Note that naturally generated Wisps can only be
+      <...> placed by the player cannot be removed at all."
+  - doc_id: Simulacra
     loc:
-    - "When harvested normally, Weeping Blues drop 1-2 Weeping Blue Petals, which can be consumed to
-      restore decay."
-  - doc_id: Weeping Blue Petal
-    loc:
-    - "**Weeping Blue Petals** are special food items
-      <...> even if the player's hunger bar is already full."
-    - "Weeping Blue Petals can be used as an effect source for the Censer."
-    - "+ Removed base decay restoration. <...> decay saturation, up from 1 and 0.2 respectively."
-  - doc_id: Sap Jello
-    loc:
-    - "When eaten, Sap Jello restores 4 hunger, 3.6
-      <...> even if the player has full hunger or decay."
-  - doc_id: Weeping Blue Petal Salad
-    loc:
-    - "**Weeping Blue Petal Salad** is a food item that
-      <...> which restores the player's decay bar over time."
-  - doc_id: Forbidden Fig
-    loc:
-    - "When eaten, the Forbidden Fig restores 20 hunger,
-      <...> II and  Weakness II effects for 1 minute each."
-  - doc_id: Infusions
-    loc:
-    - "| **Elixir of Ripening** | Yeowynn (Health) +
-      <...> vulnerability to the decaying aura’s effects. |"
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Swamp Broth** | Clean Water (1000 mB) +  Raw
-      <...> restores the player's decay bar over time. |"
-  - doc_id: Censer
-    loc:
-    - "* Sap Ball: (1 item to fill, lasts indefinitely,
-      <...> slowly heals decay in a large area (32x18x32)."
-  - doc_id: Release 3.4.7
-    loc:
-    - "* Decay now uses an Attribute Modifier for the
-      <...> Added option for percentual Decay health decrease"
-  - doc_id: Release 3.5.2
-    loc:
-    - "* Added config for decay in other dimensions and to make other foods be able to heal decay"
+    - "Simulacrum effects are *not* determined by the
+      <...> has first broken it and placed it down again."
+    - "| Wisp | Generates Wisps during the Auroras event. Wisps nearby are always visible. |"
+    - "* Release 3.7.0: Introduced."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention that this is the decay bar.
-        score: 3
-      '1':
-        rubric: Mention that depletion of the decay bar reduces the maximum health,
-          optionally mention that this also applies slowness.
-        score: 1
-      '2':
-        rubric: Mention the Sap Tree as the cure for the decay.
-        score: 1
-      '3':
-        rubric: Mention the Weeping Blue as the cure for the decay.
+        rubric: 'Mention that Wisps do not disappear when approaching during the
+          Auroras event. Optionally discuss special cases when they do not disappear -
+          near Cragrock Towers, Spirit Trees or special variety of Simulacra.'
         score: 1
   metadata:
-    comment: While the question is only about the bar itself, asking such a question
-      means that the player does not understand the mechanics of this bar, and it
-      also needs to be explained.
     reasoning_type: factual
+- text: What's the fun in exploring the world if you're constantly getting stuck in
+    the mud? How to make the exploring comfortable in general? List all the methods briefly.
+  reference_answers:
+  - There are multiple ways to avoid slowing in the mud, such as wearing Rubber Boots
+    or drinking Shell Stock. Also you can ride Harlequin Toad, use Volarkite to glide
+    through the air, use Weedwood Rowboat to travel through water, use Ring of Ascent
+    to fly or use Menhirs for fast travel. In the late game you can use a Draeton
+    to travel by air. You also can build Weedwood Chip Path or Weedwood Walkway to
+    walk along them.
+  relevant:
+  - doc_id: Mud
+    loc:
+    - "**Mud** is a natural block that causes severe slowing."
+    - "Mud will cause players and non-Betweenlands mobs <...> Betweenlands mobs do not sink in Mud."
+    - "* Release 3.9.4: Sinking effect can now be <...> no longer affects players in Creative Mode."
+  - doc_id: Drinkable Brews
+    loc:
+    - "List of Drinkable Brews <...> of granting the Lightweight Draught effect."
+  - doc_id: Harlequin Toad
+    loc:
+    - "Harlequin Toads can be tamed when fed with
+      <...> on its own, so be sure to keep a close eye on it."
+  - doc_id: Ring of Ascent
+    loc:
+    - "When equipped, the Ring of Ascent allows the
+      <...> to work if the player runs out of experience."
+    - "* Release 3.3.1: Flight mode is now automatically disabled while riding an entity."
+  - doc_id: Weedwood Rowboat
+    loc:
+    - "The **Weedwood Rowboat** is a vehicle that
+      <...> a player more easily across bodies of water."
+    - "The Weedwood Rowboat moves much faster than
+      <...> drifting randomly, making it easier to control."
+  - doc_id: Menhir
+    loc:
+    - "It can be linked for fast travel. <...> Bone Wayfinders can be linked to the same Menhir."
+  - doc_id: Draeton
+    loc:
+    - "The **Draeton** is a craftable airship fueled
+      <...> for rapid, easy travel across The Betweenlands."
+    - "| **Draeton Burner** | Ancient Remnant (5) + Undying Embers + Censer |  |"
+    - "The top slots can be filled with flying
+      <...> Tamed Lightning Chiromaws) to pull the Draeton."
+    - "While moving in any direction, pressing jump makes the Draeton go up and pressing the sprint
+      key instead makes it go down."
+  - doc_id: Volarkite
+    loc:
+    - "The **Volarkite** is a craftable utility item
+      <...> run out after about five minutes of being active."
+    - "* Release 3.4.12: Reintroduced. <...> * Beta 2.0.0: Temporarily removed."
+  - doc_id: Staff of the Mist Walker
+    loc:
+    - "Right clicking with a Staff of the Mist Walker
+      <...> There is a 12 second cooldown between uses."
+  - doc_id: Rubber Boots
+    loc:
+    - "There are two variants - the standard Rubber
+      <...> be canceled by pressing shift while it is active."
+    - "* Alpha 3.0.0: Reintroduced Boots of the Marsh Runner.
+      <...> * Beta 2.0.0: Temporarily removed Boots of the Marsh Runner."
+  - doc_id: Anadia Parts
+    loc:
+    - "* Each slot in the Amphibious Chestplate or
+      <...> of 0.02 while going up, which does not stack."
+    - "* Each slot in the Amphibious Chestplate,
+      <...> prevents the player from getting stuck in Mud."
+  - doc_id: Amphibious Armor
+    loc:
+    - "Aside from block breaking speed, the armor
+      <...> while the Chestplate and Leggings have 5 slots."
+    - "| Anadia Fins | Chestplate/Leggings/Boots | Increases swim speed. |"
+  - doc_id: Infusions
+    loc:
+    - "| **Nimblefeet Elixir** | Azuwynn (Muscle) +
+      <...> Lumbering Elixir, which slows one's movement. |"
+    - "| **Lightweight Draught** | Azuwynn (Muscle) +
+      <...> matter what they are wearing to counteract it. |"
+    - "| **Heavyweight Draught** | Azuwynn (Muscle) +
+      <...> Draught, which allows one to walk over water. |"
+  - doc_id: Sludge Plains
+    loc:
+    - "* It is recommended for players to obtain and
+      <...> the ability to walk on Sludgy Dirt, however."
+  - doc_id: Peat Mummy
+    loc:
+    - "If the player gets stuck in Mud or Peat while
+      <...> Rubber Boots can also be worn to prevent this."
+  - doc_id: Lurker Skin Shield
+    loc:
+    - "In addition to functioning as a shield, the
+      <...> faster movement speed underwater than the raft."
+  - doc_id: Lurker Skin Armor
+    loc:
+    - "Lurker Skin Boots allow the player to float at
+      <...> and decreased rate at which breath goes down."
+  - doc_id: Bone Wayfinder
+    loc:
+    - "The **Bone Wayfinder** is a special item that can be linked to Menhirs for fast travel."
+    - "Holding right-click with the linked Bone <...> Table do not require sky access to function."
+  - doc_id: Offering Table
+    loc:
+    - "When a Bone Wayfinder is placed on an Offering
+      <...> the wayfinder behind at the teleportation point."
+    - "* Release 3.8.0: Can now use Bone Wayfinders to act as a stationary teleport for multiple
+      players."
+  - doc_id: Weedwood Chip Path
+    loc:
+    - "**Weedwood Chip Paths** are craftable, thin
+      <...> very useful for traversing terrain more quickly."
+  - doc_id: Weedwood Walkway
+    loc:
+    - "**Weedwood Walkways** are craftable, bridge-like
+      <...> very useful for traversing terrain more quickly."
+  - doc_id: Compacted Mud
+    loc:
+    - "Unlike regular Mud, Compacted Mud does not cause players or mobs to sink into it."
+  - doc_id: Grappling Hook
+    loc:
+    - "The **Grappling Hook** is an upgradeable item
+      <...> you can use the directional keys to swing around."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention Rubber Boots to prevent slowdown in the mud.
+        score: 5
+      '1':
+        rubric: 'Mention at least one of the other ways to prevent slowdown in the
+          mud: Shell Stock, Boots of the Marsh Runner or Amphibious Armor with Anadia
+          Fins upgrades.'
+        score: 1
+      '2':
+        rubric: Mention Harlequin Toad.
+        score: 1
+      '3':
+        rubric: Mention Ring of Ascent.
+        score: 1
+      '4':
+        rubric: Mention Weedwood Rowboat.
+        score: 1
+      '5':
+        rubric: Mention Menhirs.
+        score: 1
+      '6':
+        rubric: Mention Draeton.
+        score: 1
+      '7':
+        rubric: Mention Volarkite.
+        score: 1
+  metadata:
+    reasoning_type: wide factual
 - text: Why my maximum health got reduced, am I sick?
   reference_answers:
   - Note the decay bar above you hunger bar. Simply existing in the dimension slowly
@@ -612,135 +435,6 @@
     comment: The question requires not only explaining what happens, but also explaining
       how to cure.
     reasoning_type: factual
-- text: Is it dangerous to approach the ruins in the biome with tall grass?
-  reference_answers:
-  - You are probably talking about small ruins in Marsh biome.
-    They are generally safe, except the environmental mobs in the biome. However,
-    small hostile Termites may spawn when breaking loot pots, but they are easy to
-    kill.
-  relevant:
-  - doc_id: Ruins
-    loc:
-    - "**Ruins** are a variety of small, dilapidated
-      <...> Pots use marsh\\_ruins\\_pot as their loot table."
-    - "+ Sludge Plains Ruins now generate with Urns of Chance instead of Pots of Chance."
-  - doc_id: Marsh
-    loc:
-    - "**Marshes** are Betweenlands biomes characterized
-      <...> of tall, reedy grasses and sparse Weedwood Trees."
-    - "The following mobs can spawn naturally on the
-      <...> structures can generate in both Marsh biomes:"
-  - doc_id: Sludge Plains
-    loc:
-    - "**Sludge Plains** are Betweenlands biomes
-      <...> of Swamp Water occasionally breaking up the land."
-    - "The following mobs can spawn naturally on the
-      <...> can generate in Sludge Plains Clearing biomes:"
-    - "* Release 3.3.1: Smol Sludges now spawn in Sludge Plains biomes."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "* Marsh biomes contain plentiful loot in the
-      <...> it until you are prepared is highly recommended."
-  - doc_id: Pot of Chance
-    loc:
-    - "**Pots of Chance** are special blocks that can be
-      <...> be extracted one by one with a shift right click."
-    - "* Release 3.8.1: Loot Pots broken underwater now
-      <...> + No longer generate in Sludge Plains Ruins."
-  - doc_id: Urn of Chance
-    loc:
-    - "**Urns of Chance** are special blocks that can be
-      <...> right click as well as stored with right click."
-    - "* Beta 3.5.0: Introduced."
-  - doc_id: Termite
-    loc:
-    - "**Termites** are insect mobs that can spawn
-      <...> they notice the player and begin attacking."
-  - doc_id: Rotten Bark
-    loc:
-    - "It can also be found in Sludge Plains Ruins and the Sludgeon Tower of the Sludgeon."
-    - "When broken, Rotten Bark has a chance to spawn a large Termite, which will proceed to attack
-      the nearest player."
-  - doc_id: Peat Mummy
-    loc:
-    - "**Peat Mummies** are undead mobs that spawn
-      <...> Hag will throw Tiny Sludge Worms at the player."
-    - "* Release 3.7.0: Now has a chance to spawn with a Swamp Hag as a Peat Mummy rider."
-  - doc_id: Shallowbreath
-    loc:
-    - "**Shallowbreaths** are dangerous mobs that spawn in Marsh biomes, as well as from the Infuser
-      when a boiling infusion evaporates."
-    - "The sudden, constant speed of Shallowbreaths can make them dangerous, as they can be on top
-      of an unaware player in seconds."
-  - doc_id: Wight
-    loc:
-    - "**Wights** are white, ghostly hostile mobs that spawn occasionally throughout The
-      Betweenlands."
-  - doc_id: Chiromaw
-    loc:
-    - "**Chiromaws** are bat-like mobs that spawn <...> and a **Tamed Lightning Chiromaw** variant."
-  - doc_id: Sludge
-    loc:
-    - "**Sludges** are slime-like creatures that lurk in
-      <...> enough, they will leap out of the mud to attack."
-  - doc_id: Leech
-    loc:
-    - "When they are hungry they will rush toward the
-      <...> but become hungry again after a period of time."
-  - doc_id: Tar Beast
-    loc:
-    - "**Tar Beasts** are hulking monsters that spawn within pools of Tar in Sludge Plains and
-      rarely Swamplands biomes."
-    - "In addition to dealing basic melee damage, Tar Beasts have two special attacks which they
-      periodically use:"
-  - doc_id: Smol Sludge
-    loc:
-    - "**Smol Sludges** are miniature slime-like
-      <...> Spirit Tree in their center has been defeated."
-    - "If a player comes close enough, they will leap out of the mud to attack."
-  - doc_id: Structures
-    loc:
-    - "* Ruins: Small ruins of betweenstone or mud
-      <...> pitstone bricks that spawn in the Lake Caverns."
-  - doc_id: Shrine
-    loc:
-    - "**Shrines** are structures that generate
-      <...> Hags, Wights, Blood Snails, Termites, or Leeches."
-  - doc_id: Underground Ruins
-    loc:
-    - "*Not to be confused with surface Ruins.*"
-    - "**Underground Ruins** are a variety of small <...> Underground Ruins consist of:"
-  - doc_id: Underwater Ruins
-    loc:
-    - "Underwater ruins are small, decrepit structures
-      <...> up of variants of cragrock and pots of chance."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
-          Ruins in the Marsh and Sludge Plains), or just make it clear that there
-          is no danger specifically associated with the ruins themselves, as opposed to
-          the biome (with the possible exception of termites, which are covered in the
-          next criterion).
-        score: 1
-      '1':
-        rubric: Mention hostile Termites that spawn when breaking loot pots in these
-          ruins.
-        score: 1
-      '2':
-        rubric: 'Mention naturally spawning hostile mobs for the biomes where the small
-          Ruins are found. Optionally concretize: Wight, Peat Mummy, Chiromaw, Shallowbreath,
-          Leech, Sludge, or Swamp Hag rider.'
-        score: 1
-      '3':
-        rubric: Wrongly mention any mobs not listed above.
-        score: -1
-      '4':
-        rubric: Optionally discuss other structures which may be called "ruins", except
-          the small ruins, and their mobs and hazards.
-        score: 0
-  metadata:
-    reasoning_type: factual
 - text: Is it possible to skip the night?
   reference_answers:
   - There is no proper day/night cycle in the Betweenlands. There are some events
@@ -801,320 +495,6 @@
         score: 1
   metadata:
     reasoning_type: aggregating by negation
-- text: How do I interact with a stone which has two holes inside, with particles
-    around it?
-  reference_answers:
-  - You found a Menhir, which can be linked for fast travel by right-clicking it with
-    a Bone Wayfinder, which is an item found as loot.
-  relevant:
-  - doc_id: Menhir
-    loc:
-    - "The **Menhir** is a special utility block that
-      <...> The Menhir drops nothing when harvested."
-  - doc_id: Bone Wayfinder
-    loc:
-    - "The **Bone Wayfinder** is a special item that can
-      <...> can be unlinked by crafting it alone, like so:"
-    - "* Release 3.8.0: Now require sky access to function, and can be placed on Offering Tables to
-      act as a stationary transport for multiple players."
-  - doc_id: Blocks
-    loc:
-    - "* Menhir: A naturally generating monolith that can be linked to act as a waypoint."
-  - doc_id: Items
-    loc:
-    - "* Bone Wayfinder: An item used to link Menhirs for fast travel."
-  - doc_id: Offering Table
-    loc:
-    - "When a Bone Wayfinder is placed on an Offering
-      <...> way will still use the wayfinder's durability."
-  - doc_id: Loot Tables
-    loc:
-    - "+ Added Dentrothyst Shards, Bone Wayfinder, and Gem Singer to existing Loot tables."
-  - doc_id: Release 3.4.0
-    loc:
-    - "* Added Menhirs, which generate throughout the
-      <...> Bone Wayfinder, which is used to activate Menhirs"
-  - doc_id: Release 3.8.0
-    loc:
-    - "* Bone Wayfinders now require sky exposure to
-      <...> act as a stationary teleport for multiple players"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that Menhir can be linked with a Bone Wayfinder to fast travel.
-        score: 1
-  metadata:
-    comment: While visual reasoning is desired, the Menhir can still be identified
-      from the text corpus only by the "particles around it".
-    reasoning_type: factual
-- text: 5 minutes after fighting a swarm of insects, they are still crawling across
-    my screen. How do I remove them?
-  reference_answers:
-  - You need to either shake your head, or jump, sneak, swing, submerge or set yourself
-    on fire.
-  relevant:
-  - doc_id: Infestation
-    loc:
-    - "When the player gets too close, the screen will
-      <...> will still cause the player to become infested."
-    - "* A \"No Creeps\" resource pack is available here
-      <...> + Now will be removed by player burning."
-  - doc_id: Release 3.7.1
-    loc:
-    - "* Player burning now removes all Infestation <...> can now be shaken off by shaking the head"
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Pheromone Extract** | Clean Water (1000 mB) +
-      <...> being near one can still damage the player. |"
-  - doc_id: Mobs
-    loc:
-    - "* Infestation: A swarm of tiny, bity bugs that will crawl all over your screen."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: 'Mention at least one of the simplest ways: shake your head
-          (look quickly to the right and left), jump, sneak, swing.'
-        score: 2
-      '1':
-        rubric: 'Optionally mention another ways: submerge or set yourself on fire.'
-        score: 1
-      '2':
-        rubric: Optionally mention that the swarm (Infestation) will reapply the effect
-          on touch.
-        score: 0
-      '3':
-        rubric: Wrongly mention other ways not listed above (except the possible No
-          Creeps texture pack).
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: Can I interact with creepy ghosts that disappear as I get close to them?
-  reference_answers:
-  - The black distorted, staring silhouettes referred to as "Them" are purely aesthetic.
-    The luminous wisps are collectable during the Auroras event, when they stop disappearing
-    as you get close.
-  relevant:
-  - doc_id: Dense Fog
-    loc:
-    - "A small distance away from the player, distorted,
-      <...> blocks, and \"They\" will appear more frequently."
-  - doc_id: Events
-    loc:
-    - "* Auroras: Streaks of light appear floating in
-      <...> stalk the player the longer the event progresses."
-  - doc_id: Wisp
-    loc:
-    - "**Wisps** are strange blocks that generate in
-      <...> are visible and collectible from any distance."
-    - "Any added Wisps, as well as all Wisps after the
-      <...> differently when spawned in Cragrock Towers."
-  - doc_id: Auroras
-    loc:
-    - "* Wisps will *not* disappear even when a player
-      <...> collected in the inventory, and placed elsewhere."
-  - doc_id: Simulacra
-    loc:
-    - "| Them | Increases \"Them\" appearances during the
-      <...> Auroras event. Wisps nearby are always visible. |"
-  - doc_id: Cragrock Tower
-    loc:
-    - "* Wisp, on the bottom staircase (unprotected)"
-    - "The Wisps dotting the pillars along this
-      <...> the Wisps is not affected by the Auroras event."
-  - doc_id: Spirit Tree
-    loc:
-    - "* Wisp, on top of some of the pedestals (unprotected)"
-    - "Note that naturally generated Wisps can only be
-      <...> placed by the player cannot be removed at all."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that ghosts ("Them") are not interactable entities.
-        score: 1
-      '1':
-        rubric: 'Optionally discuss another type of disappearing entities: Wisps.'
-        metadata:
-          comment: Wiki says that Wisps give off colored light and disappear on approach,
-            which is ambiguously related to "creepy ghosts". So, mentioning Wisps
-            is definitely not a mistake. However, "Them" are descibed as more creepy
-            (distorted, staring silhouettes), and without mentioning "Them" the answer
-            is incomplete.
-        score: 0
-  metadata:
-    reasoning_type: null
-- text: What can I find in this dimension? I've been walking for an hour and I can't
-    find anything interesting.
-  reference_answers:
-  - There are plenty of structures, even massive ones. You're probably just unlucky
-    with random generation, keep exploring.
-  relevant:
-  - doc_id: Structures
-    loc:
-    - "The following is a list of all **Structures**
-      <...> made up of Betweenstone and various cave flora."
-    - "**Buildings** <...> 3.5.0: Added the Sludgeon and Tunnel Entrances."
-  - doc_id: The Betweenlands
-    loc:
-    - "The dimension is composed of many biomes.
-      <...> then be explored to get loot or to fight bosses."
-    - "Caves are also interspersed with occasional structures you can explore."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "After becoming somewhat settled, the player can
-      <...> to be implemented, so go on and explore the mod."
-  - doc_id: Amate Map
-    loc:
-    - "**Amate Maps** are craftable items that map the surface of The Betweenlands, with markers for
-      biomes and structures."
-    - "Additionally, the Map will display unique markers
-      <...> is a list of biome colours and structure markers:"
-  - doc_id: Marsh
-    loc:
-    - "The following structures can generate in both <...> * Wight Fortress, rarely"
-  - doc_id: Coarse Islands
-    loc:
-    - "The following structures can generate in both
-      <...> Nest, uncommonly on top of Raised Islands"
-  - doc_id: Sludge Plains
-    loc:
-    - "It is the rarest of all biomes in the <...> with the Sludgeon Tower on the surface."
-    - "The following structures can generate in regular
-      <...> can generate in Sludge Plains Clearing biomes:"
-  - doc_id: Swamplands
-    loc:
-    - "Swamplands have a **Clearing** sub-biome which
-      <...> with its roots dug in throughout the island."
-    - "The following structures can generate in regular Swamplands biomes:"
-  - doc_id: Patchy Islands
-    loc:
-    - "The following structures can generate in Patchy
-      <...> or entirely submerged in the water, rarely"
-  - doc_id: Deep Waters
-    loc:
-    - "The following structures can generate in Deep
-      <...> or entirely submerged in the water, rarely"
-  - doc_id: Cavern
-    loc:
-    - "Underground Oases can generate down here somewhat uncommonly, and Tar Pool Dungeons more
-      rarely."
-  - doc_id: Lake Cavern
-    loc:
-    - "Underground Ruins and Underground Oases can generate somewhat uncommonly down here, and Tar
-      Pool Dungeons more rarely."
-  - doc_id: Wight Fortress
-    loc:
-    - "The **Wight Fortress** is a massive castle structure that generates somewhat rarely in Marsh
-      biomes."
-  - doc_id: Sludgeon
-    loc:
-    - "**The Sludgeon** is a massive tower/dungeon structure that generates in Sludge Plains
-      Clearing biomes."
-  - doc_id: Cragrock Tower
-    loc:
-    - "**Cragrock Towers** are large, extremely tall
-      <...> some high-end items, but are very dangerous."
-  - doc_id: Ruins
-    loc:
-    - "**Ruins** are a variety of small, dilapidated
-      <...> the biome, and sometimes contain pots with loot."
-  - doc_id: Shrine
-    loc:
-    - "**Shrines** are structures that generate <...> spawner, as well as a single chest with loot."
-  - doc_id: Underwater Ruins
-    loc:
-    - "Underwater ruins are small, decrepit structures that generate submerged in deep water biomes
-      near cragrock spires."
-  - doc_id: Release 3.8.0
-    loc:
-    - "* Added Underwater Ruins along with Mud Pots of Chance, which generate in Deep Waters and
-      Patchy Islands biomes"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that there are many of structures, optionally with specific
-          examples.
-        metadata:
-          comment: The question is wide, but at least mentioning structures is necessary.
-        score: 1
-  metadata:
-    reasoning_type: factual wide
-- text: How do I craft a bed to set a respawn point?
-  reference_answers:
-  - You need 3 moss and 3 Weedwood Planks. Moss can be harvested with a Syrmorite
-    Shears or a Sickle.
-  relevant:
-  - doc_id: Moss Bed
-    loc:
-    - "Crafting Recipe <...> Can now be crafted with the block forms of moss."
-  - doc_id: Moss
-    loc:
-    - "Moss drops nothing when broken. The block itself
-      <...> with a Sickle, it instead drops a Moss (item)."
-    - "| Moss Bed | **Moss** or Moss (item) (3) + Weedwood Planks (3) |  |"
-  - doc_id: Cave Moss
-    loc:
-    - "Cave Moss must be harvested with Syrmorite Shears
-      <...> which can then be ground into Ground Cave Moss."
-    - "| Moss Bed | **Cave Moss** or Cave Moss (item) (3) + Weedwood Planks (3) |  |"
-  - doc_id: Crafting
-    loc:
-    - "| Moss Bed | Moss or Moss (item) or Cave Moss or Cave Moss (item) (3) + Weedwood Planks (3)
-      |  |"
-  - doc_id: Weedwood Planks
-    loc:
-    - "| **Weedwood Planks** (4) | Any Weedwood Log |  |
-      <...> | **Weedwood Planks** (4) | Weedwood |  |"
-    - "| Moss Bed | **Weedwood Planks** (3) + Moss or Moss (item) or Cave Moss or Cave Moss (item)
-      (3) |  |"
-  - doc_id: Plant Items
-    loc:
-    - "Most Plant Items drop from breaking their corresponding plant source with a Sickle."
-    - "| **Cave Moss (item)** | Cave Moss | Cave Moss can be found growing down underground in
-      caves. |"
-    - "| **Moss (item)** | Moss | Moss is a plant that grows and spreads around almost anywhere. |"
-    - "| Moss Bed | **Moss (item)** or **Cave Moss (item)** (3) + Weedwood Planks (3) |  |"
-  - doc_id: Syrmorite Shears
-    loc:
-    - "Plants in the Betweenlands can be collected to be
-      <...> Marsh Marigolds, Milkweed, Mire Coral, Moss"
-  - doc_id: Sickle
-    loc:
-    - "When the Sickle is used instead of something else
-      <...> (flower or stalk), Milkweed, Mire Coral, Moss"
-    - "Corrosion decreases the chance for a plant item to be obtained from mining a plant."
-  - doc_id: Beta 1.0.1
-    loc:
-    - "* Moss Beds can be crafted with the block forms of moss"
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "When a suitable location is found, players can set up a base of operations and craft a Moss
-      Bed to set their spawn."
-  - doc_id: The Betweenlands
-    loc:
-    - "Players must use Moss Beds in place of normal Beds to set their spawn point in the
-      Betweenlands."
-  - doc_id: Blocks
-    loc:
-    - "* Moss Bed: A bed that sets a player's spawn point in the Betweenlands."
-  - doc_id: Items
-    loc:
-    - "* Moss Bed: A bed that sets a player's spawn point in the Betweenlands."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that you need Moss and Weedwood Planks. Optionally mention
-          a Cave Moss variation.
-        score: 1
-      '1':
-        rubric: Mention that moss can be harvested with a Syrmorite Shears. Optionally
-          also mention harvesting with a Sickle.
-        metadata:
-          comment: It is not obvious how to get a Moss, so this also needs to be mentioned
-            as a part of the process. Sickle is too expensive, therefore, mentioning
-            a Syrmorite Shears is necessary.
-        score: 1
-  metadata:
-    reasoning_type: factual
 - text: I have found arrows, how to craft a bow?
   reference_answers:
   - A Weedwood Bow can be crafted from Weedwood Stick and Reed Rope.
@@ -1156,10 +536,227 @@
         score: 0
   metadata:
     reasoning_type: factual
-- text: How to switch arrow types?
+- text: I cleared the high tower and got an achievement, but I still can't break the
+    blocks in it, will the block protection last forever?
+  reference_answers:
+  - No, you just need to start descending.
+  relevant:
+  - doc_id: Cragrock Tower
+    loc:
+    - "Most of the blocks of a Cragrock Tower are protected from destruction by a ward that persists
+      until the tower is fully completed and has crumbled."
+    - "Once the top spawners and mobs are destroyed, the
+      <...> protecting the blocks of the Tower disappears."
+    - "| How the Cookie Crumbles | Complete a **Cragrock <...> + Now crumbles upon completion."
+  - doc_id: Release 3.3.1
+    loc:
+    - "* Improved Cragrock Tower crumble trigger, now only triggers when the tower is conquered and
+      no players are left at the top"
+  - doc_id: Advancements
+    loc:
+    - "| How the Cookie Crumbles | Complete a Cragrock
+      <...> they spawned | adventurer /cookie\\_crumbles |"
+  - doc_id: Monster Spawner
+    loc:
+    - "All of the Monster Spawners in a Cragrock Tower must be destroyed before the tower can be
+      considered \"completed.\""
+    - "| How the Cookie Crumbles | Complete a Cragrock
+      <...> they spawned | adventurer /cookie\\_crumbles |"
+  - doc_id: Glowing Smooth Cragrock
+    loc:
+    - "Once all of the Monster Spawners in the tower
+      <...> that the tower has been completely conquered."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention that you need to start descending, then the block protection
+          will be removed.
+        score: 1
   metadata:
-    comment: This is a Minecraft mechanics not controlled by the Betweenlands mod.
-    reasoning_type: out of scope
+    reasoning_type: null
+- text: Which types of big dungeons are there in the Betweenlands?
+  reference_answers:
+  - 'There are currently 3 of them: Cragrock Tower, Sludgeon and Wight Fortress.'
+  relevant:
+  - doc_id: Structures
+    loc:
+    - "**Buildings** <...> 3.5.0: Added the Sludgeon and Tunnel Entrances."
+  - doc_id: Cragrock Tower
+    loc:
+    - "There was this massive tower that I found, and as
+      <...> in Coarse Islands and Raised Isles biomes."
+  - doc_id: Wight Fortress
+    loc:
+    - "The **Wight Fortress** is a massive castle structure that generates somewhat rarely in Marsh
+      biomes."
+  - doc_id: Sludgeon
+    loc:
+    - "**The Sludgeon** is a massive tower/dungeon structure that generates in Sludge Plains
+      Clearing biomes."
+    - "* Beta 3.5.0: Introduced."
+  - doc_id: Beta 2.0.0
+    loc:
+    - "* Improved dungeons such as the Cragrock Tower and the Wight Fortress"
+  - doc_id: Beta 3.5.0
+    loc:
+    - "It was known as the **Mud 'n Sludge, Embers 'n
+      <...> a challenging encounter! (not a boss...right?)"
+  - doc_id: Ancient Temple
+    loc:
+    - "***Note: The following content is NOT currently
+      <...> The **Ancient Temple** is an upcoming structure."
+  - doc_id: Tar Pool Dungeon
+    loc:
+    - "**Tar Pool Dungeons** are small, somewhat rare structures that generate in the Cavern and
+      Lake Cavern layers."
+    - "* Beta 2.0.3: Reimplemented. <...> * Beta 2.0.0: Temporarily removed."
+  - doc_id: Shrine
+    loc:
+    - "**Shrines** are structures that generate <...> spawner, as well as a single chest with loot."
+    - "* **Beta 1.0.0**: Introduced as Shrine Dungeon."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention Wight Fortress
+        score: 1
+      '1':
+        rubric: Mention Sludgeon
+        score: 1
+      '2':
+        rubric: Mention Cragrock Tower
+        metadata:
+          comment: While in the "Structures" page the Cragrock Tower is not called
+            big, but rather tall, in the Cragrock Tower's wiki page there are many
+            mentions that it is large and massive.
+        score: 1
+      '3':
+        rubric: Wrongly mention Ancient Temple without clarifying that it has not yet
+          been implemented.
+        score: -1
+      '4':
+        rubric: Wrongly mention other dungeons not listed above, except Ancient Temple.
+        score: -1
+  metadata:
+    reasoning_type: factual wide
+- text: Are there underwater bosses?
+  reference_answers:
+  - No, there aren't any.
+  relevant:
+  - doc_id: Mobs
+    loc:
+    - "The following is a list of all **Mobs** and other entities that are added by the Betweenlands
+      mod."
+    - "* Rock Snot: An underwater, gaping-mouthed mollusk that snatches prey with its hook."
+    - "**Chief Mobs** <...> power is determined by the wisps surrounding it."
+    - "**Upcoming Bosses** <...> Jellyfish, Freshwater Urchins, and Rock Snots."
+  - doc_id: Dreadful Peat Mummy
+    loc:
+    - "The **Dreadful Peat Mummy** is a boss that serves as one of the first bosses of the
+      Betweenlands."
+    - "It is an incredibly fast swimmer, can break blocks in order to close distance with its
+      target, and can summon minions to fight for it."
+  - doc_id: Primordial Malevolence
+    loc:
+    - "The **Primordial Malevolence** is a boss that can be fought at the top of the Wight
+      Fortress."
+  - doc_id: Sludge Menace
+    loc:
+    - "The **Sludge Menace** is a boss that spawns at
+      <...> after the Mechanism has been shot down into it."
+  - doc_id: Sludgeon
+    loc:
+    - "The Pit of Decay is the final room of the **Sludgeon**, and is also the room where the player
+      can fight the Sludge Menace."
+    - "Once the player has dropped the device five
+      <...> from the depths of the ground as the final fight."
+  - doc_id: Spirit Tree
+    loc:
+    - "One Spirit Tree will always generate in the center of the Swamplands Clearing sub-biome."
+    - "The **Large Spirit Tree Face** is the main boss, and can be found on the tree's trunk,
+      occasionally disappearing and reappearing on other sides of it."
+  - doc_id: Barrishee
+    loc:
+    - "The **Barrishee** is a powerful chief mob that
+      <...> layer of the Labyrinthine Vaults in the Sludgeon."
+  - doc_id: Chiromaw Matriarch
+    loc:
+    - "The Chiromaw Matriarch spawns perched over a Chiromaw Matriarch Nest on a Raised Island in a
+      Raised Isles biome, watching over Chiromaw Hatchlings."
+  - doc_id: Deep Waters
+    loc:
+    - "The following mobs can spawn naturally on the
+      <...> but only when it is below a Deep Waters biome:"
+  - doc_id: Lake Cavern
+    loc:
+    - "Swamp Hags, Wights, Infestations, Stalkers, and
+      <...> Harlequin Toads if the above biome supports them."
+  - doc_id: Release 3.5.5
+    loc:
+    - "* Fixed Sludge Menace not classified as boss"
+  - doc_id: Release 3.8.0
+    loc:
+    - "It was known as the **Net Fish & Chill** update
+      <...> of other additions, changes, and bug fixes."
+    - "* Added Rock Snots, a clam-like hostile mob that grabs and consumes mobs"
+  - doc_id: Prime Wight
+    loc:
+    - "The **Prime Wight** is the currently unimplemented final boss of the Betweenlands mod, and is
+      the ruler of the dimension."
+  - doc_id: Elder Pyrad
+    loc:
+    - "The **Elder Pyrad** is an upcoming boss
+      <...> with a custom boss theme and many other features."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Answer negatively.
+        score: 1
+  metadata:
+    reasoning_type: factual wide
+- text: Which console command to use to change weather, so that the world becomes
+    more illuminated?
+  reference_answers:
+  - A rift is opened via `/blevent on thebetweenlands:rift`, and then Overworld day
+    is set via `/time set day`.
+  relevant:
+  - doc_id: Rift
+    loc:
+    - "By default, this event will always be active the
+      <...> its maximum duration (30 minutes) before ending."
+    - "Normally, the Betweenlands has no daylight cycle
+      <...> and maximum levels as the sun rises or sets."
+    - "The Rift event can be manually turned/toggled on
+      <...> /blevent <toggle|on|off> thebetweenlands:rift"
+    - "* Release 3.3.1: Introduced."
+  - doc_id: Events
+    loc:
+    - "Events are mostly weather related, but also
+      <...> <toggle/on/off> thebetweenlands:<event name>."
+    - "* Rift: A crack opens in the sky, showing a glimpse of the overworld's sky and brightening up
+      the dimension."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Instead of a traditional daylight cycle, the
+      <...> any effect on the amount of light it produces."
+  - doc_id: The Betweenlands
+    loc:
+    - "The dimension has no daylight cycle of its own,
+      <...> daylight cycle through the periodic Rift event."
+    - "* Release 3.3.1: Added effects from the Overworld's daylight cycle through the Rift event."
+  - doc_id: Release 3.3.1
+    loc:
+    - "**Release 3.3.1** was an update to the <...> * Added sky Rift event and new day/night cycle"
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention that Rift is opened via `/blevent on thebetweenlands:rift`.
+        score: 2
+      '1':
+        rubric: Mention a command `/time set day`. Optionally explain that Rift
+          provides more light if it is day in the Overworld.
+        score: 1
+  metadata:
+    reasoning_type: factual
 - text: I have found Critter Cruncher in my inventory, where could I have gotten it
     from?
   reference_answers:
@@ -1282,318 +879,102 @@
         score: 0
   metadata:
     reasoning_type: factual
-- text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
-    music or some kind of mob or event?
+- text: Why does compost turned green and worms appeared after re-digging it?
   reference_answers:
-  - This is a Stringed Greebling musician playing, which is a peaceful elusive mob.
+  - These are different mechanics. First, worms have a chance to appear when digging
+    the ground. Second, compost-filled soil will randomly decay turning into green.
   relevant:
-  - doc_id: Greebling
+  - doc_id: Farming
     loc:
-    - "**Greeblings** are elusive mobs that can be found
-      <...> of a combination of the lute and the morin khuur."
-  - doc_id: Mobs
+    - "Dug Soil can be created by right-clicking Swamp
+      <...> holes, which can then be filled with compost."
+    - "Dug, Compost-filled soil will randomly decay over
+      <...> never decay, completely bypassing the mechanic."
+  - doc_id: Tiny Sludge Worm
     loc:
-    - "**Passive Mobs** <...> creature that prefers living near shelf fungus."
+    - "Tiny Sludge Worms can spawn when digging holes (around 10% chance, not impacted by weather)
+      for compost to grow plants or crops."
+    - "| Fertile Soil | Dig up a worm while making holes
+      <...> a Betweenlands shovel | farmer /fertile\\_soil |"
+    - "* Release 3.8.0: <...> + Now spawn occasionally when digging holes for crops."
+  - doc_id: Advancements
+    loc:
+    - "| Fertile Soil | Dig up a worm while making holes
+      <...> or Swamp Grass block | farmer /fertile\\_soil |"
+  - doc_id: Release 3.8.0
+    loc:
+    - "* Tiny Sludge Worms can now spawn when digging holes for farming"
+  - doc_id: Dug Swamp Dirt
+    loc:
+    - "There are three states: Normal, composted, and decayed composted."
+    - "Composted Dug Swamp Dirt has a random chance to
+      <...> halt the growth of any plants growing on them."
+  - doc_id: Dug Swamp Grass
+    loc:
+    - "There are three states: Normal, composted, and decayed composted."
+    - "Composted Dug Swamp Grass has a random chance to
+      <...> halt the growth of any plants growing on them."
+  - doc_id: Dug Purified Swamp Dirt
+    loc:
+    - "Unlike Dug Swamp Dirt and Dug Swamp Grass, composted Dug Purified Swamp Dirt will never
+      decay, and crops growing on it will never decay either."
+    - "* Release 3.4.0: Now reverts to regular Dug Swamp Dirt after three harvests of a fully grown
+      plant."
+  - doc_id: Dug Purified Swamp Grass
+    loc:
+    - "Unlike Dug Swamp Dirt and Dug Swamp Grass, composted Dug Purified Swamp Grass will never
+      decay, and crops growing on it will never decay either."
+    - "* Release 3.4.0: Now reverts to regular Dug Swamp Grass after six harvests of a fully grown
+      plant."
+  - doc_id: Plant Tonic
+    loc:
+    - "Plant Tonic can be right-clicked on composted,
+      <...> and the composted block or crop can decay again."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention a Greebling.
+        rubric: Mention a "decay" process of Compost-filled soil.
+        score: 1
+      '1':
+        rubric: 'Mention that Tiny Sludge Worms (or simply "worms") can spawn when
+          digging holes for compost.'
+        score: 1
+      '2':
+        rubric: Mention that these two mechanics are unrelated.
         score: 1
   metadata:
     reasoning_type: factual
-- text: What can I find in a giant tree, except green crystals and white pear seeds?
+- text: Are Simulacra wearable items?
   reference_answers:
-  - In the Giant Weedwood Tree roots, you also can find Orange Dentrothyst which is
-    rarer than Green Dentrothyst. You can also fight Pyrads that drop Pyrad Flame.
+  - No, they have no effect until broken and placed down again.
   relevant:
-  - doc_id: Giant Weedwood Tree
+  - doc_id: Simulacra
     loc:
-    - "In Swamplands biomes, Giant Weedwood Trees are
-      <...> on the Shelf Fungus found around the trunks."
-  - doc_id: Dentrothysts
-    loc:
-    - "**Dentrothysts** are unique amber-like blocks
-      <...> with a Silk Touch tool to be collected directly."
-    - "* Release 3.4.0: Now drop Dentrothyst Shards and can be crafted from them."
-  - doc_id: Dentrothyst Shards
-    loc:
-    - "There are two varieties of Dentrothyst Shard:
-      <...> Dentrothyst, respectively, with any pickaxe."
-    - "* Release 3.4.0: Introduced."
+    - "**Simulacra** are mysterious statuettes with various effects that can be found throughout The
+      Betweenlands."
+    - "Any effect the Simulacrum has will not be active
+      <...> Simulacra based on their discovered effects."
   - doc_id: Blocks
     loc:
-    - "* Dentrothysts: An amber-like crystal found within Giant Weedwood Trees."
-  - doc_id: Pyrad
+    - "* Simulacra: Naturally generating statuettes that contain mysterious effects."
+  - doc_id: Radial Equipment Menu
     loc:
-    - "**Pyrads** are tree spirits that can spawn around
-      <...> from the Giant Weedwood Tree they spawned from."
-    - "| **Sulfur** | 1 (+1-3 per Looting level) | 1/1 <...> | **Pyrad Flame** | 1-6 | 1/4 (25%) |"
-    - "+ Now glow when charging and can drop Pyrad
-      <...> around newly generated Giant Weedwood Trees."
-  - doc_id: Pyrad Flame
+    - "Certain items found or crafted in the
+      <...> be equipped as part of the Radial Equipment Menu."
+    - "Here is a list of all currently available equippables in the Betweenlands that use the radial
+      menu:"
+  - doc_id: Release 3.7.1
     loc:
-    - "**Pyrad Flame** is a special item which drops
-      <...> * **Beta 1.0.0**: Introduced, but unobtainable."
-  - doc_id: Shelf Fungus
-    loc:
-    - "Shelf Fungus generates in ring-like shapes around
-      <...> Clearing and Sludge Plains Clearing sub-biomes."
-  - doc_id: Sporeling
-    loc:
-    - "**Sporelings** are small, passive cowardly mushroom creatures that spawn on Shelf Fungus in
-      various forms of Weedwood Tree."
-  - doc_id: Hanger
-    loc:
-    - "**Hangers** are vine-like plants that hang off of
-      <...> only generates naturally on Giant Weedwood Trees."
-    - "Seeded Hangers are unique in that they drop White
-      <...> Hangers when using Syrmorite Shears or a Sickle."
-  - doc_id: Poison Ivy
-    loc:
-    - "**Poison Ivy** is a dangerous vine-like plant
-      <...> Trees, as well as on Giant Weedwood Tree stumps."
-  - doc_id: Weedwood Log
-    loc:
-    - "**Weedwood Logs** are the outside layer log blocks of Weedwood Trees and Giant Weedwood
-      Trees, as well as their roots and branches."
-  - doc_id: Weedwood
-    loc:
-    - "**Weedwood** is the inner wood block of Weedwood Trees and Giant Weedwood Trees, as well as
-      the base of the Portal Tree."
-  - doc_id: Weedwood Leaves
-    loc:
-    - "**Weedwood Leaves** are the leaf blocks of Weedwood Trees, whole Giant Weedwood Trees, and
-      the Portal Tree."
-  - doc_id: Beta 1.0.4
-    loc:
-    - "* Pyrads now spawn around Giant Weedwood Trees (only newly generated ones)"
-  - doc_id: Alpha 3.2.0
-    loc:
-    - "* Added Seeded Hangers that drop White Pear Seeds and grow on Giant Weedwood Trees"
-  - doc_id: Release 3.3.0
-    loc:
-    - "* Added Seeded Hangers, which grow on Giant Weedwood Trees and drop White Pear Seeds"
-    - "* Lowered Pyrad spawn rate near Giant Weedwood Trees"
-  - doc_id: Release 3.4.0
-    loc:
-    - "* Added Dentrothyst Shards"
-    - "* Dentrothysts now always drop 4 Dentrothyst Shards; 2x2 Dentrothyst Shards can be crafted
-      back into Dentrothyst"
+    - "* Fixed Simulacrum Fertility effect triggering immediately when placing the block <...>
+      * Fixed Simulacra already being active when naturally generated and not yet player placed"
   eval_rules:
     rubrics:
       '0':
-        rubric: 'Mention orange Dentrothyst variety (not just "Dentrothyst"), or just
-          "orange crystals".'
-        score: 1
-      '1':
-        rubric: Optionally mention Pyrads.
-        score: 0
-  metadata:
-    comment: "While an asssistant can mention other resources, the orange Dentrothyst
-      shard is the most important one, and is rarer than green variety the player
-      mentioned. Other resources are just simple wood of fungus."
-    reasoning_type: factual
-- text: What is the skull mask for?
-  reference_answers:
-  - Wights will not be able to use their "possession" attack on any player that is
-    wearing the mask, making them easier to deal with. Also, nearby possessed Swamp
-   Hags will not shoot projectiles when the mask is worn.
-  relevant:
-  - doc_id: Skull Mask
-    loc:
-    - "When worn, the Skull Mask provides 2 armour
-      <...> apply additional buffs to the player using it."
-  - doc_id: Wight
-    loc:
-    - "Wights will occasionally transform into a <...> onto their head, circling it as it does so."
-    - "When a Wight possesses a Swamp Hag, it will not
-      <...> until either it or the Swamp Hag are killed."
-    - "When the player wears a Skull Mask, Wights are unable to possess them, and nearby possessed
-      Swamp Hags will not shoot projectiles."
-  - doc_id: Items
-    loc:
-    - "* Skull Mask: A special mask that reduces the threat of Wights to the player."
-  - doc_id: Release 3.3.0
-    loc:
-    - "* Fixed the Skull Mask not preventing Wights from possessing"
-  - doc_id: Release 3.3.5
-    loc:
-    - "* Wights now only spawn Volatile Souls if its attack target is in line of sight and isn't
-      wearing a Skull Mask"
-  - doc_id: Loot Scraps
-    loc:
-    - "Loot Scraps can be ground from various rare Loot
-      <...> Scraps** | Skull Mask + Pestle (1 use) |  |"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that Wights will not be able to use their "possession" attack
-          on any player that is wearing the mask.
-        score: 1
-      '1':
-        rubric: Mention that nearby possessed Swamp Hags will not shoot projectiles when the
-          mask is worn.
+        rubric: Answer negatively. Optionally concretize that they have effects only
+          when placed down.
         score: 1
   metadata:
     reasoning_type: factual
-- text: "Is it true that silk production requires constant farming of pheromone thorax
-    from mobs outside? So the process can't be self-sustaining, like farming? I don't
-    have a looting enchantment, and I have tested that splitting infestations does NOT
-    increase total drops count."
-  reference_answers:
-  - Yes, it requires Pheromone Thorax that is dropped from Infestations only. While
-    Infestation can be spawned at home at the final stage of the Infested Weedwood
-    Bush, you get only 1 infestation that drops 0-1 Pheromone Thorax which is less
-    than the resources spent on infesting the bush. So, you cannot get infinite production
-    starting with finite Pheromone Thorax, but your limit is 6 Silk Threads per 1
-    Pheromone Thorax.
-  relevant:
-  - doc_id: Silk Grub
-    loc:
-    - "Silk Grubs drop from breaking Silk Grub Infested
-      <...> it, turning them into regular Weedwood Bushes."
-    - "Silk Grubs can be right-clicked on a Moth House
-      <...> as many grubs in the stack as can fit at once."
-  - doc_id: Infested Weedwood Bush
-    loc:
-    - "Infested Bushes can be obtained by right-clicking
-      <...> the Weedwood Bush, repeating the process."
-  - doc_id: Pheromone Thorax
-    loc:
-    - "### Crafting Recipes <...> longer have multiple uses and are now stackable."
-  - doc_id: Infestation
-    loc:
-    - "**Infestations** are swarms of bugs that can
-      <...> | 0-1 (+0-1 per looting level) | 1/1 100% |"
-    - "+ Infestations now drop Pheromone Thoraxes.
-      <...> + Infestations can spawn from Infested Weedwood Bushes."
-  - doc_id: Grub Hub
-    loc:
-    - "A Grub Hub will interact with Weedwood Bushes
-      <...> the bushes to progress through their stages."
-  - doc_id: Moth House
-    loc:
-    - "Right-click the moth house with Silk Grubs to
-      <...> production speed, up to a max of 3 lanterns."
-  - doc_id: Silk Thread
-    loc:
-    - "| **Silk Thread** (2) | Silk Grub Cocoon |  |
-      <...> | Champagne Samite | **Silk Thread** (9) |  |"
-  - doc_id: Silk Grub Cocoon
-    loc:
-    - "Silk Grub Cocoons drop from breaking Silk
-      <...> | Silk Thread (2) | **Silk Grub Cocoon** |  |"
-  - doc_id: Weedwood Bush
-    loc:
-    - "Weedwood Bushes can be Infested by right-clicking
-      <...> infested with a Grub Hub and Pheromone Extract."
-  - doc_id: Drinkable Brews (fluid)
-    loc:
-    - "A Grub Hub can be filled with Pheromone Extract via a bucket to farm Silk Grubs."
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Pheromone Extract** | Clean Water (1000 mB) +
-      <...> being near one can still damage the player. |"
-  - doc_id: Steeping
-    loc:
-    - "| Pheromone Extract | Pheromone Thorax (4) + Clean Water |  |"
-  - doc_id: Clean Water
-    loc:
-    - "| Pheromone Extract | Pheromone Thorax (4) + **Clean Water** |  |"
-  - doc_id: Release 3.9.0
-    loc:
-    - "* Gave Infestations a new drop: Pheromone Thorax
-      <...> House, a more efficient way of silk harvesting"
-  - doc_id: Release 3.9.4
-    loc:
-    - "* Added Clutch of Pheromone Thoraxes item <...> * Made Pheromone Thorax stackable"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: 'Answer positively: silk production is not a closed loop and requires
-          farming Pheromone Thorax from Infestation outside.'
-        score: 1
-      '1':
-        rubric: Wrongly advice to wait until Infested Weedwood Bush spawns an Infestation.
-        metadata:
-          comment: You get only 1 infestation that drops 0-1 Pheromone Thorax which
-            is less than the resources spent on infesting the bush.
-        score: -1
-  metadata:
-    reasoning_type: factual reasoning
-- text: Are 2 varieties of food enough to prevent food sickness?
-  reference_answers:
-  - 'No, you need at least 3 varieties to prevent food enough completely. Eating
-    2 varieties slows down food sickness but it still grows. Math: eating a food
-    increasing its sickness counter by 5. Eating a different type of food will bring
-    the sickness level down on the other food by 3–4. So, 2 foods cycled is not enough,
-    but 3 foods cycled is enough.'
-  relevant:
-  - doc_id: Food Sickness
-    loc:
-    - "While in the Betweenlands, players should not eat the same exact food item too much."
-    - "Eating a different type of food will help to
-      <...> counts as a separate food item in Food Sickness."
-  - doc_id: Crab Claw
-    loc:
-    - "Like most other foods, Crab Claws have a food
-      <...> will then become sickening to eat themselves."
-  - doc_id: Smoked Crab Claw
-    loc:
-    - "Like most other foods, Smoked Crab Claws have a
-      <...> or below 10 points) from every other food item."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "Most Betweenlands foods are affected by Food
-      <...> filling the more times they're eaten in a row."
-    - "Beware that most foods are affected by Food
-      <...> and Chiromaw Wings are exempt from this mechanic."
-  - doc_id: Nibblestick
-    loc:
-    - "Like most other foods, Nibblesticks have a food
-      <...> is below 10 points) from every other food item."
-  - doc_id: Chiromaw Wing
-    loc:
-    - "When eaten, Chiromaw Wings restore nothing.
-      <...> the new food is below 10 points) from the wing."
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Nettle Soup** | Clean Water (1000 mB) +
-      <...> already full. Is not affected by Food Sickness. |"
-    - "| **Witch Tea** | Clean Water (1000 mB) +  Tiny
-      <...> Shell Stock, Frog Leg Extract, and Witch Tea."
-  - doc_id: Pearled Pear
-    loc:
-    - "When eaten, Pearled Pears restore 6 hunger and
-      <...> foods, they are not affected by Food Sickness."
-  - doc_id: Black Hat Mushroom
-    loc:
-    - "When eaten, Black Hat Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-    - "+ Item is no longer affected by Food Sickness."
-  - doc_id: Flathead Mushroom
-    loc:
-    - "When eaten, Flathead Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-    - "+ Item is no longer affected by Food Sickness."
-  - doc_id: Ball of Sap
-    loc:
-    - "When consumed, Balls of Sap restore 2 decay and
-      <...> They are not affected by Food Sickness."
-    - "* Beta 2.0.1: Is no longer affected by Food Sickness."
-  eval_rules:
-    rubrics:
-      '1':
-        rubric: 'Answer that 2 foods generally do not completely prevent food sickness.
-           Optionally mention an exception: Pearled Pears and Nettle Soup are
-           unaffected by Food Sickness'
-        score: 1
-  metadata:
-    comment: 'The problem with this question is that the concrete numbers (how much does
-      the food sicknes level decrease) are not described in page "Food Sickness", but
-      they are described in other pages devoted to specific foods, such as Crab Claw,
-      Black Hat/Flathead Mushrooms, Balls of Sap, Chiromaw Wings etc.'
-    reasoning_type: factual reasoning
 - text: I hear someone grunting behind the walls in sludgeon. I explored the entire
     level but didn't find these mobs. Is this some kind of secret level?
   reference_answers:
@@ -1746,224 +1127,236 @@
         score: 1
   metadata:
     reasoning_type: factual
-- text: Is there anything rare, that animator produces from scrolls with a small chance?
-    BTW, I'm tired of getting the same items again.
+- text: Which things help to move and fight effectively in the water?
   reference_answers:
-  - 'Yes, Music Discs have 2.59% chance to obtain, and several items have 5.18% chance:
-    Staff of the Mist Walker, Staff of the Shadow Walker, Ring of Power, Amulet Socket,
-    Magic Item Magnet, Voodoo Doll.'
+  - You can use Lurker Skin Armor or more advanced Amphibious Armor that is upgradable.
+    You can also use a Weedwood Rowboat or Lurker Skin Raft. You can craft a Lake Broth
+    drinkable brew
+    for Water Breathing. You can make a Brew of the Cat's Eye infusion for Night Vision.
+    You can use Lightweight Draught infusion or Boots of the Marsh Runner to walk
+    on water. You can throw Amphibious Fishing Spears to fight in the water. Finally,
+    you can tame a Harlequin Toad to swim on.
   relevant:
-  - doc_id: Animator
+  - doc_id: Lurker Skin Armor
     loc:
-    - "It is primarily used to repair damaged equipment and animate Item Scrolls, among other
-      recipes."
-  - doc_id: Item Scroll
+    - "Lurker Skin Boots allow the player to float at
+      <...> and decreased rate at which breath goes down."
+  - doc_id: Amphibious Armor
     loc:
-    - "Fabricated Scrolls can be crafted from Loot Scraps, the recycled remains of various rare Loot
-      items."
-    - "When animated in an Animator, both Item Scrolls
-      <...> 3.4.0: Added Magic Item Magnet to loot table."
-  - doc_id: Loot Tables
+    - "Aside from block breaking speed, the armor
+      <...> to deal up to 6 damage to attacking enemy. |"
+  - doc_id: Drinkable Brews
     loc:
-    - "Used by Fabricated Scrolls in the Animator <...> Used by Item Scrolls in the Animator"
-    - "| **Music Disc Loot** (see music\\_disc) | 1 | 5/193 (2.59%) |"
-    - "Used by other loot tables for Music Disc loot
-      <...> | **Legendary Disc** | 1 | 1/14 (7.14%) |"
-  - doc_id: Loot Scraps
+    - "List of Drinkable Brews <...> of granting the Lightweight Draught effect."
+  - doc_id: Infusions
     loc:
-    - "Loot Scraps can be ground from various rare Loot items."
-    - "Attempting to animate a Fabricated Scroll has a
-      <...> Mist Walker, and the Staff of the Shadow Walker."
-  - doc_id: Music Discs
+    - "List of Infusions <...> causes any fog to be cleared from one's vision. |"
+  - doc_id: Rubber Boots
     loc:
-    - "There are 15 **Music Discs** added to the Betweenlands mod."
-    - "The Deep Water disc cannot be obtained through Item Scrolls or chests like the other **Music
-      Discs**."
-  - doc_id: Animating
+    - "The Boots of the Marsh Runner are an improved
+      <...> be canceled by pressing shift while it is active."
+  - doc_id: Weedwood Rowboat
     loc:
-    - "| Random Item | Item Scroll + Sulfur (16) + Life Crystal (12% charge) |  |
-      <...> Shadow Walker | Item Scroll + Sulfur (16) + Life Crystal (13% charge) |  |"
-  - doc_id: Items
+    - "The **Weedwood Rowboat** is a vehicle that
+      <...> a player more easily across bodies of water."
+    - "The Weedwood Rowboat moves much faster than
+      <...> drifting randomly, making it easier to control."
+  - doc_id: Harlequin Toad
     loc:
-    - "* Item Scroll: Special items that can be animated
-      <...> Scrolls for a chance at different loot."
-  - doc_id: Beta 3.5.0
+    - "Harlequin Toads can be tamed when fed with
+      <...> it deal damage to the toad instead of the player."
+  - doc_id: Fishing Spear
     loc:
-    - "* Added Loot Scraps which can be obtained by
-      <...> like Item Scrolls for a chance at different loot"
-  - doc_id: Release 3.8.0
-    loc:
-    - "* Amulet Sockets' rarity from Item Scrolls has been slightly increased, and they can now be
-      ground into Loot Scraps"
-  - doc_id: Amate Paper
-    loc:
-    - "| Fabricated Scroll | Shapeless: **Amate Paper** + Loot Scraps (3) |  |"
-  - doc_id: Crafting
-    loc:
-    - "| Fabricated Scroll | Amate Paper + Loot Scraps (3) |  |"
-  - doc_id: Staff of the Mist Walker
-    loc:
-    - "The **Staff of the Mist Walker** is a unique item that can be found as treasure from
-      animating Item Scrolls."
-  - doc_id: Staff of the Shadow Walker
-    loc:
-    - "The **Staff of the Shadow Walker** is a unique item that can be found as treasure from
-      animating Item Scrolls."
-  - doc_id: Ring of Power
-    loc:
-    - "The **Ring of Power** is a unique item that increases damage output, which can be found as
-      treasure from animating Item Scrolls."
-  - doc_id: Amulet Socket
-    loc:
-    - "Amulet Sockets have a chance to be found as treasure from animating Item
-      <...> | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |"
-    - "+ Decreased weight from Item Scrolls."
-  - doc_id: Magic Item Magnet
-    loc:
-    - "The **Magic Item Magnet** is a special item that can be found as treasure from animating Item
-      Scrolls."
-  - doc_id: Voodoo Doll
-    loc:
-    - "The **Voodoo Doll** is a unique item that can be found as treasure from animating Item
-      Scrolls."
-  - doc_id: Valonite Shard
-    loc:
-    - "Valonite Shards have a chance to be found as treasure from animating Item
-      <...> | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |"
-  - doc_id: Sludge Slicer
-    loc:
-    - "The **Sludge Slicer** is a unique melee weapon that can be found as treasure from animating
-      Item Scrolls."
-  - doc_id: Critter Cruncher
-    loc:
-    - "The **Critter Cruncher** is a unique melee weapon that can be found as treasure from
-      animating Item Scrolls."
-  - doc_id: Hag Hacker
-    loc:
-    - "The **Hag Hacker** is a unique melee weapon that can be found as treasure from animating Item
-      Scrolls."
-  - doc_id: Wight's Bane
-    loc:
-    - "The **Wight's Bane** is a unique melee weapon that can be found as treasure from animating
-      Item Scrolls."
-  - doc_id: Swift Pick
-    loc:
-    - "The Swift Pick has a chance to be found as treasure from animating Item Scrolls or Fabricated
-      Scrolls."
-  - doc_id: Skull Mask
-    loc:
-    - "The **Skull Mask** is a unique piece of armour that can be found as treasure from animating
-      Item Scrolls."
-  - doc_id: Syrmorite Ingot
-    loc:
-    - "Syrmorite Ingots have a chance to be found as treasure from animating Item
-      <...> | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |"
-  - doc_id: Octine Ingot
-    loc:
-    - "Octine Ingots have a chance to be found as treasure from animating Item
-      <...> | Fabricated Scroll + Sulfur (16) + Life Crystal fuel (16 charge) |  |"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: 'Answer positively. Optionally describe some of the rare items obtained:
-          Music Discs, Staff of the Mist Walker, Staff of the Shadow Walker, Ring
-          of Power, Amulet Socket, Magic Item Magnet, Voodoo Doll, Valonite Shard,
-          Sludge Slicer, Critter Cruncher, Hag Hacker, Wight''s Bane, Swift Pick,
-          Skull Mask, Syrmorite Ingot, Octine Ingot.'
-        score: 1
-      '1':
-        rubric: Optionally mention making Fabricated Scrolls from Loot Scraps.
-        score: 0
-      '2':
-        rubric: Wrongly mention ingots (Syrmorite or Octine) as the only examples of
-          rare items obtained via animation.
-        score: -1
-      '3':
-        rubric: Describe items not listed in other criteria.
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: To cut up a fish, do I have to catch it with a rod? Can't I just kill it underwater
-    with a sword?
-  reference_answers:
-  - Yes, if you just kill it, it drops only Anadia Meat. You need to catch it with a rod to get
-    more loot on a Trimming Table.
-  relevant:
-  - doc_id: Anadia
-    loc:
-    - "Infobox: Anadia <...> * **Entity ID**: anadia"
-    - "A Weedwood Fishing Rod and Net is required to
-      <...> Trimming Table, or released like other critters."
-    - "Rotten Anadia only give Anadia Remains in the Trimming Table."
-  - doc_id: Trimming Table
-    loc:
-    - "A Bone Axe is required to operate the Trimming
-      <...> After chopping a fish, 3 outputs are shown."
-    - "* Release 3.8.1: Renamed to Trimming Table."
-  - doc_id: Fishing
-    loc:
-    - "Anadia are caught with a Weedwood Fishing Rod and Net placed in the offhand."
-    - "To finally catch the fish you need to right click
-      <...> Anadia can be trimmed in the Fish Trimming Table."
-    - "A fully rotten Anadia will return only Anadia Remains in the Fish Trimming Table."
-  - doc_id: Weedwood Fishing Rod
-    loc:
-    - "The **Weedwood Fishing Rod** is a tool used to
-      <...> will automatically place the Net in the offhand."
-  - doc_id: Loot Tables
-    loc:
-    - "### anadia <...> | **Ascent Upgrade** | 1 | 3/40 (7.5%) |"
-  - doc_id: Raw Anadia Meat
-    loc:
-    - "Raw Anadia Meat is obtained from trimming any
-      <...> by a player (as long as they are not on fire)."
-  - doc_id: Cooked Anadia Meat
-    loc:
-    - "Cooked Anadia Meat drops from Anadia upon death if killed while on fire by a player."
+    - "Holding right click allows the player to throw
+      <...> to return to the player after being thrown."
   - doc_id: Anadia Parts
     loc:
-    - "All Anadia Parts can be obtained from trimming
-      <...> remains as there are items remaining in total."
-  - doc_id: Basic Guide to Survival
+    - "* Each slot in the Amphibious Chestplate or
+      <...> prevents the player from getting stuck in Mud."
+  - doc_id: Lurker Skin Shield
     loc:
-    - "* Mire Snails, Blood Snails, Anadia, and Frogs
-      <...> is a Frog variety that is poisonous to touch."
-  - doc_id: Release 3.8.1
+    - "In addition to functioning as a shield, the
+      <...> faster movement speed underwater than the raft."
+    - "+ Can now be used as a Lurker Skin Raft."
+  - doc_id: Tar Drip
     loc:
-    - "* Renamed \"Fish Trimming Table\" to \"Trimming Table\", since, well, crabs aren't fish"
+    - "A Tar Drip can be right-clicked on a normal
+      <...> randomly and is therefore easier to control."
+  - doc_id: Urchin Spike
+    loc:
+    - "**Urchin Spikes** are items used in making robust
+      <...> the range of reflected damage dealt by 1 ()."
+  - doc_id: Snot
+    loc:
+    - "Having a slot with a Snot upgrade causes the *full* armor set to provide full mining speed
+      underwater when equipped."
+  - doc_id: Release 3.4.0
+    loc:
+    - "* Lurker Skin Shield can now be used as a raft
+      <...> * Weedwood Rowboats now protect the rowing player from attacks from below"
   eval_rules:
     rubrics:
       '0':
-        rubric: Clarify that you have to catch with a rod Anadia to trim (cut up) it.
-        score: 1
+        rubric: Mention Lurker Skin Armor.
+        score: 2
       '1':
-        rubric: Clarify that when just killed, it drops only a meat.
+        rubric: Mention Amphibious Armor. Optionally mention its various upgrades.
+        score: 2
+      '2':
+        rubric: Mention Lake Broth.
         score: 1
+      '3':
+        rubric: Mention Brew of the Cat's Eye.
+        score: 1
+      '4':
+        rubric: Mention Lightweight Draught.
+        score: 1
+      '5':
+        rubric: Mention riding Harlequin Toad and optionally its ram attack.
+        score: 1
+      '6':
+        rubric: Mention a Weedwood Rowboat (or simply a "boat").
+        score: 1
+      '7':
+        rubric: Mention Amphibious Fishing Spear, and optionally Robust Amphibious
+          Fishing Spear.
+        score: 1
+      '8':
+        rubric: Mention Lurker Skin Raft.
+        score: 1
+      '9':
+        rubric: Optionally mention Boots of the Marsh Runner.
+        score: 0
+        metadata:
+          comment: They will allow the player to walk on top of Swamp Water for
+            about 1-2 seconds only.
   metadata:
-    reasoning_type: factual reasoning
-- text: Which armor sets exist in the Betweenlands?
+    comment: This is hard to make an exhaustive list of things.
+    reasoning_type: factual wide
+- text: How do I get a worm for a fishing rod?
   reference_answers:
-  - Amphibious, Ancient, Bone, Lurker Skin, Syrmorite, Valonite.
+  - The most easy way is to right-click with a shovel on a dirt, a Tiny Sludge Worm
+    will spawn with 10% chance, and you can catch it with a Net. As more complex alternatives,
+    you can find a Tiny Sludge Worm in a Sludgeon or at the Tunnel Entrances during
+    the Heavy Rain event.
   relevant:
+  - doc_id: Weedwood Fishing Rod
+    loc:
+    - "The Weedwood Fishing Rod can be baited by either
+      <...> a Silt Glass Jar that contains Tiny Sludge Worms."
+  - doc_id: Tiny Sludge Worm
+    loc:
+    - "Tiny Sludge Worms are spawned in groups of four
+      <...> one will give the player the worm in item form."
+    - "Tiny Sludge Worms can be caught with a Net.
+      <...> a Betweenlands shovel | farmer /fertile\\_soil |"
+    - "+ Now spawn occasionally when digging holes for crops. <...> + Can now be caught with a Net."
+  - doc_id: Sludge Worm Egg Sac
+    loc:
+    - "**Sludge Worm Egg Sacs** can be found in the
+      <...> player is sneaking, the egg sacs will not hatch."
+  - doc_id: Worm Hole
+    loc:
+    - "**Worm Holes** are moving mob-spawning entities
+      <...> 2 to 3 Small Sludge Worms from its open end."
+  - doc_id: Large Sludge Worm
+    loc:
+    - "They are summoned by the Pit of Decay in the
+      <...> in The Betweenlands during the Heavy Rain event."
+    - "When attacking a player, the Large Sludge Worm
+      <...> Sludge Worms if a player gets too close to it."
+    - "The high production rate of egg sacs make the Large Sludge Worm an efficient source of Tiny
+      Sludge Worms, which are used in Fishing."
+  - doc_id: Dug Swamp Dirt
+    loc:
+    - "Dug Swamp Dirt is created by right-clicking on
+      <...> to be planted on it and plants to grow on it."
+  - doc_id: Advancements
+    loc:
+    - "| Fertile Soil | Dig up a worm while making holes
+      <...> or Swamp Grass block | farmer /fertile\\_soil |"
+  - doc_id: Dug Swamp Grass
+    loc:
+    - "Dug Swamp Grass is created by right-clicking on the top of Swamp Grass with a Betweenlands
+      Shovel."
+  - doc_id: Farming
+    loc:
+    - "Dug Soil can be created by right-clicking Swamp Dirt, Swamp Grass, or their Purified variants
+      with a Betweenlands shovel."
+  - doc_id: Greebling Coracle
+    loc:
+    - "They stay away from the player and vanish when
+      <...> | **Tiny Sludge Worm** | 1 | 2/12 (0.17%) |"
+  - doc_id: Loot Tables
+    loc:
+    - "Used for looting Greebling Coracles <...> | **Tiny Sludge Worm** | 1 | 2/12 (0.17%) |"
+  - doc_id: Heavy Rain
+    loc:
+    - "* Tunnel Entrances will generate randomly over
+      <...> also disappear immediately after the event ends."
+  - doc_id: Tunnel Entrances
+    loc:
+    - "During the Heavy Rain event, these entrances will
+      <...> continue to do so until the end of the event."
+  - doc_id: Sludgeon
+    loc:
+    - "The third layer is filled with Lampreys, Sludge Worm Egg Sacs, Broken Mud Tiles, as well as
+      Spike Traps on the floor and walls."
+  - doc_id: Peat Mummy
+    loc:
+    - "Peat Mummies can also spawn with a Swamp Hag riding them as a jockey. The Swamp Hag will
+      throw Tiny Sludge Worms at the player."
+    - "* Release 3.8.0: Riders will now only throw worms after the mummy has dug out."
+  - doc_id: Fishing
+    loc:
+    - "They are more likely to bite when the rod is baited with a Tiny Sludge Worm."
+  - doc_id: Silt Glass Jar
+    loc:
+    - "Right click the Silt Glass Jar with a Tiny Sludge Worm to store it. Left click the Jar with a
+      Weedwood Fishing Rod to bait the rod."
+  - doc_id: Release 3.8.0
+    loc:
+    - "* Added the Silt Glass Jar, Tiny Sludge Worm item, and Fish Bait"
+    - "* Tiny Sludge Worms can now spawn when digging holes for farming"
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention using a shovel to dig.
+        score: 1
+        metadata:
+          comment: There are another but rare sources. So, mentioning a shovel is necessary.
+      '1':
+        rubric: Mention using Net to catch.
+        score: 1
+      '2':
+        rubric: Optionally mention Sludgeon or Tunnel Entrances during the Heavy Rain
+          event.
+        score: 0
+  metadata:
+    reasoning_type: factual wide
+- text: Is there an analog of diamond armor?
+  reference_answers:
+  - Yes, Valonite Armor. There is also The Ancient Armor, but it is a rare treasure
+    and not craftable.
+  relevant:
+  - doc_id: Valonite Armor
+    loc:
+    - "* **Armor Toughness**: 2 <...> the player wearing it at the cost of durability."
+  - doc_id: Ancient Armor
+    loc:
+    - "* **Armor Toughness**: 3 <...> Armor grants 20 armor points, or 10 armor icons."
+    - "Release 3.6.0: Introduced."
   - doc_id: Syrmorite Armor
     loc:
     - "**Syrmorite Armor** is an intermediate armor set.
       <...> from the player at the expense of durability."
-  - doc_id: Valonite Armor
-    loc:
-    - "**Valonite Armor** is a powerful armor set.
-      <...> the player wearing it at the cost of durability."
   - doc_id: Amphibious Armor
     loc:
     - "**Amphibious Armor** is an armor that allows the player to mimic the powers of aquatic life."
-    - "A full set of Amphibious Armor provides 7 armor points, or 3.5 armor icons, and absorbs 28%
-      of damage from the player at the expense of durability."
-    - "* Release 3.8.0: Introduced."
-  - doc_id: Ancient Armor
-    loc:
-    - "The **Ancient Armor** is a endgame armor set
-      <...> Armor grants 20 armor points, or 10 armor icons."
-    - "Release 3.6.0: Introduced."
+    - "A full set of Amphibious Armor provides 7 armor
+      <...> while the Chestplate and Leggings have 5 slots."
+    - "| Anadia Scales | Any | Adds 0.5 Armor per slot. |"
+    - "+ Anadia Scales now add armor points when used in Amphibious Armor"
   - doc_id: Lurker Skin Armor
     loc:
     - "**Lurker Skin Armor** is a basic armor set.
@@ -1973,382 +1366,48 @@
     - "**Bone Armor** is a basic armor set. <...> from the player at the expense of durability."
   - doc_id: Armor of Legends
     loc:
-    - "***Note: The following content is NOT currently
+    - "The **Armor of Legends** is a very powerful,
       <...> * **Beta 1.0.0**: Introduced, but unobtainable."
   - doc_id: Items
     loc:
-    - "**Equipment** <...> A rare dagger capable of great damage to Wights."
-    - "**Unimplemented** <...> sword obtained after killing the Prime Wight."
-  - doc_id: Item IDs
+    - "* Amphibious Armor: Special armor that can be
+      <...> Armor: Basic armor crafted using Slimy Bones."
+    - "* Lurker Skin Armor: Leather-like armor crafted using Lurker Skin."
+    - "* Syrmorite Armor: Iron-level blue armor crafted
+      <...> pink armor crafted using Valonite Shards."
+  - doc_id: Valonite Shard
     loc:
-    - "| **Amphibious Chestplate** | <...> | **Ancient Chestplate** | ancient\\_chestplate |"
-    - "| **Bone Chestplate** | bone\\_chestplate |"
-    - "| **Lurker Skin Chestplate** | lurker\\_skin\\_chestplate |"
-    - "| **Syrmorite Chestplate** | syrmorite\\_chestplate |"
-    - "| **Valonite Chestplate** | valonite\\_chestplate |"
-  - doc_id: Crafting
-    loc:
-    - "| Lurker Skin Chestplate | Lurker Skin (8) |  |
-      <...> | Bone Chestplate | Slimy Bone (8) |  |"
-    - "| Syrmorite Chestplate | Syrmorite Ingot (8) |  |
-      <...> | Valonite Chestplate | Valonite Shard (8) |  |"
-  - doc_id: Release 3.6.0
-    loc:
-    - "* Added Ancient Armor that provides up to 50% magic damage reduction"
-  - doc_id: Release 3.8.0
-    loc:
-    - "* Added Amphibious Armor and Fishing Spear, a new upgradeable armor set and weapon"
-  - doc_id: Advancements
-    loc:
-    - "| Aquaman | Obtain a full suit of Amphibious Armor | Fish Guts | Same as description |
-      craftsman /aquaman |"
-  - doc_id: Mirages
-    loc:
-    - "| Inside the Crypt of the Sludgeon, there is
-      <...> Stand with a full set of Ancient Armor. |  |"
+    - "| Valonite Helmet | **Valonite Shard** (5) |  |
+      <...> | Valonite Boots | **Valonite Shard** (4) |  |"
   - doc_id: Sludgeon
     loc:
     - "There are also some false walls - one of which leads back to the entryway, and the other may
       lead to an armor stand with full Ancient Armor."
-  - doc_id: Removed Features
+  - doc_id: Mirages
     loc:
-    - "| **Crocodile Skin Armor** | Crocodile Skin Armor
-      <...> Crocodiles were replaced with Lurkers. | N/A |"
+    - "| Inside the Crypt of the Sludgeon, there is
+      <...> Stand with a full set of Ancient Armor. |  |"
+  - doc_id: Dungeon Door
+    loc:
+    - "Opening this door provides access to the Winding
+      <...> and a set of Ancient Armor, among other loot."
+  - doc_id: Release 3.6.0
+    loc:
+    - "* Added Ancient Armor that provides up to 50% magic damage reduction"
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention Amphibious armor.
+        rubric: Mention Valonite Armor.
         score: 1
       '1':
-        rubric: Mention Ancient armor.
-        score: 1
-      '2':
-        rubric: Mention Bone armor.
-        score: 1
-      '3':
-        rubric: Mention Lurker Skin armor.
-        score: 1
-      '4':
-        rubric: Mention Syrmorite armor.
-        score: 1
-      '5':
-        rubric: Mention Valonite armor.
-        score: 1
-      '6':
-        rubric: Wrongly mention Armor of Legends without clarifying that it is not
-          implemented yet.
-        score: -2
-      '7':
-        rubric: Wrongly mention other armor sets not listed above (excluding Armor of Legends).
-        score: -2
-  metadata:
-    reasoning_type: factual wide
-- text: Can I hold a sword, a shield and a torch at the same time?
-  metadata:
-    comment: This has nothing to do with this mod, this is a question about basic
-      game mechanics.
-    reasoning_type: out of scope
-- text: What if I continue eating mushrooms, despite that "I feel terrible, I cannot
-    eat this anymore"?
-  reference_answers:
-  - If you continue eating the same food (this is not specific to mushrooms only), you get a
-    Food Sickness, the benefits will be greatly diminished, only restoring 1/3 hunger
-    it normally would. You better switch to another food, including another mushrooms.
-  relevant:
-  - doc_id: Food Sickness
-    loc:
-    - "While in the Betweenlands, players should not eat
-      <...> counts as a separate food item in Food Sickness."
-  - doc_id: Bulb-Capped Mushroom
-    loc:
-    - "When eaten, Bulb-Capped Mushrooms items restore 3
-      <...> will then become sickening to eat themselves."
-  - doc_id: Black Hat Mushroom
-    loc:
-    - "When eaten, Black Hat Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-    - "* Beta 2.0.0: <...> + Item is no longer affected by Food Sickness."
-  - doc_id: Flathead Mushroom
-    loc:
-    - "When eaten, Flathead Mushroom items restore 3
-      <...> foods, they are not affected by Food Sickness."
-    - "* Beta 2.0.0: <...> + Item is no longer affected by Food Sickness."
-  - doc_id: Basic Guide to Survival
-    loc:
-    - "Most Betweenlands foods are affected by Food
-      <...> filling the more times they're eaten in a row."
-    - "Beware that most foods are affected by Food
-      <...> Night Vision status effects for a few seconds."
-  - doc_id: Yellow Dotted Fungus
-    loc:
-    - "Like most other foods, Yellow Dotted Fungus has a
-      <...> when eaten, a third of the original hunger value."
-  - doc_id: The Betweenlands
-    loc:
-    - "Players also suffer from Food Sickness when eating the same food too often, causing it to
-      become less filling."
-  - doc_id: Mechanics
-    loc:
-    - "* Food Sickness: Eating too much of the same food will give diminishing returns."
-  - doc_id: Chiromaw Wing
-    loc:
-    - "However, they reset the food sickness value on
-      <...> the new food is below 10 points) from the wing."
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Witch Tea** | Clean Water (1000 mB) +  Tiny
-      <...> will attack nearby aggressive and neutral mobs. |"
-  - doc_id: Release 3.4.7
-    loc:
-    - "* Added option to enable Food Sickness in The Overworld"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention reducing the amount of hunger restored.
-        score: 2
-      '1':
-        rubric: Clarify that the Food Sickness mechanics is because of eating the same
-          food type, and not only for mushrooms.
-        score: 1
-      '2':
-        rubric: Optionally mention Hunger II or Nausea effects from specific mushrooms.
+        rubric: Optionally mention The Ancient Armor.
         score: 0
-        metadata:
-          comment: The player already knows this, because they eat these mushrooms for
-            a long time, and this is unrelated to the question.
-      '3':
-        rubric: Wrongly mention negative effects besides reducing the amount of hunger
-          restored, and a possible Hunger II or Nausea effects from specific mushrooms.
-        score: -1
-  metadata:
-    reasoning_type: factual
-- text: I have found several growable plants in sludgeon, and they seem very similar.
-    Among them, is there one that is the most valuable?
-  reference_answers:
-  - There are 8 varieties (Cryptweed, Edge Leaf, Edge Moss, Edge Shrooms, Pale Grass,
-    Rotbulb, String Roots, and Tall Sludgecreep), each can be turned
-    into ground items that contain Aspects. However, aspects are randomized at the
-    world generation, and should be discovered through a Gecko testing. So, it is
-    not possible to say in advance which of the Sludgeon plants contains more beneficial
-    Aspects. However, Pale Grass is the only Sludgeon plant with Aspect Tier
-    II, and Edge Leaves are the only Sludgeon plant that contains 4 aspects. Nevertheless,
-    Pale Grass is guaranteed to contain 2 useless aspects of 3, while the other plants are
-    guaranteed to contain one useless aspect (or, more precisely, one that currently has no
-    use in the current mod version). Finally, Pale Grass is the only Sludgeon plant used to
-    craft dyes.
-  relevant:
-  - doc_id: Farming
-    loc:
-    - "Sludgeon plants (Cryptweed, Edge Leaf, Edge Moss,
-      <...> only grow near a Censer filled with Bottled Fog."
-  - doc_id: Cryptweed
-  - doc_id: Edge Moss
-  - doc_id: Edge Shrooms
-  - doc_id: Pale Grass
-  - doc_id: Rotbulb
-  - doc_id: String Roots
-  - doc_id: Tall Sludgecreep
-  - doc_id: Ground Items
-    loc:
-    - "Every Ground Item (*except* for Ground
-      <...> determines the tier of the Aspects they contain."
-    - "| **Ground Cryptweed** | Cryptweed Blades | **I** | **3** (including Wodren or Uduriis) |
-      Cryptweed is a mysterious <...>
-      or Uduriis) | Edge Shrooms are fungi that grow on edges in the Sludgeon vaults. They contain
-      strange properties. |"
-    - "| **Ground Pale Grass** | Pale Grass Blades |
-      <...> vaults. It contains strange properties. |"
-    - "| **Ground Rotbulb** | Rotbulb Stalk | **I** | **3** (including Wodren or
-      <...> the ceiling of the Sludgeon vaults. They contain strange properties. |"
-    - "Any Ground Item containing Aspects can be right-clicked on a Gecko in a Gecko Cage to feed
-      it, discovering one of the item's Aspects in the process."
-    - "Aspect Vials can be used as single-Aspect
-      <...> known without the need to experiment with Geckos."
-    - "| Shadow Green Dye (fluid) (1000 mB) | Silk Bundle (containing **Ground
-      <...> Deep Water Coral** + **Ground Pale Grass**) + Fish Oil (1000 mB) |  |"
-    - "* Beta 3.5.0: Added Ground Cryptweed, Ground Edge
-      <...> Grass, Ground Rotbulb, and Ground String Roots."
-  - doc_id: Aspects
-    loc:
-    - "Aspects are randomly distributed to Ground Items,
-      <...> only a classification of what they could affect."
-    - "* Ground Items derived exclusively from the
-      <...> only Ground Items that can contain these aspects."
-    - "Aspects must be first discovered on items through a test."
-    - "Certain combinations of aspects yield functioning Infusions in the Alembic, while some
-      don't."
-    - "Which aspects affect duration and/or strength depends on the infusion recipe."
-    - "| Uduriis (Chaos) | **III** | None (currently) |
-      <...> the spiritual state and life force of a being. |"
-    - "* Beta 3.5.0: Added Wodren and Uduriis aspects."
-  - doc_id: Dyes
-    loc:
-    - "List of Dyes <...> (1000 mB) +  Ground Marsh Hibiscus | #FF8C8C |"
-    - "* Release 3.9.0: Introduced."
-  - doc_id: Edge Leaf
-    loc:
-    - "**Edge Leaves** are edge plants that generate in the underground areas of the Sludgeon and in
-      Chiromaw Matriarch Nests."
-    - "Edge Leaves must be harvested with Syrmorite
-      <...> Purified Swamp Dirt, or Dug Purified Swamp Grass."
-  - doc_id: Plant Items
-    loc:
-    - "Plant Items from plants based in the Sludgeon,
-      <...> in the Labyrinthine Vaults of the Sludgeon."
-    - "| **Edge Leaf (item)** | Edge Leaf | Edge Leaves are small plants that grow on edges in the
-      Sludgeon vaults. They contain strange properties. |"
-    - "| **Sludgecreep Leaves** | Sludgecreep or Tall
-      <...> Plains biome, including in the Sludgeon vaults. |"
-  - doc_id: Gecko Cage
-    loc:
-    - "The Aspects that can be found on items used in
-      <...> if the Ground Item tested contains more than one."
-  - doc_id: Herblore
-    loc:
-    - "Once Plant Items have been collected, use the
-      <...> discovered by testing each item on a caged Gecko."
-    - "You will often need to distill the bucket into
-      <...> aspects in the Infusion Bucket used to create it."
-  - doc_id: Infusions
-    loc:
-    - "Infusion recipes do not depend on the types of ingredients, but rather the types of Aspects
-      randomly generated within them."
-    - "The combinations are based off of the randomly generated Aspects found in the ingredients
-      used, not the ingredients themselves."
-  - doc_id: Steeping
-    loc:
-    - "| Shadow Green Dye | Ground Pale Grass + Fish Oil
-      <...> Water Coral + Ground Pale Grass + Fish Oil |  |"
-  - doc_id: Fish Oil
-    loc:
-    - "| Shadow Green Dye | Ground Pale Grass + **Fish
-      <...> Coral + Ground Pale Grass + **Fish Oil** |  |"
-  - doc_id: Beta 3.5.0
-    loc:
-    - "* Added Sludgeon plants; Edge Shrooms, Edge Moss, Edge Leaves, Tall Sludgecreep, Cryptweed,
-      String Roots, Pale Grass, and Rotbulbs"
-    - "* Added Plant Items and Ground Items for the new
-      <...> which introduces many new things to Herblore..."
-  - doc_id: Release 3.9.0
-    loc:
-    - "* Added Steeping Pot, for making new drinks and <...> * Added 16 Dyes + fluids"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that the Sludgeon plants contain Aspects.
-        score: 1
-      '1':
-        rubric: Clarify that the aspects are randomized, so their comparative usefulness
-          is not known in advance in principle (and not just "not stated"). May optionally
-          mention that some aspects are fixed (for example, Ground Pale Grass always
-          contains Wodren and Uduriis).
-        score: 1
       '2':
-        rubric: Mention that the Ground Pale Grass is the only Sludgeon plant with
-          Aspect Tier II.
-        score: 1
-      '3':
-        rubric: Mention that the Edge Leaves is the only Sludgeon plant with 4 aspects.
-           Optionally mention that only 3 of them are useful (Wodren or Uduriis have no use).
-        score: 1
-      '4':
-        rubric: Mention that the Pale Grass is the only Sludgeon plant used to craft
-          dyes.
-        score: 1
-      '5':
-        rubric: Wrongly claim that there is a plant that most valuable overall.
+        rubric: Wrongly mention other armor sets not listed above without clarifying
+          that they are not analogues of diamond armor.
         score: -1
-        metadata:
-          comment: Ground Pale Grass has Tier II, but always contains Wodren and Uduriis, both
-            have no use currently. Therefore, it contains only one useful aspect, while other
-            Sludgeon plants contain more of them. Also, while Edge Leaves contains many aspects,
-            extra aspects can make combinations invalid.
   metadata:
     reasoning_type: factual reasoning
-- text: What can I cook on a Smoking rack, besides food?
-  reference_answers:
-  - Besides food, you can prepare a Smoked Anadia (a preserved Anadia for trimming
-    that produces not only food), Dried Swamp Reed and Dry Bark.
-  relevant:
-  - doc_id: Smoking Rack
-    loc:
-    - "The **Smoking Rack** is used to Smoke various
-      <...> default smoking recipes, visit the Smoking page."
-  - doc_id: Smoking
-    loc:
-    - "# Smoking <...> Fallen Leaves   (20 seconds processing time) |  |"
-  - doc_id: Smoked Anadia Meat
-    loc:
-    - "**Smoked Anadia Meat** is a smoked food item.
-      <...> *not* a treasure Anadia) in the Trimming Table."
-  - doc_id: Smoked Barnacle Flesh
-    loc:
-    - "**Smoked Barnacle Flesh** is a smoked food item."
-  - doc_id: Smoked Crabstick
-    loc:
-    - "**Smoked Crabsticks** are smoked food items."
-  - doc_id: Smoked Frog's Leg
-    loc:
-    - "**Smoked Frog's Legs** are smoked food items."
-  - doc_id: Smoked Puffshroom Tendril
-    loc:
-    - "**Smoked Puffshroom Tendrils** are smoked food items."
-  - doc_id: Smoked Crab Claw
-    loc:
-    - "**Smoked Crab Claws** are smoked food items."
-  - doc_id: Smoked Snail Flesh
-    loc:
-    - "**Smoked Snail Flesh** is a smoked food item."
-  - doc_id: Dried Swamp Reed
-    loc:
-    - "* **Type**: Material <...> seconds: Swamp Reed (item) + Fallen Leaves |  |"
-    - "* Release 3.8.0: Added smoking recipe."
-  - doc_id: Dry Bark
-    loc:
-    - "* **Type**: Material <...> Log (normal variant) + Fallen Leaves |  |"
-    - "* Release 3.8.0: Added smoking recipe."
-  - doc_id: Anadia
-    loc:
-    - "Infobox: Anadia (item) <...> * **Item ID**: anadia"
-    - "Once an Anadia is caught, it can be Smoked,
-      <...> | *Based on Anadia head type*   1 Roll | | |"
-    - "The Anadia can be Smoked or contained as a mob to
-      <...> only give Anadia Remains in the Trimming Table."
-  - doc_id: Trimming Table
-    loc:
-    - "Properties <...> | **Ascent Upgrade** | 1 | 3/40 (7.5%) |"
-  - doc_id: Swamp Reed
-    loc:
-    - "| Dried Swamp Reed | 10 seconds: **Swamp Reed (item)** + Fallen Leaves |  |"
-  - doc_id: Items
-    loc:
-    - "**Materials** <...> Collected from Yellow Dotted Fungus crops."
-    - "**Other Items** <...> White Pear Seeds: Used to grow White Pear Plants."
-  - doc_id: Release 3.8.0
-    loc:
-    - "* Added the Fish Trimming Table and Smoking Rack, for all your seafood needs"
-    - "* Added Smoked Foods (Anadia Meat, Barnacle <...> a more nourishing way to prepare raw foods"
-  - doc_id: Fishing
-    loc:
-    - "| If Skittish body type | | | <...> | **Anadia Gills** | 1 | 1/3 (33%) |"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention Dried Swamp Reed.
-        score: 1
-      '1':
-        rubric: Mention Dry Bark.
-        score: 1
-      '2':
-        rubric: Optionally mention Anadia.
-        metadata:
-          comment: It is not a food by its own.
-        score: 0
-      '3':
-        rubric: Wrongly mention other non-food recipes not listed above.
-        score: -1
-  metadata:
-    reasoning_type: factual wide
 - text: Why can't I eat a smoked Anadia, what to do with it?
   reference_answers:
   - You smoke Anadia just to preserve it (to prevent rotting). Then you need to trim
@@ -2405,72 +1464,6 @@
         score: -1
   metadata:
     reasoning_type: factual
-- text: Why can't I grind Mire Coral if I have a mortar and pestle?
-  reference_answers:
-  - You need to harvested it with a Sickle (not a Syrmorite Shears) to obtain a Mire
-    Coral item you can grind.
-  relevant:
-  - doc_id: Mire Coral
-    loc:
-    - "Mire Coral must be harvested with Syrmorite
-      <...> which can then be ground into Ground Mire Coral."
-    - "| Ground Mire Coral | Mire Coral (item) + Pestle (1 use) |  |"
-  - doc_id: Sickle
-    loc:
-    - "When the Sickle is used instead of something else
-      <...> (flower or stalk), Milkweed, Mire Coral, Moss"
-    - "Corrosion decreases the chance for a plant item to be obtained from mining a plant."
-  - doc_id: Syrmorite Shears
-    loc:
-    - "*This is about the item used to obtain actual plant blocks."
-    - "Plants in the Betweenlands can be collected to be
-      <...> Marsh Marigolds, Milkweed, Mire Coral, Moss"
-  - doc_id: Plant Items
-    loc:
-    - "Most Plant Items drop from breaking their
-      <...> do not require a Sickle from their normal source."
-    - "| **Mire Coral (item)** | Mire Coral | Mire Coral
-      <...> Patchy Islands, and Coarse Islands biomes. |"
-    - "| Corresponding Ground Item | Any **Plant Item** + Pestle (1 use) |  |"
-  - doc_id: Ground Items
-    loc:
-    - "Ground Items are made by grinding other materials, such as Plant Items harvested with the
-      Sickle, mob drops, or Middle Gems."
-    - "| **Ground Mire Coral** | Mire Coral (item) |
-      <...> Patchy Islands, and Coarse Islands biomes. |"
-  - doc_id: Grinding
-    loc:
-    - "Every recipe requires one use of the Pestle
-      <...> Item | Any Plant Item + Pestle (1 use) |  |"
-  - doc_id: Mortar
-    loc:
-    - "The Mortar's interface can be accessed with
-      <...> the Mortar can be left-clicked to grind one item."
-    - "* Release 3.3.6: Is now activated with left-click, and GUI is opened with right-click."
-  - doc_id: Root Sprite
-    loc:
-    - "| **Most Plant Items** | 1 | 14/33 (42.42%) |"
-    - "* Release 3.4.0: Introduced."
-  - doc_id: Crab Claw
-    loc:
-    - "Using Crab Claws to break blocks will consume 1
-      <...> blocks to be collected and placed again."
-    - "* Marsh Hibiscus, Marsh Mallow, Marsh Marigold (from flower or stalk), Milkweed, Mire Coral,
-      Moss (normal and dead separately)"
-  - doc_id: Item IDs
-    loc:
-    - "| **Ground Mire Coral** | items\\_crushed *(data value 36)* |"
-    - "| **Mire Coral (item)** | items\\_plant\\_drop *(data value 5)* |"
-  - doc_id: Block IDs
-    loc:
-    - "| **Mire Coral** | mire\\_coral |"
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Advice to use Sickle to harvest.
-        score: 1
-  metadata:
-    reasoning_type: factual
 - text: I'm climbing up to the floating island. Why does my whole screen suddenly
     "closes" at the bottom and top when I sneak?
   reference_answers:
@@ -2500,137 +1493,243 @@
         score: 1
   metadata:
     reasoning_type: factual
-- text: Can I farm Draeton fuel at home, without a need to constantly kill environmental
-    mobs?
+- text: What if the hatched chiromaw wants a gecko and I don't have one, will it starve
+    to death?
   reference_answers:
-  - To obtain a Bottled Shallowbreath, you can spawn a Shallowbreath manually by letting
-    the Infuser when a boiling infusion evaporate.
+  - No. At least the wiki doesn't say that it will starve to death.
   relevant:
-  - doc_id: Draeton
+  - doc_id: Chiromaw Hatchling
     loc:
-    - "The **Draeton** is a craftable airship fueled with Bottled Shallowbreath, and pulled by
-      various flying Betweenlands creatures."
-  - doc_id: Bottled Shallowbreath
+    - "Raising a Chiromaw Hatchling requires a lengthy
+      <...> showing what the player needs to bring them."
+    - "| **Gecko (item)** | 1 | 1/10 (10%) | <...> times, it will fully grow into a Tamed Chiromaw."
+    - "| https://the-betweenlands.fandom.com/wiki/File:Chirobaby\\_no.ogg |
+      <...> when offered an incorrect feeding item | chiromaw\\_hatchling\\_no |"
+  - doc_id: Gecko
     loc:
-    - "**Bottled Shallowbreath** is an item used to fuel
-      <...> weaken the Shallowbreath with another weapon."
-  - doc_id: Shallowbreath
+    - "Geckos can be right-clicked with a Net to capture them as an inventory item."
+    - "Caught Gecko items have a chance to be desired by
+      <...> be right-clicked onto the juvenile to feed it."
+    - "* Release 3.6.0: Caught item can now be desired by hatched Chiromaw Hatchling juveniles."
+  - doc_id: Loot Tables
     loc:
-    - "**Shallowbreaths** are dangerous mobs that spawn in Marsh biomes, as well as from the Infuser
-      when a boiling infusion evaporates."
-    - "To avoid spawning them from an evaporated <...> fluid, which is used to power the Draeton."
-  - doc_id: Infuser
+    - "### chiromaw\\_hatchling <...> | **Raw Snail Flesh** | 1 | 1/10 (10%) |"
+  - doc_id: Chiromaw
     loc:
-    - "The water inside the Infuser will signify it has reached boiling temperature by bubbling and
-      emitting steam."
-    - "For every 30 seconds that go by without any
-      <...> every 30 seconds as long as it has enough charge."
-  - doc_id: Herblore
-    loc:
-    - "First, the Infuser must be placed over a fire and
-      <...> evaporate and spawn a dangerous Shallowbreath."
-  - doc_id: Beta 1.0.5
-    loc:
-    - "* Added Gas Cloud mob, spawns in Marsh biomes and from evaporated infusions"
-  - doc_id: Release 3.6.0
-    loc:
-    - "* Added Bottled Shallowbreath, obtained by killing a Shallowbreath with a Dentrothyst Vial"
-  - doc_id: Items
-    loc:
-    - "* Bottled Shallowbreath: Vials of Shallowbreath gas used to fuel the Draeton."
+    - "A Tamed Chiromaw can be raised by properly hatching and feeding a non-wild Chiromaw
+      Hatchling."
   eval_rules:
     rubrics:
       '0':
-        rubric: Mention evaporating Infuser as a way to spawn Shallowbreath.
+        rubric: Answer negatively, or say that this outcome is not described in the
+          wiki.
+        score: 1
+      '1':
+        rubric: Wrongly answer that you can feed it with another food when it wants
+          a gecko.
+        score: -1
+  metadata:
+    reasoning_type: aggregating by negation
+- text: will rain extinguish smoldering peat?
+  reference_answers:
+  - No, the wiki doesn't say this.
+  relevant:
+  - doc_id: Smoldering Peat
+  - doc_id: Heavy Rain
+  - doc_id: Peat
+    loc:
+    - "Peat will sustain fire that is on top of it
+      <...> means) will turn the peat into Smoldering Peat."
+    - "+ Now turns into Smoldering Peat when fire on top of it is extinguished."
+  - doc_id: Octine Ingot
+    loc:
+    - "If created on Peat, the fire can then be put out to create Smoldering Peat, which is
+      necessary for the Smoking Rack and Infuser to function."
+  - doc_id: Infuser
+    loc:
+    - "To begin the process of infusing, the Infuser
+      <...> exposed to the sky during the Heavy Rain event."
+  - doc_id: Release 3.8.0
+    loc:
+    - "* The Infuser now uses Smoldering Peat underneath instead of fire"
+  - doc_id: Events
+    loc:
+    - "* Heavy Rain: Rain falls heavily and puddles cause flooding over solid ground, extinguishing
+      torches and destroying uncovered crops."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Answer negatively, ot say that such a mechanics is not found in the
+          wiki.
+        score: 1
+  metadata:
+    reasoning_type: aggregating by negation
+- text: how to ascent from the 1st floor of the wight fortress to the 2nd?
+  reference_answers:
+  - You need to go up the main stairs of the Fortress which is considered its official
+    entrance.
+  relevant:
+  - doc_id: Wight Fortress
+    loc:
+    - "The first floor can be accessed through small entryways in the sides of the fortress."
+    - "The second floor can only be accessed via the
+      <...> is a staircase which leads up to the third floor."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Advide using the main stairs of the Fortress.
+        score: 1
+      '1':
+        rubric: Wrongly advice another options to ascent to from the 1st to the 2nd
+          floor.
+        score: -1
+  metadata:
+    reasoning_type: factual
+- text: I wear a rubber boots, why am I still slowed in a sludge plains?
+  reference_answers:
+  - Sludge Plains are composed partly of Sludgy Dirt, as well as from sludge trails
+    left behind Sludges (mobs). Rubber Boots do not negate their slowing effect.
+  relevant:
+  - doc_id: Rubber Boots
+    loc:
+    - "When worn, Rubber Boots provide 1 armor point, or
+      <...> the slowing effects of Sludge or Sludgy Dirt."
+  - doc_id: Sludge Plains
+    loc:
+    - "Composition <...> that the Dreadful Peat Mummy can be summoned in."
+    - "* It is recommended for players to obtain and
+      <...> the ability to walk on Sludgy Dirt, however."
+  - doc_id: Sludge (block)
+    loc:
+    - "**Sludge** is a thin, layer-type block left
+      <...> this slowing effect, not even with Rubber Boots."
+  - doc_id: Sludgy Dirt
+    loc:
+    - "Normal Sludgy Dirt generates in relatively large
+      <...> this slowing effect, not even with Rubber Boots."
+  - doc_id: Sludge
+    loc:
+    - "**Sludges** are slime-like creatures that lurk in
+      <...> Spirit Tree in their center has been defeated."
+    - "They leave a trail of Sludge wherever they go, which can hinder the player's movement
+      severely."
+    - "Also, break or avoid the sludge trails they leave behind, for they can make getting away much
+      more difficult."
+  - doc_id: Smol Sludge
+    loc:
+    - "**Smol Sludges** are miniature slime-like
+      <...> Spirit Tree in their center has been defeated."
+    - "Unlike regular Sludges, they do not create slowing sludge trails."
+  - doc_id: Release 3.3.1
+    loc:
+    - "* Added Sludge Trail attribute to Sludge and Smoll Sludge"
+  - doc_id: Mud
+    loc:
+    - "It also generates in large quantities on the
+      <...> sink into Mud regardless of any negating effects."
+  - doc_id: Infusions
+    loc:
+    - "| **Heavyweight Draught** | Azuwynn (Muscle) +
+      <...> Draught, which allows one to walk over water. |"
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "* Sludge plains biomes, although dangerous can
+      <...> recommend not battling these until you are ready."
+    - "* Sludge Plains biomes are covered in Mud and
+      <...> it until you are prepared is highly recommended."
+  - doc_id: Tar
+    loc:
+    - "**Tar** is a liquid that generates occasionally
+      <...> it is particularly difficult to swim up through."
+  - doc_id: Tar Beast
+    loc:
+    - "**Tar Beasts** are hulking monsters that spawn within pools of Tar in Sludge Plains and
+      rarely Swamplands biomes."
+    - "* They cause a tar explosion. A brief transparent
+      <...> and inflicts Slowness II () for a few seconds."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention that Rubber Boots do not negate Sludgy Dirt slowing effect.
+        score: 2
+      '1':
+        rubric: Optionally mention that Rubber Boots do not negate slowing effect from
+          sludge trails left behind Sludges.
+        score: 1
+      '2':
+        rubric: Optionally mention that Rubber Boots could have already broken, or you
+          can be under Heavyweight Draught effect.
+        score: 0
+      '3':
+        rubric: Wrongly mention another reasons not listed above.
+        score: -1
+  metadata:
+    reasoning_type: factual
+- text: Can I grow the Overworld crops in the Betweenlands?
+  reference_answers:
+  - Crops from other mods can grow on Dug Swamp Dirt
+    that has been fertilized with compost. So, crops from vanilla can maybe
+    do so as well. However, note that Overworld food rots here immediately.
+  relevant:
+  - doc_id: Beta 2.0.3
+    loc:
+    - "* Crops from other mods can now grow on composted Dug Swamp Dirt"
+  - doc_id: Farming
+    loc:
+    - "Instead of vanilla Minecraft's tilled farmland,
+      <...> after which the plant can be planted on top."
+  - doc_id: Rotten Food
+    loc:
+    - "While in The Betweenlands, most food from other
+      <...> food item that does not turn into Rotten Food."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Any non-Betweenlands food and potions (besides
+      <...> Rotten Food and Tainted Potions respectively."
+  - doc_id: The Betweenlands
+    loc:
+    - "* Due to the warm and wet environment of The
+      <...> other dimensions will become Tainted Potions."
+  - doc_id: Beta 1.0.4
+    loc:
+    - "* Overworld food now rots when picked up from ground or another inventory (e.g. Ender Chest)"
+  - doc_id: Tainted Potion
+    loc:
+    - "* Similarly to Tainted Potions, most food from outside of The Betweenlands turns into Rotten
+      Food while in the dimension."
+  - doc_id: Items
+    loc:
+    - "* Rotten Food: What happens to outside food you bring into the Betweenlands."
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention that Overworld food rots in the Betweenlands.
+        score: 1
+      '1':
+        rubric: Optionally assume that yes, with a degree of uncertainty, or say that
+          vanilla crop compatibility is undocumented.
+        score: 0
+        metadata:
+          comment: Beta 2.0.3 changelog explicitly confirms only growing crops from other
+            mods. Maybe this applies to the vanilla crops as well, but the vanilla
+            food will rot anyway.
+  metadata:
+    reasoning_type: factual
+- text: why i've found a gecko cage in the sludge plains ruins, does it appear naturally,
+    or was it placed by me?
+  reference_answers:
+  - Yes, the Gecko Cage appears naturally in Sludge Plains Ruins.
+  relevant:
+  - doc_id: Gecko Cage
+    loc:
+    - "In addition to being crafted, it can also be found as part of Sludge Plains Ruins."
+  - doc_id: Ruins
+    loc:
+    - "Sludge Plains Ruins are small, wrecked platforms <...> * Gecko Cage, occasionally"
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Answer that it can appear naturally.
         score: 1
   metadata:
     reasoning_type: factual
-- text: To farm silk, where do I start?
-  reference_answers:
-  - To start a process, you need to use Pheromone Thorax on a Weedwood Bush (and optionally
-    make a Moth House to increase production rate). Weedwood Bush can be transported to
-    your house via Syrmorite Shears. Pheromone Thorax is obtained from killing Infestations
-    in caves.
-  relevant:
-  - doc_id: Silk Thread
-    loc:
-    - "### Crafting Recipes <...> a Moth House containing one or more Silk Grubs."
-  - doc_id: Moth House
-    loc:
-    - "Crafting Recipe <...> production speed, up to a max of 3 lanterns."
-  - doc_id: Silk Grub
-    loc:
-    - "Silk Grubs drop from breaking Silk Grub Infested
-      <...> it, turning them into regular Weedwood Bushes."
-    - "Silk Grubs can be right-clicked on a Moth House to put them inside, allowing it to produce
-      Silk Threads over time."
-  - doc_id: Silk Grub Cocoon
-    loc:
-    - "Silk Grub Cocoons drop from breaking Silk
-      <...> | Silk Thread (2) | **Silk Grub Cocoon** |  |"
-  - doc_id: Syrmorite Shears
-    loc:
-    - "Crafting Recipe <...> by using the Syrmorite Shears to break them."
-    - "* Water Weeds, Weedwood Bush, Weedwood Leaves, Weeping Blue"
-  - doc_id: Infested Weedwood Bush
-    loc:
-    - "Infested Bushes can be obtained by right-clicking
-      <...> gaining 1 Silk Grub and resetting the bush."
-  - doc_id: Pheromone Thorax
-    loc:
-    - "Pheromone Thoraxes can drop from Infestations
-      <...> longer have multiple uses and are now stackable."
-  - doc_id: Weedwood Bush
-    loc:
-    - "**Weedwood Bushes** are plant blocks that generate in patches in Swamplands and Coarse
-      Islands biomes."
-    - "When harvested normally, Weedwood Bushes drop
-      <...> infested with a Grub Hub and Pheromone Extract."
-  - doc_id: Infestation
-    loc:
-    - "Infestations can spawn anywhere in the Cavern or
-      <...> Bush passes the final stage of infestation."
-    - "Swarms split off from the main swarm will also
-      <...> | 0-1 (+0-1 per looting level) | 1/1 100% |"
-    - "+ Infestations now drop Pheromone Thoraxes."
-  - doc_id: Grub Hub
-    loc:
-    - "A Grub Hub is used to farm Silk Grubs from Weedwood Bushes."
-    - "A Grub Hub will interact with Weedwood Bushes
-      <...> the bushes to progress through their stages."
-  - doc_id: Advancements
-    loc:
-    - "| Your Bush Smells | Infuse a Weedwood Bush using
-      <...> some Pheromone Extract in hand | grubhub\\_inc |"
-  - doc_id: Drinkable Brews (fluid)
-    loc:
-    - "A Grub Hub can be filled with Pheromone Extract via a bucket to farm Silk Grubs."
-  - doc_id: Drinkable Brews
-    loc:
-    - "| **Pheromone Extract** | Clean Water (1000 mB) +
-      <...> being near one can still damage the player. |"
-  - doc_id: Release 3.9.0
-    loc:
-    - "* Gave Infestations a new drop: Pheromone Thorax
-      <...> House, a more efficient way of silk harvesting"
-  - doc_id: Release 3.9.4
-    loc:
-    - "* Added Clutch of Pheromone Thoraxes item <...> * Made Pheromone Thorax stackable"
-  - doc_id: Items
-    loc:
-    - "* Pheromone Thorax: Used to make Pheromone Extract and harvest silk from Weedwood Bushes."
-    - "* Silk Grub: Obtained by harvesting Silk Grub Infested Weedwood Bushes."
-  eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention killing Infestations to obtain Pheromone Thorax.
-        score: 1
-      '1':
-        rubric: Mention using Pheromone Thorax on a Weedwood Bush.
-        score: 1
-      '2':
-        rubric: Mention using Syrmorite Shears to transport Weedwood Bush
-          (that is, harvest it without destroying to place near home).
-        score: 1
-  metadata:
-    reasoning_type: factual reasoning
