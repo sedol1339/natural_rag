@@ -1,4 +1,76 @@
-- eval_rules:
+- text: Why all the enemies are so tough to kill?
+  reference_answers:
+  - You probably use non-Betweenlands weapons to which Betweenlands creatures are
+    resistant.
+  relevant:
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Tools and weapons can be brought but are much
+      <...> the Weedwood in the tree's floor to make tools."
+    - "Most Betweenlands tools will be affected by Corrosion, which gradually reduces their
+      effectiveness over time."
+  - doc_id: How to Get There
+    loc:
+    - "You can go in as prepared, or unprepared as you'd
+      <...> of the Portal Tree to make basic Weedwood tools."
+  - doc_id: Weedwood Tools
+    loc:
+    - "Weedwood Tools have similar base damage, attack
+      <...> damage in the Betweenlands than vanilla tools."
+  - doc_id: Bone Tools
+    loc:
+    - "Like all Betweenlands tools, Bone Tools deal more damage in the Betweenlands than vanilla
+      tools."
+  - doc_id: Octine Tools
+    loc:
+    - "Like all Betweenlands tools, Octine Tools deal
+      <...> to set enemies they hit on fire for 10 seconds."
+  - doc_id: Valonite Tools
+    loc:
+    - "Like all Betweenlands tools, Valonite Tools deal more damage in the Betweenlands than vanilla
+      tools."
+  - doc_id: Shockwave Sword
+    loc:
+    - "Like all Betweenlands tools, the Shockwave Sword deals more damage in the Betweenlands than
+      vanilla tools."
+  - doc_id: Sword of Legends
+    loc:
+    - "Like all Betweenlands tools, the Sword of Legends deals more damage in the Betweenlands than
+      vanilla tools."
+  - doc_id: Critter Cruncher
+    loc:
+    - "Against most mobs, the Critter Cruncher only
+      <...> damage in the Betweenlands than vanilla tools."
+  - doc_id: Hag Hacker
+    loc:
+    - "Against most mobs, the Hag Hacker only deals its
+      <...> damage in the Betweenlands than vanilla tools."
+  - doc_id: Sludge Slicer
+    loc:
+    - "Against most mobs, the Sludge Slicer only deals
+      <...> damage in the Betweenlands than vanilla tools."
+  - doc_id: Wight's Bane
+    loc:
+    - "Against most mobs, the Wight's Bane only deals
+      <...> damage in the Betweenlands than vanilla tools."
+  - doc_id: Corrosion
+    loc:
+    - "While in the dimension, Tools and Weapons
+      <...> that non-Betweenlands equipment does not corrode."
+    - "As items corrode, equipment attack damage and block breaking effectiveness are gradually
+      reduced, down to 50% when completely corroded."
+  - doc_id: Release 3.3.1
+    loc:
+    - "* Added overworld tool damage reduction particles and sound effects"
+  - doc_id: Release 3.3.7
+    loc:
+    - "* Added more config entries for Rotten Food, Tainted Potions, Fire Tools, Fertilizers, Tool
+      Weakness, and Damp Torches"
+  - doc_id: Release 3.4.0
+    loc:
+    - "* Added several new config options regarding item
+      <...> blFertilizerBlacklist) to customize mechanics."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention that main Betweenlands creatures are resistant to non-Betweenlands
@@ -10,15 +82,150 @@
         score: 1
   metadata:
     reasoning_type: factual
+- text: What are the most important items in the early game, to make the realm exploration
+    easier?
   reference_answers:
-  - You probably use non-Betweenlands weapons to which Betweenlands creatures are
-    resistant.
+  - The non-Betweenlands tools and weapons are much less effective here, so you need
+    to craft Betweenlands tools, weapons and armour. You need to collect multiple
+    varieties of foods, such as mushrooms, to Food Sickness. You need Balls of Sap
+    or Weeping Blue Petals to restore a Decay bar. You need sulfur torches to see
+    better in the dark. You may need Swamp Reeds for other useful tools such as Buckets.
   relevant:
   - doc_id: Basic Guide to Survival
     loc:
-    - Tools and weapons can be brought but are
-  text: Why all the enemies are so tough to kill?
-- eval_rules:
+    - "Terrain can be much harder to navigate, mobs are
+      <...> filling the more times they're eaten in a row."
+    - "Some of the most important resources to look for
+      <...> is a Frog variety that is poisonous to touch."
+    - "* Sludge plains biomes, although dangerous can
+      <...> reset food sickness, dropping from Chiromaws."
+    - "While traversing the dimension, be careful not to
+      <...> at this time, even with several light sources."
+    - "When a suitable location is found, players can set up a base of operations and craft a Moss
+      Bed to set their spawn."
+  - doc_id: Sulfur Torch
+    loc:
+    - "**Sulfur Torches** are blocks that act as primary
+      <...> Torch** (4) | Weedwood Stick + Sulfur |  |"
+    - "Lit Sulfur Torches provide a light level of 14, <...> * Release 3.7.2:"
+  - doc_id: Weedwood Tools
+    loc:
+    - "**Weedwood Tools** are a basic toolset made from
+      <...> Betweenstone, Sulfur Ore, and Slimy Bone Ore."
+  - doc_id: Bone Tools
+    loc:
+    - "**Bone Tools** are a basic toolset made from
+      <...> capable of mining Octine Ore and Syrmorite Ore."
+  - doc_id: Octine Tools
+    loc:
+    - "**Octine Tools** are an intermediate toolset made
+      <...> that can mine Valonite Ore and Scabyst Ore."
+  - doc_id: Valonite Ore
+    loc:
+    - "**Valonite Ore** is an ore that drops Valonite
+      <...> and 0 within Pitstone, in the Lake Cavern layer."
+  - doc_id: Bone Armor
+    loc:
+    - "**Bone Armor** is a basic armor set. <...> from the player at the expense of durability."
+  - doc_id: Lurker Skin Armor
+    loc:
+    - "**Lurker Skin Armor** is a basic armor set.
+      <...> and decreased rate at which breath goes down."
+  - doc_id: Syrmorite Armor
+    loc:
+    - "**Syrmorite Armor** is an intermediate armor set.
+      <...> from the player at the expense of durability."
+  - doc_id: Rubber Boots
+    loc:
+    - "**Rubber Boots** are special pieces of armor that
+      <...> the slowing effects of Sludge or Sludgy Dirt."
+  - doc_id: Rubber Ball
+    loc:
+    - "**Rubber Balls** are items primarily used in
+      <...> Balls and destroy the bucket in the process."
+  - doc_id: Reed Rope
+    loc:
+    - "**Reed Ropes** are items used in making buckets,
+      <...> | **Reed Rope** (4) | Swamp Reed (item) (3) |  |"
+  - doc_id: Buckets
+    loc:
+    - "**Buckets** in the Betweenlands are equivalent to
+      <...> Bucket | Weedwood Planks (3) + Reed Rope |  |"
+    - "An empty Bucket can also be utilized as a Rubber Tap by placing it on a Rubber Tree Log that
+      is naturally grown (not directly placed by the player)."
+    - "| Rubber Ball (3) + 0.5 XP | Weedwood Bucket (Rubber) |  |"
+  - doc_id: Simple Slingshot
+    loc:
+    - "The **Simple Slingshot** is a craftable low
+      <...> Slingshot** | Reed Rope (2) + Weedwood Stick |  |"
+  - doc_id: Weedwood Rowboat
+    loc:
+    - "The **Weedwood Rowboat** is a vehicle that
+      <...> (2) + Weedwood Planks (3) + Firefly (item) |  |"
+    - "A Weedwood Rowboat Lantern Upgrade can be
+      <...> with shaders, similar to the glow of a Firefly."
+  - doc_id: Damp Torch
+    loc:
+    - "Any non-Betweenlands Torch that is placed in The
+      <...> the use of Sulfur Torches in the dimension."
+  - doc_id: Bulb-Capped Mushroom
+    loc:
+    - "* **Luminance**: Yes (15)"
+    - "**Bulb-Capped Mushrooms** are translucent,
+      <...> Bulb-Capped Mushrooms in Patchy Islands biomes."
+    - "When broken, Bulb-Capped Mushrooms drop a
+      <...> or below 10 points) from every other food item."
+  - doc_id: Lanterns
+    loc:
+    - "**Lanterns** are craftable blocks that act as <...> * Release 3.7.2: Introduced."
+  - doc_id: Release 3.7.2
+    loc:
+    - "* Added Firefly Lanterns, with several variations
+      <...> be relit with Octine Ingots, or by smelting them"
+  - doc_id: Food Sickness
+    loc:
+    - "While in the Betweenlands, players should not eat the same exact food item too much."
+    - "Eating a different type of food will help to
+      <...> different type of donuts, jello, and so forth."
+  - doc_id: Black Hat Mushroom
+    loc:
+    - "When eaten, Black Hat Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+  - doc_id: Flathead Mushroom
+    loc:
+    - "When eaten, Flathead Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+  - doc_id: Chiromaw Wing
+    loc:
+    - "**Chiromaw Wings** are food items primarily used
+      <...> sickness points and enter a \"sickening\" state."
+  - doc_id: Decay
+    loc:
+    - "Simply existing in the dimension slowly causes it
+      <...> Difficulty disables the decay mechanic entirely."
+  - doc_id: Ball of Sap
+    loc:
+    - "**Balls of Sap** are consumable items that are
+      <...> They can also drop from Leeches upon death."
+    - "When consumed, Balls of Sap restore 2 decay and
+      <...> They are not affected by Food Sickness."
+  - doc_id: Weeping Blue Petal
+    loc:
+    - "**Weeping Blue Petals** are special food items
+      <...> each time they are eaten in the Betweenlands."
+  - doc_id: Sap Jello
+    loc:
+    - "**Sap Jello** is a food item that also restores
+      <...> even if the player has full hunger or decay."
+  - doc_id: Weeping Blue Petal Salad
+    loc:
+    - "**Weeping Blue Petal Salad** is a food item that
+      <...> which restores the player's decay bar over time."
+  - doc_id: Release 3.4.0
+    loc:
+    - "* Added several new config options regarding item
+      <...> blFertilizerBlacklist) to customize mechanics."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention crafting Betweenlands tools and weapons. Optionally may mention
@@ -28,7 +235,8 @@
         score: 1
       '1':
         rubric: Mention crafting Betweenlands armour. Optionally may mention bone,
-          lurker skin or syrmorite varieties; do not mention other armour varieties.
+          lurker skin or syrmorite varieties, or rubber boots; do not mention other
+          armour varieties.
         metadata:
           comment: Mentioning other armor varieties is a mistake for early game.
         score: 1
@@ -50,48 +258,114 @@
     comment: There are some necessary things to mention, but the assitant can complement
       the answer arbitrarily.
     reasoning_type: factual wide
-  reference_answers:
-  - The non-Betweenlands tools and weapons are much less effective here, so you need
-    to craft Betweenlands tools, weapons and armour. You need to collect multiple
-    varieties of foods, such as mushrooms, to Food Sickness. You need Balls of Sap
-    or Weeping Blue Petals to restore a Decay bar. You need sulfur torches to see
-    better in the dark. You may need Swamp Reeds for other useful tools such as Buckets.
-  relevant:
-  - doc_id: Basic Guide to Survival
-    loc:
-    - Attempting to place Torches in the dimension
-    - Tools and weapons can be brought but are
-    - While in the Betweenlands, players have
-    - It can be refilled with
-    - Beware that most foods are affected by
-    - Some of the most important resources to look
-    - If in a Marsh biome, look for
-    - Swamp Hags are common hostile mobs
-    - The Betweenlands is at its darkest when there
-    - It is very difficult to see at this time
-    - When a suitable location is found, players can set up
-  - doc_id: Sulfur Torch
-    loc:
-    - Sulfur Torches are blocks that act as primary sources
-  text: What are the most important items in the early game, to make the realm exploration
-    easier?
-- eval_rules:
-    rubrics:
-      '0':
-        rubric: Mention that you need Weedwood Sticks (not just "sticks").
-        score: 1
-  metadata:
-    reasoning_type: factual
+- text: I went down into the cave with a supply of sticks, got some sulfur, why I
+    cannot craft a torch?
   reference_answers:
   - Sulfur Torch is crafted using Weedwood Stick. You probably carry normal sticks,
     not weedwood ones.
   relevant:
   - doc_id: Sulfur Torch
     loc:
-    - <Crafting Recipe>
-  text: I went down into the cave with a supply of sticks, got some sulfur, why I
-    cannot craft a torch?
-- eval_rules:
+    - "### Crafting Recipe <...> Torch** (4) | Weedwood Stick + Sulfur |  |"
+  - doc_id: Weedwood Stick
+    loc:
+    - "**Weedwood Sticks** are items used in making a
+      <...> **Weedwood Stick** (4) | Weedwood Planks (2) |  |"
+    - "| Sulfur Torch (4) | **Weedwood Stick** + Sulfur |  |"
+    - "Weedwood Sticks can also be used in vanilla and other ore dictionary crafting recipes in
+      place of Sticks."
+  - doc_id: Sulfur
+    loc:
+    - "| Sulfur Torch (4) | **Sulfur** + Weedwood Stick |  |"
+  - doc_id: Crafting
+    loc:
+    - "| Sulfur Torch (4) | Weedwood Stick + Sulfur |  |"
+    - "| Weedwood Stick (4) | Weedwood Planks (2) |  |"
+  eval_rules:
+    rubrics:
+      '0':
+        rubric: Mention that you need Weedwood Sticks (not just "sticks").
+        score: 1
+  metadata:
+    reasoning_type: factual
+- text: What is this bar made of circles above the hunger bar?
+  reference_answers:
+  - This is the decay bar. Simply existing in the dimension slowly causes it to decrease.
+    As decay points drop, the player's maximum health is reduced and slowness is applied.
+    You need to consume Balls of Sap that is harvested them from the Sap Tree, or
+    consume petals collected from the Weeping Blue flower to replenish the decay bar.
+    There are also other sources to replenish the decay bar.
+  relevant:
+  - doc_id: Decay
+    loc:
+    - "**Decay** is a survival mechanic that affects any
+      <...> Difficulty disables the decay mechanic entirely."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "While in the Betweenlands, players have a have a
+      <...> or Weeping Blue Petals from Weeping Blue flowers."
+    - "Some of the most important resources to look for
+      <...> of Sap Trees to keep your Decay bar filled."
+    - "* Sludge plains biomes, although dangerous can
+      <...> recommend not battling these until you are ready."
+  - doc_id: The Betweenlands
+    loc:
+    - "The Betweenlands is so foul that Players will decay simply by living in it."
+  - doc_id: Sap Tree
+    loc:
+    - "Sap Trees are extremely useful because their logs are a source of Balls of Sap, one of the
+      few items capable of restoring Decay."
+  - doc_id: Sap Tree Log
+    loc:
+    - "When harvested normally, Sap Tree Logs drop 1-2 Balls of Sap. These items are extremely
+      important to survival for their ability to restore decay."
+  - doc_id: Ball of Sap
+    loc:
+    - "**Balls of Sap** are consumable items that are <...> Balls of Sap can be found as Loot from:"
+    - "When consumed, Balls of Sap restore 2 decay and
+      <...> can be used as an effect source for the Censer."
+  - doc_id: Weeping Blue
+    loc:
+    - "When harvested normally, Weeping Blues drop 1-2 Weeping Blue Petals, which can be consumed to
+      restore decay."
+  - doc_id: Weeping Blue Petal
+    loc:
+    - "**Weeping Blue Petals** are special food items
+      <...> even if the player's hunger bar is already full."
+    - "Weeping Blue Petals can be used as an effect source for the Censer."
+    - "+ Removed base decay restoration. <...> decay saturation, up from 1 and 0.2 respectively."
+  - doc_id: Sap Jello
+    loc:
+    - "When eaten, Sap Jello restores 4 hunger, 3.6
+      <...> even if the player has full hunger or decay."
+  - doc_id: Weeping Blue Petal Salad
+    loc:
+    - "**Weeping Blue Petal Salad** is a food item that
+      <...> which restores the player's decay bar over time."
+  - doc_id: Forbidden Fig
+    loc:
+    - "When eaten, the Forbidden Fig restores 20 hunger,
+      <...> II and  Weakness II effects for 1 minute each."
+  - doc_id: Infusions
+    loc:
+    - "| **Elixir of Ripening** | Yeowynn (Health) +
+      <...> vulnerability to the decaying aura’s effects. |"
+  - doc_id: Drinkable Brews
+    loc:
+    - "| **Swamp Broth** | Clean Water (1000 mB) +  Raw
+      <...> restores the player's decay bar over time. |"
+  - doc_id: Censer
+    loc:
+    - "* Sap Ball: (1 item to fill, lasts indefinitely,
+      <...> slowly heals decay in a large area (32x18x32)."
+  - doc_id: Release 3.4.7
+    loc:
+    - "* Decay now uses an Attribute Modifier for the
+      <...> Added option for percentual Decay health decrease"
+  - doc_id: Release 3.5.2
+    loc:
+    - "* Added config for decay in other dimensions and to make other foods be able to heal decay"
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention that this is the decay bar.
@@ -111,21 +385,101 @@
       means that the player does not understand the mechanics of this bar, and it
       also needs to be explained.
     reasoning_type: factual
+- text: Why my maximum health got reduced, am I sick?
   reference_answers:
-  - This is the decay bar. Simply existing in the dimension slowly causes it to decrease.
-    As decay points drop, the player's maximum health is reduced and slowness is applied.
-    You need to consume Balls of Sap that is harvested them from the Sap Tree, or
-    consume petals collected from the Weeping Blue flower to replenish the decay bar.
-    There are also other sources to replenish the decay bar.
+  - Note the decay bar above you hunger bar. Simply existing in the dimension slowly
+    causes it to decrease. As decay points drop, the player's maximum health is reduced
+    and slowness is applied. You need to consume Balls of Sap that is harvested them
+    from the Sap Tree, or consume petals collected from the Weeping Blue flower to
+    replenish the decay bar. There are also other sources to replenish the decay bar.
   relevant:
   - doc_id: Decay
     loc:
-    - The decay bar is represented as a line of Sap Balls
-    - As decay points drop, the player's maximum
-    - The most reliable method is to avoid threats
-    - Decay can also be reversed by consuming
-  text: What is this bar made of circles above the hunger bar?
-- eval_rules:
+    - "**Decay** is a survival mechanic that affects any
+      <...> the gamerule */gamerule bl\\_decay [true/false]*"
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "While in the Betweenlands, players have a have a
+      <...> or Weeping Blue Petals from Weeping Blue flowers."
+    - "Some of the most important resources to look for
+      <...> of Sap Trees to keep your Decay bar filled."
+    - "* Sludge plains biomes, although dangerous can
+      <...> recommend not battling these until you are ready."
+  - doc_id: Mechanics
+    loc:
+    - "* Decay: Causes the player to rot away over time while in the Betweenlands.
+      <...> * Food Sickness: Eating too much of the same food will give diminishing returns."
+  - doc_id: The Betweenlands
+    loc:
+    - "The Betweenlands is so foul that Players will decay simply by living in it."
+  - doc_id: Sap Tree
+    loc:
+    - "**Sap Trees** are a type of tree that generates
+      <...> one of the few items capable of restoring Decay."
+  - doc_id: Sap Tree Log
+    loc:
+    - "When harvested normally, Sap Tree Logs drop 1-2 Balls of Sap. These items are extremely
+      important to survival for their ability to restore decay."
+  - doc_id: Ball of Sap
+    loc:
+    - "**Balls of Sap** are consumable items that are <...> Balls of Sap can be found as Loot from:"
+    - "When consumed, Balls of Sap restore 2 decay and
+      <...> can be used as an effect source for the Censer."
+    - "* Beta 2.0.1: Is no longer affected by Food Sickness."
+  - doc_id: Weeping Blue
+    loc:
+    - "When harvested normally, Weeping Blues drop 1-2 Weeping Blue Petals, which can be consumed to
+      restore decay."
+  - doc_id: Weeping Blue Petal
+    loc:
+    - "**Weeping Blue Petals** are special food items
+      <...> even if the player's hunger bar is already full."
+    - "Weeping Blue Petals can be used as an effect source for the Censer."
+    - "* Alpha 3.0.0: <...> + Temporarily removed Elixir of Ripening effect."
+  - doc_id: Sap Jello
+    loc:
+    - "When eaten, Sap Jello restores 4 hunger, 3.6
+      <...> even if the player has full hunger or decay."
+  - doc_id: Weeping Blue Petal Salad
+    loc:
+    - "When eaten, Weeping Blue Petal Salad restores 6
+      <...> which restores the player's decay bar over time."
+  - doc_id: Forbidden Fig
+    loc:
+    - "When eaten, the Forbidden Fig restores 20 hunger,
+      <...> II and  Weakness II effects for 1 minute each."
+  - doc_id: Infusions
+    loc:
+    - "| **Elixir of Ripening** | Yeowynn (Health) +
+      <...> vulnerability to the decaying aura’s effects. |"
+    - "| **Elixir of Decay** | Yeowynn (Health) +
+      <...> reverses one's responses to the decaying aura. |"
+  - doc_id: Drinkable Brews
+    loc:
+    - "| **Swamp Broth** | Clean Water (1000 mB) +  Raw
+      <...> restores the player's decay bar over time. |"
+  - doc_id: Censer
+    loc:
+    - "* Sap Ball: (1 item to fill, lasts indefinitely,
+      <...> slowly heals decay in a large area (32x18x32)."
+  - doc_id: Sap Spit
+    loc:
+    - "Having a slot with a Sap Spit upgrade causes the
+      <...> decreases the rate of decay loss by another 25%."
+  - doc_id: Beta 2.0.1
+    loc:
+    - "* Fixed Weeping Blue Petals not curing decay <...> * Removed food sickness from Ball of Sap"
+  - doc_id: Release 3.3.5
+    loc:
+    - "* Fixed decay not resetting health to correct maximum value"
+  - doc_id: Release 3.4.7
+    loc:
+    - "* Decay now uses an Attribute Modifier for the
+      <...> Added option for percentual Decay health decrease"
+  - doc_id: Release 3.5.2
+    loc:
+    - "* Added config for decay in other dimensions and to make other foods be able to heal decay"
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention the Decay bar, depletion of which reduces the maximum health.
@@ -140,21 +494,109 @@
     comment: The question requires not only explaining what happens, but also explaining
       how to cure.
     reasoning_type: factual
+- text: Is it dangerous to approach the ruins in the biome with tall grass?
   reference_answers:
-  - Note the decay bar above you hunger bar. Simply existing in the dimension slowly
-    causes it to decrease. As decay points drop, the player's maximum health is reduced
-    and slowness is applied. You need to consume Balls of Sap that is harvested them
-    from the Sap Tree, or consume petals collected from the Weeping Blue flower to
-    replenish the decay bar. There are also other sources to replenish the decay bar.
+  - You are probably talking about small ruins in Marsh biome.
+    They are generally safe, except the environmental mobs in the biome. However,
+    small hostile Termites may spawn when breaking loot pots, but they are easy to
+    kill.
   relevant:
-  - doc_id: Decay
+  - doc_id: Ruins
     loc:
-    - The decay bar is represented as a line of Sap Balls
-    - As decay points drop, the player's maximum
-    - The most reliable method is to avoid threats
-    - Decay can also be reversed by consuming
-  text: Why my maximum health got reduced, am I sick?
-- eval_rules:
+    - "**Ruins** are a variety of small, dilapidated
+      <...> Pots use marsh\\_ruins\\_pot as their loot table."
+    - "+ Sludge Plains Ruins now generate with Urns of Chance instead of Pots of Chance."
+  - doc_id: Marsh
+    loc:
+    - "**Marshes** are Betweenlands biomes characterized
+      <...> of tall, reedy grasses and sparse Weedwood Trees."
+    - "The following mobs can spawn naturally on the
+      <...> structures can generate in both Marsh biomes:"
+  - doc_id: Sludge Plains
+    loc:
+    - "**Sludge Plains** are Betweenlands biomes
+      <...> of Swamp Water occasionally breaking up the land."
+    - "The following mobs can spawn naturally on the
+      <...> can generate in Sludge Plains Clearing biomes:"
+    - "* Release 3.3.1: Smol Sludges now spawn in Sludge Plains biomes."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "* Marsh biomes contain plentiful loot in the
+      <...> it until you are prepared is highly recommended."
+  - doc_id: Pot of Chance
+    loc:
+    - "**Pots of Chance** are special blocks that can be
+      <...> be extracted one by one with a shift right click."
+    - "* Release 3.8.1: Loot Pots broken underwater now
+      <...> + No longer generate in Sludge Plains Ruins."
+  - doc_id: Urn of Chance
+    loc:
+    - "**Urns of Chance** are special blocks that can be
+      <...> right click as well as stored with right click."
+    - "* Beta 3.5.0: Introduced."
+  - doc_id: Termite
+    loc:
+    - "**Termites** are insect mobs that can spawn
+      <...> they notice the player and begin attacking."
+  - doc_id: Rotten Bark
+    loc:
+    - "It can also be found in Sludge Plains Ruins and the Sludgeon Tower of the Sludgeon."
+    - "When broken, Rotten Bark has a chance to spawn a large Termite, which will proceed to attack
+      the nearest player."
+  - doc_id: Peat Mummy
+    loc:
+    - "**Peat Mummies** are undead mobs that spawn
+      <...> Hag will throw Tiny Sludge Worms at the player."
+    - "* Release 3.7.0: Now has a chance to spawn with a Swamp Hag as a Peat Mummy rider."
+  - doc_id: Shallowbreath
+    loc:
+    - "**Shallowbreaths** are dangerous mobs that spawn in Marsh biomes, as well as from the Infuser
+      when a boiling infusion evaporates."
+    - "The sudden, constant speed of Shallowbreaths can make them dangerous, as they can be on top
+      of an unaware player in seconds."
+  - doc_id: Wight
+    loc:
+    - "**Wights** are white, ghostly hostile mobs that spawn occasionally throughout The
+      Betweenlands."
+  - doc_id: Chiromaw
+    loc:
+    - "**Chiromaws** are bat-like mobs that spawn <...> and a **Tamed Lightning Chiromaw** variant."
+  - doc_id: Sludge
+    loc:
+    - "**Sludges** are slime-like creatures that lurk in
+      <...> enough, they will leap out of the mud to attack."
+  - doc_id: Leech
+    loc:
+    - "When they are hungry they will rush toward the
+      <...> but become hungry again after a period of time."
+  - doc_id: Tar Beast
+    loc:
+    - "**Tar Beasts** are hulking monsters that spawn within pools of Tar in Sludge Plains and
+      rarely Swamplands biomes."
+    - "In addition to dealing basic melee damage, Tar Beasts have two special attacks which they
+      periodically use:"
+  - doc_id: Smol Sludge
+    loc:
+    - "**Smol Sludges** are miniature slime-like
+      <...> Spirit Tree in their center has been defeated."
+    - "If a player comes close enough, they will leap out of the mud to attack."
+  - doc_id: Structures
+    loc:
+    - "* Ruins: Small ruins of betweenstone or mud
+      <...> pitstone bricks that spawn in the Lake Caverns."
+  - doc_id: Shrine
+    loc:
+    - "**Shrines** are structures that generate
+      <...> Hags, Wights, Blood Snails, Termites, or Leeches."
+  - doc_id: Underground Ruins
+    loc:
+    - "*Not to be confused with surface Ruins.*"
+    - "**Underground Ruins** are a variety of small <...> Underground Ruins consist of:"
+  - doc_id: Underwater Ruins
+    loc:
+    - "Underwater ruins are small, decrepit structures
+      <...> up of variants of cragrock and pots of chance."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention that no mobs spawn specifically in the ruins (meaning the small
@@ -170,7 +612,7 @@
       '2':
         rubric: 'Mention naturally spawning hostile mobs for the biomes where the small
           Ruins are found. Optionally concretize: Wight, Peat Mummy, Chiromaw, Shallowbreath,
-          Leech or Sludge.'
+          Leech, Sludge, or Swamp Hag rider.'
         score: 1
       '3':
         rubric: Wrongly mention any mobs not listed above.
@@ -181,18 +623,45 @@
         score: 0
   metadata:
     reasoning_type: factual
+- text: Can I interact with creepy ghosts that disappear as I get close to them?
   reference_answers:
-  - You are probably talking about small ruins in Marsh biome.
-    They are generally safe, except the environmental mobs in the biome. However,
-    small hostile Termites may spawn when breaking loot pots, but they are easy to
-    kill.
+  - The black distorted, staring silhouettes referred to as "Them" are purely aesthetic.
+    The luminous wisps are collectable during the Auroras event, when they stop disappearing
+    as you get close.
   relevant:
-  - doc_id: Ruins
+  - doc_id: Dense Fog
     loc:
-    - Ruins are a variety of small, dilapidated structures
-    - <Marsh Composition>
-  text: Is it dangerous to approach the ruins in the biome with tall grass?
-- eval_rules:
+    - "A small distance away from the player, distorted,
+      <...> blocks, and \"They\" will appear more frequently."
+  - doc_id: Events
+    loc:
+    - "* Auroras: Streaks of light appear floating in
+      <...> stalk the player the longer the event progresses."
+  - doc_id: Wisp
+    loc:
+    - "**Wisps** are strange blocks that generate in
+      <...> are visible and collectible from any distance."
+    - "Any added Wisps, as well as all Wisps after the
+      <...> differently when spawned in Cragrock Towers."
+  - doc_id: Auroras
+    loc:
+    - "* Wisps will *not* disappear even when a player
+      <...> collected in the inventory, and placed elsewhere."
+  - doc_id: Simulacra
+    loc:
+    - "| Them | Increases \"Them\" appearances during the
+      <...> Auroras event. Wisps nearby are always visible. |"
+  - doc_id: Cragrock Tower
+    loc:
+    - "* Wisp, on the bottom staircase (unprotected)"
+    - "The Wisps dotting the pillars along this
+      <...> the Wisps is not affected by the Auroras event."
+  - doc_id: Spirit Tree
+    loc:
+    - "* Wisp, on top of some of the pedestals (unprotected)"
+    - "Note that naturally generated Wisps can only be
+      <...> placed by the player cannot be removed at all."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention that ghosts ("Them") are not interactable entities.
@@ -208,18 +677,52 @@
         score: 0
   metadata:
     reasoning_type: null
+- text: Is it possible to skip the night?
   reference_answers:
-  - The black distorted, staring silhouettes referred to as "Them" are purely aesthetic.
-    The luminous wisps are collectable during the Auroras event, when they stop disappearing
-    as you get close.
+  - There is no proper day/night cycle in the Betweenlands. There are some events
+    which can affect luminosity, but no possibilities, excluding cheat commands,
+    are found in the wiki to skip them.
+    them.
   relevant:
-  - doc_id: Dense Fog
+  - doc_id: Moss Bed
     loc:
-    - A small distance away from the player, distorted
-    - They will seem to float slowly towards the player
-    - They are purely aesthetic.
-  text: Can I interact with creepy ghosts that disappear as I get close to them?
-- eval_rules:
+    - "When placed in The Betweenlands, the Moss Bed can
+      <...> rain in addition to setting their spawn point."
+  - doc_id: Rift
+    loc:
+    - "The Overworld's Sky will be visible through the
+      <...> amount of light, making it much easier to see."
+    - "Once the event ends, the Rift will fade out and disappear, and light levels in the dimension
+      will return to their usual, deep darkness."
+    - "The Rift event can be manually turned/toggled on and off using the following command:"
+  - doc_id: The Betweenlands
+    loc:
+    - "The dimension has no daylight cycle of its own,
+      <...> Meal, and Flint and Steel do not function at all."
+    - "Players must use Moss Beds in place of normal
+      <...> any \"night\", not even through the Rift event."
+    - "* Release 3.3.1: Added effects from the Overworld's daylight cycle through the Rift event."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Clocks, Compasses, Vanilla Beds, Bone Meal, and
+      <...> some alternatives available for their functions."
+    - "Instead of a traditional daylight cycle, the <...> and craft a Moss Bed to set their spawn."
+  - doc_id: Events
+    loc:
+    - "**Events** are random occurrences within the
+      <...> <toggle/on/off> thebetweenlands:<event name>."
+    - "* Rift: A crack opens in the sky, showing a glimpse of the overworld's sky and brightening up
+      the dimension."
+  - doc_id: Blood Sky
+    loc:
+    - "When the Blood Sky event first starts, a deep,
+      <...> Light levels will also generally appear darker."
+    - "The Blood Sky event can be manually turned/toggled on and off using the following command:"
+  - doc_id: Release 3.3.1
+    loc:
+    - "It added the Rift event and its day/night cycle,
+      <...> * Added sky Rift event and new day/night cycle"
+  eval_rules:
     rubrics:
       '0':
         rubric: Either answer negatively (not possible to skip, even with the Moss
@@ -234,19 +737,68 @@
         score: 1
   metadata:
     reasoning_type: aggregating by negation
+- text: How do I craft a bed to set a respawn point?
   reference_answers:
-  - There is no proper day/night cycle in the Betweenlands. There are some events
-    which can affect luminosity , but no possibilities are found in the wiki to skip
-    them.
+  - You need 3 moss and 3 Weedwood Planks. Moss can be harvested with a Syrmorite
+    Shears or a Sickle.
   relevant:
   - doc_id: Moss Bed
     loc:
-    - However, since there is no proper day/night cycle
-  - doc_id: Rift
+    - "Crafting Recipe <...> Can now be crafted with the block forms of moss."
+  - doc_id: Moss
     loc:
-    - Normally, the Betweenlands has no daylight cycle
-  text: Is it possible to skip the night?
-- eval_rules:
+    - "Moss drops nothing when broken. The block itself
+      <...> with a Sickle, it instead drops a Moss (item)."
+    - "| Moss Bed | **Moss** or Moss (item) (3) + Weedwood Planks (3) |  |"
+  - doc_id: Cave Moss
+    loc:
+    - "Cave Moss must be harvested with Syrmorite Shears
+      <...> which can then be ground into Ground Cave Moss."
+    - "| Moss Bed | **Cave Moss** or Cave Moss (item) (3) + Weedwood Planks (3) |  |"
+  - doc_id: Crafting
+    loc:
+    - "| Moss Bed | Moss or Moss (item) or Cave Moss or Cave Moss (item) (3) + Weedwood Planks (3)
+      |  |"
+  - doc_id: Weedwood Planks
+    loc:
+    - "| **Weedwood Planks** (4) | Any Weedwood Log |  |
+      <...> | **Weedwood Planks** (4) | Weedwood |  |"
+    - "| Moss Bed | **Weedwood Planks** (3) + Moss or Moss (item) or Cave Moss or Cave Moss (item)
+      (3) |  |"
+  - doc_id: Plant Items
+    loc:
+    - "Most Plant Items drop from breaking their corresponding plant source with a Sickle."
+    - "| **Cave Moss (item)** | Cave Moss | Cave Moss can be found growing down underground in
+      caves. |"
+    - "| **Moss (item)** | Moss | Moss is a plant that grows and spreads around almost anywhere. |"
+    - "| Moss Bed | **Moss (item)** or **Cave Moss (item)** (3) + Weedwood Planks (3) |  |"
+  - doc_id: Syrmorite Shears
+    loc:
+    - "Plants in the Betweenlands can be collected to be
+      <...> Marsh Marigolds, Milkweed, Mire Coral, Moss"
+  - doc_id: Sickle
+    loc:
+    - "When the Sickle is used instead of something else
+      <...> (flower or stalk), Milkweed, Mire Coral, Moss"
+    - "Corrosion decreases the chance for a plant item to be obtained from mining a plant."
+  - doc_id: Beta 1.0.1
+    loc:
+    - "* Moss Beds can be crafted with the block forms of moss"
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "When a suitable location is found, players can set up a base of operations and craft a Moss
+      Bed to set their spawn."
+  - doc_id: The Betweenlands
+    loc:
+    - "Players must use Moss Beds in place of normal Beds to set their spawn point in the
+      Betweenlands."
+  - doc_id: Blocks
+    loc:
+    - "* Moss Bed: A bed that sets a player's spawn point in the Betweenlands."
+  - doc_id: Items
+    loc:
+    - "* Moss Bed: A bed that sets a player's spawn point in the Betweenlands."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention that you need Moss and Weedwood Planks. Optionally mention
@@ -257,50 +809,31 @@
           also mention harvesting with a Sickle.
         metadata:
           comment: It is not obvious how to get a Moss, so this also needs to be mentioned
-            as a part of the process.
+            as a part of the process. Sickle is too expensive, therefore, mentioning
+            a Syrmorite Shears is necessary.
         score: 1
   metadata:
     reasoning_type: factual
+- text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
+    music or some kind of mob or event?
   reference_answers:
-  - You need 3 moss and 3 Weedwood Planks. Moss can be harvested with a Syrmorite
-    Shears or a Sickle.
+  - This is a Stringed Greebling musician playing, which is a peaceful elusive mob.
   relevant:
-  - doc_id: Moss Bed
+  - doc_id: Greebling
     loc:
-    - When placed in The Betweenlands, the Moss Bed
-    - <Crafting Recipe>
-  - doc_id: Moss
+    - "**Greeblings** are elusive mobs that can be found
+      <...> of a combination of the lute and the morin khuur."
+  - doc_id: Mobs
     loc:
-    - The block itself must be broken with
-  text: How do I craft a bed to set a respawn point?
-- eval_rules:
+    - "**Passive Mobs** <...> creature that prefers living near shelf fungus."
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention a Greebling.
         score: 1
   metadata:
     reasoning_type: factual
-  reference_answers:
-  - This is a Stringed Greebling musician playing, which is a peaceful elusive mob.
-  relevant:
-  - doc_id: Greebling
-    loc:
-    - Upon entering the range of a Greebling, ambient music
-    - Greeblings can spawn in two variants; one with
-    - The string instrument of the red-clothed Greebling
-  text: I heard a fiddle playing and then it suddenly stopped. Is it just ambient
-    music or some kind of mob or event?
-- eval_rules:
-    rubrics:
-      '1':
-        rubric: 'Answer negatively: 2 foods do not completely prevent food sickness.'
-        score: 1
-  metadata:
-    comment: 'The problem with this question is that the concrete numbers (how much does
-      the food sicknes level decrease) are not described in page "Food Sickness", but
-      they are described in other pages devoted to specific foods, such as Crab Claw,
-      Black Hat/Flathead Mushrooms, Balls of Sap, Chiromaw Wings etc.'
-    reasoning_type: factual reasoning
+- text: Are 2 varieties of food enough to prevent food sickness?
   reference_answers:
   - 'No, you need at least 3 varieties to prevent food enough completely. Eating
     2 varieties slows down food sickness but it still grows. Math: eating a food
@@ -310,12 +843,123 @@
   relevant:
   - doc_id: Food Sickness
     loc:
-    - Eating a different type of food will help to bring
+    - "While in the Betweenlands, players should not eat the same exact food item too much."
+    - "Eating a different type of food will help to
+      <...> counts as a separate food item in Food Sickness."
   - doc_id: Crab Claw
     loc:
-    - Food sickness can be counteracted by
-  text: Are 2 varieties of food enough to prevent food sickness?
-- eval_rules:
+    - "Like most other foods, Crab Claws have a food
+      <...> will then become sickening to eat themselves."
+  - doc_id: Smoked Crab Claw
+    loc:
+    - "Like most other foods, Smoked Crab Claws have a
+      <...> or below 10 points) from every other food item."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Most Betweenlands foods are affected by Food
+      <...> filling the more times they're eaten in a row."
+    - "Beware that most foods are affected by Food
+      <...> and Chiromaw Wings are exempt from this mechanic."
+  - doc_id: Nibblestick
+    loc:
+    - "Like most other foods, Nibblesticks have a food
+      <...> is below 10 points) from every other food item."
+  - doc_id: Chiromaw Wing
+    loc:
+    - "When eaten, Chiromaw Wings restore nothing.
+      <...> the new food is below 10 points) from the wing."
+  - doc_id: Drinkable Brews
+    loc:
+    - "| **Nettle Soup** | Clean Water (1000 mB) +
+      <...> already full. Is not affected by Food Sickness. |"
+    - "| **Witch Tea** | Clean Water (1000 mB) +  Tiny
+      <...> Shell Stock, Frog Leg Extract, and Witch Tea."
+  - doc_id: Pearled Pear
+    loc:
+    - "When eaten, Pearled Pears restore 6 hunger and
+      <...> foods, they are not affected by Food Sickness."
+  - doc_id: Black Hat Mushroom
+    loc:
+    - "When eaten, Black Hat Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+    - "+ Item is no longer affected by Food Sickness."
+  - doc_id: Flathead Mushroom
+    loc:
+    - "When eaten, Flathead Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+    - "+ Item is no longer affected by Food Sickness."
+  - doc_id: Ball of Sap
+    loc:
+    - "When consumed, Balls of Sap restore 2 decay and
+      <...> They are not affected by Food Sickness."
+    - "* Beta 2.0.1: Is no longer affected by Food Sickness."
+  eval_rules:
+    rubrics:
+      '1':
+        rubric: 'Answer that 2 foods generally do not completely prevent food sickness.
+           Optionally mention an exception: Pearled Pears and Nettle Soup are
+           unaffected by Food Sickness'
+        score: 1
+  metadata:
+    comment: 'The problem with this question is that the concrete numbers (how much does
+      the food sicknes level decrease) are not described in page "Food Sickness", but
+      they are described in other pages devoted to specific foods, such as Crab Claw,
+      Black Hat/Flathead Mushrooms, Balls of Sap, Chiromaw Wings etc.'
+    reasoning_type: factual reasoning
+- text: What if I continue eating mushrooms, despite that "I feel terrible, I cannot
+    eat this anymore"?
+  reference_answers:
+  - If you continue eating the same food (this is not specific to mushrooms only), you get a
+    Food Sickness, the benefits will be greatly diminished, only restoring 1/3 hunger
+    it normally would. You better switch to another food, including another mushrooms.
+  relevant:
+  - doc_id: Food Sickness
+    loc:
+    - "While in the Betweenlands, players should not eat
+      <...> counts as a separate food item in Food Sickness."
+  - doc_id: Bulb-Capped Mushroom
+    loc:
+    - "When eaten, Bulb-Capped Mushrooms items restore 3
+      <...> will then become sickening to eat themselves."
+  - doc_id: Black Hat Mushroom
+    loc:
+    - "When eaten, Black Hat Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+    - "* Beta 2.0.0: <...> + Item is no longer affected by Food Sickness."
+  - doc_id: Flathead Mushroom
+    loc:
+    - "When eaten, Flathead Mushroom items restore 3
+      <...> foods, they are not affected by Food Sickness."
+    - "* Beta 2.0.0: <...> + Item is no longer affected by Food Sickness."
+  - doc_id: Basic Guide to Survival
+    loc:
+    - "Most Betweenlands foods are affected by Food
+      <...> filling the more times they're eaten in a row."
+    - "Beware that most foods are affected by Food
+      <...> Night Vision status effects for a few seconds."
+  - doc_id: Yellow Dotted Fungus
+    loc:
+    - "Like most other foods, Yellow Dotted Fungus has a
+      <...> when eaten, a third of the original hunger value."
+  - doc_id: The Betweenlands
+    loc:
+    - "Players also suffer from Food Sickness when eating the same food too often, causing it to
+      become less filling."
+  - doc_id: Mechanics
+    loc:
+    - "* Food Sickness: Eating too much of the same food will give diminishing returns."
+  - doc_id: Chiromaw Wing
+    loc:
+    - "However, they reset the food sickness value on
+      <...> the new food is below 10 points) from the wing."
+  - doc_id: Drinkable Brews
+    loc:
+    - "| **Witch Tea** | Clean Water (1000 mB) +  Tiny
+      <...> will attack nearby aggressive and neutral mobs. |"
+  - doc_id: Release 3.4.7
+    loc:
+    - "* Added option to enable Food Sickness in The Overworld"
+  eval_rules:
     rubrics:
       '0':
         rubric: Mention reducing the amount of hunger restored.
@@ -336,14 +980,3 @@
         score: -1
   metadata:
     reasoning_type: factual
-  reference_answers:
-  - If you continue eating the same food (this is not specific to mushrooms only), you get a
-    Food Sickness, the benefits will be greatly diminished, only restoring 1/3 hunger
-    it normally would. You better switch to another food, including another mushrooms.
-  relevant:
-  - doc_id: Food Sickness
-    loc:
-    - While in the Betweenlands, players
-    - They can continue to eat it if they wish, but
-  text: What if I continue eating mushrooms, despite that "I feel terrible, I cannot
-    eat this anymore"?
