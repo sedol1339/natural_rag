@@ -5,7 +5,6 @@
   --border: #dce3e7;
   --accent: #096b52;
   --tint: #e5f5ee;
-  --rail: clamp(268px, 22vw, 346px);
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   color: var(--ink);
   font: 14px/1.45 system-ui, sans-serif;
@@ -31,9 +30,9 @@ header, .brand, .actions, .heading, .pane-title, .toolbar, .filters, label {
   align-items: center;
   gap: 10px;
 }
-header, aside { background: #fff }
+header { background: #fff; position: relative; z-index: 2 }
 header { min-height: 65px; padding-right: 22px; border-bottom: 1px solid var(--border) }
-.brand { width: var(--rail); padding-left: 18px; font-size: 16px; font-weight: 680 }
+.brand { padding: 0 12px 0 18px; white-space: nowrap; font-size: 16px; font-weight: 680 }
 .logo {
   background: var(--accent);
   color: white;
@@ -42,14 +41,29 @@ header { min-height: 65px; padding-right: 22px; border-bottom: 1px solid var(--b
   font: bold 16px var(--mono);
   letter-spacing: -.5px;
 }
-.path { font: 13px var(--mono); color: var(--muted); padding-left: 12px }
+.path { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 13px var(--mono); color: var(--muted); padding-left: 12px }
 .path strong { color: var(--ink) }
-.actions { margin-left: auto; gap: 16px }
+.actions { flex-shrink: 0; margin-left: auto; gap: 16px }
 #status, .toolbar { font-size: 13px; color: var(--muted) }
 .primary { background: var(--accent); color: white; border: 0; padding: 9px 20px }
 .primary:enabled:hover { background: #075240; color: white }
-main { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) }
-aside { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border) }
+main { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) }
+#picker { position: relative; flex-shrink: 0; color: var(--ink) }
+#picker summary { font-weight: 600 }
+#picker summary:hover, #picker[open] summary { background: var(--tint); border-radius: 7px }
+.dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(620px, 95vw);
+  max-height: calc(100dvh - 90px);
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px #10233326;
+}
 .tools { padding: 17px 13px 10px; border-bottom: 1px solid var(--border) }
 #search { width: 100%; padding: 9px 12px; border: 1px solid #cdd7dc; border-radius: 7px }
 .filters { margin-top: 12px; gap: 3px; flex-wrap: wrap }
@@ -74,9 +88,9 @@ nav span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vert
 nav i { font-style: normal; text-align: right; color: #ac6306; font-weight: bold }
 nav .saved { color: var(--accent) }
 #workspace { display: flex; flex-direction: column; min-height: 0; padding: 18px 22px; overflow: auto }
-.heading { margin-bottom: 14px }
+h1 { margin-bottom: 14px }
 #number { font: 600 15px var(--mono); color: var(--accent) }
-h1 { font-size: 18px; font-weight: 630; line-height: 1.35; flex: 1; overflow-wrap: anywhere }
+h1 { font-size: 18px; font-weight: 630; line-height: 1.35; overflow-wrap: anywhere }
 .heading button { font: 22px/1 system-ui; width: 34px; padding: 4px }
 details { border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--muted) }
 summary { padding: 9px 14px; cursor: pointer; font-size: 13px }
@@ -155,19 +169,20 @@ details.warning { color: #865015; background: #fff9eb; border-color: #ebd5ac }
 }
 #editor::selection { background: #6ea7ef66; color: transparent }
 @media (max-width: 980px) {
-  :root { --rail: 224px }
+  #picker { position: static }
+  .dropdown { top: 100%; left: 2.5vw }
   .path { display: none }
   #workspace { padding: 12px }
   .pane-title { flex-wrap: wrap; gap: 1px; min-height: 65px }
 }
 @media (max-width: 740px) {
-  main { grid-template-columns: 100%; grid-template-rows: auto minmax(0,1fr) }
+  header { flex-wrap: wrap; gap: 6px }
   header { padding: 7px 10px; min-height: 50px }
   .brand { width: auto; font-size: 13px; padding-left: 0 }
   .primary { padding: 8px }
   .actions { gap: 4px }
   #status { font-size: 11px }
-  aside { max-height: 168px }
+  .dropdown { max-height: calc(100dvh - 140px) }
   .tools { padding: 6px 10px }
   .filters { margin-top: 3px }
   nav { padding: 0 6px }

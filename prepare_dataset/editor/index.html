@@ -10,6 +10,25 @@
 <body>
   <header>
     <div class="brand"><span class="logo">BL</span>Редактор вопросов</div>
+    <details id="picker">
+      <summary>Выбрать вопрос <span id="number"></span></summary>
+      <div class="dropdown">
+        <div class="tools">
+          <input id="search" type="search" placeholder="Номер или текст вопроса" aria-label="Поиск вопросов">
+          <div class="filters">
+            <button data-filter="all" aria-pressed="true">Все <span></span></button>
+            <button data-filter="problem">Проблемы <span></span></button>
+            <button data-filter="ambiguous" title="Одинаковые цитаты в нескольких местах документа в версии Astra">Повторы Astra <span></span></button>
+            <button data-filter="saved">Сохранено <span></span></button>
+          </div>
+        </div>
+        <nav id="list" aria-label="Вопросы"></nav>
+      </div>
+    </details>
+    <div class="heading">
+      <button id="prev" title="Предыдущий вопрос" aria-label="Предыдущий вопрос">‹</button>
+      <button id="next" title="Следующий вопрос" aria-label="Следующий вопрос">›</button>
+    </div>
     <div class="path" id="path">datasets / bl / <strong>questions.yaml</strong></div>
     <div class="actions">
       <span id="status" role="status"></span>
@@ -17,25 +36,8 @@
     </div>
   </header>
   <main>
-    <aside>
-      <div class="tools">
-        <input id="search" type="search" placeholder="Номер или текст вопроса" aria-label="Поиск вопросов">
-        <div class="filters">
-          <button data-filter="all" aria-pressed="true">Все <span></span></button>
-          <button data-filter="problem">Проблемы <span></span></button>
-          <button data-filter="ambiguous" title="Одинаковые цитаты в нескольких местах документа в версии Astra">Повторы Astra <span></span></button>
-          <button data-filter="saved">Сохранено <span></span></button>
-        </div>
-      </div>
-      <nav id="list" aria-label="Вопросы"></nav>
-    </aside>
     <section id="workspace">
-      <div class="heading">
-        <span id="number"></span>
-        <h1 id="question"></h1>
-        <button id="prev" title="Предыдущий вопрос" aria-label="Предыдущий вопрос">‹</button>
-        <button id="next" title="Следующий вопрос" aria-label="Следующий вопрос">›</button>
-      </div>
+      <h1 id="question"></h1>
       <details id="report">
         <summary><b>Astra</b><span id="summary"></span></summary>
         <div id="problem" lang="en"></div>

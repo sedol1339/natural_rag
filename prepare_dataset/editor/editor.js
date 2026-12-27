@@ -55,7 +55,7 @@ function drawList() {
       mark.title = "Замечание Astra";
     }
     item.append(number, title, mark);
-    item.onclick = () => openQuestion(q.id);
+    item.onclick = () => chooseQuestion(q.id);
     list.append(item);
   }
   const index = visible.findIndex(q => q.id === selected);
@@ -187,7 +187,7 @@ async function openQuestion(id) {
     error(sample.missing.join("\n"));
     editor.scrollTop = before.scrollTop = 0;
     drawList();
-    byId("list").querySelector('[aria-current="true"]')?.scrollIntoView({block: "nearest"});
+    if (picker.open) scrollToSelected();
   } catch (e) {
     error(e.message);
   } finally {
@@ -245,9 +245,35 @@ byId("jump").onclick = () => {
 };
 byId("original").onclick = () => replaceDraft("original");
 byId("proposed").onclick = () => replaceDraft("proposed");
+const picker = byId("picker");
+function scrollToSelected() {
+  byId("list").querySelector('[aria-current="true"]')?.scrollIntoView({block: "nearest"});
+}
+function closePicker() {
+  picker.open = false;
+  picker.querySelector("summary").focus();
+}
+function chooseQuestion(id) {
+  if (id == null || busy) return;
+  closePicker();
+  openQuestion(id);
+}
+picker.ontoggle = () => {
+  if (picker.open) {
+    byId("search").focus();
+    byId("search").select();
+    scrollToSelected();
+  }
+};
+document.addEventListener("click", event => {
+  if (!event.composedPath().includes(picker)) picker.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && picker.open) closePicker();
+});
 byId("search").oninput = drawList;
 byId("search").onkeydown = event => {
-  if (event.key === "Enter") openQuestion(visible[0]?.id);
+  if (event.key === "Enter") chooseQuestion(visible[0]?.id);
 };
 for (const button of document.querySelectorAll("[data-filter]")) {
   button.onclick = () => {
