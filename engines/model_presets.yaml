@@ -7,6 +7,10 @@ _default:
 
 Qwen 3.6 35B: {}
 
+Qwen 3 30B 2507 FP8:
+  INDEXING_LLM: Qwen3-30B-A3B-Instruct-2507
+  INFERENCE_LLM: Qwen3-30B-A3B-Thinking-2507
+
 Qwen 4 35B:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B

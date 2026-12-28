@@ -49,6 +49,20 @@ def qwen4_args(*, thinking=False, tools=False):
     return args
 
 
+def qwen3_2507_args(*, thinking=False):
+    args = [
+        "--dtype", "bfloat16",
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--enable-auto-tool-choice", "--tool-call-parser", "hermes",
+    ]
+    if thinking:
+        args.extend(["--reasoning-parser", "qwen3"])
+    return args
+
+
 def gte_args():
     return [
         "--dtype", "float16",
@@ -105,6 +119,14 @@ PRESETS = {
     ("vllm", "Qwen3.6-35B-A3B-BF16-tools"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000,
         args=lambda: qwen_args(tools=True),
+    ),
+    ("vllm", "Qwen3-30B-A3B-Instruct-2507-FP8"): Preset(
+        model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507-FP8",
+        role="LLM", port=8000, args=qwen3_2507_args,
+    ),
+    ("vllm", "Qwen3-30B-A3B-Thinking-2507-FP8"): Preset(
+        model="Qwen3-30B-A3B-Thinking-2507", path="Qwen3-30B-A3B-Thinking-2507-FP8",
+        role="LLM", port=8000, args=lambda: qwen3_2507_args(thinking=True),
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
