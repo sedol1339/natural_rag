@@ -199,9 +199,7 @@ serve_llm() {
   local model=$1 mode=${2:-} preset
   case $model in
     Qwen3.6-35B-A3B) preset=$model-BF16 ;;
-    Qwen3-30B-A3B-Instruct-2507|Qwen3-30B-A3B-Thinking-2507)
-      # The 2507 checkpoints each have a fixed thinking mode.
-      serve_models vllm "$model-FP8"; return ;;
+    Qwen3-30B-A3B-Instruct-2507) serve_models vllm "$model-FP16"; return ;;
     Qwen4-35B-A3B)
       preset=$model-FP8
       if [[ ${USE_EMBEDDER:-0} == 1 || ${USE_RERANKER:-0} == 1 ]]; then
