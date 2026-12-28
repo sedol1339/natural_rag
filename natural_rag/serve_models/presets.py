@@ -51,7 +51,7 @@ def qwen4_args(*, thinking=False, tools=False):
 
 def qwen3_2507_instruct_args():
     return [
-        "--dtype", "float16",
+        "--dtype", "bfloat16",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
         "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
         "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
@@ -117,7 +117,7 @@ PRESETS = {
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000,
         args=lambda: qwen_args(tools=True),
     ),
-    ("vllm", "Qwen3-30B-A3B-Instruct-2507-FP16"): Preset(
+    ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",
         role="LLM", port=8000, args=qwen3_2507_instruct_args,
     ),

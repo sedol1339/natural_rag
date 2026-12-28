@@ -7,7 +7,7 @@ _default:
 
 Qwen 3.6 35B: {}
 
-Qwen 3 30B 2507 Instruct FP16:
+Qwen 3 30B 2507 Instruct BF16:
   INDEXING_LLM: Qwen3-30B-A3B-Instruct-2507
   INFERENCE_LLM: Qwen3-30B-A3B-Instruct-2507
 
