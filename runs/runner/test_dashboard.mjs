@@ -8,6 +8,38 @@ const require = createRequire(new URL("../../natural_rag/dashboard/frontend/pack
 const {JSDOM} = require("jsdom");
 const source = name => readFileSync(new URL("static/" + name, import.meta.url), "utf8");
 
+test("open a long log at its tail and hold the viewport when Follow is off", async t=>{
+  const {window} = new JSDOM(source("index.html"), {url:"http://localhost/", runScripts:"outside-only"});
+  t.after(()=>window.close());
+  window.setTimeout = ()=>{};
+  const urls = [];
+  let latest = {text:"recent line\n",offset:1200000};
+  window.fetch = async url=>{
+    urls.push(url);
+    const chunk = url.endsWith("tail=1") ? latest : {text:"appended line\n",offset:1200014};
+    return {ok:true,json:async()=>chunk};
+  };
+  window.eval(source("app.js") + "\nwindow.selectRun = select; window.readRunLog = readLog;");
+  const log = window.document.getElementById("log");
+  const follow = window.document.getElementById("follow");
+  window.selectRun(333);
+  await window.readRunLog();
+  assert.equal(log.textContent, "recent line\n");
+  window.selectRun(333);
+  await window.readRunLog();
+  assert.equal(log.textContent, "recent line\nappended line\n");
+  follow.checked = false;
+  await window.readRunLog();
+  assert.deepEqual(urls, ["/api/jobs/333/log?tail=1", "/api/jobs/333/log?offset=1200000"]);
+  assert.equal(log.textContent, "recent line\nappended line\n");
+  latest = {text:"latest line\n",offset:1320000};
+  follow.checked = true;
+  follow.dispatchEvent(new window.Event("change"));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(urls.at(-1), "/api/jobs/333/log?tail=1");
+  assert.equal(log.textContent, "latest line\n");
+});
+
 function dashboard(t){
   const {window} = new JSDOM(source("index.html"), {url:"http://localhost/", runScripts:"outside-only"});
   t.after(()=>window.close());

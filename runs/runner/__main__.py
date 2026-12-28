@@ -2,6 +2,7 @@
 import fcntl
 import hmac
 from ipaddress import IPv4Address
+from os import SEEK_END
 import logging
 from threading import Thread
 
@@ -143,13 +144,18 @@ def create_app(queue, workers, key):
     @app.get("/api/jobs/<int:number>/log")
     def log(number):
         path = queue.state / f"{number}.log"
-        if not path.exists():
-            return jsonify(text="", offset=0)
         start = max(0, request.args.get("offset", 0, type=int))
-        with path.open("rb") as stream:
-            stream.seek(min(start, path.stat().st_size))
-            data = stream.read(131072)
-            return jsonify(text=data.decode(errors="replace"), offset=stream.tell())
+        limit = 131072
+        try:
+            with path.open("rb") as stream:
+                size = stream.seek(0, SEEK_END)
+                if request.args.get("tail") == "1":
+                    start = max(0, size - limit)
+                stream.seek(min(start, size))
+                data = stream.read(limit)
+                return jsonify(text=data.decode(errors="replace"), offset=stream.tell())
+        except FileNotFoundError:
+            return jsonify(text="", offset=0)
 
     register_routes(app)
     return app

@@ -77,6 +77,33 @@ class EngineLogTest(unittest.TestCase):
                 self.assertEqual(log.splitlines().count(line), 1, log)
 
 
+class LogApiTest(unittest.TestCase):
+    def test_tail_and_incremental_reads(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        queue = Queue(root / "state", root / "generated")
+        client = create_app(queue, None, "test-secret").test_client()
+
+        def read(query):
+            return client.get(f"/api/jobs/333/log?{query}", headers={
+                "Authorization": "Bearer test-secret",
+            }).get_json()
+
+        self.assertEqual(read("tail=1"), {"text": "", "offset": 0})
+        path = queue.state / "333.log"
+        head = b"old\n" * 32768
+        tail = b"new\n" * 32768
+        path.write_bytes(head + tail)
+        self.assertEqual(read("offset=0"), {"text": head.decode(), "offset": len(head)})
+        latest = read("tail=1")
+        self.assertEqual(latest, {"text": tail.decode(), "offset": len(head + tail)})
+        line = "Готово\n"
+        with path.open("ab") as log:
+            log.write(line.encode())
+        self.assertEqual(read(f"offset={latest['offset']}"), {
+            "text": line, "offset": path.stat().st_size,
+        })
+
+
 class BuildInputsTest(unittest.TestCase):
     settings = "USE_INDEX=(plain:/index roc:/roc)\nREPLACE_INDEX=1\n"
 

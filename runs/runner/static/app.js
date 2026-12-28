@@ -4,7 +4,7 @@ const labels = {idle:"Idle", busy:"Busy", offline:"Offline", queued:"Queued",
   running:"Running", done:"Done", failed:"Failed", cancelled:"Cancelled", cancelling:"Cancelling…",
   deploy:"Deploy commit", build:"Build", clean:"Clean", index:"Index", infer:"Inference",
   evaluate:"Evaluation · VPS", copy_index:"Copy index", copy:"Copy answers"};
-let key = sessionStorage.keyValue || "", dataset = "bl", preset = "", state, selected, offset = 0;
+let key = sessionStorage.keyValue || "", dataset = "bl", preset = "", state, selected, logPosition = {offset:null};
 const escapeText = text => String(text).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const active = job => ["queued","running"].includes(job.status);
 const stamp = date => new Date(date).toLocaleString("en-GB");
@@ -78,7 +78,7 @@ function render(){
   $("pending").textContent = `${running.length} running · ${pending.length} queued`;
   const order=[...running,...pending,...jobs.filter(j=>!active(j))];
   const job=jobs.find(j=>j.id===selected)||order[0];
-  if(job) selected=job.id;
+  select(job?.id);
   $("history").innerHTML=order.map(j=>{
     const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Cancel</button>':"";
     const button=j.can_force?'<button class="danger" data-op="force-fail">Mark as failed</button>':
@@ -104,18 +104,24 @@ function render(){
 }
 async function readLog(){
   if(!selected) return;
-  const id=selected, start=offset;
-  const chunk=await api(`jobs/${id}/log?offset=${start}`);
-  if(selected!==id || start!==offset) return;
-  offset=chunk.offset;
-  if(chunk.text){
-    $("log").textContent=($("log").textContent+chunk.text).slice(-300000);
-    if($("follow").checked) $("log").scrollTop=$("log").scrollHeight;
-  }
+  const position=logPosition;
+  const initial=position.offset===null;
+  const follow=$("follow");
+  if(!initial && !follow.checked) return;
+  const query=initial ? "tail=1" : `offset=${position.offset}`;
+  const chunk=await api(`jobs/${selected}/log?${query}`);
+  if(position!==logPosition || (!initial && !follow.checked)) return;
+  if(!initial && chunk.offset===position.offset) return;
+  logPosition={offset:chunk.offset};
+  const log=$("log");
+  const previous=initial || chunk.offset<position.offset ? "" : log.textContent;
+  log.textContent=(previous+chunk.text).slice(-300000);
+  if(follow.checked) log.scrollTop=log.scrollHeight;
 }
 function select(id){
+  if(selected===id) return;
   selected=id;
-  offset=0;
+  logPosition={offset:null};
   $("log").textContent="";
 }
 function report(err){$("error").textContent=err.message}
@@ -286,6 +292,11 @@ $("filter").oninput=renderConfigs;
 $("preset").onchange=e=>{preset=e.target.value;refresh().catch(report)};
 $("dataset").onchange=e=>{dataset=e.target.value;refresh().catch(report)};
 $("logout").onclick=logout;
+$("follow").onchange=e=>{
+  if(!e.target.checked) return;
+  logPosition={offset:null};
+  readLog().catch(report);
+};
 async function poll(){
   try{await refresh()}catch(err){report(err)}
   if($("dashboardsDialog").open) await refreshDashboards();
