@@ -65,6 +65,7 @@ config_groups:
     - agentB llms
     - agentB roc
     - agentG thinking
+    - agentG tools
     - agentP thinking
     - agentB thinking
     - agentB tools

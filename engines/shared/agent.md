@@ -45,6 +45,7 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | Config | Tools and model settings |
 |---|---|
 | agentG thinking | grep (rg regular expressions), read_file, list_files |
+| agentG tools | grep, read_file, list_files with thinking disabled and a mandatory first tool call |
 | agentB thinking | Bash with rg, grep, sed, awk, jq, and standard utilities |
 | agentB tools | Bash, Qwen with thinking disabled, mandatory first tool call |
 | agentB dense tools | Same as agentB tools, with the top ten Dense chunks before the first Bash call |
