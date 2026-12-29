@@ -86,6 +86,16 @@ chunks and passes the top 30 to the LLM. A request's explicit `top_k`
 takes precedence over `--top-k`. Run
 `runs/all_experiments.sh 'dense bm25 rerank top30' 'Qwen 3.6 35B'` to start.
 
+The [`dense bm25 rrf top10` config](configs/dense%20bm25%20rrf%20top10.sh) and
+[`dense bm25 rrf top20` config](configs/dense%20bm25%20rrf%20top20.sh) reuse
+the same Dense and BM25 indexes. They set `--rrf-candidates 100` so each search
+returns up to 100 matches. RRF selects 10 or 20 chunks for the generator in a
+single answer-model call. A request can override the output count with `top_k`.
+The candidate pool grows to fit larger output or reranking counts. If the flag
+is omitted, each search uses the output count or the reranking count when
+reranking is enabled. Run
+`runs/all_experiments.sh 'dense bm25 rrf top20' 'Qwen 4 35B' bl_tiny` to start.
+
 The [`dense bm25 roc rerank`](configs/dense%20bm25%20roc%20rerank.sh) and
 [`dense bm25 roc rerank top30`](configs/dense%20bm25%20roc%20rerank%20top30.sh)
 configs apply the search and reranking settings of their non-ROC

@@ -38,6 +38,8 @@ config_groups:
     - dense bm25 rerank
     - dense bm25 rerank llms
     - dense bm25 rerank top30
+    - dense bm25 rrf top10
+    - dense bm25 rrf top20
   Dense/BM25 + Enrichment:
     - dense roc rerank
     - dense bm25 roc rerank

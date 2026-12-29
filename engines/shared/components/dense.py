@@ -34,6 +34,7 @@ class DenseServer(EngineServer):
         self.index = None
         self.default_top_k = getattr(settings, "top_k", 10)
         self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
+        self.rrf_candidates = getattr(settings, "rrf_candidates", None)
         self.bm25 = None
         self.build_bm25 = getattr(settings, "build_bm25", False)
         self.no_description = settings.no_description
@@ -112,7 +113,7 @@ class DenseServer(EngineServer):
             matches = retrieve(
                 self.retriever, self.index, question, top_k, bm25=self.bm25,
                 rerank=self.models.rerank if self.models.settings.rerank_model else None,
-                rerank_candidates=self.rerank_candidates,
+                rerank_candidates=self.rerank_candidates, rrf_candidates=self.rrf_candidates,
             )
             answer = self.models.answer(
                 question, matches, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
@@ -133,6 +134,7 @@ def main(argv):
     bm25 = parser.add_mutually_exclusive_group()
     bm25.add_argument("--bm25-dir", type=Path)
     bm25.add_argument("--build-bm25", action="store_true", help="Build BM25 over the dense chunks in the same index")
+    parser.add_argument("--rrf-candidates", type=int, help="Candidate count per search before reciprocal rank fusion")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
@@ -151,6 +153,11 @@ def main(argv):
                 parser.error("--index-dir must be separate from the input directories")
     if args.top_k < 1 or args.rerank_candidates < 1:
         parser.error("--top-k and --rerank-candidates must be positive")
+    if args.rrf_candidates is not None:
+        if args.rrf_candidates < 1:
+            parser.error("--rrf-candidates must be positive")
+        if not (args.bm25_dir or args.build_bm25):
+            parser.error("--rrf-candidates requires --bm25-dir or --build-bm25")
 
     def create_server():
         server = DenseServer((args.host, args.port), args.index_dir, args)
