@@ -50,6 +50,19 @@ def _cached_metrics(entry: object) -> FinalRequestMetrics | None:
     return FinalRequestMetrics(value, entry["input_tokens"], entry["output_tokens"])
 
 
+def record_metrics(record: dict, answer: SavedAnswer) -> FinalRequestMetrics:
+    """Measure TTFT and token usage from an answer's final proxy request."""
+    stamp = None if record.get("cache_hit") else record
+    for field in ("response", "body", "metrics", "first_token_at"):
+        stamp = stamp.get(field) if isinstance(stamp, dict) else None
+    value = elapsed_ms(answer.started_at, stamp)
+    for end in (answer.answer_ready_at, answer.finished_at):
+        limit = elapsed_ms(answer.started_at, end)
+        if value is not None and limit is not None and value > limit:
+            value = None
+    return FinalRequestMetrics(value, **token_usage(record))
+
+
 def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRequestMetrics:
     key = str(index)
     entry = cache.pop(key, None)  # A failed read must not leave a stale value.
@@ -75,15 +88,7 @@ def _measure(run: Path, index: int, answer: SavedAnswer, cache: dict) -> FinalRe
     except (OSError, EOFError, ValueError, zlib.error) as exc:
         logging.warning("Cannot read %s: %s", last, exc)
         return FinalRequestMetrics()
-    stamp = None if record.get("cache_hit") else record
-    for field in ("response", "body", "metrics", "first_token_at"):
-        stamp = stamp.get(field) if isinstance(stamp, dict) else None
-    value = elapsed_ms(answer.started_at, stamp)
-    for end in (answer.answer_ready_at, answer.finished_at):
-        limit = elapsed_ms(answer.started_at, end)
-        if value is not None and limit is not None and value > limit:
-            value = None
-    metrics = FinalRequestMetrics(value, **token_usage(record))
+    metrics = record_metrics(record, answer)
     cache[key] = {"source": source, **asdict(metrics)}
     return metrics
 
