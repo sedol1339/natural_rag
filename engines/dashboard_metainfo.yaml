@@ -103,6 +103,10 @@ config_groups:
     - longcontext post
     - longcontext pre thinking
     - longcontext post thinking
+    - longcontext plain thinking
+    - longcontext prose thinking
+    - longcontext prose 128 thinking
+    - longcontext prose bm25 thinking
     - nocorpus
   Reference answer and custom judge:
     - reference_answer

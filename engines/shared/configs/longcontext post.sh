@@ -9,5 +9,5 @@ CONFIG_DESCRIPTION='Inference: llms.txt, full corpus sorted by title, agent desc
 USE_INDEX=(plain:/index llms:/llms)
 
 run_rest_api() {
-  run_longcontext_api post
+  run_longcontext_api post '' --guide-dir /llms
 }

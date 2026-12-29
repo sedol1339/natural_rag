@@ -9,5 +9,5 @@ CONFIG_DESCRIPTION='Inference: llms.txt, question, full corpus sorted by title, 
 USE_INDEX=(plain:/index llms:/llms)
 
 run_rest_api() {
-  run_longcontext_api pre
+  run_longcontext_api pre '' --guide-dir /llms
 }

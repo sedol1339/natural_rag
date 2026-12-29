@@ -27,11 +27,12 @@ run_agent_api() {
 }
 
 run_longcontext_api() {
-  local position=$1
+  local position=$1 mode=$2
+  shift 2
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
-  serve_llm "$INFERENCE_LLM" "${2:-}" || return
+  serve_llm "$INFERENCE_LLM" "$mode" || return
   start_engine --adapter longcontext --llm-model "$INFERENCE_LLM" --openai-base-url "$LLM_PROXY_URL/v1" \
-    --guide-dir /llms --question-position "$position"
+    --question-position "$position" "$@"
 }
 
 run_corpus_index() {

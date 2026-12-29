@@ -9,5 +9,5 @@ CONFIG_DESCRIPTION='Inference: Thinking enabled. llms.txt, question, full corpus
 USE_INDEX=(plain:/index llms:/llms)
 
 run_rest_api() {
-  run_longcontext_api pre thinking
+  run_longcontext_api pre thinking --guide-dir /llms
 }

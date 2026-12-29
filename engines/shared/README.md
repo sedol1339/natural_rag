@@ -68,6 +68,26 @@ the question changes. The `longcontext post thinking` and
 `longcontext pre thinking` variants keep the corresponding block
 order and enable `reasoning_effort=high`.
 
+The local LongContext variants use `plain` without a generated guide. All
+place the question last, so the shared corpus prefix can be cached.
+
+| Config | Prefix | Question-specific evidence |
+|---|---|---|
+| `longcontext plain thinking` | Full documents | None |
+| `longcontext prose thinking` | Markdown prose paragraphs | None |
+| `longcontext prose 128 thinking` | First 128 cl100k tokens of prose per document | None |
+| `longcontext prose bm25 thinking` | Markdown prose paragraphs | Five original BM25 passages |
+
+Use `--document-view prose` to skip Markdown blocks that look like headings,
+lists, quotes, code or tables. This heuristic can lose facts, especially in
+infoboxes and recipes. Titles remain in the prefix even for empty extracts.
+`--document-tokens` limits the body of each document using the indexing
+tokenizer. It does not impose a total input limit on the generator.
+`--bm25-dir /bm25 --bm25-top-k 5` appends unfiltered passages from a
+compatible BM25 index and records them in `extra.context`. If needed,
+include `--guide-dir /llms` and mount the matching guide. All options are
+applied at server startup and keep the original indexes unchanged.
+
 ## Example
 
 First build any missing indexes for the same dataset. Run the following in
