@@ -71,6 +71,8 @@ config_groups:
     - agentB llms
     - agentB roc
     - agentG thinking
+    - agentG prose thinking
+    - agentG full thinking
     - agentG tools
     - agentP thinking
     - agentB thinking

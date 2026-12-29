@@ -7,9 +7,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from components.longcontext import LongContextServer, corpus_text, prose
+from components.longcontext import LongContextServer
 from components.retrieval.bm25 import save_passages
 from components.retrieval.corpus import document_paths, write_documents
+from components.retrieval.prefix import corpus_text, prose
 from natural_rag.rest_api_rag.index_manifest import create_manifest
 from natural_rag.rest_api_rag.server import APIError
 

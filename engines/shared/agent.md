@@ -45,6 +45,8 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 | Config | Tools and model settings |
 |---|---|
 | agentG thinking | grep (rg regular expressions), read_file, list_files |
+| [agentG full thinking](configs/agentG%20full%20thinking.sh) | Same tools, with the full source corpus before the question |
+| [agentG prose thinking](configs/agentG%20prose%20thinking.sh) | Same tools, with prose paragraphs from the source corpus before the question |
 | agentG tools | grep, read_file, list_files with thinking disabled and a mandatory first tool call |
 | agentB thinking | Bash with rg, grep, sed, awk, jq, and standard utilities |
 | agentB tools | Bash, Qwen with thinking disabled, mandatory first tool call |
@@ -67,6 +69,14 @@ For a full evaluation, omit `--limit-questions`. To start inference, run
 With `Qwen 3.6 35B`, the `agentB tools` config uses the `Qwen3.6-35B-A3B-BF16-tools` preset.
 The engine flag `--require-first-tool` sets `tool_choice=required` on the
 first step of each question. Later steps use `auto`.
+
+`--corpus-prefix full` and `--corpus-prefix prose` read the original documents
+from the `plain` index in title order. The prose view omits Markdown lists,
+tables, headings, and code blocks. The agent can answer directly from the
+prefix or use tools to check gaps against the original documents. Select a
+model with enough context for the corpus and subsequent tool results. To run
+the prose variant with local Qwen4 FP8, use
+`runs/all_experiments.sh 'agentG prose thinking' 'Qwen 4 35B' bl_tiny`.
 
 The [`agentB dense tools` config](configs/agentB%20dense%20tools.sh)
 requires weights at `$MODELS_DIR/gte-multilingual-base`. Build `plain`
