@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
+import json
 import os
 from pathlib import Path
 import re
@@ -93,6 +95,38 @@ class Preset:
     qwen4: bool = False
 
 
+def hybrid_llm_presets(model, name, *, reasoning_parser, memory_fraction, qwen_sampling=None):
+    def args(mode):
+        thinking = mode == "thinking"
+        result = [
+            "--dtype", "bfloat16",
+            "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or memory_fraction,
+            "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+            "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+            "--enable-prefix-caching", "--enable-prompt-tokens-details",
+            "--default-chat-template-kwargs", json.dumps({"enable_thinking": thinking}),
+        ]
+        if qwen_sampling is not None:
+            temperature, top_p = (1.0, 0.95) if thinking else qwen_sampling
+            result.extend([
+                "--language-model-only", "--override-generation-config",
+                json.dumps({"temperature": temperature, "top_p": top_p, "top_k": 20}),
+            ])
+        if mode:
+            result.extend([
+                "--reasoning-parser", reasoning_parser,
+                "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
+            ])
+        return result
+
+    return {
+        ("vllm", f"{name}-{mode}" if mode else name): Preset(
+            model=model, path=model, role="LLM", port=8000, args=partial(args, mode),
+        )
+        for mode in ("", "thinking", "tools")
+    }
+
+
 PRESETS = {
     ("vllm", "Qwen4-35B-A3B-FP8"): Preset(
         model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
@@ -120,6 +154,18 @@ PRESETS = {
     ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",
         role="LLM", port=8000, args=qwen3_2507_instruct_args,
+    ),
+    **hybrid_llm_presets(
+        "Qwen3.5-4B", "Qwen3.5-4B-BF16", reasoning_parser="qwen3",
+        memory_fraction="0.40", qwen_sampling=(0.7, 0.8),
+    ),
+    **hybrid_llm_presets(
+        "Qwen3.5-0.8B", "Qwen3.5-0.8B-BF16", reasoning_parser="qwen3",
+        memory_fraction="0.40", qwen_sampling=(1.0, 1.0),
+    ),
+    **hybrid_llm_presets(
+        "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        reasoning_parser="nemotron_v3", memory_fraction="0.90",
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,

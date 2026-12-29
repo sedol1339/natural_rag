@@ -198,8 +198,9 @@ load_model_preset() {
 serve_llm() {
   local model=$1 mode=${2:-} preset
   case $model in
-    Qwen3.6-35B-A3B) preset=$model-BF16 ;;
+    Qwen3.6-35B-A3B|Qwen3.5-4B|Qwen3.5-0.8B) preset=$model-BF16 ;;
     Qwen3-30B-A3B-Instruct-2507) serve_models vllm "$model-BF16"; return ;;
+    NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16) preset=$model ;;
     Qwen4-35B-A3B)
       preset=$model-FP8
       if [[ ${USE_EMBEDDER:-0} == 1 || ${USE_RERANKER:-0} == 1 ]]; then

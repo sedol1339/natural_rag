@@ -42,5 +42,17 @@ DeepSeek 4.1 Flash:
 Qwen 3.5 9B:
   INFERENCE_LLM: qwen/qwen3.5-9b
 
+Qwen 3.5 4B Local:
+  INDEXING_LLM: Qwen3.5-4B
+  INFERENCE_LLM: Qwen3.5-4B
+
+Qwen 3.5 0.8B Local:
+  INDEXING_LLM: Qwen3.5-0.8B
+  INFERENCE_LLM: Qwen3.5-0.8B
+
+Nemotron 3.5 Lightning 30B BF16:
+  INDEXING_LLM: NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+  INFERENCE_LLM: NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+
 SubQ Savant 1.5:
   INFERENCE_LLM: subquadratic/subq-savant-1.5
