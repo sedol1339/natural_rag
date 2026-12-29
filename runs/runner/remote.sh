@@ -42,8 +42,7 @@ if [[ $phase != continue ]]; then
 fi
 preset=${config%/*}
 name=${config#*/}
-name_pattern='[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(\ +[a-zA-Z0-9_.+-]+)*'
-[[ $config =~ ^$name_pattern/$name_pattern$ ]]
+python -c 'import sys; from natural_rag.index_sources import RUN_ID; sys.exit(0 if RUN_ID.fullmatch(sys.argv[1]) else "Invalid run ID")' "$config"
 root=generated/$dataset
 [[ ! -L $root/$preset ]]
 mkdir -p "$root/$preset"

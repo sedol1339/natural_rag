@@ -5,7 +5,7 @@ import re
 
 import yaml
 
-from natural_rag.index_sources import NAME
+from natural_rag.index_sources import PRESET_NAME
 
 ROLES = ("INDEXING_LLM", "INDEXING_HEAVY_LLM", "INFERENCE_LLM", "EMBEDDER", "RERANKER")
 INDEX_ROLES = frozenset({"INDEXING_LLM", "INDEXING_HEAVY_LLM", "EMBEDDER"})
@@ -21,7 +21,7 @@ def load_presets(path: Path) -> dict[str, dict[str, str]]:
     if len(catalog) == 1:
         raise ValueError(f"Expected at least one named preset in {path}")
     for name, models in catalog.items():
-        if not isinstance(name, str) or not re.fullmatch(NAME, name) or name == "None":
+        if not isinstance(name, str) or not re.fullmatch(PRESET_NAME, name) or name == "None":
             raise ValueError(f"Invalid model preset name in {path}: {name!r}")
         if not isinstance(models, dict) or models.keys() - set(ROLES):
             raise ValueError(f"Invalid model roles for {name} in {path}")

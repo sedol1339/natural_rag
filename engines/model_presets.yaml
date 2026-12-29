@@ -15,6 +15,12 @@ Qwen 4 35B:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B
 
+"(test) Qwen 3.6 -> Qwen 4":
+  INFERENCE_LLM: Qwen4-35B-A3B
+
+"(test) Qwen 4 -> Qwen 3.6":
+  INDEXING_LLM: Qwen4-35B-A3B
+
 Astra 6.3:
   INFERENCE_LLM: openai/gpt-6.3-astra
 

@@ -4,7 +4,8 @@ import re
 
 
 NAME = r"[a-zA-Z0-9_][a-zA-Z0-9_.+-]*(?: +[a-zA-Z0-9_.+-]+)*"
-RUN_ID = re.compile(f"{NAME}/{NAME}")
+PRESET_NAME = rf"(?:{NAME}|\(test\) {NAME} -> {NAME})"
+RUN_ID = re.compile(f"{PRESET_NAME}/{NAME}")
 
 
 def owner_path(run: Path, name: str) -> Path:
