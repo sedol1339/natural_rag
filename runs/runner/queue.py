@@ -57,6 +57,9 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "branch" not in columns:
+                # Deployed jobs from older queues always used oleg.
+                db.execute("ALTER TABLE jobs ADD COLUMN branch TEXT NOT NULL DEFAULT 'oleg'")
             if "build_base" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN build_base TEXT")
             if "index_only" not in columns:

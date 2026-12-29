@@ -205,7 +205,7 @@ class BuildInputsTest(unittest.TestCase):
               self.assertRaisesRegex(RuntimeError, "disk full")):
             run(self.queue, self.remote, job)
         launch = ssh.call_args_list[1].args
-        self.assertEqual(launch[-5:], ("-", key("plain") + "," + key("roc"), ",".join(self.ready.values()), "index", job["token"]))
+        self.assertEqual(launch[-6:], ("-", key("plain") + "," + key("roc"), ",".join(self.ready.values()), "index", job["token"], "oleg"))
         self.queue.update(job, status="failed")
         self.queue.delete("bl_tiny", key("roc"), "all")
         self.queue.retry_copy(job["id"])
@@ -248,7 +248,7 @@ class BuildInputsTest(unittest.TestCase):
         with patch.object(self.remote, "command", side_effect=[b"missing\n", b"", b"1 infer 0\n"]) as ssh:
             with self.assertRaisesRegex(RuntimeError, "infer"):
                 run(queue, self.remote, job)
-        self.assertEqual(ssh.call_args_list[1].args[-5:], ("-", "-", "-", "continue", job["token"]))
+        self.assertEqual(ssh.call_args_list[1].args[-6:], ("-", "-", "-", "continue", job["token"], "oleg"))
         queue.update(job, status="failed")
         self.assertEqual(flags(self.dest), [True, False, False])
         queue.submit("bl_tiny", key("combined"), resume=True)
@@ -277,6 +277,34 @@ class RunnerTest(unittest.TestCase):
 
     def submit(self, name="bm25", confirmed=False):
         return self.queue.submit("bl_tiny", key(name), confirmed)
+
+    def test_deployment_pins_the_pushed_branch_across_restart(self):
+        for branch in ("oleg", "a100"):
+            self.submit()
+            job = self.queue.claim("gpu")
+            with (self.subTest(branch=branch),
+                  patch("runs.runner.worker.sp.check_output", side_effect=[branch + "\n", "abcdef\n"]) as git,
+                  patch("runs.runner.worker.run_process", return_value=0) as push,
+                  patch("runs.runner.worker.copy_stage", side_effect=RuntimeError("pause")),
+                  self.assertRaisesRegex(RuntimeError, "pause")):
+                run(self.queue, None, job)
+            self.assertEqual(git.call_args.args[0][-1], f"refs/heads/{branch}")
+            self.assertEqual(push.call_args.args[2], ["git", "push", "origin", f"abcdef:refs/heads/{branch}"])
+            resumed = Queue(self.queue.state, self.queue.generated).current("gpu")
+            self.assertEqual((resumed["branch"], resumed["revision"]), (branch, "abcdef"))
+            self.queue.update(job, status="failed")
+
+    def test_deployment_rejects_other_branches_before_push(self):
+        self.submit()
+        job = self.queue.claim("gpu")
+        for branch in ("main", "", "a100/test"):
+            with (self.subTest(branch=branch),
+                  patch("runs.runner.worker.sp.check_output", return_value=branch),
+                  patch("runs.runner.worker.run_process") as push,
+                  self.assertRaisesRegex(RuntimeError, "branch")):
+                run(self.queue, None, job)
+            push.assert_not_called()
+        self.assertIsNone(self.queue.current("gpu")["revision"])
 
     def test_auth_validation_and_repeat_confirmation(self):
         complete(self.base)
@@ -908,7 +936,7 @@ class RunnerTest(unittest.TestCase):
 
         def command(script, unit, *args, **kwargs):
             if script == LAUNCH:
-                launched.append((unit, args[-2]))
+                launched.append((unit, args[-3]))
                 if unit == token:
                     state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
                     snapshots.append(state["configs"]["bm25"]["flags"])
@@ -985,7 +1013,7 @@ class RunnerTest(unittest.TestCase):
             with patch("runs.runner.transport.run_process", side_effect=rsync) as copy:
                 run(restarted, remote, restarted.current("gpu"))
             self.assertIn("--link-dest=" + str(self.base), copy.call_args.args[2])
-            self.assertEqual(ssh.call_args_list[1].args[-2], "continue")
+            self.assertEqual(ssh.call_args_list[1].args[-3:], ("continue", job["token"], job["branch"]))
             self.assertEqual(ssh.call_count, 3)
         self.assertEqual(flags(self.base), [True, True, False])
         self.assertEqual(restarted.claim("VPS")["id"], job["id"])

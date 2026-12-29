@@ -2,7 +2,7 @@
 # Runs in a single worker on the VPS and requires neither a GPU nor Docker.
 set -euo pipefail
 DATASET_NAME=$1
-export LLM_PROXY_PORT=8111
+export LLM_PROXY_PORT=${RUNNER_JUDGE_PROXY_PORT:-8111}
 source runs/common.sh
 config=engines/$2/configs/${3#*/}.sh
 source "$config"

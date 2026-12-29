@@ -1,9 +1,12 @@
 """One Waitress process with a persistent queue and one worker per A100."""
+import argparse
 import fcntl
+from functools import partial
 import hmac
 from ipaddress import IPv4Address
 from os import SEEK_END
 import logging
+from pathlib import Path
 from threading import Thread
 
 from dotenv import dotenv_values
@@ -18,8 +21,8 @@ from .results import active_inputs, bases, has_outputs, index_dependents, input_
 from .worker import Workers
 
 
-def settings():
-    env = dotenv_values(HERE / ".env", interpolate=False)
+def settings(env_file=HERE / ".env"):
+    env = dotenv_values(env_file, interpolate=False)
     hosts = {str(IPv4Address(item.strip())) for item in env["A100_IPS"].split(",") if item.strip()}
     if not env.get("DASHBOARD_KEY") or len(env["DASHBOARD_KEY"]) < 24:
         raise ValueError("Set DASHBOARD_KEY to a random value at least 24 characters long")
@@ -162,12 +165,18 @@ def create_app(queue, workers, key):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--env-file", type=Path, default=HERE / ".env")
+    parser.add_argument("--state-dir", type=Path, default=HERE / "state")
+    parser.add_argument("--listen", default="0.0.0.0", help="Address to bind the HTTP server")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    _, env = settings()
-    queue = Queue()
+    read_settings = partial(settings, args.env_file)
+    _, env = read_settings()
+    queue = Queue(state=args.state_dir)
     lock = (queue.state / "lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    workers = Workers(queue, settings)
+    workers = Workers(queue, read_settings)
     Thread(target=workers.supervise, daemon=True).start()
-    serve(create_app(queue, workers, env["DASHBOARD_KEY"]), host="0.0.0.0",
+    serve(create_app(queue, workers, env["DASHBOARD_KEY"]), host=args.listen,
           port=int(env.get("PORT", "8052")), max_request_body_size=65536, channel_timeout=30)

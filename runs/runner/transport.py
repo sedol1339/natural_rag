@@ -235,7 +235,7 @@ class Remote:
                 queue.check_running(job)
                 self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
                              job["dataset"], job["confirmed"], job["base"] or "-",
-                             inputs or "-", job["manifest"] if inputs else "-", phase, job["token"],
+                             inputs or "-", job["manifest"] if inputs else "-", phase, job["token"], job["branch"],
                              data=(HERE / "remote.sh").read_bytes())
                 offset.write_text("0")
                 continue

@@ -60,7 +60,7 @@ so user systemd services keep running after you log out of SSH.
 
 ## A100 setup
 
-- Keep the repository at `~/workdir/natural_rag` on a clean `oleg` branch
+- Keep the repository at `~/workdir/natural_rag` on a clean `oleg` or `a100` branch
   with access to origin. Install Git, rsync, flock, Docker, uv, NVIDIA drivers,
   and vLLM at `~/.local/bin/vllm`. Put the models in `/mnt/rag-data/models`.
 - Set up `natural-rag-models@8100.service` and `natural-rag-proxy.service`.
@@ -205,10 +205,13 @@ back deleted results. Deleting results leaves the shared request cache intact.
 
 ## Queue and recovery
 
-1. When assigning a job, the VPS records the HEAD of the `oleg` branch and
-   pushes the commit to origin. A systemd service starts on the A100 with
-   the `.git/ya.lock` lock. The checkout updates to the selected commit by
-   fast-forward only.
+1. When assigning a job, the VPS pins the current branch (`oleg` or `a100`)
+   and its commit, then pushes to that branch on origin. A systemd service
+   starts on the A100 with the `.git/ya.lock` lock. The service verifies the
+   commit against the fetched branch and creates or fast-forwards the matching
+   local branch. It refuses a dirty checkout or a divergent update. The
+   inference handoff requires the pinned branch and commit. Existing jobs
+   without a branch retain `oleg`.
 2. After checking the image and cleaning the directory, the first service
    runs `runs/all_experiments.sh` with `RUNNER_INDEX_ONLY=1`. When indexing
    completes, it shuts down the engine and closes the stores. The proxy
@@ -257,3 +260,19 @@ Run the runner tests without a GPU or API with
 `.venv/bin/python -m unittest runs.runner.test_runner`.
 Run `node runs/runner/test_dashboard.mjs` to test the dashboard. The test uses
 `jsdom` from the dependencies in `natural_rag/dashboard/frontend/`.
+
+### Running an isolated queue
+
+Use a private env file with a different `PORT`, a fresh `DASHBOARD_KEY`, and
+disjoint `A100_IPS`. Reserve separate dataset/preset/config paths in
+`generated/` because independent queues cannot coordinate writes or deletions.
+Use a separate judge proxy port on the VPS. For example, from the repo root
+
+```bash
+RUNNER_JUDGE_PROXY_PORT=18160 .venv/bin/python -m runs.runner \
+    --env-file local/campaign/.env --state-dir local/campaign/state --listen 127.0.0.1
+```
+
+The defaults keep the original service's env file, state directory, HTTP
+listener and judge proxy on port 8111. Restart an isolated queue with the same
+arguments to resume existing jobs.

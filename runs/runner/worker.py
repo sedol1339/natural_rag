@@ -19,19 +19,19 @@ from .transport import Offline, Remote, clear_previous, run_process
 def run(queue, remote, job):
     if not job["revision"]:
         branch = sp.check_output(["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
-        if branch != "oleg":
-            raise RuntimeError("The VPS checkout must be on the oleg branch")
-        sha = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        if branch not in {"oleg", "a100"}:
+            raise RuntimeError("The VPS checkout must be on the oleg or a100 branch")
+        sha = sp.check_output(["git", "rev-parse", f"refs/heads/{branch}"], cwd=ROOT, text=True).strip()
         with queue.log(job).open("ab") as log:
-            log.write(f"=== deploy ===\n{sha}\n".encode())
+            log.write(f"=== deploy ===\n{branch} {sha}\n".encode())
             log.flush()
-            cmd = ["git", "push", "origin", f"{sha}:refs/heads/oleg"]
+            cmd = ["git", "push", "origin", f"{sha}:refs/heads/{branch}"]
             if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log,
                                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}):
                 raise RuntimeError(f"git push exited with code {code}")
         if job['start_at'] == 'index':
             clear_previous(queue, job)
-        queue.update(job, revision=sha)
+        queue.update(job, revision=sha, branch=branch)
     # SQLite stores the handoff so restarting during either copy is safe.
     if job["start_at"] == "index" and job["stage"] not in ("infer", "copy"):
         copy_stage(queue, remote, job, index_only=True)
