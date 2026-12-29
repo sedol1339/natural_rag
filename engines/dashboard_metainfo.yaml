@@ -105,6 +105,10 @@ config_groups:
     - agentB dense+ thinking 3calls bm25
     - agentB dense+ roc+ thinking bm25
   Other:
+    - dense ND
+    - dense ND llms
+    - agentB llms ND
+    - agentB roc ND
     - longcontext pre
     - longcontext post
     - longcontext pre thinking
@@ -114,9 +118,4 @@ config_groups:
     - longcontext prose 128 thinking
     - longcontext prose bm25 thinking
     - nocorpus
-  Reference answer and custom judge:
     - reference_answer
-    - dense ND
-    - dense ND llms
-    - agentB llms ND
-    - agentB roc ND

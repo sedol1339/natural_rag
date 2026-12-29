@@ -70,6 +70,30 @@ bootstrap 95% interval of roughly −3.4 to +5.7 points.
    decoding changes separately. Do not equate faster decoding with earlier
    first tokens.
 
+## Campaign results
+
+Last checked 2026-12-29 08:32 UTC. Completed runs account for $0.0036998 in uncached Haiku charges, before any in-progress or failed evaluations.
+
+Counts give answers / valid rubric TTFTs / scored questions. Times are seconds. Tiny quality is intentionally omitted because five questions only establish readiness.
+
+### Tiny tests
+
+| Job | Preset/config | Counts | TTFT p50 | USD | Commit |
+|---:|---|---|---:|---:|---|
+| 1 | Qwen 3 30B 2507 Instruct BF16/bm25 | 5/5/5 | 1.100 | 0.001249 | `a69f8a37` |
+| 2 | Qwen 4 35B/bm25 | 5/5/5 | 0.342 | 0.001242 | `2654cb1b` |
+| 3 | Qwen 4 35B/dense | 5/5/5 | 0.325 | 0.001208 | `efd28497` |
+
+### Queue and exceptions
+
+| Job | Dataset | Preset/config | State |
+|---:|---|---|---|
+| 4 | bl_tiny | Qwen 4 35B/longcontext plain thinking | running, infer |
+| 5 | bl_tiny | Qwen 4 35B/longcontext prose thinking | queued, waiting |
+| 6 | bl_tiny | Qwen 4 35B/longcontext prose 128 thinking | queued, waiting |
+| 7 | bl | Qwen 4 35B/bm25 | queued, waiting |
+| 8 | bl_tiny | Qwen 4 35B/longcontext prose bm25 thinking | queued, waiting |
+
 ## Log
 
 - 08:12–08:18 UTC. Confirmed the correct GPU and mounted disk. The original
