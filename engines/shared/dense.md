@@ -137,3 +137,13 @@ prompt when generating answers. `POST /v1/answer` accepts `top_k` and
 `debug`. `extra.context` returns the retrieved fragments, their titles,
 document IDs, and cosine scores. With `debug=true`,
 `extra.debug.answer_seconds` contains the server processing time.
+
+## Thinking with retrieved passages
+
+`run_retrieval_mode thinking` requests a local thinking preset while retaining
+the direct-answer prompt and retrieval settings. Use a model with a thinking
+mode, for example `Qwen 4 35B`. The usual `run_retrieval` leaves thinking off.
+`dense 128 thinking` reuses `dense 128`. For `dense bm25 rrf 128 thinking`,
+also build `bm25 128 thinking` so both indexes have identical chunk boundaries.
+`dense bm25 rrf top10 thinking` uses the 512-token indexes. Both RRF variants
+fuse the first 100 matches per source and keep 10 passages.

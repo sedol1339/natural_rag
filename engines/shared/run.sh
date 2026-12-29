@@ -57,10 +57,14 @@ run_corpus_index() {
 }
 
 run_retrieval() {
-  local adapter=$1 size=$2 args=() prev= arg
-  shift 2
+  run_retrieval_mode '' "$@"
+}
+
+run_retrieval_mode() {
+  local mode=$1 adapter=$2 size=$3 args=() prev= arg
+  shift 3
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
-  serve_llm "$INFERENCE_LLM" || return
+  serve_llm "$INFERENCE_LLM" "$mode" || return
   if [[ $adapter == dense ]]; then
     serve_models vllm "$EMBEDDER-FP16" || return
     args+=(--embed-base-url "$LLM_PROXY_URL/v1" --embed-model "$EMBEDDER")
