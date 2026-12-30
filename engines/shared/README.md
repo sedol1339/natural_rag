@@ -92,6 +92,7 @@ timings stay with the owners. Answers record all index IDs in `answers/run.json`
 
 `bm25 rerank` uses `bm25`. The reranking and ND variants of `dense` without ROC use
 `dense` and mount `bm25` and `llms` as indicated by their names.
+`dense thinking` uses the `dense` index and enables thinking for the answer model.
 ND variants omit the dataset description from the answer prompt and keep
 the same guide. Agents use `plain`, and Dense variants also mount
 `dense`. Variants with a guide read `llms`, and the ROC variant gets

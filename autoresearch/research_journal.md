@@ -1,0 +1,29 @@
+# BL quality and TTFT research journal
+
+## 2026-12-30 — Baseline and first experiments
+
+The checked-in `bl` benchmark has 138 questions, of which 124 have rubrics. I compared completed inference and default Haiku 5.5 evaluations from 55 Qwen 3.6 35B runs and 17 Qwen 4 35B runs. Quality is the dashboard mean over the 124 rubric questions. TTFT is the end-to-end median from the dashboard's final-call timing calculation. All points below have timing for all 124 rubric questions.
+
+| Model preset | Configuration | Mean quality | Median TTFT, s |
+| --- | --- | ---: | ---: |
+| Qwen 3.6 35B | `nocorpus` | 0.14892 | 0.097 |
+| Qwen 4 35B | `nocorpus` | 0.18925 | 0.098 |
+| Qwen 4 35B | `dense 128` | 0.57875 | 0.158 |
+| Qwen 4 35B | `dense` | 0.61026 | 0.337 |
+| Qwen 4 35B | `longcontext post` | 0.74591 | 0.424 |
+| Qwen 4 35B | `longcontext post thinking` | 0.80453 | 0.429 |
+| Qwen 4 35B | `agentB dense+ thinking bm25` | 0.82823 | 2.270 |
+| Qwen 4 35B | `agentB dense+ thinking plus2 bm25` | 0.83431 | 2.338 |
+| Qwen 4 35B | `agentG thinking` | 0.84175 | 2.397 |
+| Qwen 4 35B | `agentB dense+30 thinking bm25` | 0.85308 | 4.029 |
+
+Qwen 4 `longcontext post thinking` reused 611,456 prompt tokens at the median. The first question in that run had zero reused prompt tokens and took 41.67 s to the first token. The second took 0.45 s. The median time to the complete answer was 3.38 s. Qwen 4 `dense` reused zero prompt tokens at the median and its median time to the complete answer was 1.50 s. Both runs had zero final-call response cache hits in the proxy archives. Interpret the long-context point as performance with a warmed shared corpus and report cold and warm times separately in future long-context comparisons.
+
+The target host `153.51.163.49` has one A100-SXM4 with 80 GiB and installed weights for Qwen 4 35B FP8 and Qwen3 30B Instruct BF16. The initial SSH checks timed out through the configured jump host and directly. SSH and GPU checks passed after the operator started the machine.
+
+First hypotheses and planned runs:
+
+1. Enable Qwen 4 thinking with the existing 512-token, top-10 dense retrieval pipeline. The historical long-context pair gained 5.86 quality points with thinking. A gain under short retrieved context could improve the low-latency frontier. Compare to Qwen 4 `dense` and record time to the complete answer alongside TTFT.
+2. Compare Qwen3 30B Instruct BF16 with Qwen 4 using that same dense pipeline. Both local weights are available on the target A100. Holding retrieval fixed isolates the effect of replacing the answer model on quality and latency.
+
+Both candidates first use `bl_tiny`, then run on `bl` if the smoke tests validate model startup, reuse of the dense index, uncached inference timing and Haiku evaluation. No new graph indexes are needed. Plan for up to 0.3 GPU-hours for the two smokes and roughly 0.3–1 GPU-hour for the first two full runs, depending on model startup and reasoning length. The main risks are concurrent model memory reservations and long reasoning responses.

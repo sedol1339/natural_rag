@@ -34,6 +34,7 @@ config_groups:
     - dense 128
     - dense 256
     - dense
+    - dense thinking
     - dense rerank
     - dense bm25 rerank
     - dense bm25 rerank llms
