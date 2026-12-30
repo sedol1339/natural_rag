@@ -326,6 +326,61 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(evaluation["gpu_host"], target)
         self.assertEqual(evaluation["revision"], "a" * 40)
 
+    def test_pinned_deploy_accepts_origin_descendant_after_push_rejection(self):
+        self.check_pinned_deploy_after_origin_advances(descendant=True)
+
+    def test_pinned_deploy_rejects_diverged_origin_after_push_rejection(self):
+        self.check_pinned_deploy_after_origin_advances(descendant=False)
+
+    def check_pinned_deploy_after_origin_advances(self, *, descendant):
+        with TemporaryDirectory() as repo:
+            root = Path(repo)
+            origin, vps, other = (root / name for name in ("origin", "vps", "other"))
+
+            def git(cwd, *args):
+                return run_command(["git", "-c", "user.name=Runner Test",
+                                    "-c", "user.email=runner@example.test", *args],
+                                   cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+            git(root, "init", "--bare", "--initial-branch=autoresearch", str(origin))
+            git(root, "clone", str(origin), str(vps))
+            git(vps, "commit", "--allow-empty", "-m", "Shared base")
+            git(vps, "push", "origin", "autoresearch")
+            git(vps, "fetch", "origin", "autoresearch")
+            fetch_head = vps / ".git/FETCH_HEAD"
+            previous_fetch = fetch_head.read_bytes()
+            git(vps, "commit", "--allow-empty", "-m", "Pinned job")
+            sha = git(vps, "rev-parse", "HEAD")
+            with patch("runs.runner.queue.source_revision", return_value=sha):
+                self.queue.submit("bl_tiny", key("plain"), host="gpu", branch="autoresearch")
+            job = self.queue.claim("gpu")
+
+            git(root, "clone", str(vps if descendant else origin), str(other))
+            git(other, "commit", "--allow-empty", "-m", "Competing deployment")
+            tip = git(other, "rev-parse", "HEAD")
+            git(other, "push", str(origin), "autoresearch")
+
+            with (patch("runs.runner.worker.ROOT", vps),
+                  patch("runs.runner.worker.check_tracked_checkout"),
+                  patch("runs.runner.worker.copy_stage") as copy):
+                if descendant:
+                    run(self.queue, None, job)
+                    copy.assert_called()
+                    self.assertEqual(job["revision"], sha)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "git push exited with code"):
+                        run(self.queue, None, job)
+                    copy.assert_not_called()
+                    self.assertIsNone(self.queue.current("gpu")["revision"])
+
+            log = self.queue.log(job).read_text()
+            self.assertIn("[rejected]", log)
+            self.assertEqual("is already on origin/autoresearch" in log, descendant)
+            self.assertEqual(git(origin, "rev-parse", "autoresearch"), tip)
+            self.assertEqual(git(vps, "rev-parse", "HEAD"), sha)
+            self.assertEqual(fetch_head.read_bytes(), previous_fetch)
+            self.assertEqual(git(vps, "for-each-ref", "refs/runner/deploy"), "")
+
     def test_source_revision_ignores_untracked_files_but_requires_committed_changes(self):
         with TemporaryDirectory() as repo, patch("runs.runner.queue.ROOT", repo):
             def git(*args):

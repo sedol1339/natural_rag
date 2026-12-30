@@ -6,6 +6,7 @@ import subprocess as sp
 import sys
 from threading import Thread
 import time
+from uuid import uuid4
 
 from dotenv import dotenv_values
 
@@ -14,6 +15,24 @@ from natural_rag.judge_presets import DEFAULT_JUDGE
 from .queue import HERE, ROOT, JobInactive, check_tracked_checkout, now
 from .results import checked_path, flags
 from .transport import Offline, Remote, clear_previous, run_process
+
+
+def published_ancestor(queue, job, sha, branch_ref, log, env):
+    """Verify a rejected pinned push against an independent snapshot of origin."""
+    snapshot = f"refs/runner/deploy/{uuid4().hex}"
+    try:
+        # Neither FETCH_HEAD nor a shared tracking ref identifies this fetch
+        # when multiple GPU worker threads deploy at once.
+        fetch = ["git", "fetch", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin",
+                 f"{branch_ref}:{snapshot}"]
+        if run_process(queue, job, fetch, cwd=ROOT, timeout=120, stdout=log, env=env):
+            return False
+        verify = ["git", "merge-base", "--is-ancestor", sha, snapshot]
+        return run_process(queue, job, verify, cwd=ROOT, timeout=120, stdout=log, env=env) == 0
+    finally:
+        # Cleanup must still run when run_process raises for a canceled job.
+        sp.run(["git", "update-ref", "-d", snapshot], cwd=ROOT, stdout=log,
+               stderr=sp.STDOUT, check=False)
 
 
 def run(queue, remote, job):
@@ -29,10 +48,13 @@ def run(queue, remote, job):
         with queue.log(job).open("ab") as log:
             log.write(f"=== deploy ===\n{sha}\n".encode())
             log.flush()
-            cmd = ["git", "push", "origin", f"{sha}:refs/heads/{branch}"]
-            if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log,
-                                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}):
-                raise RuntimeError(f"git push exited with code {code}")
+            branch_ref = f"refs/heads/{branch}"
+            env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+            cmd = ["git", "push", "origin", f"{sha}:{branch_ref}"]
+            if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log, env=env):
+                if not job["source_branch"] or not published_ancestor(queue, job, sha, branch_ref, log, env):
+                    raise RuntimeError(f"git push exited with code {code}")
+                log.write(f"Verified that {sha} is already on origin/{branch}\n".encode())
         if job['start_at'] == 'index':
             clear_previous(queue, job)
         queue.update(job, revision=sha)
