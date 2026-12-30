@@ -107,6 +107,7 @@ config_groups:
     - agentB dense+30 thinking bm25 repeat
     - agentB dense+ thinking plus bm25
     - agentB dense+ thinking plus2 bm25
+    - agentB dense+ thinking plus2 bm25 repeat
     - agentB dense+ thinking 3calls bm25
     - agentB dense+ roc+ thinking bm25
   Other:
