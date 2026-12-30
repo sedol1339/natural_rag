@@ -117,6 +117,17 @@ PRESETS = {
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B", role="LLM", port=8000,
         args=lambda: qwen_args(tools=True),
     ),
+    ("vllm", "Qwen3.5-2B-BF16"): Preset(
+        model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000, args=qwen_args,
+    ),
+    ("vllm", "Qwen3.5-2B-BF16-thinking"): Preset(
+        model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000,
+        args=lambda: qwen_args(thinking=True),
+    ),
+    ("vllm", "Qwen3.5-2B-BF16-tools"): Preset(
+        model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000,
+        args=lambda: qwen_args(tools=True),
+    ),
     ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",
         role="LLM", port=8000, args=qwen3_2507_instruct_args,
