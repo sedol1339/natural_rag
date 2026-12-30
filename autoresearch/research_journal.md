@@ -43,3 +43,19 @@ Job 358 generated 20–129 reasoning tokens per answer. First-query TTFT was 1.1
 Submitted full `bl` runs 360 (Qwen 4 `dense thinking`) and 361 (Qwen3 30B Instruct BF16 `dense`). Both target `153.51.163.49` and reuse `bl/Qwen 3.6 35B/dense`. The runner tracks their logs in `runs/runner/state/360.log` and `runs/runner/state/361.log`.
 
 For follow-up, the 128-token dense index is the next short-context test for thinking. Over the 123 rubric questions with annotated documents, `dense 128` retrieved at least one annotated document for 118 questions, compared with 116 for `dense`. Average annotated-document recall was 0.291 and 0.325 respectively. These counts measure document coverage. To diagnose errors, inspect whether the retrieved spans contain the facts required by the rubric.
+
+## 2026-12-30 — Full BL results and closeout
+
+Jobs 360 and 361 completed inference, copied the results to the VPS, and finished the default Haiku 5.5 evaluation at 18:54:44 and 19:02:19 UTC respectively. Both ran on `153.51.163.49` at revision `607d28e2` and reused `bl/Qwen 3.6 35B/dense`. Each saved 138 answers and 124 verdicts. The dashboard found valid TTFT and answer-readiness timestamps for all 124 rubric questions. The 138 final generation records from each run had zero response cache hits.
+
+| Runner job | Model and configuration | Mean quality | TTFT p50 / p90, s | Answer readiness p50 / p90, s |
+| --- | --- | ---: | ---: | ---: |
+| Historical | Qwen 4 35B `dense` | 0.61026 | 0.337 / 0.370 | 1.483 / 2.026 |
+| 360 | Qwen 4 35B `dense thinking` | 0.67337 | 0.330 / 0.363 | 2.613 / 4.172 |
+| 361 | Qwen3 30B Instruct BF16 `dense` | 0.55885 | 0.353 / 0.387 | 1.692 / 2.310 |
+
+Against historical Qwen 4 `dense`, `dense thinking` gained 6.31 quality points. Its rubric scores improved on 17 questions, tied on 100, and declined on 7. It adds a point to the observed quality/TTFT frontier around 0.33 s, with median time to the full answer increasing by 1.13 s. The historical control ran on `153.51.191.81`, so the 6.5 ms median TTFT difference cannot be attributed to thinking. TTFT can include a reasoning or control token.
+
+Qwen3 30B Instruct lost 5.14 quality points relative to historical Qwen 4 `dense` and had higher observed median TTFT. Its rubric scores improved on 10 questions, tied on 88, and declined on 26. The Qwen3 run falls outside the observed frontier.
+
+The two `bl_tiny` smokes and the two full `bl` runs all finished. The same-host Qwen 4 non-thinking control and the 128-token thinking variant remained proposals at closeout.
