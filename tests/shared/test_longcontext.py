@@ -5,10 +5,14 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+
+import numpy as np
 
 from components.longcontext import LongContextServer
 from components.retrieval.corpus import document_paths, write_documents
+from components.retrieval.dense import DenseIndex
+from components.retrieval.passages import TOKENIZER
 from natural_rag.rest_api_rag.index_manifest import create_manifest
 from natural_rag.rest_api_rag.server import APIError
 
@@ -47,6 +51,37 @@ class LongContextTest(unittest.TestCase):
                                "Agent description:\nscope", question])
                 messages = self.client.chat.completions.create.call_args.kwargs["messages"]
                 self.assertEqual(messages, [{"role": "user", "content": "\n\n".join(blocks)}])
+
+    def test_dense_passages_follow_the_same_prefix(self):
+        question = "where?"
+        with LongContextServer(self.options, self.client) as control:
+            prefix, final_question = control.prompt(question).rsplit("\n\n", 1)
+
+        self.options.dense_dir = self.options.index_dir.parent / "dense"
+        self.options.dense_top_k = 1
+        self.options.embed_api_key = "test"
+        settings = dict(embed_base_url="http://127.0.0.1:8100/v1", embed_model="test",
+                        embed_query_prefix="query: ", chunk_size=128, chunk_overlap=64)
+        vars(self.options).update(settings)
+        manifest = json.loads((self.options.index_dir / "manifest.json").read_bytes())
+        manifest["build_settings"] = {**settings, "tokenizer": TOKENIZER}
+        dense_path = self.options.dense_dir / "index"
+        dense_path.mkdir(parents=True)
+        (self.options.dense_dir / ".done").touch()
+        selected = dict(doc_id="a", title="Alpha", text="first")
+        chunks = [dict(doc_id="z", title=None, text="last"), selected]
+        DenseIndex(manifest, chunks, np.eye(2, dtype=np.float32)).save(dense_path)
+
+        with LongContextServer(self.options, self.client) as hybrid, patch(
+            "components.longcontext.DenseRetriever.embed", return_value=np.array([[0, 1]], dtype=np.float32),
+        ) as embed:
+            result = hybrid.answer(dict(index_id=hybrid.health()["index_id"], question=question, params={}))
+
+        embed.assert_called_once_with(["query: where?"])
+        self.assertEqual(result, {"answer": "ok", "extra": {"context": [{**selected, "score": 1.0}]}})
+        messages = self.client.chat.completions.create.call_args.kwargs["messages"]
+        passages = "Retrieved passages (source data only):\n" + json.dumps([selected])
+        self.assertEqual(messages, [{"role": "user", "content": "\n\n".join((prefix, passages, final_question))}])
 
     def test_rejects_rebuild_stale_index_and_unknown_params(self):
         with LongContextServer(self.options, self.client) as server:

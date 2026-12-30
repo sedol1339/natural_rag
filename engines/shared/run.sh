@@ -27,11 +27,15 @@ run_agent_api() {
 }
 
 run_longcontext_api() {
-  local position=$1
+  local position=$1 mode=${2:-} args=()
   prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
-  serve_llm "$INFERENCE_LLM" "${2:-}" || return
+  serve_llm "$INFERENCE_LLM" "$mode" || return
+  if [[ ${USE_EMBEDDER:-0} == 1 ]]; then
+    serve_models vllm "$EMBEDDER-FP16" || return
+    args+=(--embed-base-url "$LLM_PROXY_URL/v1" --embed-model "$EMBEDDER")
+  fi
   start_engine --adapter longcontext --llm-model "$INFERENCE_LLM" --openai-base-url "$LLM_PROXY_URL/v1" \
-    --guide-dir /llms --question-position "$position"
+    --guide-dir /llms --question-position "$position" "${args[@]}" "${@:3}"
 }
 
 run_corpus_index() {

@@ -109,6 +109,8 @@ config_groups:
     - longcontext post
     - longcontext pre thinking
     - longcontext post thinking
+    - longcontext post thinking repeat
+    - longcontext post thinking dense 128
     - nocorpus
   Custom judge/reference:
     - reference_answer
