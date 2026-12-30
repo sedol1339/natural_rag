@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 import shutil
 import sqlite3
+import subprocess
 import uuid
 
 from natural_rag.index_sources import manifest_path
@@ -32,6 +33,22 @@ def now():
 
 def fingerprint(path):
     return hashlib.sha256(manifest_path(path).read_bytes()).hexdigest()
+
+
+def check_tracked_checkout():
+    if subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=False).returncode:
+        raise Conflict("Commit tracked changes before deploying a branch-specific job")
+
+
+def source_revision(branch):
+    """Pin the committed version of the checkout used to resolve the config."""
+    ref = f"refs/heads/{branch}"
+    current = subprocess.run(["git", "symbolic-ref", "--quiet", "HEAD"], cwd=ROOT,
+                             capture_output=True, text=True, check=False)
+    if current.returncode or current.stdout.strip() != ref:
+        raise ValueError("The requested branch must be checked out on the VPS")
+    check_tracked_checkout()
+    return subprocess.check_output(["git", "rev-parse", "--verify", ref], cwd=ROOT, text=True).strip()
 
 
 class JobInactive(Exception):
@@ -71,6 +88,10 @@ class Queue:
                 db.execute("ALTER TABLE jobs ADD COLUMN dependents TEXT DEFAULT '[]'")
             if "copy_invalidated" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN copy_invalidated INTEGER DEFAULT 0")
+            if "source_branch" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN source_branch TEXT")
+            if "source_revision" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN source_revision TEXT")
 
     @contextmanager
     def db(self):
@@ -159,7 +180,11 @@ class Queue:
                 self._clear_dependents(db, directory, affected)
             self._delete(db, dataset, config, scope)
 
-    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False, dependents=None):
+    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False,
+               dependents=None, host=None, branch=None):
+        if branch is not None and host is None:
+            raise ValueError("Select an A100 when requesting a branch")
+        revision = source_revision(branch) if branch is not None else None
         with self.db() as db:
             directory, configs, info = self._select(dataset, config)
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
@@ -187,11 +212,12 @@ class Queue:
                     hashes.append(fingerprint(path))
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,stage,host,dependents,index_only)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,
+                 stage,host,dependents,index_only,source_branch,source_revision)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, build_base, manifest, confirmed, now(), start,
-                 "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
-                 json.dumps(affected), info["index_only"])).lastrowid
+                 "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else host,
+                 json.dumps(affected), info["index_only"], branch, revision)).lastrowid
 
     @contextmanager
     def running(self, job, *, finishing=False):
@@ -233,7 +259,7 @@ class Queue:
                     raise Conflict("Cancel legacy jobs before starting preset-based runs")
                 if (host == "VPS") != (job["stage"] == "evaluate"):
                     continue
-                if job["stage"] in ("copy_index", "copy") and job["host"] != host:
+                if job["host"] is not None and job["host"] != host:
                     continue
                 db.execute("""UPDATE jobs SET host=?, status='running', started=coalesce(started,?),
                               stage=coalesce(stage,'deploy') WHERE id=?""", (host, now(), job["id"]))

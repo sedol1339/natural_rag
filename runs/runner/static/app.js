@@ -83,8 +83,8 @@ function render(){
     const cancel=active(j) && !j.cancel_requested?'<button data-op="cancel">Cancel</button>':"";
     const button=j.can_force?'<button class="danger" data-op="force-fail">Mark as failed</button>':
       j.status==="failed" && !j.copy_invalidated && ["copy_index","copy"].includes(j.stage)?'<button data-op="copy">Retry copy</button>':"";
-    const needsUpload=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.values(state.hosts).some(
-      h=>j.inputs.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
+    const needsUpload=j.status==="queued" && j.host!=="VPS" && j.inputs && !Object.entries(state.hosts).some(
+      ([ip,h])=>(!j.host || ip===j.host) && j.inputs.split(",").every((b,i)=>h.ready?.[j.dataset+"/"+b]===j.manifest.split(",")[i]));
     return `<div class="row ${selected===j.id?"selected":""}" data-id="${j.id}" tabindex="0">
       <div><b>#${j.id}　${j.config}</b><small>${j.dataset} · ${j.host||stamp(j.created)}${needsUpload?" · requires a copy from the VPS":""}</small></div>
       ${badge(statusOf(j))}${cancel}${button}</div>`;
@@ -92,7 +92,8 @@ function render(){
   $("details").hidden=!job;
   if(!job) return;
   $("job").textContent=`#${job.id} · ${job.config}`;
-  $("meta").textContent=[job.dataset,job.gpu_host,job.host,job.progress,job.revision?.slice(0,10),stamp(job.started||job.created),
+  $("meta").textContent=[job.dataset,job.gpu_host,job.host,job.progress,job.source_branch,
+    (job.revision||job.source_revision)?.slice(0,10),stamp(job.started||job.created),
     job.finished && "→ "+stamp(job.finished),job.error].filter(Boolean).join(" · ");
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{

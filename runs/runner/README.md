@@ -110,6 +110,22 @@ A blue dot in the **Index** column means at least one index is unavailable.
 Hover over it to see which indexes are missing. A blue check mark means all
 shared indexes for inference are ready. See [shared indexes](../../engines/shared/README.md).
 
+The authenticated `POST /api/jobs` endpoint accepts optional `host` and
+`branch` fields alongside `dataset`, `preset`, and `config`. Set `host`
+to a configured A100 address to reserve that server for the GPU stages,
+even while it is offline. Set `branch` with `host` to deploy the checked-out
+VPS branch. Commit tracked changes before submitting. The queue pins its
+commit at submission and uses it even if the VPS checkout later changes.
+The VPS checks for tracked changes again before pushing.
+Both fields can be omitted for the regular dashboard workflow.
+
+This request runs the `bm25` config on a specific A100 using a checked-out
+research branch. Send it with the usual bearer token.
+
+```json
+{"dataset":"bl_tiny","preset":"Qwen 4 35B","config":"bm25","host":"192.0.2.10","branch":"autoresearch"}
+```
+
 ### Reusing indexes across presets
 
 Manual runs take the same two choices. The dataset is optional.
@@ -205,10 +221,12 @@ back deleted results. Deleting results leaves the shared request cache intact.
 
 ## Queue and recovery
 
-1. When assigning a job, the VPS records the HEAD of the `oleg` branch and
-   pushes the commit to origin. A systemd service starts on the A100 with
-   the `.git/ya.lock` lock. The checkout updates to the selected commit by
-   fast-forward only.
+1. When assigning a job, the VPS pushes its selected commit to the deployment
+   branch on origin. Regular jobs record HEAD of the VPS `oleg` branch at
+   assignment. A systemd service starts on the A100 with the `.git/ya.lock`
+   lock. It switches to the deployment branch in a clean checkout and updates
+   by fast-forward only. A local branch ahead of, or diverged from, the
+   selected commit causes the deployment to fail.
 2. After checking the image and cleaning the directory, the first service
    runs `runs/all_experiments.sh` with `RUNNER_INDEX_ONLY=1`. When indexing
    completes, it shuts down the engine and closes the stores. The proxy

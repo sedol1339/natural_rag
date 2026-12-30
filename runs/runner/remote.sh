@@ -6,7 +6,7 @@ exec >>"$RUNNER_STATE/log" 2>&1
 trap 'rc=$?; echo "Exit code $rc"; echo "$rc" > "$RUNNER_STATE/exit.tmp"; mv "$RUNNER_STATE/exit.tmp" "$RUNNER_STATE/exit"' EXIT
 cd "$HOME/workdir/natural_rag"
 commit=$1 engine=$2 config=$3 dataset=$4 confirmed=$5 base=$6 inputs=$7 manifest=$8
-phase=$9 token=${10}
+phase=$9 token=${10} branch=${11:-oleg}
 export PATH="$HOME/.local/bin:$PATH" PYTHONUNBUFFERED=1 GIT_TERMINAL_PROMPT=0
 unset http_proxy https_proxy all_proxy no_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY
 
@@ -17,14 +17,27 @@ stage() {
 }
 
 if [[ $phase == continue ]]; then stage infer; else stage deploy; fi
-[[ $(git branch --show-current) == oleg ]] || { echo 'The checkout must be on the oleg branch'; exit 1; }
+[[ -n $branch && $branch != -* ]] || { echo 'Invalid deployment branch'; exit 1; }
+ref=refs/heads/$branch
+git check-ref-format "$ref"
 git diff --quiet HEAD -- || { echo 'The cloud checkout has uncommitted changes'; exit 1; }
 if [[ $phase != continue ]]; then
-    git fetch origin oleg
-    git merge-base --is-ancestor "$commit" FETCH_HEAD
-    git merge --ff-only "$commit"
+    git fetch origin "$ref"
+    git merge-base --is-ancestor "$commit" FETCH_HEAD || {
+        echo "Selected commit $commit is absent from origin/$branch"; exit 1;
+    }
+    if git show-ref --verify --quiet "$ref"; then
+        git merge-base --is-ancestor "$ref" "$commit" || {
+            echo "The A100 branch $branch cannot fast-forward to selected commit $commit"; exit 1;
+        }
+        if [[ $(git branch --show-current) != "$branch" ]]; then git switch "$branch"; fi
+        git merge --ff-only "$commit"
+    else
+        git switch --create "$branch" "$commit"
+    fi
     uv sync --locked --inexact
 fi
+[[ $(git branch --show-current) == "$branch" ]] || { echo "The A100 checkout is on a different branch"; exit 1; }
 [[ $(git rev-parse HEAD) == "$commit" ]] || { echo 'The A100 checkout is on a different commit'; exit 1; }
 echo "HEAD $commit"
 source .venv/bin/activate

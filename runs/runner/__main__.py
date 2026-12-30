@@ -101,11 +101,18 @@ def create_app(queue, workers, key):
             abort(400)
         dataset, config = data["dataset"], data["preset"] + "/" + data["config"]
         confirmed = data.get("confirmed") is True
-        remote_ready = any(f"{dataset}/{config}" in host.get("ready", {})
-                           for host in workers.hosts.copy().values())
+        host, branch = data.get("host"), data.get("branch")
+        if host is not None and (not isinstance(host, str) or host not in workers.settings()[0]):
+            return jsonify(error="Select a configured A100 address"), 400
+        if branch is not None and (not isinstance(branch, str) or not branch):
+            return jsonify(error="Select a valid VPS branch name"), 400
+        remote_ready = any(f"{dataset}/{config}" in info.get("ready", {})
+                           for address, info in workers.hosts.copy().items()
+                           if host is None or address == host)
         try:
             number = queue.submit(dataset, config, confirmed, resume=data.get("resume") is True,
-                                  remote_ready=remote_ready, dependents=data.get("dependents"))
+                                  remote_ready=remote_ready, dependents=data.get("dependents"),
+                                  host=host, branch=branch)
             return jsonify(id=number), 201
         except ValueError as exc:
             return jsonify(error=str(exc)), 400

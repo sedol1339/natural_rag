@@ -12,7 +12,7 @@ from natural_rag.dashboard.server import STATIC, create_unix_server
 
 from .__main__ import create_app
 from .dashboards import Dashboards
-from .queue import Conflict, JobInactive, Queue, catalog, flags, fingerprint
+from .queue import Conflict, JobInactive, Queue, catalog, flags, fingerprint, source_revision
 from .transport import LAUNCH, POLL, STOP, Offline, Remote, clear_previous, publish, run_process
 from .worker import Workers, evaluate, run
 
@@ -292,6 +292,62 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(post(confirmed=True).status_code, 409)
         self.assertEqual(self.client.post("/api/jobs/1/cancel", headers=self.key).status_code, 200)
         self.assertTrue(all(flags(self.base)))
+
+    def test_submit_pins_source_and_host_across_queue_restart(self):
+        target, other = "192.0.2.10", "192.0.2.11"
+        self.workers.settings = lambda: ({target, other}, {})
+        self.workers.hosts[other] = {"ready": {f"bl_tiny/{key('bm25')}": ""}}
+        payload = dict(dataset="bl_tiny", preset=PRESET, config="bm25", branch="autoresearch")
+        for invalid_host in (None, "192.0.2.12", []):
+            with self.subTest(host=invalid_host):
+                result = self.client.post("/api/jobs", headers=self.key, json=dict(payload, host=invalid_host))
+                self.assertEqual(result.status_code, 400)
+        with patch("runs.runner.queue.source_revision", return_value="a" * 40) as revision:
+            result = self.client.post("/api/jobs", headers=self.key, json=dict(payload, host=target))
+        self.assertEqual(result.status_code, 201)
+        revision.assert_called_once_with("autoresearch")
+        restarted = Queue(self.queue.state, self.queue.generated)
+        default = restarted.submit("bl_tiny", key("plain"))
+        self.assertEqual(restarted.claim(other)["id"], default)
+        self.assertIsNone(restarted.claim("VPS"))
+        job = restarted.claim(target)
+        self.assertEqual(job["id"], result.json["id"])
+        self.assertEqual(job["source_branch"], "autoresearch")
+        self.assertEqual(job["source_revision"], "a" * 40)
+
+        with (patch("runs.runner.worker.run_process", return_value=0) as push,
+              patch("runs.runner.worker.copy_stage"), patch("runs.runner.worker.check_tracked_checkout") as clean,
+              patch("runs.runner.worker.sp.check_output") as checkout):
+            run(restarted, None, job)
+        self.assertEqual(push.call_args.args[2], ["git", "push", "origin", "a" * 40 + ":refs/heads/autoresearch"])
+        clean.assert_called_once_with()
+        checkout.assert_not_called()
+        evaluation = restarted.claim("VPS")
+        self.assertEqual(evaluation["gpu_host"], target)
+        self.assertEqual(evaluation["revision"], "a" * 40)
+
+    def test_source_revision_ignores_untracked_files_but_requires_committed_changes(self):
+        with TemporaryDirectory() as repo, patch("runs.runner.queue.ROOT", repo):
+            def git(*args):
+                return run_command(["git", "-c", "user.name=Runner Test",
+                                    "-c", "user.email=runner@example.test", *args],
+                                   cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+            git("init", "--initial-branch=research")
+            tracked = Path(repo, "config")
+            tracked.write_text("original")
+            git("add", "config")
+            git("commit", "-m", "Test config")
+            (Path(repo) / "notes").write_text("untracked")
+            self.assertEqual(source_revision("research"), git("rev-parse", "HEAD"))
+            with self.assertRaisesRegex(ValueError, "must be checked out"):
+                source_revision("another")
+            tracked.write_text("updated")
+            with self.assertRaises(Conflict):
+                source_revision("research")
+            git("add", "config")
+            with self.assertRaises(Conflict):
+                source_revision("research")
 
     def test_default_dataset(self):
         complete(self.queue.generated / "bl" / key("bm25"))
@@ -900,7 +956,7 @@ class RunnerTest(unittest.TestCase):
     def test_inference_failure_keeps_published_index_and_allows_resume(self):
         self.submit()
         job = self.queue.claim("gpu")
-        self.queue.update(job, revision="test")
+        self.queue.update(job, revision="test", source_branch="autoresearch")
         remote = Remote("1.2.3.4", {"SSH_USER": "oleg", "SSH_KEY": "key"})
         token = job["token"]
         launched = []
@@ -908,7 +964,7 @@ class RunnerTest(unittest.TestCase):
 
         def command(script, unit, *args, **kwargs):
             if script == LAUNCH:
-                launched.append((unit, args[-2]))
+                launched.append((unit, args[-3], args[-1]))
                 if unit == token:
                     state = self.client.get("/api/state?dataset=bl_tiny", headers=self.key).json
                     snapshots.append(state["configs"]["bm25"]["flags"])
@@ -932,7 +988,8 @@ class RunnerTest(unittest.TestCase):
               patch("runs.runner.transport.run_process", side_effect=rsync) as copy,
               patch("runs.runner.worker.Remote", return_value=remote), self.assertLogs()):
             Workers(self.queue, lambda: (set(), {})).loop("gpu")
-        self.assertEqual(launched, [(token + "-index", "index"), (token, "continue")])
+        self.assertEqual(launched, [(token + "-index", "index", "autoresearch"),
+                                   (token, "continue", "autoresearch")])
         self.assertEqual(snapshots, [[True, False, False]])
         copy.assert_called_once()
         job = self.queue.history()[0]

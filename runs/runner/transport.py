@@ -233,9 +233,11 @@ class Remote:
                 if phase == "infer":
                     self.upload_index(queue, job)
                 queue.check_running(job)
+                branch = (job["source_branch"],) if job["source_branch"] else ()
                 self.command(LAUNCH, unit, job["revision"], job["engine"], job["config"],
                              job["dataset"], job["confirmed"], job["base"] or "-",
                              inputs or "-", job["manifest"] if inputs else "-", phase, job["token"],
+                             *branch,
                              data=(HERE / "remote.sh").read_bytes())
                 offset.write_text("0")
                 continue

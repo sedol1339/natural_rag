@@ -11,21 +11,25 @@ from dotenv import dotenv_values
 
 from natural_rag.judge_presets import DEFAULT_JUDGE
 
-from .queue import HERE, ROOT, JobInactive, now
+from .queue import HERE, ROOT, JobInactive, check_tracked_checkout, now
 from .results import checked_path, flags
 from .transport import Offline, Remote, clear_previous, run_process
 
 
 def run(queue, remote, job):
     if not job["revision"]:
-        branch = sp.check_output(["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
-        if branch != "oleg":
-            raise RuntimeError("The VPS checkout must be on the oleg branch")
-        sha = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        branch, sha = job["source_branch"], job["source_revision"]
+        if branch is None:
+            branch = "oleg"
+            if sp.check_output(["git", "branch", "--show-current"], cwd=ROOT, text=True).strip() != branch:
+                raise RuntimeError("The VPS checkout must be on the oleg branch")
+            sha = sp.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        else:
+            check_tracked_checkout()
         with queue.log(job).open("ab") as log:
             log.write(f"=== deploy ===\n{sha}\n".encode())
             log.flush()
-            cmd = ["git", "push", "origin", f"{sha}:refs/heads/oleg"]
+            cmd = ["git", "push", "origin", f"{sha}:refs/heads/{branch}"]
             if code := run_process(queue, job, cmd, cwd=ROOT, timeout=120, stdout=log,
                                    env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}):
                 raise RuntimeError(f"git push exited with code {code}")
