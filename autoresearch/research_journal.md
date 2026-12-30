@@ -75,3 +75,18 @@ Job 362 scored all five smoke questions at 1.00, with TTFT p50 of 0.326 s and an
 The next short-context comparison tests `dense 128 thinking top20` and `dense thinking top5` (commit `c019ef5d`). Each has a nominal passage budget of 2,560 tokens. Actual Qwen prompt lengths will also reflect titles, framing, short chunks, and tokenizer differences. Both reuse existing full-BL indexes.
 
 For the high-quality end, historical `agentB dense+30 thinking bm25` and `agentB dense+ thinking plus2 bm25` scored 0.8531 and 0.8343. Their median TTFT was 4.029 and 2.338 s. Median rerank time was 1.131 and 0.010 s, with `plus2` replaying 984 of 992 reranker requests. Median time in preliminary LLM calls was 2.664 and 2.092 s. The first 20 original `top30` passages retain at least one annotated document for all 123 rubric questions with annotated documents. Average annotated-document recall moves from 0.610 to 0.541. Questions with more sequential LLM rounds in `top30` account for 1.47 of the aggregate 1.88 quality points of improvement. The trace comparison is observational. Commit `13ff3875` prepares a fresh top-30 control and a top-20 arm with the same 100 rerank candidates and the same agent policy. A matched run will test whether a smaller initial context saves prefill time or leads the agent to compensate with extra search rounds.
+
+## 2026-12-31 — Matched 512-token pair completed
+
+Jobs 364 and 365 completed all 138 answers and 124 Haiku 5.5 verdicts on the same A100. Response replay was disabled in both arms. Question order and retrieved contexts matched across both arms (contexts checked for all 124 rubric questions).
+
+| Job | Qwen 4 35B configuration | Mean quality | TTFT p50 / p90, s | Answer readiness p50 / p90, s |
+| --- | --- | ---: | ---: | ---: |
+| 364 | `dense control` | 0.59910 | 0.335 / 0.368 | 1.474 / 2.018 |
+| 365 | `dense thinking repeat` | 0.67203 | 0.334 / 0.366 | 2.692 / 4.144 |
+
+Thinking gained 7.29 quality points, with 20 improvements, 95 ties, and 9 declines. The paired question bootstrap 95% interval was +1.72 to +13.22 points. The median paired TTFT shift was −0.44 ms, and the median paired time to the complete answer increased by 1.133 s. TTFT measures the first generated token, including reasoning tokens. Baseline pre-generation time was 20.0 ms at the median, compared with 13.2 ms in job 360 with warmed embedding keys.
+
+Job 366 failed at deployment because changes to the tracked checkout were in progress. Job 367 retried after the checkout was committed. It completed all five `bl_tiny` answers and verdicts at quality 1.00, TTFT p50/p90 0.143/0.519 s and answer readiness p50/p90 1.938/2.818 s. The usage window reset before the full 128-token and top-k runs were submitted.
+
+Commit `b7c3fb77` prepares a same-prompt `longcontext post thinking repeat` and `longcontext post thinking dense 128`. The hybrid adds four retrieved fragments before the question while preserving the static corpus prefix. The A100 startup log confirms Qwen 4 at 0.85 GPU memory fraction with 1,413,484 tokens of KV capacity and a 1,048,576-token configured context limit. Both arms use that setting. The two full runs share the existing `plain` and `llms` indexes. The smokes first need a `bl_tiny` `llms` index under `Qwen 4 35B local guide`. The 38 shared and 51 runner tests passed. Longcontext jobs have not started.
