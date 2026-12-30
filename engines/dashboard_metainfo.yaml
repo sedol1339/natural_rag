@@ -32,8 +32,10 @@ config_groups:
     - bm25 rerank
     - dense 1024
     - dense 128
+    - dense 128 thinking
     - dense 256
     - dense
+    - dense control
     - dense thinking
     - dense rerank
     - dense bm25 rerank
