@@ -67,6 +67,17 @@ input indexes, and `roc_documents` stores the number of summaries.
 resulting index is self-contained for inference. See the
 [shared index instructions](README.md) for launch commands.
 
+The [`bm25 128` config](configs/bm25%20128.sh) builds a CPU BM25 index
+with the same 128-token windows and 64-token overlap as `dense 128`.
+[`dense 128 thinking bm25 15+5`](configs/dense%20128%20thinking%20bm25%2015%2B5.sh)
+mounts both indexes and keeps the first 15 dense hits, then appends up to
+five BM25 hits that are new by chunk row. Further ranked dense hits fill
+any remaining slots. The configured `--bm25-supplement` reserves up to five
+slots when the request overrides `top_k` and always reserves at least one
+slot for the dense prefix. Lexical additions have a `bm25_score` in
+`extra.context`. The usual passage formatter preserves the selected order
+in the answer prompt.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal

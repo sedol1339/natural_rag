@@ -7,7 +7,10 @@ RRF_K = 60
 RERANK_CANDIDATES = 30
 
 
-def retrieve(retriever, index, question, top_k, *, bm25=None, rerank=None, rerank_candidates=RERANK_CANDIDATES):
+def retrieve(retriever, index, question, top_k, *, bm25=None, rerank=None,
+             rerank_candidates=RERANK_CANDIDATES, bm25_supplement=0):
+    if bm25_supplement:
+        return supplemented_search(bm25, retriever, index, question, top_k, bm25_supplement)
     depth = max(rerank_candidates, top_k) if rerank else top_k
     if bm25 is not None:
         matches = hybrid_search(bm25, retriever, index, question, depth)
@@ -33,3 +36,24 @@ def hybrid_search(db, retriever, index, question, top_k):
         candidates[chunk_index]["bm25_score"] = score
         candidates[chunk_index]["score"] += 1 / (RRF_K + rank)
     return sorted(candidates.values(), key=lambda match: match["score"], reverse=True)[:top_k]
+
+def supplemented_search(db, retriever, index, question, top_k, bm25_limit):
+    bm25_limit = min(bm25_limit, top_k - 1)
+    if not bm25_limit:
+        return retriever.search(index, question, top_k)
+
+    dense = retriever.search(index, question, top_k, include_chunk_index=True)
+    prefix = top_k - bm25_limit
+    ranked = [(match.pop("chunk_index"), match) for match in dense]
+    selected = dict(ranked[:prefix])
+    # The first top_k lexical hits contain at least bm25_limit new rows if
+    # that many hits exist beyond the dense prefix.
+    for chunk_index, _, _, _, score in search_passages(db, question, top_k):
+        if chunk_index not in selected:
+            selected[chunk_index] = {**index.chunks[chunk_index], "score": score, "bm25_score": score}
+            bm25_limit -= 1
+            if not bm25_limit:
+                break
+    for chunk_index, match in ranked[prefix:]:
+        selected.setdefault(chunk_index, match)
+    return list(selected.values())[:top_k]

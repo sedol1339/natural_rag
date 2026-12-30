@@ -32,6 +32,13 @@ class DenseServer(EngineServer):
             settings.bm25_dir or getattr(settings, "build_bm25", False) or settings.rerank_model
         ):
             raise ValueError("Neighbor expansion requires dense retrieval without BM25 or reranking")
+        self.bm25_dir = getattr(settings, "bm25_dir", None)
+        self.build_bm25 = getattr(settings, "build_bm25", False)
+        self.bm25_supplement = getattr(settings, "bm25_supplement", 0)
+        if self.bm25_supplement and (
+            self.bm25_supplement < 0 or not (self.bm25_dir or self.build_bm25) or settings.rerank_model
+        ):
+            raise ValueError("BM25 supplement requires a positive limit and BM25 retrieval without reranking")
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
         self.staging_path = index_dir / "index.tmp"
@@ -39,7 +46,6 @@ class DenseServer(EngineServer):
         self.default_top_k = getattr(settings, "top_k", 10)
         self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
         self.bm25 = None
-        self.build_bm25 = getattr(settings, "build_bm25", False)
         self.no_description = settings.no_description
         self.guide = None
         self.plain_dir = getattr(settings, "plain_dir", None)
@@ -54,8 +60,8 @@ class DenseServer(EngineServer):
                 self.index = self.retriever.load(self.index_path, manifest)
                 if settings.guide_dir:
                     self.guide = load_guide(settings.guide_dir, manifest)
-                if settings.bm25_dir:
-                    self.bm25 = open_bm25(settings.bm25_dir, manifest)
+                if self.bm25_dir:
+                    self.bm25 = open_bm25(self.bm25_dir, manifest)
                 elif self.build_bm25:
                     self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
             self.models = Models(resources, settings)
@@ -70,6 +76,8 @@ class DenseServer(EngineServer):
         return retrieval_health("dense", manifest)
 
     def build(self, request):
+        if self.bm25_supplement and self.bm25_dir:
+            raise APIError(409, "Build the dense index separately before using a mounted BM25 supplement")
         documents, agent_description = index_inputs(request)
         started = perf_counter()
         manifest = create_manifest(ENGINE_VERSION, {}, documents)
@@ -116,7 +124,7 @@ class DenseServer(EngineServer):
             matches = retrieve(
                 self.retriever, self.index, question, top_k, bm25=self.bm25,
                 rerank=self.models.rerank if self.models.settings.rerank_model else None,
-                rerank_candidates=self.rerank_candidates,
+                rerank_candidates=self.rerank_candidates, bm25_supplement=self.bm25_supplement,
             )
             answer = self.models.answer(
                 question, matches, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
@@ -139,6 +147,8 @@ def main(argv):
     bm25 = parser.add_mutually_exclusive_group()
     bm25.add_argument("--bm25-dir", type=Path)
     bm25.add_argument("--build-bm25", action="store_true", help="Build BM25 over the dense chunks in the same index")
+    parser.add_argument("--bm25-supplement", type=int, default=0, metavar="N",
+                        help="Reserve up to N answer passages for unique BM25 hits after the dense prefix")
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
