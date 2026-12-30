@@ -198,7 +198,7 @@ load_model_preset() {
 serve_llm() {
   local model=$1 mode=${2:-} preset
   case $model in
-    Qwen3.6-35B-A3B|Qwen3.5-2B) preset=$model-BF16 ;;
+    Qwen3.6-35B-A3B|Qwen3.5-2B|Qwen3.5-4B) preset=$model-BF16 ;;
     Qwen3-30B-A3B-Instruct-2507) serve_models vllm "$model-BF16"; return ;;
     Qwen4-35B-A3B)
       preset=$model-FP8

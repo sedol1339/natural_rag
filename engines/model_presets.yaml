@@ -11,6 +11,10 @@ Qwen 3.5 2B:
   INDEXING_LLM: Qwen3.5-2B
   INFERENCE_LLM: Qwen3.5-2B
 
+Qwen 3.5 4B:
+  INDEXING_LLM: Qwen3.5-4B
+  INFERENCE_LLM: Qwen3.5-4B
+
 Qwen 3 30B 2507 Instruct BF16:
   INDEXING_LLM: Qwen3-30B-A3B-Instruct-2507
   INFERENCE_LLM: Qwen3-30B-A3B-Instruct-2507
@@ -38,6 +42,28 @@ Qwen 4 35B:
 "(test) Qwen 3.5 2B -> Qwen 4":
   INDEXING_LLM: Qwen3.5-2B
   INFERENCE_LLM: Qwen4-35B-A3B
+
+"(test) Qwen 3.6 -> Qwen 3.5 4B":
+  INFERENCE_LLM: Qwen3.5-4B
+
+"(test) Qwen 3.5 4B -> Qwen 3.6":
+  INDEXING_LLM: Qwen3.5-4B
+
+"(test) Qwen 4 -> Qwen 3.5 4B":
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen3.5-4B
+
+"(test) Qwen 3.5 4B -> Qwen 4":
+  INDEXING_LLM: Qwen3.5-4B
+  INFERENCE_LLM: Qwen4-35B-A3B
+
+"(test) Qwen 3.5 2B -> Qwen 3.5 4B":
+  INDEXING_LLM: Qwen3.5-2B
+  INFERENCE_LLM: Qwen3.5-4B
+
+"(test) Qwen 3.5 4B -> Qwen 3.5 2B":
+  INDEXING_LLM: Qwen3.5-4B
+  INFERENCE_LLM: Qwen3.5-2B
 
 Astra 6.3:
   INFERENCE_LLM: openai/gpt-6.3-astra
