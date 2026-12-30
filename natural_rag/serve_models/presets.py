@@ -9,11 +9,11 @@ import re
 from .models import Spec
 
 
-def qwen_args(*, thinking=False, tools=False):
+def qwen_args(*, thinking=False, tools=False, context_size="32768"):
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
-        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or context_size,
         "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
         "--enable-prefix-caching", "--enable-prompt-tokens-details",
         "--default-chat-template-kwargs",
@@ -28,6 +28,10 @@ def qwen_args(*, thinking=False, tools=False):
     if thinking or tools:
         args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder"])
     return args
+
+
+def qwen35_args(*, thinking=False, tools=False):
+    return qwen_args(thinking=thinking, tools=tools, context_size="65536")
 
 
 def qwen4_args(*, thinking=False, tools=False):
@@ -118,26 +122,26 @@ PRESETS = {
         args=lambda: qwen_args(tools=True),
     ),
     ("vllm", "Qwen3.5-2B-BF16"): Preset(
-        model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000, args=qwen_args,
+        model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000, args=qwen35_args,
     ),
     ("vllm", "Qwen3.5-2B-BF16-thinking"): Preset(
         model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000,
-        args=lambda: qwen_args(thinking=True),
+        args=lambda: qwen35_args(thinking=True),
     ),
     ("vllm", "Qwen3.5-2B-BF16-tools"): Preset(
         model="Qwen3.5-2B", path="Qwen3.5-2B", role="LLM", port=8000,
-        args=lambda: qwen_args(tools=True),
+        args=lambda: qwen35_args(tools=True),
     ),
     ("vllm", "Qwen3.5-4B-BF16"): Preset(
-        model="Qwen3.5-4B", path="Qwen3.5-4B", role="LLM", port=8000, args=qwen_args,
+        model="Qwen3.5-4B", path="Qwen3.5-4B", role="LLM", port=8000, args=qwen35_args,
     ),
     ("vllm", "Qwen3.5-4B-BF16-thinking"): Preset(
         model="Qwen3.5-4B", path="Qwen3.5-4B", role="LLM", port=8000,
-        args=lambda: qwen_args(thinking=True),
+        args=lambda: qwen35_args(thinking=True),
     ),
     ("vllm", "Qwen3.5-4B-BF16-tools"): Preset(
         model="Qwen3.5-4B", path="Qwen3.5-4B", role="LLM", port=8000,
-        args=lambda: qwen_args(tools=True),
+        args=lambda: qwen35_args(tools=True),
     ),
     ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",

@@ -39,6 +39,18 @@ class PresetTest(unittest.TestCase):
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
         self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
+    def test_qwen_context_lengths(self):
+        for model in ("Qwen3.5-2B", "Qwen3.5-4B"):
+            (self.root / model).mkdir()
+        for name, length in ((QWEN, "32768"), ("Qwen3.5-2B-BF16", "65536"), ("Qwen3.5-4B-BF16", "65536")):
+            for suffix in ("", "-thinking", "-tools"):
+                with self.subTest(preset=name + suffix):
+                    args = resolve_model("vllm", name + suffix, 8100)["args"]
+                    self.assertEqual(args[args.index("--max-model-len") + 1], length)
+                    with patch.dict(os.environ, LLM_CONTEXT_SIZE="40960"):
+                        args = resolve_model("vllm", name + suffix, 8100)["args"]
+                        self.assertEqual(args[args.index("--max-model-len") + 1], "40960")
+
     def test_qwen4_fp8(self):
         name = "Qwen4-35B-A3B-FP8"
         (self.root / name).mkdir()
