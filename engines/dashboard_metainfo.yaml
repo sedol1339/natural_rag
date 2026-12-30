@@ -33,11 +33,13 @@ config_groups:
     - dense 1024
     - dense 128
     - dense 128 thinking
+    - dense 128 thinking top20
     - dense 256
     - dense
     - dense control
     - dense thinking
     - dense thinking repeat
+    - dense thinking top5
     - dense rerank
     - dense bm25 rerank
     - dense bm25 rerank llms
