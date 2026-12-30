@@ -27,3 +27,19 @@ First hypotheses and planned runs:
 2. Compare Qwen3 30B Instruct BF16 with Qwen 4 using that same dense pipeline. Both local weights are available on the target A100. Holding retrieval fixed isolates the effect of replacing the answer model on quality and latency.
 
 Both candidates first use `bl_tiny`, then run on `bl` if the smoke tests validate model startup, reuse of the dense index, uncached inference timing and Haiku evaluation. No new graph indexes are needed. Plan for up to 0.3 GPU-hours for the two smokes and roughly 0.3–1 GPU-hour for the first two full runs, depending on model startup and reasoning length. The main risks are concurrent model memory reservations and long reasoning responses.
+
+## 2026-12-30 — Smoke results and first full runs
+
+Both smokes completed on `153.51.163.49` at revision `607d28e2` using `bl_tiny/Qwen 4 35B/dense` as their index owner. Each produced five answers with valid TTFT and zero final-call response cache hits. Haiku 5.5 completed all five verdicts for each run.
+
+| Runner job | Model and configuration | Mean quality | Median TTFT, s | Median answer readiness, s |
+| --- | --- | ---: | ---: | ---: |
+| Historical | Qwen 4 35B `dense` | 1.00 | 0.325 | 1.159 |
+| 358 | Qwen 4 35B `dense thinking` | 1.00 | 0.319 | 2.160 |
+| 359 | Qwen3 30B Instruct BF16 `dense` | 0.80 | 0.338 | 1.194 |
+
+Job 358 generated 20–129 reasoning tokens per answer. First-query TTFT was 1.167 s for job 358 and 1.181 s for job 359. These five questions validate the pipeline and show the difference between first-token and full-answer latency. The historical full `bl` Qwen 4 `dense` baseline ran on `153.51.191.81`, so a same-host control is needed to interpret small latency differences.
+
+Submitted full `bl` runs 360 (Qwen 4 `dense thinking`) and 361 (Qwen3 30B Instruct BF16 `dense`). Both target `153.51.163.49` and reuse `bl/Qwen 3.6 35B/dense`. The runner tracks their logs in `runs/runner/state/360.log` and `runs/runner/state/361.log`.
+
+For follow-up, the 128-token dense index is the next short-context test for thinking. Over the 123 rubric questions with annotated documents, `dense 128` retrieved at least one annotated document for 118 questions, compared with 116 for `dense`. Average annotated-document recall was 0.291 and 0.325 respectively. These counts measure document coverage. To diagnose errors, inspect whether the retrieved spans contain the facts required by the rubric.
