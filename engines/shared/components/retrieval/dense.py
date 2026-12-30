@@ -33,16 +33,29 @@ class DenseIndex:
     chunks: list[dict]
     vectors: np.ndarray
 
-    def search(self, query_vector, top_k, *, include_chunk_index=False):
+    def search(self, query_vector, top_k, *, include_chunk_index=False, expand_neighbors=False):
         if query_vector.shape != self.vectors.shape[1:]:
             raise ValueError("query embedding dimension does not match the index")
         scores = self.vectors @ query_vector
-        indices = np.argsort(-scores, kind="stable")[:top_k]
+        ranked = np.argsort(-scores, kind="stable")[:top_k]
+        indices = self.with_neighbors(ranked) if expand_neighbors else ranked
         matches = [{**self.chunks[row], "score": float(scores[row])} for row in indices]
         if include_chunk_index:
             for row, match in zip(indices, matches):
                 match["chunk_index"] = int(row)
         return matches
+
+    def with_neighbors(self, ranked):
+        # Chunk rows follow corpus order and each document's window order.
+        selected = dict.fromkeys(ranked[:10])
+        for row in ranked[:5]:
+            doc_id = self.chunks[row]["doc_id"]
+            for neighbor in (row - 1, row + 1):
+                if 0 <= neighbor < len(self.chunks) and self.chunks[neighbor]["doc_id"] == doc_id:
+                    selected.setdefault(neighbor)
+        # Dict insertion order keeps ranked hits first and deduplicates by row.
+        selected.update(dict.fromkeys(ranked))
+        return list(selected)[:len(ranked)]
 
     def save(self, path, *, build_bm25=False):
         write_staging_json(path / "chunks.json", self.chunks, mode="xb")
@@ -64,6 +77,7 @@ class DenseIndex:
 
 class DenseRetriever:
     def __init__(self, resources: ExitStack, settings):
+        self.expand_neighbors = getattr(settings, "expand_neighbors", False)
         self.build_settings = {
             "embed_base_url": settings.embed_base_url,
             "embed_model": settings.embed_model,
@@ -110,4 +124,5 @@ class DenseRetriever:
 
     def search(self, index, question, top_k, *, include_chunk_index=False):
         vector = self.embed([self.build_settings["embed_query_prefix"] + question])[0]
-        return index.search(vector, top_k, include_chunk_index=include_chunk_index)
+        return index.search(vector, top_k, include_chunk_index=include_chunk_index,
+                            expand_neighbors=self.expand_neighbors)

@@ -56,6 +56,52 @@ class ModelHandler(BaseHTTPRequestHandler):
 
 
 class DenseAPITest(unittest.TestCase):
+    def test_optional_neighbor_expansion_preserves_dense_prompt_format(self):
+        import numpy as np
+
+        from components.dense import DenseServer
+        from components.retrieval.dense import DenseIndex
+
+        rank = [0, 5, 7, 9, 24, 4, 12, 13, 14, 15, 2, 3, 11, 16, 17, 18, 19, 20, 21, 22,
+                1, 6, 8, 10, 23]
+        expanded = rank[:10] + [1, 6, 8, 10, 23, 2, 3, 11, 16, 17]
+        chunks = [
+            {"doc_id": doc_id, "title": doc_id, "text": str(row)}
+            for row, doc_id in enumerate(["first"] * 6 + ["middle"] * 6 + ["last"] * 13)
+        ]
+        scores = np.linspace(1, 0, len(rank), endpoint=False, dtype=np.float32)
+        vectors = np.empty((len(rank), 2), dtype=np.float32)
+        vectors[rank, 0] = scores
+        vectors[rank, 1] = np.sqrt(1 - scores ** 2)
+        index = DenseIndex({"index_id": "test"}, chunks, vectors)
+        models = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        models.requests = []
+
+        with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            settings = SimpleNamespace(
+                bm25_dir=None, guide_dir=None, no_description=False, rerank_model=None, top_k=20,
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", chunk_size=128, chunk_overlap=64,
+            )
+            for enabled, expected in ((False, rank[:20]), (True, expanded)):
+                with self.subTest(expand_neighbors=enabled):
+                    if enabled:
+                        settings.expand_neighbors = True
+                    models.requests.clear()
+                    server = DenseServer(("127.0.0.1", 0), Path(temp_dir), settings)
+                    server.index = index
+                    with serve(server) as url:
+                        result = EngineClient(url).answer("test", "obsidian", {})
+                    self.assertEqual(result["extra"]["context"], [
+                        {**chunks[row], "score": float(vectors[row, 0])} for row in expected
+                    ])
+                    embeddings, completion = models.requests
+                    self.assertEqual(embeddings[1]["input"], ["obsidian"])
+                    prompt = json.loads(completion[1]["messages"][1]["content"])
+                    self.assertEqual(prompt, {"question": "obsidian", "passages": [chunks[row] for row in expected]})
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):

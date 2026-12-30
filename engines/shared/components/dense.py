@@ -28,6 +28,10 @@ LOG = logging.getLogger(__name__)
 
 class DenseServer(EngineServer):
     def __init__(self, address, index_dir, settings):
+        if getattr(settings, "expand_neighbors", False) and (
+            settings.bm25_dir or getattr(settings, "build_bm25", False) or settings.rerank_model
+        ):
+            raise ValueError("Neighbor expansion requires dense retrieval without BM25 or reranking")
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
         self.staging_path = index_dir / "index.tmp"
@@ -130,6 +134,8 @@ def main(argv):
     add_dense_arguments(parser)
     add_answer_arguments(parser)
     add_rerank_candidates(parser)
+    parser.add_argument("--expand-neighbors", action="store_true",
+                        help="Keep the first ten hits and fill from adjacent chunks of the first five hits")
     bm25 = parser.add_mutually_exclusive_group()
     bm25.add_argument("--bm25-dir", type=Path)
     bm25.add_argument("--build-bm25", action="store_true", help="Build BM25 over the dense chunks in the same index")

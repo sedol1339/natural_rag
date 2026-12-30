@@ -34,6 +34,7 @@ config_groups:
     - dense 128
     - dense 128 thinking
     - dense 128 thinking top20
+    - dense 128 thinking neighbors
     - dense 256
     - dense
     - dense control
