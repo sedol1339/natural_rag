@@ -59,3 +59,13 @@ Against historical Qwen 4 `dense`, `dense thinking` gained 6.31 quality points. 
 Qwen3 30B Instruct lost 5.14 quality points relative to historical Qwen 4 `dense` and had higher observed median TTFT. Its rubric scores improved on 10 questions, tied on 88, and declined on 26. The Qwen3 run falls outside the observed frontier.
 
 The two `bl_tiny` smokes and the two full `bl` runs all finished. The same-host Qwen 4 non-thinking control and the 128-token thinking variant remained proposals at closeout.
+
+## 2026-12-30 — Same-host control and shorter passages
+
+Resumed with two questions. Does 512-token dense thinking retain its quality gain against a same-host non-thinking control, and how much quality can thinking recover with 128-token passages? Commits `29cc33f1` and `809262eb` add fresh result paths for `dense control`, `dense 128 thinking`, and `dense thinking repeat`. The full 512-token pair uses `bl/Qwen 3.6 35B/dense`, the same index as job 360. The full 128-token candidate uses the ready `bl/Qwen 3.6 35B/dense 128` index. The runner tests passed (51 tests).
+
+SSH initially timed out both directly and through the configured jump host. The operator started `153.51.191.81`, after which SSH and the A100 checks passed. Job 360 recorded no final-generation cache hits but did not log query embeddings. The new pair uses the same proxy configuration with the response cache disabled for both arms, including query embeddings. The comparison will report TTFT and time to the complete answer at p50 and p90.
+
+Runner jobs 362 and 363 started the `bl_tiny` checks. Job 363 builds the prerequisite dense 128 index because no compatible smoke index was present on the VPS or GPU host. Both jobs target `153.51.163.49` on `autoresearch`.
+
+A read-only inspection of the GPU host's pre-existing proxy cache found entries predating job 360 for all 138 reconstructed query-embedding keys. This supports a warmed embedding-cache interpretation for job 360. The new comparison keeps response replay disabled in both arms. The existing cache database stays available for restoration after the series.
