@@ -189,3 +189,13 @@ Commit `714de01a` adds ranked passage fill at the same 6,500-token serialized `c
 Commit `f3120114` prepares a 12,000-token complete-document arm on the existing dense and plain indexes. The operator requested a pause after jobs 416 and 417. Both completed and the queue drained. The 12,000-token arm was left unstarted.
 
 At pause, both A100s were idle and both experiment locks were free. The two temporary primary proxy overrides were removed and the model proxy was restarted. Its live response-cache path returned to `/mnt/rag-data/experiments/model-cache.sqlite3`. The secondary kept its original cache setting. The runner was left running with an empty queue.
+
+## 2026-12-31 UTC — Context beyond the 6,500-token cap
+
+The operator resumed the series and powered the machines back on. The first SSH check through the configured jump host timed out during boot. The primary recovered, the idle runner refreshed the catalog, and the primary proxy was set to disable response replay for controlled inference. The secondary did not receive any runs on resumption.
+
+Job 418 tested complete-document expansion under the 12,000-token serialized `cl100k_base` cap. All five queries passed evaluation, retained the exact original top-20, used verified source text, and stayed under the cap without response replay. The expansion included five more whole documents than the 6,500-token variant on the same tiny questions. TTFT p50/p90 was 0.709/0.977 s, readiness 2.580/2.693 s, and Qwen prompt length 6,667/11,762 tokens. Full BL job 419 is pinned to the same primary A100 and commit `585c2cd4`.
+
+Commit `f6f219f9` adds a 6,500-token arm that completes CommonMark heading sections touching ranked hits before attempting full documents. A section extends to the next heading of the same or higher level. Both stages preserve source offsets and the original evidence. Offline replay across 138 BL questions exactly reproduced the old whole-document prompts. The new arm changed 115 prompts, covered 452 annotated ranges versus 441 (48 gained, 37 lost), and covered at least one range on 115 of 123 comparable questions versus 112. Its serialized prompt median was 6,307 tokens and offline context assembly cost was 59/142 ms p50/p90. Coverage is an offline proxy. The 50 shared and 7 Dense integration tests passed.
+
+An offline control changed only the order of whole-document expansion at 6,500 tokens, using reciprocal-rank contribution from up to two non-overlapping hits per document. It changed attempt order on 66 questions but changed rendered context on just 10. It covered 445 ranges versus 441, with unchanged question-level coverage. This arm was not queued.
