@@ -281,7 +281,10 @@ Run `node runs/runner/test_dashboard.mjs` to test the dashboard. The test uses
 An operator can enable warm reuse on a runner host by creating the empty file
 `~/.config/natural-rag/warm-qwen4-dense`. It applies to inference from ready
 indexes for the Qwen 4 35B preset and shared Dense configs marked
-`WARM_QWEN4_DENSE=1`. The two initial configs use local Qwen4 and GTE.
+`WARM_QWEN4_DENSE=1`. The marked configs use local Qwen4 and GTE.
+On a fresh run, the shared index checkpoint can preserve the model service
+for the continuation with the same job and commit. Resuming at inference
+uses the same warm preflight.
 
 The proxy can retain the two backend processes for up to ten minutes after
 successful inference. Reuse requires a different job and archive path, the same

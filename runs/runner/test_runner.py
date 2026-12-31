@@ -1,9 +1,12 @@
 """Run with .venv/bin/python -m unittest runs.runner.test_runner."""
 from concurrent.futures import ThreadPoolExecutor
 import gzip
+import os
+import shlex
 from pathlib import Path
 from subprocess import run as run_command
 from tempfile import TemporaryDirectory
+import sys
 from threading import Thread
 import unittest
 from unittest.mock import patch
@@ -1128,6 +1131,125 @@ class RunnerTest(unittest.TestCase):
             cmd.assert_called_once()
         self.assertEqual(job["stage"], "infer")
         self.assertEqual(self.queue.log(job).read_text(), "success")
+
+
+
+class WarmSharedLaunchTest(unittest.TestCase):
+    def test_fresh_shared_api_run_enters_warm_preflight_after_index_checkpoint(self):
+        source = Path(__file__).resolve().parents[2]
+        home = Path(self.enterContext(TemporaryDirectory()))
+        project = home / "workdir/natural_rag"
+        project.mkdir(parents=True)
+        for folder in ("engines", "datasets", "natural_rag"):
+            (project / folder).symlink_to(source / folder)
+        (project / "runs/runner").mkdir(parents=True)
+        for script in ("common.sh", "sandbox.sh", "set_paths.sh"):
+            (project / "runs" / script).symlink_to(source / "runs" / script)
+        (project / "runs/actual.sh").symlink_to(source / "runs/all_experiments.sh")
+        (project / "runs/runner/build.sh").write_text("exit 0\n")
+        (project / "runs/all_experiments.sh").write_text(
+            'set -eu\nif [[ ${RUNNER_INDEX_ONLY:-0} == 1 ]]; then exec bash runs/actual.sh "$@"; fi\n'
+            'printf "%s\\n" "${RUNNER_WARM_REVISION:-cold}" "${RUNNER_WARM_TOKEN:--}" "$RUNNER_INPUTS" > "$HOME/preflight"\n'
+            'out="generated/$3/$2/$1"\nmkdir -p "$out/answers" && touch "$out/answers/.done"\n'
+        )
+        (project / ".venv/bin").mkdir(parents=True)
+        (project / ".venv/bin/activate").write_text(
+            f'export PATH={shlex.quote(str(Path(sys.executable).parent))}:"$PATH"\n'
+        )
+        bin_dir = home / ".local/bin"
+        bin_dir.mkdir(parents=True)
+        for name, script in {
+            "git": 'case "$*" in "branch --show-current") echo oleg;; "rev-parse HEAD") echo revision;; esac',
+            "uv": "exit 0",
+            "systemctl": 'printf "%s\\n" "$*" >> "$HOME/restarts"',
+        }.items():
+            command = bin_dir / name
+            command.write_text(f"#!/bin/bash\n{script}\n")
+            command.chmod(0o755)
+        marker = home / ".config/natural-rag/warm-qwen4-dense"
+        marker.parent.mkdir(parents=True)
+        marker.touch()
+        generated = project / "generated"
+        for owner in ("Qwen 4 35B/dense 128", "Qwen 3.6 35B/plain"):
+            complete(generated / "bl_tiny" / owner)
+        queue = Queue(home / "queue", generated)
+        workers = Workers(queue, lambda: (set(), {}))
+        client = create_app(queue, workers, "secret").test_client()
+        name = "dense 128 thinking top20 merged docs warm smoke c"
+        result = client.post("/api/jobs", headers={"Authorization": "Bearer secret"},
+                             json=dict(dataset="bl_tiny", preset="Qwen 4 35B", config=name))
+        self.assertEqual(result.status_code, 201, result.json)
+        job = queue.claim("gpu")
+        self.assertEqual(job["start_at"], "index")
+        self.assertEqual(job["base"], "Qwen 4 35B/dense 128,Qwen 3.6 35B/plain")
+        queue.update(job, revision="revision")
+        remote = Remote("unused", {"SSH_USER": "test", "SSH_KEY": "unused"})
+        phases = []
+
+        def command(operation, unit, *args, data=b""):
+            state = home / "units" / unit
+            if operation == POLL:
+                return (f"0 {state.joinpath('stage').read_text().strip()} 1\n".encode()
+                        if state.exists() else b"missing\n")
+            self.assertEqual(operation, LAUNCH)
+            phases.append(args[8])
+            state.mkdir(parents=True)
+            script = state / "run.sh"
+            script.write_bytes(data)
+            result = run_command(
+                ["bash", str(script), *map(str, args)],
+                env={**os.environ, "HOME": str(home), "PYTHONPATH": str(source)},
+                capture_output=True, timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, (state / "log").read_text())
+            return b""
+
+        with patch.object(remote, "command", side_effect=command), patch.object(remote, "upload_inputs"):
+            remote.follow(queue, job, index_only=True)
+            self.assertFalse((home / "preflight").exists())
+            queue.update(job, stage="infer")
+            remote.follow(queue, job)
+        self.assertEqual(phases, ["index", "continue"])
+        self.assertEqual((home / "preflight").read_text().splitlines(), ["revision", job["token"], job["base"]])
+        self.assertFalse((home / "restarts").exists())
+
+        queue.update(job, status="done")
+        name_b = "dense 128 thinking top20 merged docs warm smoke b"
+        queue.submit("bl_tiny", f"Qwen 4 35B/{name_b}")
+        fallback = queue.claim("gpu")
+        queue.update(fallback, revision="revision")
+        with patch.object(remote, "command", side_effect=command), patch.object(remote, "upload_inputs"):
+            remote.follow(queue, fallback, index_only=True)
+            marker.unlink()
+            queue.update(fallback, stage="infer")
+            remote.follow(queue, fallback)
+        self.assertEqual((home / "preflight").read_text().splitlines(), ["cold", "-", fallback["base"]])
+        self.assertEqual((home / "restarts").read_text().splitlines(),
+                         ["--user restart natural-rag-models@8100.service"])
+
+        queue.update(fallback, status="done")
+        marker.touch()
+        run_a = "Qwen 4 35B/dense 128 thinking top20 merged docs warm smoke a"
+        existing = generated / "bl_tiny" / run_a
+        existing.mkdir()
+        owners = "\n".join(fallback["base"].split(",")) + "\n"
+        (existing / "use_index.txt").write_text(owners)
+        queue.submit("bl_tiny", run_a, resume=True)
+        resume = queue.claim("gpu")
+        self.assertEqual(resume["start_at"], "infer")
+        queue.update(resume, revision="revision")
+
+        def upload_index(_queue, job):
+            incoming = generated / "bl_tiny/.runner-incoming" / job["token"]
+            incoming.mkdir(parents=True)
+            (incoming / "use_index.txt").write_text(owners)
+
+        with (patch.object(remote, "command", side_effect=command), patch.object(remote, "upload_inputs"),
+              patch.object(remote, "upload_index", side_effect=upload_index)):
+            remote.follow(queue, resume)
+        self.assertEqual(phases[-1], "infer")
+        self.assertEqual((home / "preflight").read_text().splitlines(), ["revision", resume["token"], resume["base"]])
+        self.assertEqual(len((home / "restarts").read_text().splitlines()), 1)
 
 
 class PresetQueueTest(unittest.TestCase):

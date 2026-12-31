@@ -6,7 +6,7 @@ import re
 import shlex
 import sys
 
-from natural_rag.index_sources import NAME, owners
+from natural_rag.index_sources import NAME, RUN_ID, owners
 from natural_rag.model_presets import compatible_index_presets, config_roles, models_for
 from .results import bases, input_ready
 
@@ -84,7 +84,19 @@ def resolve_config(root, configs, preset, name, *, pinned=None):
     return info
 
 
+
+def warm_dense_consumer(configs, name, inputs):
+    """Match the pinned owners of a nonwriting Qwen4 Dense config."""
+    info = configs[name]
+    pins = bases(inputs)
+    return (all(RUN_ID.fullmatch(owner) for owner in pins) and info["engine"] == "shared" and not info["index_only"] and not info["build_base"]
+            and info["roles"] == {"INFERENCE_LLM", "EMBEDDER"}
+            and info["base"] == ",".join(owner.partition("/")[2] for owner in pins))
+
 def main():
+    if sys.argv[1] == "--warm-dense":
+        name, inputs = sys.argv[2:]
+        sys.exit(0 if warm_dense_consumer(read_catalog(Path.cwd()), name, inputs) else 1)
     dataset, preset, name = sys.argv[1:]
     pinned = os.getenv("RUNNER_INPUTS")
     if pinned is not None:

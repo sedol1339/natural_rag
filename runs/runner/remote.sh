@@ -16,7 +16,11 @@ stage() {
     mv "$RUNNER_STATE/stage.tmp" "$RUNNER_STATE/stage"
 }
 
-if [[ $phase == continue ]]; then stage infer; else stage deploy; fi
+case $phase in
+    continue) stage infer ;;
+    index|infer) stage deploy ;;
+    *) echo "Invalid runner phase: $phase"; exit 1 ;;
+esac
 [[ -n $branch && $branch != -* ]] || { echo 'Invalid deployment branch'; exit 1; }
 ref=refs/heads/$branch
 git check-ref-format "$ref"
@@ -47,28 +51,54 @@ if [[ -f $HOME/.config/natural-rag/openrouter.env ]]; then
 fi
 # OpenRouter registration configures the route. Local HTTP requests connect directly.
 export OPENROUTER_PROXY=${OPENROUTER_PROXY:-http://127.0.0.1:17890}
-unset RUNNER_WARM_REVISION RUNNER_WARM_TOKEN LLM_PROXY_WARM_ACTIVE
-if [[ $phase == infer && $engine == shared && $inputs != - && ${config%/*} == "Qwen 4 35B" &&
+preset=${config%/*}
+name=${config#*/}
+python -c 'import sys; from natural_rag.index_sources import RUN_ID; sys.exit(0 if RUN_ID.fullmatch(sys.argv[1]) else "Invalid run ID")' "$config"
+[[ $engine =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || { echo "Invalid engine"; exit 1; }
+config_file=engines/$engine/configs/$name.sh
+[[ -f $config_file && -f datasets/$dataset/questions.yaml ]]
+root=generated/$dataset
+out=$root/$config
+
+unset RUNNER_START_AT RUNNER_INDEX_ONLY RUNNER_WARM_REVISION RUNNER_WARM_TOKEN LLM_PROXY_WARM_ACTIVE
+warm_eligible=0
+# A shared index checkpoint only records verified owners. It never starts models.
+if [[ $engine == shared && $base != - && $base == "$inputs" && $preset == "Qwen 4 35B" &&
       -f $HOME/.config/natural-rag/warm-qwen4-dense ]] &&
-      rg -qx 'WARM_QWEN4_DENSE=1' "engines/$engine/configs/${config#*/}.sh"; then
-    export RUNNER_WARM_REVISION=$commit RUNNER_WARM_TOKEN=$token
+      rg -qx 'WARM_QWEN4_DENSE=1' "$config_file" &&
+      python -m runs.runner.indexes --warm-dense "$name" "$inputs"; then
+    warm_eligible=1
 fi
+warm_checkpoint=${RUNNER_STATE}-index/warm-checkpoint
+warm_passthrough=0
+case $phase in
+    index)
+        if [[ $warm_eligible == 1 && ! -e $out && ! -L $out ]]; then warm_passthrough=1; fi ;;
+    infer)
+        if [[ $warm_eligible == 1 ]]; then
+            export RUNNER_WARM_REVISION=$commit RUNNER_WARM_TOKEN=$token
+        fi ;;
+    continue)
+        if [[ -f $warm_checkpoint ]]; then
+            if [[ $warm_eligible == 1 && $(<"$warm_checkpoint") == "$commit" &&
+                  -f ${RUNNER_STATE}-index/exit && $(<"${RUNNER_STATE}-index/exit") == 0 ]]; then
+                export RUNNER_WARM_REVISION=$commit RUNNER_WARM_TOKEN=$token
+            else
+                systemctl --user restart natural-rag-models@8100.service
+            fi
+        fi ;;
+esac
 if [[ $phase != continue ]]; then
-    if [[ -z ${RUNNER_WARM_REVISION:-} ]]; then
+    if [[ $warm_passthrough == 0 && -z ${RUNNER_WARM_REVISION:-} ]]; then
         systemctl --user restart natural-rag-models@8100.service
     fi
     stage build
     bash runs/runner/build.sh "$engine"
     stage clean
 fi
-preset=${config%/*}
-name=${config#*/}
-python -c 'import sys; from natural_rag.index_sources import RUN_ID; sys.exit(0 if RUN_ID.fullmatch(sys.argv[1]) else "Invalid run ID")' "$config"
-root=generated/$dataset
 [[ ! -L $root/$preset ]]
 mkdir -p "$root/$preset"
 export RUNNER_INPUTS=$inputs
-out=$root/$config
 index_ready() {
     if [[ $base == - ]]; then
         [[ -f $1/index/.done && ! -L $1/index && ! -e $1/use_index.txt && ! -L $1/use_index.txt ]]
@@ -79,7 +109,6 @@ index_ready() {
 complete() {
     index_ready "$1" && [[ -f $1/answers/.done ]]
 }
-[[ -f engines/$engine/configs/$name.sh && -f datasets/$dataset/questions.yaml ]]
 verify_input() {
     local dir=$1 file=$1/manifest.json
     [[ -f $dir/.done && ! -L $dir ]] || { echo "No completed result at $dir"; exit 1; }
@@ -149,6 +178,9 @@ fi
 if [[ $phase == index ]]; then
     RUNNER_INDEX_ONLY=1 bash runs/all_experiments.sh "$name" "$preset" "$dataset"
     index_ready "$out"
+    if [[ $warm_passthrough == 1 ]]; then
+        printf '%s\n' "$commit" > "$RUNNER_STATE/warm-checkpoint"
+    fi
 else
     RUNNER_START_AT=infer bash runs/all_experiments.sh "$name" "$preset" "$dataset"
     complete "$out"
