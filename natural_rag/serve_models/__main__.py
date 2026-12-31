@@ -13,7 +13,7 @@ import secrets
 import signal
 import sqlite3
 from threading import Event, Lock, Thread
-from time import perf_counter, sleep
+from time import monotonic, perf_counter, sleep
 
 import httpx
 
@@ -21,6 +21,7 @@ from .cache import ResponseCache, cacheable_response, request_key
 from .control import token_path
 from .models import LocalModel, Spec
 from .recorder import Recorder
+from .warm import IDLE_SECONDS, WarmRun, checkout_revision, isolate_qwen4_chat
 
 
 def body_value(data):
@@ -70,6 +71,8 @@ class Proxy(ThreadingHTTPServer):
         self.closing = False
         self.stop_lock = Lock()
         self.released = False
+        self.revision = checkout_revision()
+        self.warm_run = None
         self.routes = {}
         self.routes_lock = Lock()
         self.log_embeddings = os.getenv("LLM_LOG_EMBEDDINGS", "off") == "full"
@@ -89,6 +92,9 @@ class Proxy(ThreadingHTTPServer):
         if self.routes_lock.acquire(blocking=False):
             try:
                 self.reap()
+                if (self.warm_run and self.warm_run.expires_at is not None
+                        and monotonic() >= self.warm_run.expires_at):
+                    self.clear_models()
             finally:
                 self.routes_lock.release()
 
@@ -99,6 +105,52 @@ class Proxy(ThreadingHTTPServer):
                 self.routes.pop(name, None)
                 self.local_models.pop(name).stop()
 
+    def warm_start(self, data):
+        with self.routes_lock:
+            if self.closing or self.cancelled.is_set():
+                raise RuntimeError("Model shutdown in progress")
+            self.reap()
+            incoming = WarmRun.from_request(data, self.server_port, self.revision)
+            reuse = data.get("reuse") is True
+            if reuse:
+                if (not self.released or not self.warm_run or not self.warm_run.can_reuse(incoming)
+                        or not self.warm_models_ready(incoming)):
+                    raise ValueError("No matching healthy released warm model pool")
+            elif self.routes or self.local_models:
+                raise ValueError("Warm pool cold start requires an empty model service")
+            self.recorder.set_root(incoming.root)
+            self.log_embeddings = data.get("log_embeddings", self.log_embeddings)
+            self.released = False
+            self.warm_run = incoming
+            logging.info("Warm Qwen4 Dense pool: %s; isolated APC enabled", "reused" if reuse else "loading")
+
+    def warm_models_ready(self, session):
+        if set(self.routes) != session.specs.keys() or set(self.local_models) != session.specs.keys():
+            return False
+        for name, spec in session.specs.items():
+            instance = self.local_models[name]
+            if instance.spec != spec or instance.process.poll() is not None:
+                return False
+            try:
+                response = self.clients["local"].get(
+                    f"http://127.0.0.1:{instance.port}/health",
+                    headers={"Authorization": f"Bearer {instance.key}"}, timeout=2,
+                )
+                if not response.is_success:
+                    return False
+            except httpx.HTTPError:
+                return False
+        return True
+
+    def clear_models(self):
+        self.routes.clear()
+        for instance in self.local_models.values():
+            instance.stop()
+        self.local_models.clear()
+        self.warm_run = None
+        self.released = False
+        self.recorder.switch(None)
+
     def check_root(self, data):
         if data.get("root") and str(self.recorder.root) != data["root"]:
             raise ValueError("The proxy is serving a different request directory")
@@ -107,6 +159,8 @@ class Proxy(ThreadingHTTPServer):
         with self.routes_lock:
             if self.routes and not self.released:
                 self.check_root(data)
+            if self.warm_run and self.released:
+                self.clear_models()
             if str(self.recorder.root) != data["root"]:
                 self.recorder.set_root(data["root"])
             self.released = False
@@ -115,7 +169,12 @@ class Proxy(ThreadingHTTPServer):
     def release(self, data):
         with self.routes_lock:
             self.check_root(data)
+            if self.warm_run and not self.warm_models_ready(self.warm_run):
+                self.clear_models()
+                return
             self.recorder.switch(None)
+            if self.warm_run:
+                self.warm_run.expires_at = monotonic() + IDLE_SECONDS
             self.released = True
 
     def stop_models(self, data):
@@ -125,11 +184,7 @@ class Proxy(ThreadingHTTPServer):
             try:
                 with self.routes_lock:
                     self.check_root(data)
-                    self.routes.clear()
-                    for instance in self.local_models.values():
-                        instance.stop()
-                    self.local_models.clear()
-                    self.recorder.switch(None)
+                    self.clear_models()
             finally:
                 if not self.closing:
                     self.cancelled.clear()
@@ -140,6 +195,8 @@ class Proxy(ThreadingHTTPServer):
                 raise RuntimeError("Model shutdown in progress")
             self.check_root(data)
             self.reap()
+            if self.warm_run and self.warm_run.specs.get(data.get("model")) != Spec.parse(data, self.server_port):
+                raise ValueError("Registration does not match the warm pool model plan")
             self._register(data)
             self.released = False
 
@@ -227,6 +284,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.server.recorder.switch(payload["directory"])
                 elif self.path == "/admin/logging/root":
                     self.server.configure(payload)
+                elif self.path == "/admin/models/warm":
+                    self.server.warm_start(payload)
                 elif self.path == "/admin/models/release":
                     self.server.release(payload)
                 elif self.path == "/admin/models/stop":
@@ -276,8 +335,11 @@ class Handler(BaseHTTPRequestHandler):
             model = body.get("model") if isinstance(body, dict) else None
             record["model"] = model
             headers = {}
+            warm_run = self.server.warm_run
             route = self.server.routes.get(model) if isinstance(model, str) else None
-            if route is None:
+            if warm_run and warm_run.expires_at is not None:
+                status, result = 503, b'{"error":{"message":"Warm model pool is idle"}}'
+            elif route is None:
                 status, result = 400, b'{"error":{"message":"unknown model"}}'
             elif body.get("stream"):
                 status, result = 400, b'{"error":{"message":"streaming is disabled"}}'
@@ -297,7 +359,14 @@ class Handler(BaseHTTPRequestHandler):
                     if saved is not None:
                         status, headers, result = saved
                     else:
-                        status, headers, result = self.forward(client, base + endpoint, raw, outgoing, record, mark)
+                        upstream_body = isolate_qwen4_chat(
+                            raw, body, backend, self.path, model, warm_run,
+                        )
+                        if upstream_body is not raw:
+                            record["isolated_apc"] = True
+                        status, headers, result = self.forward(
+                            client, base + endpoint, upstream_body, outgoing, record, mark,
+                        )
                         if cache and cacheable_response(status, headers, result):
                             saved = cache.store(cache_key, status, headers, result)
                             if saved is not None:

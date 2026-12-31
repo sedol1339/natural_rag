@@ -275,3 +275,24 @@ Run the runner tests without a GPU or API with
 `.venv/bin/python -m unittest runs.runner.test_runner`.
 Run `node runs/runner/test_dashboard.mjs` to test the dashboard. The test uses
 `jsdom` from the dependencies in `natural_rag/dashboard/frontend/`.
+
+### Opt-in warm Qwen4 Dense models
+
+An operator can enable warm reuse on a runner host by creating the empty file
+`~/.config/natural-rag/warm-qwen4-dense`. It applies to inference from ready
+indexes for the Qwen 4 35B preset and shared Dense configs marked
+`WARM_QWEN4_DENSE=1`. The two initial configs use local Qwen4 and GTE.
+
+The proxy can retain the two backend processes for up to ten minutes after
+successful inference. Reuse requires a different job and archive path, the same
+deployed commit, the same resolved model specs and installed runtime snapshot
+metadata, and healthy backends. A failed preflight restarts the usual model
+service before any inference. Remove the flag to return to the default cold
+lifecycle at the next deployment.
+
+Each opted-in job uses a fresh vLLM prefix-cache salt on forwarded Qwen4 chat
+requests. The salt stays stable within that job. Proxy response replay keeps its
+existing cache key and logging semantics. Use the existing response-cache
+configuration when measuring backend latency. Confirm backend process reuse and
+prefix-cache isolation with two distinct ready-index runs before collecting
+warm-start measurements.

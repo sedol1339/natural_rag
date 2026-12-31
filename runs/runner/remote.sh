@@ -47,8 +47,16 @@ if [[ -f $HOME/.config/natural-rag/openrouter.env ]]; then
 fi
 # OpenRouter registration configures the route. Local HTTP requests connect directly.
 export OPENROUTER_PROXY=${OPENROUTER_PROXY:-http://127.0.0.1:17890}
+unset RUNNER_WARM_REVISION RUNNER_WARM_TOKEN LLM_PROXY_WARM_ACTIVE
+if [[ $phase == infer && $engine == shared && $inputs != - && ${config%/*} == "Qwen 4 35B" &&
+      -f $HOME/.config/natural-rag/warm-qwen4-dense ]] &&
+      rg -qx 'WARM_QWEN4_DENSE=1' "engines/$engine/configs/${config#*/}.sh"; then
+    export RUNNER_WARM_REVISION=$commit RUNNER_WARM_TOKEN=$token
+fi
 if [[ $phase != continue ]]; then
-    systemctl --user restart natural-rag-models@8100.service
+    if [[ -z ${RUNNER_WARM_REVISION:-} ]]; then
+        systemctl --user restart natural-rag-models@8100.service
+    fi
     stage build
     bash runs/runner/build.sh "$engine"
     stage clean

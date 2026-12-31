@@ -33,7 +33,7 @@ prepare_rest_api() {
     return 1
   fi
   mkdir -p -- "$index_dir" "$work_dir" || return
-  configure_llm_proxy || return
+  if (( $# == 1 )); then configure_llm_proxy || return; fi
   init_engine_runtime 40 "${ENGINE_LOG_DIR:-}" || return
   if [[ ${PRIVATE_INDEX_COPY:-0} == 1 ]]; then
     # Some graph stores open databases for writing even during inference.
@@ -45,7 +45,15 @@ prepare_rest_api() {
   engine_docker_args=()
   engine_container="natural-rag-${runtime_dir##*/}"
   trap 'stop_rest_api "$?"' EXIT
-  if [[ $- == *i* ]]; then
+  if (( $# > 1 )); then
+    shift
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    if ! "$@" || ! configure_llm_proxy; then
+      stop_rest_api 1
+      return 1
+    fi
+  elif [[ $- == *i* ]]; then
     trap 'stop_rest_api 130' INT
     trap 'stop_rest_api 143' TERM
   fi
@@ -85,17 +93,46 @@ configure_llm_proxy() {
   export LLM_PROXY_ROOT=$root
 }
 
+model_control() (
+  # Pass Bash session variables to Python even if they are not exported.
+  export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
+  export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
+  export RERANKER_MODEL_PATH RERANKER_PORT RERANKER_GPUS RERANKER_GPU_MEMORY_UTILIZATION
+  export LLM_GPU_MEMORY_UTILIZATION LLM_MAX_NUM_SEQS EMBEDDING_GPU_MEMORY_UTILIZATION
+  export OPENROUTER_KEY OPENROUTER_PROXY
+  python -m natural_rag.serve_models.control "$@"
+)
+
 serve_models() {
   configure_llm_proxy || return
-  (
-    # Pass Bash session variables to Python even if they are not exported.
-    export MODELS_DIR CUDA_VISIBLE_DEVICES LLM_MODEL_PATH LLM_PORT LLM_GPUS LLM_CONTEXT_SIZE
-    export EMBEDDING_MODEL_PATH EMBEDDING_PORT EMBEDDING_GPUS
-    export RERANKER_MODEL_PATH RERANKER_PORT RERANKER_GPUS RERANKER_GPU_MEMORY_UTILIZATION
-    export LLM_GPU_MEMORY_UTILIZATION LLM_MAX_NUM_SEQS EMBEDDING_GPU_MEMORY_UTILIZATION
-    export OPENROUTER_KEY OPENROUTER_PROXY
-    python -m natural_rag.serve_models.control serve "$@"
-  )
+  model_control serve "$@"
+}
+
+prepare_warm_dense() {
+  local mode=$1 root
+  [[ -n ${RUNNER_WARM_REVISION:-} ]] || return 0
+  root=$(realpath -m -- "${OUTPUT_DIR:?Source runs/set_paths.sh}/requests") || return
+  if [[ ${INFERENCE_LLM:-} == Qwen4-35B-A3B && ${EMBEDDER:-} == gte-multilingual-base && ${USE_RERANKER:-0} == 0 ]]; then
+    local LLM_GPU_MEMORY_UTILIZATION=${LLM_GPU_MEMORY_UTILIZATION:-0.85}
+    mkdir -p -- "$root" || return
+    export LLM_PROXY_ROOT=$root
+    local presets=("Qwen4-35B-A3B-FP8${mode:+-$mode}" "$EMBEDDER-FP16")
+    if ! model_control warm-start "$RUNNER_WARM_REVISION" "$RUNNER_WARM_TOKEN" reuse "${presets[@]}"; then
+      printf '%s\n' 'Warm model pool unavailable. Restarting the model service.'
+      systemctl --user restart "natural-rag-models@$LLM_PROXY_PORT.service" || return
+      start_llm_proxy || return
+      if ! model_control warm-start "$RUNNER_WARM_REVISION" "$RUNNER_WARM_TOKEN" cold "${presets[@]}"; then
+        printf '%s\n' 'Warm model protocol unavailable. Using the cold model lifecycle.'
+        systemctl --user restart "natural-rag-models@$LLM_PROXY_PORT.service"
+        return
+      fi
+    fi
+    LLM_PROXY_WARM_ACTIVE=1
+    printf '%s\n' 'Warm model session configured with per-job APC isolation.'
+  else
+    printf '%s\n' 'Resolved models are outside the warm model pool. Restarting the model service.'
+    systemctl --user restart "natural-rag-models@$LLM_PROXY_PORT.service"
+  fi
 }
 
 stop_models() {
@@ -168,7 +205,10 @@ stop_rest_api() {
   done
   aux_containers=()
   if [[ ${KEEP_MODELS:-0} == 1 && $status == 0 ]]; then
-    python -m natural_rag.serve_models.control models/release || status=1
+    if ! python -m natural_rag.serve_models.control models/release; then
+      status=1
+      if [[ ${LLM_PROXY_WARM_ACTIVE:-0} == 1 ]]; then stop_models || true; fi
+    fi
   else
     stop_models || status=1
   fi

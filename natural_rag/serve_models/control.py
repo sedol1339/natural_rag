@@ -27,19 +27,29 @@ def main(command, *args):
         options = parser.parse_args(args)
         payload = resolve_model(options.backend, options.name, port, alias=options.alias)
         endpoint = "models"
+    elif command == "warm-start":
+        revision, job, mode, *presets = args
+        if mode not in {"reuse", "cold"} or len(presets) != 2:
+            raise ValueError("Expected warm-start REVISION JOB reuse|cold QWEN_PRESET GTE_PRESET")
+        payload.update(
+            revision=revision, job=job, reuse=mode == "reuse",
+            models=[resolve_model("vllm", preset, port) for preset in presets],
+            log_embeddings=os.getenv("LLM_LOG_EMBEDDINGS") == "full",
+        )
+        endpoint = "models/warm"
     elif command == "logging/root":
         payload["log_embeddings"] = os.getenv("LLM_LOG_EMBEDDINGS") == "full"
     elif command not in {"models/stop", "models/release"}:
         raise ValueError("unknown command")
-    post(port, endpoint, payload)
+    post(port, endpoint, payload, timeout=30 if command == "warm-start" else None)
 
 
-def post(port, endpoint, payload):
+def post(port, endpoint, payload, *, timeout=None):
     token = token_path(port).read_text()
     payload["root"] = os.getenv("LLM_PROXY_ROOT") or None
     response = httpx.post(f"http://127.0.0.1:{port}/admin/{endpoint}", json=payload,
                           headers={"Authorization": "Bearer " + token},
-                          trust_env=False, timeout=None)
+                          trust_env=False, timeout=timeout)
     if not response.is_success:
         raise SystemExit(response.text)
 

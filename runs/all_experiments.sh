@@ -25,6 +25,7 @@ stage() {
 }
 
 source runs/common.sh
+unset WARM_QWEN4_DENSE LLM_PROXY_WARM_ACTIVE
 unset USE_INDEX REPLACE_INDEX INDEX_ONLY RESTART_FOR_INFERENCE
 INFER_ARGS=()
 source "${configs[0]}"
@@ -87,4 +88,4 @@ if [[ $INDEX_MODE == replace || ( $INDEX_MODE == own && $start_at == index &&
 fi
 python -m natural_rag infer "${dataset_args[@]}" --answers "$ANSWERS_DIR" "${infer_args[@]}"
 test -f "$ANSWERS_DIR/.done"
-stop_rest_api
+KEEP_MODELS=${LLM_PROXY_WARM_ACTIVE:-${KEEP_MODELS:-0}} stop_rest_api

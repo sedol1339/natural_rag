@@ -60,13 +60,16 @@ run_corpus_index() {
 }
 
 run_retrieval() {
-  local adapter=$1 size=$2 mode= args=() prev= arg
+  local adapter=$1 size=$2 mode= args=() preflight=() prev= arg
   shift 2
   if [[ ${1:-} == --llm-mode ]]; then
     mode=$2
     shift 2
   fi
-  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" || return
+  if [[ $adapter == dense && ${WARM_QWEN4_DENSE:-0} == 1 && -n ${RUNNER_WARM_REVISION:-} ]]; then
+    preflight=(prepare_warm_dense "$mode")
+  fi
+  prepare_rest_api "${SHARED_IMAGE:-natural-rag-shared}" "${preflight[@]}" || return
   serve_llm "$INFERENCE_LLM" "$mode" || return
   if [[ $adapter == dense ]]; then
     serve_models vllm "$EMBEDDER-FP16" || return
