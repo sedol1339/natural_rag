@@ -57,6 +57,11 @@ class DenseServer(EngineServer):
         ):
             raise ValueError("--merge-fill-candidates requires --merge-overlap-from and cannot combine with "
                              "Markdown block completion or neighbor expansion")
+        self.merge_fill_max_tokens = getattr(settings, "merge_fill_max_tokens", None)
+        if self.merge_fill_max_tokens is not None and (
+            self.merge_fill_max_tokens < 1 or not self.merge_fill_candidates
+        ):
+            raise ValueError("--merge-fill-max-tokens requires a positive budget and --merge-fill-candidates")
         self.merge_doc_max_tokens = getattr(settings, "merge_doc_max_tokens", None)
         if self.merge_doc_max_tokens is not None and (
             self.merge_doc_max_tokens < 1 or merge_source is None or merge_blocks or self.merge_fill_candidates
@@ -168,7 +173,9 @@ class DenseServer(EngineServer):
                 )
                 rows = [match.pop("chunk_index") for match in matches]
                 if self.merge_fill_candidates:
-                    passages, matches = self.passage_merger.fill(question, rows, matches, top_k, self.guide)
+                    passages, matches = self.passage_merger.fill(
+                        question, rows, matches, top_k, self.guide, max_tokens=self.merge_fill_max_tokens,
+                    )
                 elif self.merge_doc_max_tokens is not None:
                     passages = self.passage_merger.expand_documents(
                         question, rows, self.merge_doc_max_tokens, self.guide,
@@ -207,6 +214,8 @@ def main(argv):
                         help="Complete intersecting Markdown blocks within the original dense prompt budget")
     parser.add_argument("--merge-fill-candidates", type=int, default=0, metavar="N",
                         help="Try up to N extra dense hits within the original dense prompt budget")
+    parser.add_argument("--merge-fill-max-tokens", type=int, metavar="N",
+                        help="Set a fixed cl100k_base prompt budget for ranked passage fill")
     parser.add_argument("--merge-doc-max-tokens", type=int, metavar="N",
                         help="Use complete retrieved documents within a serialized cl100k_base prompt budget")
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")

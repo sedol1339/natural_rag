@@ -13,6 +13,11 @@ from components.retrieval.sources import compatible_manifest, retrieval_fingerpr
 LOG = logging.getLogger(__name__)
 
 
+def log_baseline_overflow(cost, budget):
+    LOG.warning("Merged prompt costs %d tokens and exceeds the %d-token cap. Keeping all merged passages.",
+                cost, budget)
+
+
 class PassageMerger:
     def __init__(self, root, index):
         compatible_manifest(root, index.manifest)
@@ -37,15 +42,19 @@ class PassageMerger:
             (*self.ranges[row], rank) for rank, row in enumerate(rows)
         )]
 
-    def fill(self, question, rows, hits, top_k, guide=None):
-        """Keep the original hits and fill their prompt budget with whole additional ranges."""
+    def fill(self, question, rows, hits, top_k, guide=None, *, max_tokens=None):
+        """Keep the original hits and fill the prompt budget with whole additional ranges."""
         selected = hits[:top_k]
-        budget = passage_prompt_token_count(question, selected, guide)
+        budget = max_tokens if max_tokens is not None else passage_prompt_token_count(question, selected, guide)
         ranked = [(*self.ranges[row], rank) for rank, row in enumerate(rows)]
         current = merge_ranges(ranked[:top_k])
         passages = [self.passage(span) for span in current]
-        if passage_prompt_token_count(question, passages, guide) > budget:
-            return selected, selected
+        baseline_cost = passage_prompt_token_count(question, passages, guide)
+        if baseline_cost > budget:
+            if max_tokens is None:
+                return selected, selected
+            log_baseline_overflow(baseline_cost, budget)
+            return passages, selected
 
         for candidate, hit in zip(ranked[top_k:], hits[top_k:], strict=True):
             doc_id, start, end, _ = candidate
@@ -63,8 +72,7 @@ class PassageMerger:
         passages = self.merge(rows)
         baseline_cost = passage_prompt_token_count(question, passages, guide)
         if baseline_cost > budget:
-            LOG.warning("Merged prompt costs %d tokens and exceeds the %d-token cap. Keeping all merged passages.",
-                        baseline_cost, budget)
+            log_baseline_overflow(baseline_cost, budget)
             return passages
 
         for doc_id in dict.fromkeys(passage["doc_id"] for passage in passages):

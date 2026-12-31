@@ -105,6 +105,11 @@ each document's selected spans when the serialized user prompt fits within
 already exceeds the cap, the engine keeps all selected evidence and logs
 the overflow. `extra.context` lists the original chunks and scores.
 
+The [`dense 128 thinking top20 merged fill6500` config](configs/dense%20128%20thinking%20top20%20merged%20fill6500.sh)
+uses the same ranked fill with `--merge-fill-max-tokens 6500` and tries
+up to 44 more hits from the same search. If the merged top 20 alone
+exceeds the cap, the engine keeps those passages and logs the overflow.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal

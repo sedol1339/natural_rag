@@ -110,3 +110,25 @@ class PassageMergerTest(unittest.TestCase):
         expected = [baseline[0], {"doc_id": "other", "title": None, "text": "title"}]
         budget = max(passage_prompt_token_count("q", baseline), passage_prompt_token_count("q", expected))
         self.assertEqual(merger.expand_documents("q", rows, budget), expected)
+
+    def test_fixed_fill_accepts_an_exact_fit_and_keeps_mandatory_evidence_on_overflow(self):
+        merger = PassageMerger(self.root, self.index(overlap=1))
+        rows = [0, 1, 2, 6]
+        hits = [dict(merger.passage((*merger.ranges[row], rank)), score=rank)
+                for rank, row in enumerate(rows)]
+        expected = merger.merge(rows[:3])
+        guide = "Guide 🙂"
+        base_question = "Question"
+        pad = 6500 - passage_prompt_token_count(base_question, expected, guide)
+        question = base_question + " a" * pad
+        self.assertEqual(passage_prompt_token_count(question, expected, guide), 6500)
+        passages, selected = merger.fill(question, rows, hits, 2, guide, max_tokens=6500)
+        self.assertEqual(passages, expected)
+        self.assertEqual(selected, hits[:3])
+
+        baseline = merger.merge(rows[:2])
+        long_question = question + " a" * 10
+        with self.assertLogs("components.retrieval.overlap", level="WARNING") as event:
+            self.assertEqual(merger.fill(long_question, rows, hits, 2, guide, max_tokens=6500),
+                             (baseline, hits[:2]))
+        self.assertIn("exceeds the 6500-token cap", event.output[0])
