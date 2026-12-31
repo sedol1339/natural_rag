@@ -55,16 +55,19 @@ def merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return merged
 
 
-def relevant_context(question: Question, documents: dict[str, Document]) -> list[dict[str, str]]:
+def relevant_context(
+    question: Question, documents: dict[str, Document], *, full_documents: bool = False,
+) -> list[dict[str, str]]:
     by_document: dict[str, list[tuple[int, int]]] = {}
     for source in question.relevant or ():
         text = documents[source.doc_id].text
         if not text:
             raise ValueError(f"Missing text for {source.doc_id}")
         spans = by_document.setdefault(source.doc_id, [])
-        if not source.loc:
+        if full_documents or not source.loc:
             spans.append((0, len(text)))
-        for loc in source.loc or ():
+            continue
+        for loc in source.loc:
             found = list(matches(text, loc))
             if not found:
                 raise ValueError(f"Unmatched locator in {source.doc_id}: {loc!r}")

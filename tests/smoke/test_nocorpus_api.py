@@ -108,10 +108,11 @@ class NoCorpusAPITest(unittest.TestCase):
 
         dataset = RAGDataset.load_from_dir(ROOT / "datasets/bl_tiny")
         q = dataset.questions[0]
-        for mode in ("context", "reference_answer"):
+        for mode in ("context", "documents", "reference_answer"):
             with self.subTest(mode=mode), TemporaryDirectory() as tmp, patch.object(serve, "urlopen") as complete:
                 options = SimpleNamespace(
-                    host="127.0.0.1", port=0, index_dir=Path(tmp) / "index", answer_input=mode,
+                    host="127.0.0.1", port=0, index_dir=Path(tmp) / "index",
+                    answer_input="context" if mode == "documents" else mode,
                     openai_base_url="http://localhost/v1", llm_model="Qwen3.6-35B-A3B",
                     model_timeout=300, max_completion_tokens=8192,
                 )
@@ -139,8 +140,13 @@ class NoCorpusAPITest(unittest.TestCase):
                             content = json.loads(complete.call_args.args[0].data)["messages"][-1]["content"]
                             self.assertTrue(content.startswith("Possibly relevant:"))
                             self.assertTrue(content.endswith(q.text))
-                            for item in relevant_context(q, dataset.documents):
-                                self.assertIn(item["text"], content)
+                            if mode == "documents":
+                                ids = dict.fromkeys(source.doc_id for source in q.relevant)
+                                expected = "\n\n".join(f"[{k}]\n{dataset.documents[k].text}" for k in ids)
+                                self.assertEqual(content, f"Possibly relevant:\n\n{expected}\n\nQuestion: {q.text}")
+                            else:
+                                for item in relevant_context(q, dataset.documents):
+                                    self.assertIn(item["text"], content)
                             self.assertNotIn(q.reference_answers[0], content)
                             with self.assertRaises(EngineHTTPError):
                                 client.answer(index_id, "Q", {}, context=[{"text": "bad"}])
@@ -160,6 +166,11 @@ class NoCorpusAPITest(unittest.TestCase):
         self.assertEqual(relevant_context(q, docs), [
             {"doc_id": "a", "text": "First\nnext end."}, {"doc_id": "b", "text": "Whole."},
         ])
+        q.relevant.append(q.relevant[0])
+        self.assertEqual(relevant_context(q, docs, full_documents=True), [
+            {"doc_id": "a", "text": docs["a"].text}, {"doc_id": "b", "text": "Whole."},
+        ])
+        self.assertEqual(relevant_context(Question(text="Q"), docs, full_documents=True), [])
         q.relevant[0].loc = ["missing"]
         with self.assertRaisesRegex(ValueError, "Unmatched locator"):
             relevant_context(q, docs)

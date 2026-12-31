@@ -166,7 +166,8 @@ def run_http_command(args: argparse.Namespace) -> None:
 
     if health["state"] != "ready":
         raise ValueError("The engine index is empty. Run index first.")
-    if args.answer_input != health.get("answer_input"):
+    answer_field = "context" if args.answer_input == "documents" else args.answer_input
+    if answer_field != health.get("answer_input"):
         raise ValueError("--answer-input must match the engine answer_input")
     corpus_fingerprint = fingerprint(documents)
 
@@ -227,9 +228,11 @@ def run_http_command(args: argparse.Namespace) -> None:
 
         manifest["answer_input"] = args.answer_input
         for i, question in questions:
-            if args.answer_input == "context":
+            if answer_field == "context":
                 try:
-                    inputs[i] = {"context": relevant_context(question, dataset.documents)}
+                    inputs[i] = {"context": relevant_context(
+                        question, dataset.documents, full_documents=args.answer_input == "documents",
+                    )}
                 except ValueError as exc:
                     raise ValueError(f"Question {i}: {exc}") from exc
             else:
@@ -324,8 +327,8 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
             add_answers_argument(subcommand)
-            subcommand.add_argument("--answer-input", choices=("context", "reference_answer"),
-                                    help="Send relevant document spans or the first non-empty reference answer")
+            subcommand.add_argument("--answer-input", choices=("context", "documents", "reference_answer"),
+                                    help="Send relevant spans, full relevant documents or the first non-empty reference answer")
             subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
             subcommand.add_argument("--continue-on-answer-error", action="store_true",
                                     help="Save an empty answer on per-question HTTP 5xx errors and continue")

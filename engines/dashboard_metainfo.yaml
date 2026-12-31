@@ -104,6 +104,7 @@ config_groups:
     - nocorpus
   Custom judge/reference:
     - oracle
+    - oracle_docs
     - reference_answer
     - dense ND
     - dense ND llms

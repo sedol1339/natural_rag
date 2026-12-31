@@ -47,10 +47,11 @@ active, these commands stop after inference.
 
 ```bash
 runs/all_experiments.sh oracle 'Qwen 3.6 35B' bl_medium
+runs/all_experiments.sh oracle_docs 'Qwen 3.6 35B' bl
 runs/all_experiments.sh reference_answer None bl_medium
 ```
 
-Both configurations keep the standard manifest and skip retrieval. The
+All three configurations keep the standard manifest and skip retrieval. The
 server advertises its `--answer-input` in `GET /v1/health` as `answer_input`.
 The CLI checks it against the explicit `infer --answer-input` before sending
 any annotations. Each mode requires exactly its own additional field on
@@ -64,6 +65,13 @@ any annotations. Each mode requires exactly its own additional field on
   inference before generation. The user message starts with
   `Possibly relevant:`, followed by document IDs, passages and the question.
   An empty list leaves the question unchanged. No reference answer is sent.
+- `oracle_docs` uses `infer --answer-input documents` with the same server
+  mode and REST field as `oracle` (`context`). It sends each document in
+  `relevant` once, in first occurrence order, including pages without
+  locators. Only document IDs are needed for selection. The prompt format
+  and empty-context behavior are unchanged. The local context window
+  defaults to 98,304 tokens including up to 8,192 output tokens.
+  Override it with `LLM_CONTEXT_SIZE` if needed.
 - `reference_answer` uses `--answer-input reference_answer`. For example,
   `"reference_answer": "An answer."`. The engine returns this string
   unchanged without loading a model or needing a model API key.
