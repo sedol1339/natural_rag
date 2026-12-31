@@ -13,6 +13,7 @@ from components.retrieval.arguments import (
 from components.retrieval.bm25 import open_bm25, open_bm25_database
 from components.retrieval.dense import DenseRetriever
 from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
+from components.retrieval.markdown_blocks import MarkdownBlockExpander
 from components.retrieval.models import Models
 from components.retrieval.overlap import PassageMerger
 from components.retrieval.sources import load_guide, retrieval_health
@@ -45,6 +46,10 @@ class DenseServer(EngineServer):
             self.bm25_dir or self.build_bm25 or settings.rerank_model or getattr(settings, "roc_dir", None)
         ):
             raise ValueError("Passage merging requires dense retrieval over the original corpus without BM25 or reranking")
+        merge_blocks = getattr(settings, "merge_markdown_blocks", False)
+        if merge_blocks and merge_source is None:
+            raise ValueError("Markdown block completion requires --merge-overlap-from")
+        self.block_expander = None
         self.passage_merger = None
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
@@ -67,6 +72,8 @@ class DenseServer(EngineServer):
                 self.index = self.retriever.load(self.index_path, manifest)
                 if merge_source is not None:
                     self.passage_merger = PassageMerger(merge_source, self.index)
+                    if merge_blocks:
+                        self.block_expander = MarkdownBlockExpander(self.passage_merger)
                 if settings.guide_dir:
                     self.guide = load_guide(settings.guide_dir, manifest)
                 if self.bm25_dir:
@@ -143,7 +150,11 @@ class DenseServer(EngineServer):
                 passages = matches
             else:
                 matches = self.retriever.search(self.index, question, top_k, include_chunk_index=True)
-                passages = self.passage_merger.merge([match.pop("chunk_index") for match in matches])
+                rows = [match.pop("chunk_index") for match in matches]
+                if self.block_expander is None:
+                    passages = self.passage_merger.merge(rows)
+                else:
+                    passages = self.block_expander.expand(question, rows, matches, self.guide)
             answer = self.models.answer(
                 question, passages, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
                 guide=self.guide,
@@ -170,6 +181,8 @@ def main(argv):
     parser.add_argument("--guide-dir", type=Path)
     parser.add_argument("--merge-overlap-from", type=Path, metavar="PLAIN_DIR",
                         help="Merge retrieved passages that overlap or touch using the original plain index")
+    parser.add_argument("--merge-markdown-blocks", action="store_true",
+                        help="Complete intersecting Markdown blocks within the original dense prompt budget")
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
     parser.add_argument("--no-description", action="store_true")

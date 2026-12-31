@@ -145,6 +145,15 @@ class DenseAPITest(unittest.TestCase):
             self.assertEqual(messages[0], original_messages[0])
             self.assertEqual(json.loads(messages[1]["content"]), prompt)
 
+            settings.merge_markdown_blocks = True
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                completed = EngineClient(url).answer(index_id, "question", {"top_k": 2})
+            completed_prompt = json.loads(models.requests[-1][1]["messages"][1]["content"])
+            self.assertEqual(completed["extra"]["context"], original["extra"]["context"])
+            self.assertEqual(completed_prompt["passages"], [{
+                "doc_id": "1", "title": "Original title", "text": " 🙂abc🙂abc🙂abc ",
+            }])
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):

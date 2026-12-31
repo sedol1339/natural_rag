@@ -28,20 +28,28 @@ class PassageMerger:
             self.ranges.append((chunk["doc_id"], start, end))
 
     def merge(self, rows):
-        by_document = defaultdict(list)
-        for rank, row in enumerate(rows):
-            doc_id, start, end = self.ranges[row]
-            by_document[doc_id].append((start, end, rank))
-        passages = []
-        for doc_id, spans in by_document.items():
-            doc = self.documents[doc_id]
-            groups = []
-            for start, end, rank in sorted(spans):
-                if groups and start <= groups[-1][1]:
-                    prev_start, prev_end, prev_rank = groups.pop()
-                    groups.append((prev_start, max(end, prev_end), min(rank, prev_rank)))
-                else:
-                    groups.append((start, end, rank))
-            for start, end, rank in groups:
-                passages.append((rank, {"doc_id": doc_id, "title": doc["title"], "text": doc["text"][start:end]}))
-        return [passage for _, passage in sorted(passages, key=lambda item: item[0])]
+        return [self.passage(span) for span in merge_ranges(
+            (*self.ranges[row], rank) for rank, row in enumerate(rows)
+        )]
+
+    def passage(self, span):
+        doc_id, start, end, _ = span
+        doc = self.documents[doc_id]
+        return {"doc_id": doc_id, "title": doc["title"], "text": doc["text"][start:end]}
+
+
+def merge_ranges(spans):
+    by_document = defaultdict(list)
+    for doc_id, start, end, rank in spans:
+        by_document[doc_id].append((start, end, rank))
+    merged = []
+    for doc_id, spans in by_document.items():
+        groups = []
+        for start, end, rank in sorted(spans):
+            if groups and start <= groups[-1][1]:
+                prev_start, prev_end, prev_rank = groups.pop()
+                groups.append((prev_start, max(end, prev_end), min(rank, prev_rank)))
+            else:
+                groups.append((start, end, rank))
+        merged.extend((doc_id, start, end, rank) for start, end, rank in groups)
+    return sorted(merged, key=lambda span: span[3])

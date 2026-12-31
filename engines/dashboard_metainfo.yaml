@@ -39,6 +39,7 @@ config_groups:
     - dense 128 thinking bm25 15+5
     - dense 128 thinking top20
     - dense 128 thinking top20 merged
+    - dense 128 thinking top20 merged blocks
     - dense 128 thinking neighbors
     - dense 256
     - dense

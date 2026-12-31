@@ -86,6 +86,12 @@ combines selected spans from the same document when they overlap or
 touch. A merged passage takes the position of its highest-ranked hit.
 `extra.context` lists the original chunks and their scores.
 
+The [`dense 128 thinking top20 merged blocks` config](configs/dense%20128%20thinking%20top20%20merged%20blocks.sh)
+adds `--merge-markdown-blocks`. The server maps original CommonMark
+blocks at startup. In rank order it tries to complete any block cut by a
+merged passage boundary. The serialized user prompt must fit within the
+original raw passages' budget, estimated using `cl100k_base`.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal
