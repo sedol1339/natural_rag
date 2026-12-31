@@ -137,6 +137,24 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(complete.call_args.args[-1], [])
 
     @patch("natural_rag.agent_sandbox.agent.complete")
+    def test_forced_final_can_keep_schemas_but_never_dispatch_tools(self, complete):
+        opts = Namespace(tools=["bash", "grep"], max_steps=2, max_calls=24, llm_model="test",
+                         keep_final_tool_schemas=True)
+        call = {"id": "1", "function": {"name": "bash", "arguments": '{"command":"ls"}'}}
+        tool_response = {"choices": [{"message": {"tool_calls": [call]}}]}
+        complete.side_effect = [tool_response, tool_response]
+        sandbox = Mock(side_effect=[{"ok": True}, {"output": "docs"}])
+
+        with self.assertRaisesRegex(APIError, "model requested tools on final step") as raised:
+            run_agent(opts, sandbox, [{"role": "user", "content": "question"}])
+        self.assertEqual(raised.exception.status, 502)
+        self.assertEqual(sandbox.call_count, 2)
+        first, final = complete.call_args_list
+        self.assertEqual(first.kwargs["tool_choice"], "auto")
+        self.assertEqual(final.kwargs["tool_choice"], "none")
+        self.assertEqual(final.args[-1], first.args[-1])
+
+    @patch("natural_rag.agent_sandbox.agent.complete")
     def test_tool_result_character_limit(self, complete):
         opts = Namespace(tools=["bash"], max_steps=4, max_calls=3, llm_model="test")
         calls = [{"id": str(i), "function": {"name": "bash", "arguments": '{"command":"ls"}'}}

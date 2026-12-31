@@ -153,6 +153,7 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
     calls = 0
     executed_calls = 0
     steps = options.max_steps
+    keep_final_tool_schemas = getattr(options, "keep_final_tool_schemas", False)
     for step in range(steps):
         remaining_calls = min_calls - executed_calls
         final = step == steps - 1 or calls >= options.max_calls
@@ -166,8 +167,11 @@ def run_agent(options, sandbox, messages, *, debug=True, require_first_tool=Fals
                 "to gather or verify relevant evidence. Use the next tool call to investigate the available data."
             )})
         required = not final and (remaining_calls > 0 or (require_first_tool and step == 0))
-        response = complete(options, messages, [] if final else tools,
-                            tool_choice="required" if required else "auto")
+        if final and keep_final_tool_schemas:
+            response = complete(options, messages, tools, tool_choice="none")
+        else:
+            response = complete(options, messages, [] if final else tools,
+                                tool_choice="required" if required else "auto")
         choice = response["choices"][0]
         finish_reason = choice.get("finish_reason")
         if response.get("error") or choice.get("error") or finish_reason == "error":

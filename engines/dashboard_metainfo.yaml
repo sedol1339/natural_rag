@@ -119,6 +119,7 @@ config_groups:
     - agentB dense+ thinking plus2 bm25
     - agentB dense+ thinking plus2 bm25 repeat
     - agentB dense+ thinking plus2 bm25 one tool round
+    - agentB dense+ thinking plus2 bm25 one tool round final schemas
     - agentB dense+ thinking 3calls bm25
     - agentB dense+ roc+ thinking bm25
   Other:

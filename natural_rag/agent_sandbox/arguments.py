@@ -6,6 +6,8 @@ from natural_rag.agent_sandbox.tools import tool_names
 def add_agent_arguments(parser):
     parser.add_argument("--tools", type=tool_names, required=True)
     parser.add_argument("--require-first-tool", action="store_true")
+    parser.add_argument("--keep-final-tool-schemas", action="store_true",
+                        help="Include tool schemas with tool_choice=none on a forced final step")
     parser.add_argument("--openai-base-url", default="https://api.openai.com/v1")
     parser.add_argument("--llm-model", default="gpt-4o-mini")
     parser.add_argument("--max-completion-tokens", type=int, help="Token limit per answer-model completion")
