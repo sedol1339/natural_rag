@@ -171,6 +171,19 @@ class DenseAPITest(unittest.TestCase):
             self.assertLessEqual(passage_prompt_token_count("question", filled_prompt["passages"]),
                                  passage_prompt_token_count("question", original["extra"]["context"]))
 
+            settings.merge_fill_candidates = 0
+            settings.merge_doc_max_tokens = 6500
+            models.requests.clear()
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                with_docs = EngineClient(url).answer(index_id, "question", {"top_k": 2})
+            self.assertEqual([path for path, _, _ in models.requests],
+                             ["/embeddings/v1/embeddings", "/chat/v1/chat/completions"])
+            self.assertEqual(with_docs["extra"]["context"], original["extra"]["context"])
+            document_prompt = json.loads(models.requests[-1][1]["messages"][1]["content"])
+            self.assertEqual(document_prompt["passages"], [{
+                "doc_id": "1", "title": "Original title", "text": docs[0]["text"],
+            }])
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):

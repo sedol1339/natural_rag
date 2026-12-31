@@ -2,11 +2,15 @@
 
 from collections import defaultdict
 from itertools import zip_longest
+import logging
 
 from components.retrieval.corpus import read_documents
 from components.retrieval.models import passage_prompt_token_count
 from components.retrieval.passages import iter_document_passages
 from components.retrieval.sources import compatible_manifest, retrieval_fingerprint
+
+
+LOG = logging.getLogger(__name__)
 
 
 class PassageMerger:
@@ -53,6 +57,28 @@ class PassageMerger:
                 current, passages = trial, trial_passages
                 selected.append(hit)
         return passages, selected
+
+    def expand_documents(self, question, rows, budget, guide=None):
+        """Try replacing each retrieved document's spans with the complete original."""
+        passages = self.merge(rows)
+        baseline_cost = passage_prompt_token_count(question, passages, guide)
+        if baseline_cost > budget:
+            LOG.warning("Merged prompt costs %d tokens and exceeds the %d-token cap. Keeping all merged passages.",
+                        baseline_cost, budget)
+            return passages
+
+        for doc_id in dict.fromkeys(passage["doc_id"] for passage in passages):
+            source = self.documents[doc_id]
+            full = {"doc_id": doc_id, "title": source["title"], "text": source["text"]}
+            first = next(i for i, passage in enumerate(passages) if passage["doc_id"] == doc_id)
+            if passages[first] == full:
+                continue
+            trial = passages[:first] + [full] + [
+                passage for passage in passages[first + 1:] if passage["doc_id"] != doc_id
+            ]
+            if passage_prompt_token_count(question, trial, guide) <= budget:
+                passages = trial
+        return passages
 
     def passage(self, span):
         doc_id, start, end, _ = span

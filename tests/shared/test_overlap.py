@@ -82,3 +82,31 @@ class PassageMergerTest(unittest.TestCase):
         self.assertEqual(passages, merger.merge([0, 1, 8]))
         self.assertLessEqual(passage_prompt_token_count(question, passages, guide),
                              passage_prompt_token_count(question, hits[:2], guide))
+
+    def test_document_completion_keeps_best_rank_and_respects_exact_prompt_budget(self):
+        merger = PassageMerger(self.root, self.index(overlap=1))
+        rows = [3, 6, 0]
+        question, guide = 'Literal "question"?', 'Guide 🦉'
+        expected = [
+            {"doc_id": "repeat", "title": "Repeated", "text": self.docs[0]["text"]},
+            {"doc_id": "other", "title": None, "text": self.docs[1]["text"]},
+        ]
+        budget = passage_prompt_token_count(question, expected, guide)
+        self.assertEqual(merger.expand_documents(question, rows, budget, guide), expected)
+
+        baseline = merger.merge(rows)
+        baseline_cost = passage_prompt_token_count(question, baseline, guide)
+        with self.assertLogs("components.retrieval.overlap", level="WARNING") as event:
+            self.assertEqual(merger.expand_documents(question, rows, baseline_cost - 1, guide), baseline)
+        self.assertIn(f"exceeds the {baseline_cost - 1}-token cap", event.output[0])
+
+    def test_document_completion_can_skip_off_budget_document_and_complete_later_document(self):
+        merger = PassageMerger(self.root, self.index(overlap=1))
+        merger.ranges[6] = ("other", 0, 3)
+        merger.documents["repeat"] = dict(merger.documents["repeat"],
+                                          text=self.docs[0]["text"] + " extra" * 300)
+        rows = [0, 6]
+        baseline = merger.merge(rows)
+        expected = [baseline[0], {"doc_id": "other", "title": None, "text": "title"}]
+        budget = max(passage_prompt_token_count("q", baseline), passage_prompt_token_count("q", expected))
+        self.assertEqual(merger.expand_documents("q", rows, budget), expected)

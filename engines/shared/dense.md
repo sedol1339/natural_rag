@@ -98,6 +98,13 @@ order. It keeps whole ranges that add source text and fit within the raw
 top 20 user prompt's serialized `cl100k_base` budget. `extra.context`
 includes the original hits and the additional accepted hits.
 
+The [`dense 128 thinking top20 merged docs` config](configs/dense%20128%20thinking%20top20%20merged%20docs.sh)
+tries complete original documents in order of their best hit. It replaces
+each document's selected spans when the serialized user prompt fits within
+`--merge-doc-max-tokens 6500` using `cl100k_base`. If the merged prompt
+already exceeds the cap, the engine keeps all selected evidence and logs
+the overflow. `extra.context` lists the original chunks and scores.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal

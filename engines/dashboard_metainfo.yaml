@@ -40,6 +40,7 @@ config_groups:
     - dense 128 thinking top20
     - dense 128 thinking top20 rerank32
     - dense 128 thinking top20 merged
+    - dense 128 thinking top20 merged docs
     - dense 128 thinking top20 merged fill
     - dense 128 thinking top20 merged blocks
     - dense 128 thinking neighbors
