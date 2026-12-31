@@ -64,7 +64,7 @@ class EnginePresetsTest(unittest.TestCase):
                     if "RERANKER" in roles:
                         self.assertIn(models["RERANKER"], infer.split())
                     if "EMBEDDER" in roles:
-                        self.assertIn(f'serve vllm {models["EMBEDDER"]}-FP16', infer)
+                        self.assertIn(f'serve vllm {models["EMBEDDER"]}-FP16', infer if infer else build)
                     if path.stem == "nocorpus":
                         self.assertIn("--max-completion-tokens 8192", infer)
                     if path.stem in ("agentB llms", "agentB llms ND"):

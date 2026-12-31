@@ -72,6 +72,14 @@ def gte_args():
     ]
 
 
+def qwen3_embedding_args():
+    return [
+        "--runner", "pooling", "--dtype", "float16",
+        "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.05",
+        "--max-model-len", "2048", "--max-num-seqs", "32",
+    ]
+
+
 def reranker_args():
     return [
         "--runner", "pooling", "--dtype", "bfloat16",
@@ -150,6 +158,10 @@ PRESETS = {
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
         args=gte_args,
+    ),
+    ("vllm", "Qwen3-Embedding-0.6B-FP16"): Preset(
+        model="Qwen3-Embedding-0.6B", path="Qwen3-Embedding-0.6B", role="EMBEDDING",
+        port=8002, args=qwen3_embedding_args,
     ),
     ("vllm", "Qwen3-Reranker-0.6B-BF16"): Preset(
         model="Qwen3-Reranker-0.6B", path="Qwen3-Reranker-0.6B", role="RERANKER",

@@ -60,7 +60,11 @@ class ExperimentPresetsTest(unittest.TestCase):
         for flags in ("", "USE_INFERENCE_LLM=1", "USE_EMBEDDER=1", "USE_INDEXING_HEAVY_LLM=1"):
             candidates = compatible_index_presets(QWEN4, config_roles(flags))
             self.assertEqual(candidates[0], QWEN4)
-            self.assertEqual(set(candidates), set(MODEL_PRESETS))
+            roles = config_roles(flags) & {"INDEXING_LLM", "INDEXING_HEAVY_LLM", "EMBEDDER"}
+            self.assertEqual(set(candidates), {
+                name for name, models in MODEL_PRESETS.items()
+                if all(models[role] == MODEL_PRESETS[QWEN4][role] for role in roles)
+            })
         graph = config_roles("USE_INDEXING_LLM=1\nUSE_EMBEDDER=1\nUSE_INFERENCE_LLM=1")
         self.assertIn(QWEN, compatible_index_presets(ASTRA, graph))
         self.assertNotIn(QWEN4, compatible_index_presets(ASTRA, graph))

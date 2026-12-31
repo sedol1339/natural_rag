@@ -33,6 +33,7 @@ config_groups:
     - bm25 rerank
     - dense 1024
     - dense 128
+    - dense 128 embed index
     - dense 128 control
     - dense 128 top20
     - dense 128 thinking
@@ -40,6 +41,7 @@ config_groups:
     - dense 128 thinking top20
     - dense 128 thinking top20 rerank32
     - dense 128 thinking top20 merged
+    - dense 128 thinking top20 merged embed
     - dense 128 thinking top20 merged docs
     - dense 128 thinking top20 merged fill
     - dense 128 thinking top20 merged blocks
