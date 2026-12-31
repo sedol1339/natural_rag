@@ -78,6 +78,14 @@ slot for the dense prefix. Lexical additions have a `bm25_score` in
 `extra.context`. The usual passage formatter preserves the selected order
 in the answer prompt.
 
+The [`dense 128 thinking top20 merged` config](configs/dense%20128%20thinking%20top20%20merged.sh)
+uses the same ranked hits as `dense 128 thinking top20`. With
+`--merge-overlap-from /plain`, startup verifies the original corpus and
+reconstructs the saved chunks' character offsets. The answer prompt
+combines selected spans from the same document when they overlap or
+touch. A merged passage takes the position of its highest-ranked hit.
+`extra.context` lists the original chunks and their scores.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal

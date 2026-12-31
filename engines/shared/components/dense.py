@@ -14,6 +14,7 @@ from components.retrieval.bm25 import open_bm25, open_bm25_database
 from components.retrieval.dense import DenseRetriever
 from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
 from components.retrieval.models import Models
+from components.retrieval.overlap import PassageMerger
 from components.retrieval.sources import load_guide, retrieval_health
 from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.rest_api_rag.index_manifest import (
@@ -39,6 +40,12 @@ class DenseServer(EngineServer):
             self.bm25_supplement < 0 or not (self.bm25_dir or self.build_bm25) or settings.rerank_model
         ):
             raise ValueError("BM25 supplement requires a positive limit and BM25 retrieval without reranking")
+        merge_source = getattr(settings, "merge_overlap_from", None)
+        if merge_source is not None and (
+            self.bm25_dir or self.build_bm25 or settings.rerank_model or getattr(settings, "roc_dir", None)
+        ):
+            raise ValueError("Passage merging requires dense retrieval over the original corpus without BM25 or reranking")
+        self.passage_merger = None
         self.index_dir = index_dir
         self.index_path = index_dir / "index"
         self.staging_path = index_dir / "index.tmp"
@@ -58,12 +65,16 @@ class DenseServer(EngineServer):
             if can_open_index(self.index_path, self.staging_path):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
                 self.index = self.retriever.load(self.index_path, manifest)
+                if merge_source is not None:
+                    self.passage_merger = PassageMerger(merge_source, self.index)
                 if settings.guide_dir:
                     self.guide = load_guide(settings.guide_dir, manifest)
                 if self.bm25_dir:
                     self.bm25 = open_bm25(self.bm25_dir, manifest)
                 elif self.build_bm25:
                     self.bm25 = open_bm25_database(self.index_path / "passages.sqlite3")
+            elif merge_source is not None:
+                raise ValueError("Passage merging requires an existing Dense index")
             self.models = Models(resources, settings)
 
     def close_bm25(self):
@@ -76,6 +87,8 @@ class DenseServer(EngineServer):
         return retrieval_health("dense", manifest)
 
     def build(self, request):
+        if self.passage_merger is not None:
+            raise APIError(409, "Build the Dense index separately before enabling passage merging")
         if self.bm25_supplement and self.bm25_dir:
             raise APIError(409, "Build the dense index separately before using a mounted BM25 supplement")
         documents, agent_description = index_inputs(request)
@@ -121,13 +134,18 @@ class DenseServer(EngineServer):
         question = passage_question(request, self.index.manifest, "index_id does not match the open index")
         started = perf_counter()
         try:
-            matches = retrieve(
-                self.retriever, self.index, question, top_k, bm25=self.bm25,
-                rerank=self.models.rerank if self.models.settings.rerank_model else None,
-                rerank_candidates=self.rerank_candidates, bm25_supplement=self.bm25_supplement,
-            )
+            if self.passage_merger is None:
+                matches = retrieve(
+                    self.retriever, self.index, question, top_k, bm25=self.bm25,
+                    rerank=self.models.rerank if self.models.settings.rerank_model else None,
+                    rerank_candidates=self.rerank_candidates, bm25_supplement=self.bm25_supplement,
+                )
+                passages = matches
+            else:
+                matches = self.retriever.search(self.index, question, top_k, include_chunk_index=True)
+                passages = self.passage_merger.merge([match.pop("chunk_index") for match in matches])
             answer = self.models.answer(
-                question, matches, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
+                question, passages, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
                 guide=self.guide,
             )
         except Exception as exc:
@@ -150,6 +168,8 @@ def main(argv):
     parser.add_argument("--bm25-supplement", type=int, default=0, metavar="N",
                         help="Reserve up to N answer passages for unique BM25 hits after the dense prefix")
     parser.add_argument("--guide-dir", type=Path)
+    parser.add_argument("--merge-overlap-from", type=Path, metavar="PLAIN_DIR",
+                        help="Merge retrieved passages that overlap or touch using the original plain index")
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
     parser.add_argument("--no-description", action="store_true")
@@ -160,9 +180,11 @@ def main(argv):
     validate_dense_arguments(parser, args)
     if bool(args.plain_dir) != bool(args.roc_dir):
         parser.error("--plain-dir and --roc-dir must be used together")
-    if args.roc_dir:
+    inputs = [path for path in (args.plain_dir, args.roc_dir, args.merge_overlap_from) if path is not None]
+    if inputs:
         output = args.index_dir.resolve()
-        for root in (args.plain_dir.resolve(), args.roc_dir.resolve()):
+        for path in inputs:
+            root = path.resolve()
             if output.is_relative_to(root) or root.is_relative_to(output):
                 parser.error("--index-dir must be separate from the input directories")
     if args.top_k < 1 or args.rerank_candidates < 1:

@@ -102,6 +102,49 @@ class DenseAPITest(unittest.TestCase):
                     prompt = json.loads(completion[1]["messages"][1]["content"])
                     self.assertEqual(prompt, {"question": "obsidian", "passages": [chunks[row] for row in expected]})
 
+    def test_overlap_merging_changes_only_the_prompt_passages(self):
+        from components.dense import DenseServer
+        from components.retrieval.corpus import document_paths, write_documents
+        from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, create_manifest
+
+        models = HTTPServer(("127.0.0.1", 0), ModelHandler)
+        models.requests = []
+        docs = [{"id": "1", "title": "Original title", "text": " 🙂abc🙂abc🙂abc ", "metadata": {}}]
+        with serve(models) as model_url, tempfile.TemporaryDirectory() as temp_dir:
+            address = ("127.0.0.1", 0)
+            index_dir = Path(temp_dir) / "dense"
+            plain = Path(temp_dir) / "plain"
+            plain.mkdir()
+            write_documents(plain, docs, document_paths(docs), mode="x")
+            (plain / "manifest.json").write_text(json.dumps(create_manifest("test", {}, docs)), encoding="utf-8")
+            (plain / INDEX_DONE).touch()
+            settings = SimpleNamespace(
+                bm25_dir=None, guide_dir=None, no_description=False, rerank_model=None, top_k=20,
+                embed_base_url=f"{model_url}/embeddings/v1", embed_api_key="embed-token",
+                embed_model="embedder", embed_query_prefix="",
+                openai_base_url=f"{model_url}/chat/v1", openai_api_key="chat-token",
+                answer_model="generator", chunk_size=4, chunk_overlap=1,
+            )
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                client = EngineClient(url)
+                index_id = client.build(docs, {}, agent_description="scope")["index_id"]
+                original = client.answer(index_id, "question", {"top_k": 2})
+                original_messages = models.requests[-1][1]["messages"]
+            settings.merge_overlap_from = plain
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                client = EngineClient(url)
+                actual = client.answer(index_id, "question", {"top_k": 2})
+                with self.assertRaises(EngineHTTPError):
+                    client.build(docs, {})
+            self.assertEqual(actual["extra"]["context"], original["extra"]["context"])
+            self.assertEqual(len(actual["extra"]["context"]), 2)
+            messages = models.requests[-1][1]["messages"]
+            prompt = json.loads(original_messages[1]["content"])
+            self.assertEqual([passage["text"] for passage in prompt["passages"]], ["🙂abc", "🙂abc"])
+            prompt["passages"] = [{"doc_id": "1", "title": "Original title", "text": "🙂abc🙂abc"}]
+            self.assertEqual(messages[0], original_messages[0])
+            self.assertEqual(json.loads(messages[1]["content"]), prompt)
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     def test_guide_before_reranked_passages_after_restart(self, complete, sandbox):
