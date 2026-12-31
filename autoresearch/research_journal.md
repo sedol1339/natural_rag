@@ -128,3 +128,20 @@ Job 381, `agentB dense+30 thinking bm25 repeat`, scored 0.845893. TTFT p50/p90 w
 Job 384, `agentB dense+20 thinking bm25`, completed 138 answers and 124 verdicts. It scored 0.802140, or −4.38 quality points against the fresh top-30 control (95% interval −9.30 to +0.40, 5 improvements, 100 ties, 19 declines). TTFT p50/p90 was 3.720/6.655 s, and readiness was 5.480/8.999 s. The median paired shifts were −0.349 s TTFT and −0.263 s readiness. At the p90 of per-question shifts, the same measures rose by 1.932 and 1.840 s. Both arms reranked 25 batches per question without replay. Top-20 cut the median final prompt from 20,529 to 14,843 tokens but used 22 more generation calls across the 124 rubric questions. It gave up observed quality for modest median speed and worse tail latency.
 
 On resumption, runner had no active or queued jobs and jobs 385–389 were still cancelled before startup. The primary host responded over SSH and its A100 was idle. The usage limit interrupted overnight proxy restoration. The original configuration continues to point to `/mnt/rag-data/experiments/model-cache.sqlite3`, and the two temporary files still disable response replay when the runner starts the proxy. The controlled follow-up will reuse this setting and verify it after launch. The secondary host was authorized for computation only during the previous session.
+
+## 2026-12-31 UTC — Short-passage thinking ablation
+
+Jobs 395 and 396 completed all 138 answers and 124 verdicts on the same primary A100 as their thinking counterparts. The proxy had response replay disabled. Each pair used the same saved index and returned identical ranked contexts on all 124 rubric questions.
+
+| Job | Qwen 4 35B dense 128 | Mean quality | TTFT p50 / p90, s | Answer readiness p50 / p90, s |
+| --- | --- | ---: | ---: | ---: |
+| 395 | top-10, non-thinking | 0.58856 | 0.153 / 0.156 | 1.227 / 1.840 |
+| 368 | top-10, thinking | 0.57579 | 0.154 / 0.160 | 2.248 / 3.598 |
+| 396 | top-20, non-thinking | 0.59071 | 0.233 / 0.244 | 1.348 / 1.927 |
+| 376 | top-20, thinking | 0.67121 | 0.239 / 0.249 | 2.523 / 3.817 |
+
+Adding thinking at top-10 changed quality by −1.28 points (paired 95% interval −5.78 to +3.29) and median paired readiness by +1.007 s. At top-20 it gained 8.05 points (95% interval +3.39 to +12.96), with median paired shifts of +5.42 ms TTFT and +1.108 s readiness. Increasing top-k without thinking gained 0.21 points (95% interval −5.51 to +5.75) and increased median paired TTFT by 80.79 ms.
+
+The operator made the secondary A100 available again. The unstarted plus2 smoke 392 was replaced with job 394 there. It passed, followed by full plus2 job 399 on the same host as the fresh agent top-20/top-30 runs. CPU index jobs 393/398 built BM25 over the same 128-token windows. All 230 tiny and 8,615 full SQLite rows matched dense rows on position, document ID, title, and text. Tiny hybrid job 397 returned 15 initial dense hits plus five unique lexical hits on all five queries. Eighteen of the 25 lexical additions did not occur in the corresponding pure dense top-20. Full hybrid is job 400.
+
+For overlap-aware prompt assembly, commit `f883f69e` adds `dense 128 thinking top20 merged`. It reconstructs saved dense ranges exactly from the available `plain` index. It merges only contiguous source intervals and preserves the original 20 ranked hits in `extra.context`. On archived full BL top-20 prompts, the median estimate is 575 duplicate passage tokens (cl100k) and 802 full-prompt tokens including fewer JSON object wrappers. The latency estimate is observational. The 42 shared and 7 Dense tests passed. Automatic approval rejected a runner catalog restart while inference and evaluation were still active. The restart and smoke await idle service state.
