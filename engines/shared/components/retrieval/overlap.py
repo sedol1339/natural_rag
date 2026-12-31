@@ -5,6 +5,7 @@ from itertools import zip_longest
 import logging
 
 from components.retrieval.corpus import read_documents
+from components.retrieval.markdown_sections import ranked_sections, section_ranges
 from components.retrieval.models import passage_prompt_token_count
 from components.retrieval.passages import iter_document_passages
 from components.retrieval.sources import compatible_manifest, retrieval_fingerprint
@@ -19,7 +20,7 @@ def log_baseline_overflow(cost, budget):
 
 
 class PassageMerger:
-    def __init__(self, root, index):
+    def __init__(self, root, index, *, complete_sections=False):
         compatible_manifest(root, index.manifest)
         documents = read_documents(root)
         corpus_hash = index.manifest.get("retrieval_fingerprint", index.manifest["corpus_fingerprint"])
@@ -36,6 +37,13 @@ class PassageMerger:
             if any(saved.get(key) != value for key, value in chunk.items()):
                 raise ValueError(f"Dense chunk at row {row} differs from source reconstruction")
             self.ranges.append((chunk["doc_id"], start, end))
+
+        self.sections = None
+        if complete_sections:
+            from markdown_it import MarkdownIt
+
+            parser = MarkdownIt("commonmark")
+            self.sections = {doc["id"]: section_ranges(parser, doc["text"]) for doc in documents}
 
     def merge(self, rows):
         return [self.passage(span) for span in merge_ranges(
@@ -69,11 +77,23 @@ class PassageMerger:
 
     def expand_documents(self, question, rows, budget, guide=None):
         """Try replacing each retrieved document's spans with the complete original."""
-        passages = self.merge(rows)
+        ranked = [(*self.ranges[row], rank) for rank, row in enumerate(rows)]
+        current = merge_ranges(ranked)
+        passages = [self.passage(span) for span in current]
         baseline_cost = passage_prompt_token_count(question, passages, guide)
         if baseline_cost > budget:
             log_baseline_overflow(baseline_cost, budget)
             return passages
+
+        if self.sections is not None:
+            for candidate in ranked_sections(self.sections, ranked):
+                doc_id, start, end, _ = candidate
+                if any(doc == doc_id and left <= start and end <= right for doc, left, right, _ in current):
+                    continue
+                trial_ranges = merge_ranges([*current, candidate])
+                trial = [self.passage(span) for span in trial_ranges]
+                if passage_prompt_token_count(question, trial, guide) <= budget:
+                    current, passages = trial_ranges, trial
 
         for doc_id in dict.fromkeys(passage["doc_id"] for passage in passages):
             source = self.documents[doc_id]

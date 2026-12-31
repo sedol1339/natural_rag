@@ -68,6 +68,9 @@ class DenseServer(EngineServer):
         ):
             raise ValueError("--merge-doc-max-tokens requires a positive budget and --merge-overlap-from, "
                              "without Markdown block completion or passage fill")
+        complete_sections = getattr(settings, "merge_doc_sections_first", False)
+        if complete_sections and self.merge_doc_max_tokens is None:
+            raise ValueError("--merge-doc-sections-first requires --merge-doc-max-tokens")
         self.block_expander = None
         self.passage_merger = None
         self.index_dir = index_dir
@@ -90,7 +93,7 @@ class DenseServer(EngineServer):
                 manifest = parse_json((self.index_path / "manifest.json").read_bytes())
                 self.index = self.retriever.load(self.index_path, manifest)
                 if merge_source is not None:
-                    self.passage_merger = PassageMerger(merge_source, self.index)
+                    self.passage_merger = PassageMerger(merge_source, self.index, complete_sections=complete_sections)
                     if merge_blocks:
                         self.block_expander = MarkdownBlockExpander(self.passage_merger)
                 if settings.guide_dir:
@@ -218,6 +221,8 @@ def main(argv):
                         help="Set a fixed cl100k_base prompt budget for ranked passage fill")
     parser.add_argument("--merge-doc-max-tokens", type=int, metavar="N",
                         help="Use complete retrieved documents within a serialized cl100k_base prompt budget")
+    parser.add_argument("--merge-doc-sections-first", action="store_true",
+                        help="Try completing retrieved CommonMark sections before full documents")
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
     parser.add_argument("--no-description", action="store_true")

@@ -3,18 +3,15 @@
 from bisect import bisect_right
 from functools import cache
 import json
-import re
 
+from components.retrieval.markdown_sections import markdown_line_offsets
 from components.retrieval.models import passage_fields, passage_prompt_token_count
 from components.retrieval.overlap import merge_ranges
 from components.retrieval.passages import TOKENIZER
 
 
 def block_ranges(parser, text):
-    # CommonMark uses LF line boundaries and normalizes CRLF and CR.
-    offsets = [0, *(m.end() for m in re.finditer(r"\r\n|\r|\n", text))]
-    if offsets[-1] != len(text):
-        offsets.append(len(text))
+    offsets = markdown_line_offsets(text)
     ranges = []
     for token in parser.parse(text):
         if token.map is None or token.level != 0:

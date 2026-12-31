@@ -44,6 +44,7 @@ config_groups:
     - dense 128 thinking top20 merged embed
     - dense 128 thinking top20 merged docs
     - dense 128 thinking top20 merged docs 12k
+    - dense 128 thinking top20 merged sections
     - dense 128 thinking top20 merged fill
     - dense 128 thinking top20 merged fill6500
     - dense 128 thinking top20 merged blocks
