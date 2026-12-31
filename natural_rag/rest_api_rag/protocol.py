@@ -60,3 +60,21 @@ def validate_documents(
             raise ValueError(f"document {doc_id} metadata must be an object")
         seen.add(doc_id)
     return documents
+
+
+def validate_answer_input(request: dict, expected: str | None) -> None:
+    fields = request.keys() & {"context", "reference_answer"}
+    if fields != ({expected} if expected else set()):
+        raise ValueError(f"expected answer input: {expected or 'question only'}")
+    if expected == "reference_answer":
+        answer = request[expected]
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("reference_answer must be a non-empty string")
+    if expected == "context":
+        context = request[expected]
+        if not isinstance(context, list) or any(
+            not isinstance(item, dict) or item.keys() != {"doc_id", "text"}
+            or any(not isinstance(value, str) or not value.strip() for value in item.values())
+            for item in context
+        ):
+            raise ValueError("context must be an array of non-empty doc_id and text pairs")

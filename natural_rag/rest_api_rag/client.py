@@ -175,12 +175,16 @@ class EngineClient:
                 raise EngineAPIError("invalid index response: index_seconds must be finite and non-negative")
         return result
 
-    def answer(self, index_id: str, question: str, params: dict[str, Any]) -> dict[str, Any]:
-        result = self._post(
-            "/v1/answer",
-            {"index_id": index_id, "question": question, "params": params},
-            self.answer_timeout,
-        )
+    def answer(
+        self, index_id: str, question: str, params: dict[str, Any], *,
+        context: list[dict[str, str]] | None = None, reference_answer: str | None = None,
+    ) -> dict[str, Any]:
+        payload = {"index_id": index_id, "question": question, "params": params}
+        if context is not None:
+            payload["context"] = context
+        if reference_answer is not None:
+            payload["reference_answer"] = reference_answer
+        result = self._post("/v1/answer", payload, self.answer_timeout)
         if not isinstance(result.get("answer"), str):
             raise EngineAPIError("invalid answer response: expected an answer string")
         stamp = result.get("answer_ready_at")

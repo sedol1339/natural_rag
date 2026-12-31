@@ -39,3 +39,34 @@ stop_rest_api
 ```
 
 For indexing and inference, run `runs/all_experiments.sh nocorpus 'Sol 6.2'`.
+
+## Dataset baselines
+
+Build the image as above or use the runner. With the project environment
+active, these commands stop after inference.
+
+```bash
+runs/all_experiments.sh oracle 'Qwen 3.6 35B' bl_medium
+runs/all_experiments.sh reference_answer None bl_medium
+```
+
+Both configurations keep the standard manifest and skip retrieval. The
+server advertises its `--answer-input` in `GET /v1/health` as `answer_input`.
+The CLI checks it against the explicit `infer --answer-input` before sending
+any annotations. Each mode requires exactly its own additional field on
+`POST /v1/answer`. Plain `nocorpus` accepts neither. Rubrics stay on the client.
+
+- `oracle` uses `--answer-input context`. For example,
+  `"context": [{"doc_id": "Page", "text": "An excerpt."}]`.
+  The CLI resolves every locator in `relevant` using the dashboard matching
+  rules, merges overlapping spans in document order, and uses the entire
+  document for an omitted or empty `loc`. An unmatched locator stops
+  inference before generation. The user message starts with
+  `Possibly relevant:`, followed by document IDs, passages and the question.
+  An empty list leaves the question unchanged. No reference answer is sent.
+- `reference_answer` uses `--answer-input reference_answer`. For example,
+  `"reference_answer": "An answer."`. The engine returns this string
+  unchanged without loading a model or needing a model API key.
+  The CLI selects the first non-empty answer, skips questions without
+  references or rubrics and fails if a graded question lacks a reference.
+  Evaluation is a separate stage and still uses a judge.

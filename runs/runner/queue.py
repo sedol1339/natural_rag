@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 
 from natural_rag.index_sources import manifest_path
-from natural_rag.model_presets import MODEL_PRESETS
+from natural_rag.model_presets import RUN_PRESETS
 from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage)
@@ -93,7 +93,7 @@ class Queue:
     def _select(self, dataset, config):
         configs = catalog()
         preset, _, name = config.partition("/")
-        if dataset not in BENCHMARKS or preset not in MODEL_PRESETS or name not in configs:
+        if dataset not in BENCHMARKS or preset not in RUN_PRESETS or name not in configs:
             raise ValueError("Unknown dataset, model preset or config")
         directory = checked_path(self.generated, dataset, config)
         info = resolve_config(self.generated / dataset, configs, preset, name)

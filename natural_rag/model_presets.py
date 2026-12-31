@@ -32,6 +32,7 @@ def load_presets(path: Path) -> dict[str, dict[str, str]]:
 
 
 MODEL_PRESETS = load_presets(PRESETS_PATH)
+RUN_PRESETS = (*MODEL_PRESETS, "None")
 
 
 def config_roles(script: str) -> frozenset[str]:
@@ -60,12 +61,22 @@ def models_for(preset: str, roles: frozenset[str]) -> dict[str, str]:
     return {role: models[role] for role in ROLES if role in roles}
 
 
+def config_models(name: str, preset: str, roles: frozenset[str]) -> dict[str, str]:
+    if name == "reference_answer":
+        if preset != "None" or roles:
+            raise ValueError("reference_answer requires the None preset and no model roles")
+        return {}
+    return models_for(preset, roles)
+
+
 def compatible_index_presets(preset: str, owner_roles: frozenset[str]) -> list[str]:
     """Prefer the requested preset, then compatible owners in catalog order.
 
     Pass the roles of the index builder, including any build dependencies.
     Only models contributing to the stored index affect reuse.
     """
+    if preset == "None" and not owner_roles:
+        return [preset]
     required = models_for(preset, owner_roles & INDEX_ROLES)
     return [preset] + [
         name for name, models in MODEL_PRESETS.items()
@@ -80,7 +91,7 @@ def main() -> None:
     args = parser.parse_args()
     try:
         roles = config_roles(args.config.read_text())
-        models = models_for(args.preset, roles)
+        models = config_models(args.config.stem, args.preset, roles)
     except (OSError, ValueError) as error:
         parser.error(f"{args.config}: {error}")
     for role in ROLES:

@@ -33,8 +33,10 @@ bash runs/runner/evaluate.sh bl nocorpus 'Claude Opus 5.6/nocorpus' \
 
 The optional fifth argument is the technical judge key. Verdicts and logs
 go to `evals/<judge>/` and `requests/evaluate/<judge>/` inside the run.
-Rerunning a judge preserves the other judges' files. For `reference_answer`, pass
-the judge as the third argument, e.g. `bash runs/reference_answer.sh None bl astra_6_3`.
+Rerunning a judge preserves the other judges' files. Select `None` to queue `reference_answer` and
+`Qwen 3.6 35B` to queue `oracle`. Both use the [nocorpus image](../../engines/nocorpus/README.md#dataset-baselines).
+The compatibility command `bash runs/reference_answer.sh None bl astra_6_3`
+runs inference in Docker and then calls the paid judge.
 
 Before adding an A100, verify SSH connectivity and its host key. The runner
 enforces strict host key checking against `known_hosts`. The VPS needs write

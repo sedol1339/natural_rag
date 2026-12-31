@@ -103,6 +103,7 @@ config_groups:
     - longcontext post thinking
     - nocorpus
   Custom judge/reference:
+    - oracle
     - reference_answer
     - dense ND
     - dense ND llms

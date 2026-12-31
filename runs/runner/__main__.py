@@ -10,7 +10,7 @@ from dotenv import dotenv_values
 from flask import Flask, abort, jsonify, request
 from waitress import serve
 
-from natural_rag.model_presets import MODEL_PRESETS
+from natural_rag.model_presets import RUN_PRESETS
 from .indexes import resolve_config
 from .dashboards import register_routes
 from .queue import BENCHMARKS, HERE, STAGES, Conflict, Queue, catalog, flags
@@ -55,8 +55,8 @@ def create_app(queue, workers, key):
         dataset = request.args.get("dataset", "bl")
         if dataset not in BENCHMARKS:
             abort(400)
-        preset = request.args.get("preset", next(iter(MODEL_PRESETS)))
-        if preset not in MODEL_PRESETS:
+        preset = request.args.get("preset", next(iter(RUN_PRESETS)))
+        if preset not in RUN_PRESETS:
             abort(400)
         raw = catalog()
         configs = {}
@@ -87,7 +87,7 @@ def create_app(queue, workers, key):
             if "/" not in job["config"]:
                 job["copy_invalidated"] = True
             job["can_force"] = workers.can_force(job)
-        return jsonify(configs=configs, dataset=dataset, preset=preset, presets=list(MODEL_PRESETS), datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
+        return jsonify(configs=configs, dataset=dataset, preset=preset, presets=list(RUN_PRESETS), datasets=list(BENCHMARKS), dashboards_available=True, jobs=jobs,
                        hosts=workers.hosts.copy(), stages=STAGES)
 
     @app.errorhandler(Conflict)

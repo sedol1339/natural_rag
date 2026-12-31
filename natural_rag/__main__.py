@@ -67,6 +67,24 @@ def parse_limit(raw: str) -> int | None:
     return limit or None
 
 
+def invalidate_changed_references(answers_dir: Path, inputs: dict[int, dict]) -> None:
+    """Preserve judge results on identical reruns of the reference baseline."""
+    if answers_dir.name != "answers":
+        return
+    evals = answers_dir.parent / "evals"
+    if evals.is_symlink() or not evals.is_dir():
+        return
+    for i, fields in inputs.items():
+        path = answers_dir / f"{i}.json"
+        if path.is_file() and json.loads(path.read_bytes()).get("answer") == fields["reference_answer"]:
+            continue
+        (evals / ".done").unlink(missing_ok=True)
+        for folder in evals.iterdir():
+            if not folder.is_symlink() and folder.is_dir():
+                (folder / ".done").unlink(missing_ok=True)
+        break
+
+
 def prepare_run(answers_dir: Path, manifest: dict[str, Any]) -> None:
     (answers_dir / ".done").unlink(missing_ok=True)
     atomic_write(answers_dir / "run.json", json.dumps(manifest, indent=2, allow_nan=False) + "\n")
@@ -148,6 +166,8 @@ def run_http_command(args: argparse.Namespace) -> None:
 
     if health["state"] != "ready":
         raise ValueError("The engine index is empty. Run index first.")
+    if args.answer_input != health.get("answer_input"):
+        raise ValueError("--answer-input must match the engine answer_input")
     corpus_fingerprint = fingerprint(documents)
 
     index_id = health["index_id"]
@@ -201,6 +221,25 @@ def run_http_command(args: argparse.Namespace) -> None:
     if not questions:
         raise ValueError("No questions match the selected documents")
 
+    inputs = {}
+    if args.answer_input:
+        from natural_rag.datasets.context import relevant_context
+
+        manifest["answer_input"] = args.answer_input
+        for i, question in questions:
+            if args.answer_input == "context":
+                try:
+                    inputs[i] = {"context": relevant_context(question, dataset.documents)}
+                except ValueError as exc:
+                    raise ValueError(f"Question {i}: {exc}") from exc
+            else:
+                answer = next((ref for ref in question.reference_answers if ref.strip()), None)
+                if answer is not None:
+                    inputs[i] = {"reference_answer": answer}
+                elif question.eval_rules and question.eval_rules.rubrics:
+                    raise ValueError(f"Question {i} has rubrics but no reference answer")
+        questions = [(i, q) for i, q in questions if i in inputs]
+
     question_params = {}
     if args.question_params is not None:
         question_params = json.loads(args.question_params.read_text(encoding="utf-8"))
@@ -227,6 +266,8 @@ def run_http_command(args: argparse.Namespace) -> None:
     failed_questions = 0
     with lock_output(answers_dir / ".infer.lock"):
         with recording("infer"):
+            if args.answer_input == "reference_answer":
+                invalidate_changed_references(answers_dir, inputs)
             prepare_run(answers_dir, manifest)
             for i, question in questions:
                 try:
@@ -234,7 +275,7 @@ def run_http_command(args: argparse.Namespace) -> None:
                     set_directory(f"infer/{i}/raw")
                     try:
                         with record_request(answers_dir / str(i) / "infer.log", f"infer question {i}") as timing:
-                            result = client.answer(index_id, question.text, params)
+                            result = client.answer(index_id, question.text, params, **inputs.get(i, {}))
                     except EngineHTTPError as exc:
                         if not args.continue_on_answer_error or not 500 <= exc.status < 600:
                             raise
@@ -283,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
         subcommand.add_argument("--startup-timeout", type=float, default=30)
         if command == "infer":
             add_answers_argument(subcommand)
+            subcommand.add_argument("--answer-input", choices=("context", "reference_answer"),
+                                    help="Send relevant document spans or the first non-empty reference answer")
             subcommand.add_argument("--answer-timeout", type=float, help="HTTP timeout per answer in seconds")
             subcommand.add_argument("--continue-on-answer-error", action="store_true",
                                     help="Save an empty answer on per-question HTTP 5xx errors and continue")

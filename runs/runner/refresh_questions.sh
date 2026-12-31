@@ -29,7 +29,7 @@ run_pipeline() {
     if [[ $engine == nocorpus ]]; then timeout=300; fi
     python -m natural_rag infer --dataset "$DATASET_NAME" \
         "${DENSE_DATASET_ARGS[@]}" "${AGENT_DATASET_ARGS[@]}" \
-        --answers "$ANSWERS_DIR" --answer-timeout "$timeout" --question-indices "$@"
+        --answers "$ANSWERS_DIR" --answer-timeout "$timeout" "${INFER_ARGS[@]}" --question-indices "$@"
     stop_rest_api
 }
 
