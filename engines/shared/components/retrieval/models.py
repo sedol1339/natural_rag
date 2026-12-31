@@ -7,7 +7,7 @@ from typing import Any
 
 from openai import OpenAI
 
-from components.retrieval.passages import passage_text
+from components.retrieval.passages import TOKENIZER, passage_text
 
 
 RERANK_BATCH_SIZE = 4
@@ -23,6 +23,13 @@ def render_passage_prompt(question, matches, guide=None):
         prompt["llms.txt"] = guide
     prompt["passages"] = [passage_fields(match) for match in matches]
     return json.dumps(prompt, ensure_ascii=False)
+
+
+def passage_prompt_token_count(question, matches, guide=None):
+    import tiktoken
+
+    tokenizer = tiktoken.get_encoding(TOKENIZER)
+    return len(tokenizer.encode_ordinary(render_passage_prompt(question, matches, guide)))
 
 
 class Models:

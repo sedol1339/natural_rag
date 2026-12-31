@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 from components.retrieval.corpus import document_paths, write_documents
+from components.retrieval.models import passage_prompt_token_count
 from components.retrieval.overlap import PassageMerger
 from components.retrieval.passages import iter_document_passages
 from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, create_manifest
@@ -64,3 +65,20 @@ class PassageMergerTest(unittest.TestCase):
         (self.root / self.paths[0]).write_text(self.docs[0]["text"] + " ", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Different source corpus"):
             PassageMerger(self.root, index)
+
+
+    def test_fill_skips_covered_and_over_budget_hits_then_accepts_later_hit(self):
+        index = self.index(overlap=2)
+        merger = PassageMerger(self.root, index)
+        oversized = " extra" * 150
+        merger.documents["oversized"] = {"title": None, "text": oversized}
+        merger.ranges.extend([("repeat", 3, 5), ("oversized", 0, len(oversized))])
+        rows = [0, 1, 9, 10, 8]
+        hits = [dict(merger.passage((*merger.ranges[row], rank)), score=1 / (rank + 1))
+                for rank, row in enumerate(rows)]
+        question, guide = "What does this say?", 'Quoted "guide" 🙂'
+        passages, selected = merger.fill(question, rows, hits, 2, guide)
+        self.assertEqual(selected, [hits[0], hits[1], hits[4]])
+        self.assertEqual(passages, merger.merge([0, 1, 8]))
+        self.assertLessEqual(passage_prompt_token_count(question, passages, guide),
+                             passage_prompt_token_count(question, hits[:2], guide))

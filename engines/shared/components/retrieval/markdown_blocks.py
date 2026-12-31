@@ -5,7 +5,7 @@ from functools import cache
 import json
 import re
 
-from components.retrieval.models import passage_fields, render_passage_prompt
+from components.retrieval.models import passage_fields, passage_prompt_token_count
 from components.retrieval.overlap import merge_ranges
 from components.retrieval.passages import TOKENIZER
 
@@ -47,7 +47,7 @@ class MarkdownBlockExpander:
 
     def expand(self, question, rows, hits, guide=None):
         def prompt_cost(passages):
-            return len(self.tokenizer.encode_ordinary(render_passage_prompt(question, passages, guide)))
+            return passage_prompt_token_count(question, passages, guide)
 
         @cache
         def passage(span):

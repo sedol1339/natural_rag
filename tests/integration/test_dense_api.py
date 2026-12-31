@@ -105,6 +105,7 @@ class DenseAPITest(unittest.TestCase):
     def test_overlap_merging_changes_only_the_prompt_passages(self):
         from components.dense import DenseServer
         from components.retrieval.corpus import document_paths, write_documents
+        from components.retrieval.models import passage_prompt_token_count
         from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, create_manifest
 
         models = HTTPServer(("127.0.0.1", 0), ModelHandler)
@@ -153,6 +154,22 @@ class DenseAPITest(unittest.TestCase):
             self.assertEqual(completed_prompt["passages"], [{
                 "doc_id": "1", "title": "Original title", "text": " 🙂abc🙂abc🙂abc ",
             }])
+
+            settings.merge_markdown_blocks = False
+            settings.merge_fill_candidates = 12
+            models.requests.clear()
+            with serve(DenseServer(address, index_dir, settings)) as url:
+                filled = EngineClient(url).answer(index_id, "question", {"top_k": 2})
+            self.assertEqual([path for path, _, _ in models.requests],
+                             ["/embeddings/v1/embeddings", "/chat/v1/chat/completions"])
+            self.assertEqual(filled["extra"]["context"][:2], original["extra"]["context"])
+            self.assertEqual(filled["extra"]["context"][2], original["extra"]["context"][1])
+            filled_prompt = json.loads(models.requests[-1][1]["messages"][1]["content"])
+            self.assertEqual(filled_prompt["passages"], [{
+                "doc_id": "1", "title": "Original title", "text": "🙂abc🙂abc🙂abc",
+            }])
+            self.assertLessEqual(passage_prompt_token_count("question", filled_prompt["passages"]),
+                                 passage_prompt_token_count("question", original["extra"]["context"]))
 
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")

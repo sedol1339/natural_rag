@@ -92,6 +92,12 @@ blocks at startup. In rank order it tries to complete any block cut by a
 merged passage boundary. The serialized user prompt must fit within the
 original raw passages' budget, estimated using `cl100k_base`.
 
+The [`dense 128 thinking top20 merged fill` config](configs/dense%20128%20thinking%20top20%20merged%20fill.sh)
+uses `--merge-fill-candidates 12` to try the next 12 dense hits in rank
+order. It keeps whole ranges that add source text and fit within the raw
+top 20 user prompt's serialized `cl100k_base` budget. `extra.context`
+includes the original hits and the additional accepted hits.
+
 The [`dense bm25 rerank` config](configs/dense%20bm25%20rerank.sh)
 enables `--bm25-dir /bm25`. Dense and BM25 each select up to 30 candidates
 from the same chunks. The server combines their results with Reciprocal

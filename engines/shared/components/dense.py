@@ -49,6 +49,14 @@ class DenseServer(EngineServer):
         merge_blocks = getattr(settings, "merge_markdown_blocks", False)
         if merge_blocks and merge_source is None:
             raise ValueError("Markdown block completion requires --merge-overlap-from")
+        self.merge_fill_candidates = getattr(settings, "merge_fill_candidates", 0)
+        if self.merge_fill_candidates < 0:
+            raise ValueError("--merge-fill-candidates must be nonnegative")
+        if self.merge_fill_candidates and (
+            merge_source is None or merge_blocks or getattr(settings, "expand_neighbors", False)
+        ):
+            raise ValueError("--merge-fill-candidates requires --merge-overlap-from and cannot combine with "
+                             "Markdown block completion or neighbor expansion")
         self.block_expander = None
         self.passage_merger = None
         self.index_dir = index_dir
@@ -149,9 +157,13 @@ class DenseServer(EngineServer):
                 )
                 passages = matches
             else:
-                matches = self.retriever.search(self.index, question, top_k, include_chunk_index=True)
+                matches = self.retriever.search(
+                    self.index, question, top_k + self.merge_fill_candidates, include_chunk_index=True,
+                )
                 rows = [match.pop("chunk_index") for match in matches]
-                if self.block_expander is None:
+                if self.merge_fill_candidates:
+                    passages, matches = self.passage_merger.fill(question, rows, matches, top_k, self.guide)
+                elif self.block_expander is None:
                     passages = self.passage_merger.merge(rows)
                 else:
                     passages = self.block_expander.expand(question, rows, matches, self.guide)
@@ -183,6 +195,8 @@ def main(argv):
                         help="Merge retrieved passages that overlap or touch using the original plain index")
     parser.add_argument("--merge-markdown-blocks", action="store_true",
                         help="Complete intersecting Markdown blocks within the original dense prompt budget")
+    parser.add_argument("--merge-fill-candidates", type=int, default=0, metavar="N",
+                        help="Try up to N extra dense hits within the original dense prompt budget")
     parser.add_argument("--plain-dir", type=Path, help="Original documents for a Dense build with ROC")
     parser.add_argument("--roc-dir", type=Path, help="Generated summaries for a Dense build with ROC")
     parser.add_argument("--no-description", action="store_true")

@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import zip_longest
 
 from components.retrieval.corpus import read_documents
+from components.retrieval.models import passage_prompt_token_count
 from components.retrieval.passages import iter_document_passages
 from components.retrieval.sources import compatible_manifest, retrieval_fingerprint
 
@@ -31,6 +32,27 @@ class PassageMerger:
         return [self.passage(span) for span in merge_ranges(
             (*self.ranges[row], rank) for rank, row in enumerate(rows)
         )]
+
+    def fill(self, question, rows, hits, top_k, guide=None):
+        """Keep the original hits and fill their prompt budget with whole additional ranges."""
+        selected = hits[:top_k]
+        budget = passage_prompt_token_count(question, selected, guide)
+        ranked = [(*self.ranges[row], rank) for rank, row in enumerate(rows)]
+        current = merge_ranges(ranked[:top_k])
+        passages = [self.passage(span) for span in current]
+        if passage_prompt_token_count(question, passages, guide) > budget:
+            return selected, selected
+
+        for candidate, hit in zip(ranked[top_k:], hits[top_k:], strict=True):
+            doc_id, start, end, _ = candidate
+            if any(doc == doc_id and left <= start and end <= right for doc, left, right, _ in current):
+                continue
+            trial = merge_ranges([*current, candidate])
+            trial_passages = [self.passage(span) for span in trial]
+            if passage_prompt_token_count(question, trial_passages, guide) <= budget:
+                current, passages = trial, trial_passages
+                selected.append(hit)
+        return passages, selected
 
     def passage(self, span):
         doc_id, start, end, _ = span
