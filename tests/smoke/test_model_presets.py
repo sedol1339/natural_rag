@@ -39,6 +39,28 @@ class PresetTest(unittest.TestCase):
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
         self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
+    def test_bge_pooling_roles(self):
+        for model, dtype, port, role, memory in (
+            ("bge-m3", "float16", 8002, "EMBEDDING", "0.05"),
+            ("bge-reranker-v2-m3", "bfloat16", 8004, "RERANKER", "0.04"),
+        ):
+            preset = f"{model}-{'FP16' if role == 'EMBEDDING' else 'BF16'}"
+            with self.subTest(model=model):
+                (self.root / model).mkdir()
+                spec = resolve_model("vllm", preset, 8100)
+                self.assertEqual((spec["model"], spec["port"]), (model, port))
+                self.assertEqual(spec["path"], str(self.root / model))
+                self.assertEqual(spec.get("rerank", False), role == "RERANKER")
+                args = spec["args"]
+                self.assertEqual(args[args.index("--runner") + 1], "pooling")
+                self.assertEqual(args[args.index("--dtype") + 1], dtype)
+                self.assertNotIn("--hf-overrides", args)
+                self.assertNotIn("--chat-template", args)
+                self.assertEqual(args[args.index("--gpu-memory-utilization") + 1], memory)
+                with patch.dict(os.environ, {f"{role}_GPU_MEMORY_UTILIZATION": "0.06"}):
+                    args = resolve_model("vllm", preset, 8100)["args"]
+                    self.assertEqual(args[args.index("--gpu-memory-utilization") + 1], "0.06")
+
     def test_qwen_context_lengths(self):
         for model in ("Qwen3.5-2B", "Qwen3.5-4B"):
             (self.root / model).mkdir()

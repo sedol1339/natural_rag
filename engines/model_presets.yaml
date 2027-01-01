@@ -28,6 +28,16 @@ Qwen 4 35B Qwen3 Embedding:
   INFERENCE_LLM: Qwen4-35B-A3B
   EMBEDDER: Qwen3-Embedding-0.6B
 
+Qwen 4 35B BGE-M3 Embedding:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  EMBEDDER: bge-m3
+
+Qwen 4 35B BGE Reranker:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  RERANKER: bge-reranker-v2-m3
+
 Qwen 4 35B local guide:
   INDEXING_LLM: Qwen4-35B-A3B
   INDEXING_HEAVY_LLM: Qwen4-35B-A3B
