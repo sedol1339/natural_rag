@@ -12,7 +12,7 @@ class Conflict(Exception):
     pass
 
 
-def flags(path, *, own=False):
+def flags(path, *, own=False, judge=DEFAULT_JUDGE):
     try:
         names = owners(path)
         if own and (names or (path / "index").is_symlink()):
@@ -22,7 +22,7 @@ def flags(path, *, own=False):
     except (OSError, ValueError):
         sources = []
     ready = bool(sources) and all((run / "index/.done").is_file() for run in sources)
-    evaluated = (path / "evals" / DEFAULT_JUDGE / ".done").is_file()
+    evaluated = (path / "evals" / judge / ".done").is_file()
     return [ready, (path / "answers/.done").is_file(), evaluated]
 
 

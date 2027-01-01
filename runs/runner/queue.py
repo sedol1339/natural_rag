@@ -10,6 +10,7 @@ import sqlite3
 import uuid
 
 from natural_rag.index_sources import manifest_path
+from natural_rag.judge_presets import JUDGE_PRESETS
 from natural_rag.model_presets import RUN_PRESETS
 from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
@@ -57,6 +58,8 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "judge" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN judge TEXT")
             if "build_base" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN build_base TEXT")
             if "index_only" not in columns:
@@ -159,12 +162,16 @@ class Queue:
                 self._clear_dependents(db, directory, affected)
             self._delete(db, dataset, config, scope)
 
-    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False, dependents=None):
+    def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False, dependents=None, judge=None):
+        if judge is not None and (not isinstance(judge, str) or judge not in JUDGE_PRESETS):
+            raise ValueError("Unknown judge preset")
         with self.db() as db:
             directory, configs, info = self._select(dataset, config)
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             ready = flags(directory, own=bool(info["build_base"]))
+            if resume and judge:
+                ready = flags(directory, own=bool(info["build_base"]), judge=judge)
             start = next_stage(ready, info["index_only"]) if resume else "index"
             build_base = info["build_base"] if start == "index" else None
             affected = self._check(db, directory, configs, info, replacing=start == "index", dependents=dependents,
@@ -187,11 +194,11 @@ class Queue:
                     hashes.append(fingerprint(path))
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
-                (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,stage,host,dependents,index_only)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,stage,host,dependents,index_only,judge)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, build_base, manifest, confirmed, now(), start,
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else None,
-                 json.dumps(affected), info["index_only"])).lastrowid
+                 json.dumps(affected), info["index_only"], judge)).lastrowid
 
     @contextmanager
     def running(self, job, *, finishing=False):

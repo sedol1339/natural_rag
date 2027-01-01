@@ -105,7 +105,7 @@ def create_app(queue, workers, key):
                            for host in workers.hosts.copy().values())
         try:
             number = queue.submit(dataset, config, confirmed, resume=data.get("resume") is True,
-                                  remote_ready=remote_ready, dependents=data.get("dependents"))
+                                  remote_ready=remote_ready, dependents=data.get("dependents"), judge=data.get("judge"))
             return jsonify(id=number), 201
         except ValueError as exc:
             return jsonify(error=str(exc)), 400

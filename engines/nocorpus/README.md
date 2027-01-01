@@ -51,7 +51,7 @@ runs/all_experiments.sh oracle_docs 'Qwen 3.6 35B' bl
 runs/all_experiments.sh reference_answer None bl_medium
 ```
 
-All three configurations keep the standard manifest and skip retrieval. The
+All four configurations keep the standard manifest and skip retrieval. The
 server advertises its `--answer-input` in `GET /v1/health` as `answer_input`.
 The CLI checks it against the explicit `infer --answer-input` before sending
 any annotations. Each mode requires exactly its own additional field on
@@ -65,6 +65,9 @@ any annotations. Each mode requires exactly its own additional field on
   inference before generation. The user message starts with
   `Possibly relevant:`, followed by document IDs, passages and the question.
   An empty list leaves the question unchanged. No reference answer is sent.
+- `oracle_ND` uses the same passages and prompt as `oracle`, with
+  `--no-agent-description` for indexing, inference and evaluation.
+  It creates its own manifest without `agent_description.txt`.
 - `oracle_docs` uses `infer --answer-input documents` with the same server
   mode and REST field as `oracle` (`context`). It sends each document in
   `relevant` once, in first occurrence order, including pages without
