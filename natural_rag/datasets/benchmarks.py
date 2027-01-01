@@ -9,7 +9,8 @@ and which flags they need". Used by:
 
 Datasets flagged ``in_repo=False`` require manual installation at their
 registered paths. See the ``source`` and ``notes`` fields for each dataset.
-Each dataset is a directory of YAML files.
+Each dataset is a directory of YAML files. ``BENCHMARKS`` lists datasets for
+the judge queue, and ``get_benchmark`` also resolves offline datasets.
 """
 from __future__ import annotations
 
@@ -28,12 +29,14 @@ class Benchmark:
     name: str
     path: str                    # relative to the repo root
     language: str                # ISO code, for prompts/notes
-    docs: int                    # documents in the corpus
+    docs: int | None             # documents in the corpus, if known before preparation
     questions: int               # questions with reference answers
     in_repo: bool                # data committed vs manual install
     source: str                  # provenance / paper / URL
     notes: str = ""
     answers_pattern: str = ""    # glob for the consolidated answers JSON
+    offline_only: bool = False   # available to local CLI tools, excluded from the judge queue
+
     @cached_property
     def agent_description(self) -> str | None:
         return load_agent_description(DATASET_ROOT.parent / self.path)
@@ -42,7 +45,7 @@ class Benchmark:
         return self.answers_pattern or f"{self.name}_*.json"
 
 
-BENCHMARKS: dict[str, Benchmark] = {
+_REGISTERED_BENCHMARKS: dict[str, Benchmark] = {
     b.name: b
     for b in [
         Benchmark(
@@ -76,15 +79,31 @@ BENCHMARKS: dict[str, Benchmark] = {
             source="The Betweenlands mod wiki (custom corpus), full",
             notes="Prepared with the notebooks in notebooks/.",
         ),
+        Benchmark(
+            name="musique_ans",
+            path="local/musique_ans",
+            language="en",
+            docs=None,
+            questions=90,
+            in_repo=False,
+            offline_only=True,
+            source="https://github.com/StonyBrookNLP/musique (MuSiQue-Ans v1.0 dev)",
+            notes="Prepare and score locally with python -m prepare_dataset.musique_ans. "
+                  "This shared-corpus slice uses offline scoring.",
+        ),
     ]
 }
 
 
+BENCHMARKS = {name: benchmark for name, benchmark in _REGISTERED_BENCHMARKS.items()
+              if not benchmark.offline_only}
+
+
 def get_benchmark(name: str) -> Benchmark:
     try:
-        return BENCHMARKS[name]
+        return _REGISTERED_BENCHMARKS[name]
     except KeyError:
-        known = ", ".join(sorted(BENCHMARKS))
+        known = ", ".join(sorted(_REGISTERED_BENCHMARKS))
         raise KeyError(f"Unknown benchmark {name!r}. Known: {known}") from None
 
 
@@ -96,11 +115,10 @@ def _main() -> None:
     )
     print(header)
     print("|---|---|---|---|---|---|")
-    for b in BENCHMARKS.values():
+    for b in _REGISTERED_BENCHMARKS.values():
         docs = str(b.docs) if b.in_repo else "—"
-        questions = str(b.questions) if b.in_repo else "—"
         print(
-            f"| `{b.name}` | {b.language} | {docs} | {questions} | "
+            f"| `{b.name}` | {b.language} | {docs} | {b.questions} | "
             f"{'yes' if b.in_repo else 'manual'} | {b.source} |"
         )
 

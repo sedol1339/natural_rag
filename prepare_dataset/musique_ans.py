@@ -1,0 +1,156 @@
+"""Prepare the fixed MuSiQue-Ans transfer slice and score numbered answer artifacts."""
+
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+from statistics import mean
+import string
+
+from natural_rag.datasets.benchmarks import get_benchmark
+from natural_rag.datasets.data import Document, Question, SourceLoc
+from natural_rag.datasets.dataset import RAGDataset
+from natural_rag.load_results import load_answer
+from natural_rag.rest_api_rag.protocol import fingerprint
+
+
+NAME = "musique_ans"
+HOPS = (2, 3, 4)
+PER_HOP = 30
+AGENT_DESCRIPTION = (
+    "Answer the question using the English Wikipedia paragraphs in the corpus. "
+    "Return the shortest answer that fully answers the question."
+)
+PUNCTUATION = str.maketrans("", "", string.punctuation)
+ARTICLES = re.compile(r"\b(a|an|the)\b")
+
+
+def prepare(source: Path, destination: Path) -> None:
+    rows_by_hop = {hop: {} for hop in HOPS}
+    with source.open(encoding="utf-8") as file:
+        for line in file:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            qid = row["id"]
+            match = re.fullmatch(r"([234])hop[1-4]?__\S+", qid)
+            if not match or row["answerable"] is not True:
+                raise ValueError(f"Expected an answerable 2–4 hop MuSiQue-Ans row, got {qid!r}")
+            group = rows_by_hop[int(match[1])]
+            if qid in group:
+                raise ValueError(f"Duplicate question ID {qid}")
+            group[qid] = row
+
+    documents = {}
+    questions = []
+    for hop, group in rows_by_hop.items():
+        if len(group) < PER_HOP:
+            raise ValueError(f"Need {PER_HOP} distinct {hop}-hop questions")
+        for qid in sorted(group, key=lambda qid: sha256(qid.encode()).digest())[:PER_HOP]:
+            row = group[qid]
+            supporting = {}
+            for paragraph in row["paragraphs"]:
+                title, text = paragraph["title"], paragraph["paragraph_text"]
+                identity = json.dumps([title, text], ensure_ascii=False).encode()
+                doc_id = "p-" + sha256(identity).hexdigest()
+                documents.setdefault(doc_id, Document(id=doc_id, title=title, text=text))
+                if paragraph["is_supporting"]:
+                    supporting[doc_id] = SourceLoc(doc_id=doc_id)
+            if not supporting:
+                raise ValueError(f"Missing supporting paragraphs for {qid}")
+            questions.append(Question(
+                text=row["question"], reference_answers=[row["answer"], *row["answer_aliases"]],
+                relevant=list(supporting.values()), metadata={"musique_id": qid, "hops": hop},
+            ))
+
+    dataset = RAGDataset(
+        documents=dict(sorted(documents.items())), questions=questions, agent_description=AGENT_DESCRIPTION,
+    )
+    destination.mkdir(parents=True, exist_ok=False)
+    dataset.dump_to_dir(destination)
+    print(f"Prepared {len(questions)} questions and {len(documents)} paragraphs in {destination}")
+
+
+def normalize_answer(text: str) -> list[str]:
+    # Match the MuSiQue v1.0 answer metric (SQuAD normalization).
+    return ARTICLES.sub(" ", text.lower().translate(PUNCTUATION)).split()
+
+
+def answer_scores(answer: str, references: list[str]) -> tuple[float, float]:
+    predicted = normalize_answer(answer)
+    predicted_counts = Counter(predicted)
+    gold = [normalize_answer(reference) for reference in references]
+    exact = float(any(predicted == reference for reference in gold))
+    f1 = max(
+        2 * sum((predicted_counts & Counter(reference)).values()) / (len(predicted) + len(reference))
+        if predicted and reference else float(predicted == reference)
+        for reference in gold
+    )
+    return exact, f1
+
+
+def score(dataset_path: Path, answers_dir: Path, retrieved_docs_path: Path | None) -> dict:
+    dataset = RAGDataset.load_from_dir(dataset_path, load_texts=False)
+    if not (answers_dir / ".done").is_file():
+        raise ValueError(f"Incomplete answer directory {answers_dir}")
+    manifest = json.loads((answers_dir / "run.json").read_text(encoding="utf-8"))
+    expected_fingerprint = fingerprint({
+        "corpus_fingerprint": manifest["corpus_fingerprint"],
+        "questions": [question.model_dump(mode="json") for question in dataset.questions],
+    })
+    if manifest["dataset_fingerprint"] != expected_fingerprint:
+        raise ValueError("Answers do not match the dataset question order and annotations")
+    indices = set(range(len(dataset.questions)))
+    if (set(manifest.get("question_indices", indices)) != indices
+            or (manifest.get("limit_questions") is not None and manifest["limit_questions"] < len(indices))):
+        raise ValueError("Answers do not cover the full slice")
+    em, f1, recall, complete = [], [], [], []
+    retrieved = None
+    if retrieved_docs_path is not None:
+        retrieved = json.loads(retrieved_docs_path.read_text(encoding="utf-8"))
+        expected = {question.metadata["musique_id"] for question in dataset.questions}
+        if not isinstance(retrieved, dict) or retrieved.keys() != expected:
+            raise ValueError("Retrieved document artifact must contain exactly the slice's source question IDs")
+    for index, question in enumerate(dataset.questions):
+        answer = load_answer(answers_dir, index)
+        if answer is None:
+            raise ValueError(f"Missing answer {index} for {question.metadata['musique_id']}")
+        exact, token_f1 = answer_scores(answer.answer, question.reference_answers)
+        em.append(exact)
+        f1.append(token_f1)
+        if retrieved is not None:
+            qid = question.metadata["musique_id"]
+            seen = retrieved[qid]
+            if not isinstance(seen, list) or any(not isinstance(doc_id, str) or doc_id not in dataset.documents
+                                                for doc_id in seen):
+                raise ValueError(f"Unknown or invalid retrieved document IDs for {qid}")
+            gold = {source.doc_id for source in question.relevant or []}
+            recall.append(len(gold.intersection(seen)) / len(gold))
+            complete.append(gold.issubset(seen))
+    result = {"questions": len(em), "answer_em": mean(em), "answer_f1": mean(f1)}
+    if retrieved is not None:
+        result.update(support_recall=mean(recall), all_support_covered=mean(complete))
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    prepare_parser = commands.add_parser("prepare")
+    prepare_parser.add_argument("source", type=Path, help="Official musique_ans_v1.0_dev.jsonl")
+    prepare_parser.add_argument("--dataset-dir", type=Path, default=Path(get_benchmark(NAME).path))
+    score_parser = commands.add_parser("score")
+    score_parser.add_argument("answers_dir", type=Path)
+    score_parser.add_argument("--dataset-dir", type=Path, default=Path(get_benchmark(NAME).path))
+    score_parser.add_argument("--retrieved-docs", type=Path, help="JSON mapping source question IDs to supplied document IDs")
+    args = parser.parse_args()
+    if args.command == "prepare":
+        prepare(args.source, args.dataset_dir)
+    else:
+        print(json.dumps(score(args.dataset_dir, args.answers_dir, args.retrieved_docs), indent=2))
+
+
+if __name__ == "__main__":
+    main()
