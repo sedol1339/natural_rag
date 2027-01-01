@@ -240,6 +240,12 @@ serve_llm() {
   case $model in
     Qwen3.6-35B-A3B|Qwen3.5-2B|Qwen3.5-4B) preset=$model-BF16 ;;
     Qwen3-30B-A3B-Instruct-2507|phi-4) serve_models vllm "$model-BF16"; return ;;
+    gpt-oss-20b)
+      case $mode in
+        ''|thinking) serve_models vllm "$model-MXFP4" ;;
+        *) echo "Unsupported LLM mode for $model: $mode" >&2; return 1 ;;
+      esac
+      return ;;
     Qwen4-35B-A3B)
       preset=$model-FP8
       if [[ ${USE_EMBEDDER:-0} == 1 || ${USE_RERANKER:-0} == 1 ]]; then

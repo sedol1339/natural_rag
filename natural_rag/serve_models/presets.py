@@ -74,6 +74,17 @@ def phi4_args():
     ]
 
 
+def gpt_oss_args():
+    # vLLM applies native Harmony parsing with medium reasoning by default.
+    return [
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.85",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--override-generation-config", '{"max_new_tokens":8192}',
+    ]
+
+
 def gte_args():
     return [
         "--dtype", "float16",
@@ -82,11 +93,11 @@ def gte_args():
     ]
 
 
-def dense_embedding_args():
+def dense_embedding_args(*, context_size="2048"):
     return [
         "--runner", "pooling", "--dtype", "float16",
         "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.05",
-        "--max-model-len", "2048", "--max-num-seqs", "32",
+        "--max-model-len", context_size, "--max-num-seqs", "32",
     ]
 
 
@@ -103,6 +114,14 @@ def qwen3_reranker_args():
         "--hf-overrides", '{"architectures":["Qwen3ForSequenceClassification"],'
         '"classifier_from_token":["no","yes"],"is_original_qwen3_reranker":true}',
         "--chat-template", str(Path(__file__).with_name("qwen3_reranker.jinja")),
+    ]
+
+
+def gte_reranker_args():
+    # The legacy checkpoint (8215cf0) declares the generic NewForSequenceClassification.
+    return pooling_reranker_args(memory="0.04") + [
+        "--hf-overrides", '{"architectures":["GteNewForSequenceClassification"]}',
+        "--trust-remote-code",
     ]
 
 
@@ -173,6 +192,9 @@ PRESETS = {
     ("vllm", "phi-4-BF16"): Preset(
         model="phi-4", path="phi-4", role="LLM", port=8000, args=phi4_args,
     ),
+    ("vllm", "gpt-oss-20b-MXFP4"): Preset(
+        model="gpt-oss-20b", path="gpt-oss-20b", role="LLM", port=8000, args=gpt_oss_args,
+    ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
         args=gte_args,
@@ -185,6 +207,10 @@ PRESETS = {
         model="bge-m3", path="bge-m3", role="EMBEDDING", port=8002,
         args=dense_embedding_args,
     ),
+    ("vllm", "multilingual-e5-large-instruct-FP16"): Preset(
+        model="multilingual-e5-large-instruct", path="multilingual-e5-large-instruct",
+        role="EMBEDDING", port=8002, args=lambda: dense_embedding_args(context_size="512"),
+    ),
     ("vllm", "Qwen3-Reranker-0.6B-BF16"): Preset(
         model="Qwen3-Reranker-0.6B", path="Qwen3-Reranker-0.6B", role="RERANKER",
         port=8004, args=qwen3_reranker_args,
@@ -192,6 +218,10 @@ PRESETS = {
     ("vllm", "bge-reranker-v2-m3-BF16"): Preset(
         model="bge-reranker-v2-m3", path="bge-reranker-v2-m3", role="RERANKER",
         port=8004, args=lambda: pooling_reranker_args(memory="0.04"),
+    ),
+    ("vllm", "gte-multilingual-reranker-base-BF16"): Preset(
+        model="gte-multilingual-reranker-base", path="gte-multilingual-reranker-base",
+        role="RERANKER", port=8004, args=gte_reranker_args,
     ),
     ("llamacpp", "Qwen3.6-35B-A3B-Q4_K_M"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-Q4_K_M.gguf",

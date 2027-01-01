@@ -22,6 +22,9 @@ Qwen 3 30B 2507 Instruct BF16:
 Phi-4 BF16:
   INFERENCE_LLM: phi-4
 
+GPT OSS 20B MXFP4:
+  INFERENCE_LLM: gpt-oss-20b
+
 Qwen 4 35B:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B
@@ -36,10 +39,20 @@ Qwen 4 35B BGE-M3 Embedding:
   INFERENCE_LLM: Qwen4-35B-A3B
   EMBEDDER: bge-m3
 
+Qwen 4 35B E5 Instruct Embedding:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  EMBEDDER: multilingual-e5-large-instruct
+
 Qwen 4 35B BGE Reranker:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B
   RERANKER: bge-reranker-v2-m3
+
+Qwen 4 35B GTE Reranker:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  RERANKER: gte-multilingual-reranker-base
 
 Qwen 4 35B local guide:
   INDEXING_LLM: Qwen4-35B-A3B
