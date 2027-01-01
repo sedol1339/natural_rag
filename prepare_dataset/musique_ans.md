@@ -17,3 +17,25 @@ python -m prepare_dataset.musique_ans score 'generated/musique_ans/PRESET/CONFIG
 EM and token F1 use the [MuSiQue v1.0 answer metric](https://github.com/StonyBrookNLP/musique/blob/main/metrics/answer.py) with the official answer and aliases. Scores apply to the shared-corpus slice. The scorer uses the full saved answer string.
 
 For support coverage, pass `--retrieved-docs FILE` containing a JSON object keyed by original question IDs and listing the corpus paragraph IDs actually supplied to the model. Include every question, with an empty list when no passages were supplied. This yields macro support recall and the fraction with every supporting paragraph covered at document-ID granularity. Derive this artifact from the inference trace for each engine. Gold support labels in `questions.yaml` are used for scoring.
+
+## Routing transfer
+
+Collect MuSiQue-Ans routing decisions with the same question-only config and
+Qwen 3.5 4B preset used for BL. Run this from the normal engine environment.
+
+```bash
+bash runs/all_experiments.sh 'bl question router' 'Qwen 3.5 4B' musique_ans
+```
+
+Compare against the two Qwen 4 control runs locally:
+
+```bash
+python -m prepare_dataset.musique_router \
+  'generated/musique_ans/Qwen 3.5 4B/bl question router/answers' \
+  'generated/musique_ans/Qwen 4 35B/dense 128 thinking top20 merged docs/answers' \
+  'generated/musique_ans/Qwen 4 35B/agentG thinking/answers'
+```
+
+The scorer checks all 90 paired questions and sample-matches the number of Agent G routes
+for its seeded random control. It reports EM, token F1, route fallback counts, and router
+request latency.

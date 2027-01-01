@@ -97,28 +97,37 @@ def answer_scores(answer: str, references: list[str]) -> tuple[float, float]:
     return exact, f1
 
 
-def score(dataset_path: Path, answers_dir: Path, retrieved_docs_path: Path | None) -> dict:
-    if not (answers_dir / ".done").is_file():
-        raise ValueError(f"Incomplete answer directory {answers_dir}")
-    manifest = json.loads((answers_dir / "run.json").read_text(encoding="utf-8"))
+def require_matching_answers(dataset_path: Path, *archives: Path) -> RAGDataset:
+    manifests = {}
+    for answers in archives:
+        if not (answers / ".done").is_file():
+            raise ValueError(f"Incomplete answer directory {answers}")
+        manifests[answers] = json.loads((answers / "run.json").read_bytes())
+
     # CLI engines can include relative text paths and preserve newlines in the API corpus.
     dataset = RAGDataset.load_from_dir(dataset_path)
-    corpus_fingerprint = fingerprint(serialize_corpus(dataset.documents))
-    if corpus_fingerprint != manifest["corpus_fingerprint"]:
-        dataset = RAGDataset.load_from_dir(dataset_path, preserve_newlines=True)
-        corpus_fingerprint = fingerprint(serialize_corpus(dataset.documents, include_text_paths=True))
-    if corpus_fingerprint != manifest["corpus_fingerprint"]:
-        raise ValueError("Answers do not match the dataset corpus")
-    expected_fingerprint = fingerprint({
-        "corpus_fingerprint": corpus_fingerprint,
-        "questions": [question.model_dump(mode="json") for question in dataset.questions],
-    })
-    if manifest["dataset_fingerprint"] != expected_fingerprint:
-        raise ValueError("Answers do not match the dataset question order and annotations")
-    indices = set(range(len(dataset.questions)))
-    if (set(manifest.get("question_indices", indices)) != indices
-            or (manifest.get("limit_questions") is not None and manifest["limit_questions"] < len(indices))):
-        raise ValueError("Answers do not cover the full slice")
+    corpora = {fingerprint(serialize_corpus(dataset.documents))}
+    if any(manifest["corpus_fingerprint"] not in corpora for manifest in manifests.values()):
+        with_paths = RAGDataset.load_from_dir(dataset_path, preserve_newlines=True)
+        corpora.add(fingerprint(serialize_corpus(with_paths.documents, include_text_paths=True)))
+
+    questions = [question.model_dump(mode="json") for question in dataset.questions]
+    indices = set(range(len(questions)))
+    for answers, manifest in manifests.items():
+        if manifest["corpus_fingerprint"] not in corpora:
+            raise ValueError(f"Answers in {answers} do not match the dataset corpus")
+        expected = fingerprint({"corpus_fingerprint": manifest["corpus_fingerprint"], "questions": questions})
+        if manifest["dataset_fingerprint"] != expected:
+            raise ValueError(f"Answers in {answers} do not match the dataset question order and annotations")
+        selected = manifest.get("question_indices")
+        if ((selected is not None and (len(selected) != len(indices) or set(selected) != indices))
+                or (manifest.get("limit_questions") is not None and manifest["limit_questions"] < len(indices))):
+            raise ValueError(f"Answers in {answers} do not cover the full slice")
+    return dataset
+
+
+def score(dataset_path: Path, answers_dir: Path, retrieved_docs_path: Path | None) -> dict:
+    dataset = require_matching_answers(dataset_path, answers_dir)
     em, f1, recall, complete = [], [], [], []
     retrieved = None
     if retrieved_docs_path is not None:

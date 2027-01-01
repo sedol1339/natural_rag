@@ -60,20 +60,17 @@ def routing_quality(ids, routes, dense, agent):
     }
 
 
-def score(route_answers: Path, controls: Path = CONTROLS) -> dict:
-    dataset = RAGDataset.load_from_dir(BL, load_texts=False)
-    questions = [question.model_dump(mode="json") for question in dataset.questions]
-    require_matched_run(route_answers, questions)
+def load_routes(route_answers: Path, question_count: int) -> tuple[dict[int, str], dict]:
     routes, timings = {}, []
     fallbacks = Counter({"empty": 0, "invalid": 0, "timeout": 0})
-    for i in range(len(questions)):
+    for i in range(question_count):
         saved = load_answer(route_answers, i)
         if saved is None or saved.answer or not isinstance(saved.extra, dict):
             raise ValueError(f"Missing decision-only record for question {i}")
         extra = saved.extra
         route, fallback = extra.get("route"), extra.get("route_fallback")
         if ("route_fallback" not in extra or route not in (DENSE, AGENT)
-                or (fallback is not None and (fallback not in fallbacks or route != DENSE))):
+                or (fallback is not None and (fallback not in ("empty", "invalid", "timeout") or route != DENSE))):
             raise ValueError(f"Invalid decision record for question {i}")
         routes[i] = route
         if fallback is not None:
@@ -83,6 +80,21 @@ def score(route_answers: Path, controls: Path = CONTROLS) -> dict:
             if duration.total_seconds() < 0:
                 raise ValueError(f"Negative route duration for question {i}")
             timings.append(duration.total_seconds())
+
+    return routes, {
+        "collection": {"questions": len(routes), "agent_g_count": sum(route == AGENT for route in routes.values()),
+                       "fallbacks": dict(fallbacks)},
+        "route_request_wall_seconds": {"questions": len(timings), "p50": median(timings) if timings else None,
+                                       "p90": quantiles(timings, n=10, method="inclusive")[-1]
+                                       if len(timings) > 1 else next(iter(timings), None)},
+    }
+
+
+def score(route_answers: Path, controls: Path = CONTROLS) -> dict:
+    dataset = RAGDataset.load_from_dir(BL, load_texts=False)
+    questions = [question.model_dump(mode="json") for question in dataset.questions]
+    require_matched_run(route_answers, questions)
+    routes, collection = load_routes(route_answers, len(questions))
 
     scored = {}
     for label, config in ((DENSE, "dense 128 thinking top20 merged docs"), (AGENT, "agentG thinking")):
@@ -104,12 +116,8 @@ def score(route_answers: Path, controls: Path = CONTROLS) -> dict:
 
     return {
         "judge": JUDGE,
-        "collection": {"questions": len(routes), "agent_g_count": sum(route == AGENT for route in routes.values()),
-                       "fallbacks": dict(fallbacks)},
+        **collection,
         "quality": routing_quality(sorted(dense), routes, dense, agent),
-        "route_request_wall_seconds": {"questions": len(timings), "p50": median(timings) if timings else None,
-                                       "p90": quantiles(timings, n=10, method="inclusive")[-1]
-                                       if len(timings) > 1 else next(iter(timings), None)},
     }
 
 
