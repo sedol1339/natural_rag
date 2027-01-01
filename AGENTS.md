@@ -117,7 +117,12 @@ For long builds, `--index-timeout 0` disables the CLI timeout.
 
 `GET /v1/health` returns `ready` and `index_id` when an index is open, or
 `empty` when there is no completed index. `POST /v1/answer` accepts
-`index_id`, `question`, and `params`. Rebuilding invalidates the old
+`index_id`, `question`, and `params`. The optional `answer_input` in health must match the field selected by
+`infer --answer-input`. Both `context` and `documents` send the `context` field. It selects one additional top-level field for
+`/v1/answer`, either `context` (an array of document excerpts) or
+`reference_answer` (one non-empty string). Omit both by default.
+See [oracle and reference answers](engines/nocorpus/README.md#dataset-baselines).
+Rebuilding invalidates the old
 `index_id`.
 
 A successful `POST /v1/answer` response includes a string `answer`, an
@@ -136,7 +141,9 @@ meaning. For example, compare `nocorpus` with `Sol 6.2` and
 `Astra 6.3`. Both runs have an 8,192-token output limit.
 The 4,096-token limit in `agentB llms` applies to each generation step.
 
-For reference answers use `bash runs/reference_answer.sh None bl_medium`. The special
+Use `runs/all_experiments.sh oracle 'Qwen 3.6 35B' bl_medium` for annotated context.
+Use `oracle_docs` for full documents from the same annotations.
+For reference answers use `runs/all_experiments.sh reference_answer None bl_medium`. The special
 name `None` is reserved for `reference_answer`. The evaluation judge is separate from the
 five pipeline roles.
 

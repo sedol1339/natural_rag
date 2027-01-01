@@ -134,6 +134,9 @@ config_groups:
     - longcontext post thinking dense 128
     - nocorpus
   Custom judge/reference:
+    - oracle
+    - oracle_ND
+    - oracle_docs
     - reference_answer
     - dense ND
     - dense ND llms

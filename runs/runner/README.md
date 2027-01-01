@@ -21,7 +21,11 @@ SQLite cache.
 
 The queue uses `default_judge` from [dashboard_metainfo.yaml](../../engines/dashboard_metainfo.yaml).
 Restart the runner after editing that setting or [judge_presets.yaml](../../engines/judge_presets.yaml).
-Only the default judge's completion marker finishes the evaluation stage.
+The dashboard shows completion for the default judge. To override the judge
+for one job, pass an optional `judge` key to `POST /api/jobs`, e.g.
+`{"dataset":"bl","preset":"Qwen 4 35B","config":"oracle_ND","judge":"haiku_5_5_no_trim"}`.
+The worker checks the selected judge's completion marker. Pass the same
+key when resuming that evaluation through the API.
 To run another judge on saved answers, activate the project environment,
 export `OPENROUTER_KEY` and use the VPS evaluation script while the VPS
 worker is idle. This example uses paid API calls.
@@ -33,8 +37,10 @@ bash runs/runner/evaluate.sh bl nocorpus 'Claude Opus 5.6/nocorpus' \
 
 The optional fifth argument is the technical judge key. Verdicts and logs
 go to `evals/<judge>/` and `requests/evaluate/<judge>/` inside the run.
-Rerunning a judge preserves the other judges' files. For `reference_answer`, pass
-the judge as the third argument, e.g. `bash runs/reference_answer.sh None bl astra_6_3`.
+Rerunning a judge preserves the other judges' files. Select `None` to queue `reference_answer` and
+`Qwen 3.6 35B` to queue `oracle`, `oracle_ND` or `oracle_docs`. All four use the [nocorpus image](../../engines/nocorpus/README.md#dataset-baselines).
+The compatibility command `bash runs/reference_answer.sh None bl astra_6_3`
+runs inference in Docker and then calls the paid judge.
 
 Before adding an A100, verify SSH connectivity and its host key. The runner
 enforces strict host key checking against `known_hosts`. The VPS needs write

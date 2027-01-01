@@ -8,7 +8,7 @@ import os
 import signal
 import sys
 
-from natural_rag.rest_api_rag.protocol import json_bytes, validate_agent_description
+from natural_rag.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_answer_input
 
 
 class APIError(ValueError):
@@ -63,6 +63,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         except APIError as exc:
             self.respond(exc.status, {"error": str(exc)})
         else:
+            if self.server.answer_input:
+                health = {**health, "answer_input": self.server.answer_input}
             self.respond(200, health)
 
     def do_POST(self):
@@ -88,6 +90,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 raise ValueError("request must be an object")
             if self.path == "/v1/index":
                 validate_agent_description(request.get("agent_description"))
+            else:
+                validate_answer_input(request, self.server.answer_input)
             response = operation(request)
             if self.path == "/v1/answer":
                 # Non-streaming engines expose the entire answer at once.
@@ -103,6 +107,8 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 class EngineServer(HTTPServer):
     """Single-threaded HTTP server whose adapter defines health, build and answer."""
+
+    answer_input = None
 
     max_request_bytes = 16 * 1024 * 1024
     request_timeout = 30

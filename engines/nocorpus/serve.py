@@ -17,7 +17,7 @@ from natural_rag.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_documents
-from natural_rag.rest_api_rag.server import APIError, EngineServer, run_server
+from natural_rag.rest_api_rag.server import APIError, EngineServer, require_question, run_server
 
 VERSION = "1"
 
@@ -28,6 +28,7 @@ class NoCorpusServer(EngineServer):
 
     def __init__(self, options, api_key):
         self.options = options
+        self.answer_input = getattr(options, "answer_input", None)
         self.api_key = api_key
         self.root = options.index_dir
         self.root.mkdir(parents=True, exist_ok=True)
@@ -60,14 +61,16 @@ class NoCorpusServer(EngineServer):
         return {"index_id": manifest["index_id"], "count": 0, "index_seconds": perf_counter() - started}
 
     def answer(self, request):
-        if self.manifest is None or request.get("index_id") != self.manifest["index_id"]:
-            raise APIError(409, "missing or mismatched index")
-        question = request.get("question")
-        if not isinstance(question, str) or not question.strip():
-            raise ValueError("expected non-empty question")
+        question = require_question(request, self.manifest)
         if request.get("params") != {}:
             raise ValueError("answer params must be empty")
 
+        if self.answer_input == "reference_answer":
+            return {"answer": request["reference_answer"]}
+
+        if context := request.get("context"):
+            excerpts = "\n\n".join(f"[{item['doc_id']}]\n{item['text']}" for item in context)
+            question = f"Possibly relevant:\n\n{excerpts}\n\nQuestion: {question}"
         messages = []
         if (description := self.manifest.get("agent_description")) is not None:
             messages.append({"role": "system", "content": description})
@@ -113,11 +116,19 @@ class NoCorpusServer(EngineServer):
 
 if __name__ == "__main__":
     parser = server_parser(__doc__)
-    parser.add_argument("--openai-base-url", required=True)
-    parser.add_argument("--llm-model", required=True, help="Local model ID or OpenRouter provider/model")
+    parser.add_argument("--answer-input", choices=("context", "reference_answer"))
+    parser.add_argument("--openai-base-url")
+    parser.add_argument("--llm-model", help="Local model ID or OpenRouter provider/model")
     parser.add_argument("--model-timeout", type=int, default=300)
     parser.add_argument("--max-completion-tokens", type=int)
     args = parser.parse_args()
+    if args.answer_input == "reference_answer":
+        if args.llm_model or args.openai_base_url:
+            parser.error("reference_answer does not use a model")
+        run_server(lambda: NoCorpusServer(args, None))
+        raise SystemExit
+    if not args.openai_base_url or not args.llm_model:
+        parser.error("set --openai-base-url and --llm-model")
     if not re.fullmatch(r"(?:[a-z0-9._-]+/)?[A-Za-z0-9._-]+", args.llm_model):
         parser.error("expected a local model ID or provider/model")
     if args.model_timeout < 1:

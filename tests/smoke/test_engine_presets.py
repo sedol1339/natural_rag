@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from natural_rag.model_presets import MODEL_PRESETS, ROLES, config_roles, models_for
+from natural_rag.model_presets import MODEL_PRESETS, ROLES, config_roles, config_models
 from natural_rag.serve_models.presets import PRESETS
 
 
@@ -30,15 +30,21 @@ fi
 
 
 class EnginePresetsTest(unittest.TestCase):
+    def test_reserved_preset(self):
+        with self.assertRaises(ValueError):
+            config_models("reference_answer", "Qwen 3.6 35B", frozenset())
+        with self.assertRaises(ValueError):
+            config_models("nocorpus", "None", frozenset({"INFERENCE_LLM"}))
+
     def test_engine_commands(self):
         for path in CONFIGS:
             source = path.read_text()
             roles = config_roles(source)
             for role in ROLES:
                 self.assertIn(f"USE_{role}=", source, path)
-            for preset in MODEL_PRESETS:
+            for preset in (["None"] if path.stem == "reference_answer" else MODEL_PRESETS):
                 with self.subTest(config=path.stem, preset=preset):
-                    models = models_for(preset, roles)
+                    models = config_models(path.stem, preset, roles)
                     result = subprocess.run(
                         ["bash", "-euc", SCRIPT, "bash", str(path), path.stem],
                         cwd=ROOT, capture_output=True, text=True, env={"HOME": "/tmp", **models},
@@ -52,6 +58,9 @@ class EnginePresetsTest(unittest.TestCase):
                         self.assertIn(models["INFERENCE_LLM"], infer.split())
                         if "/" in models["INFERENCE_LLM"]:
                             self.assertIn("serve openrouter " + models["INFERENCE_LLM"], infer)
+                    elif path.stem == "reference_answer":
+                        self.assertEqual(infer.strip(), "engine --answer-input reference_answer")
+                        self.assertNotIn("serve ", build)
                     else:
                         self.assertFalse(infer)
                     if "INDEXING_LLM" in roles and ("USE_INDEX=" not in source or "RESTART_FOR_INFERENCE=1" in source):

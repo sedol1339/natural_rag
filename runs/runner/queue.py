@@ -11,7 +11,8 @@ import subprocess
 import uuid
 
 from natural_rag.index_sources import manifest_path
-from natural_rag.model_presets import MODEL_PRESETS
+from natural_rag.judge_presets import JUDGE_PRESETS
+from natural_rag.model_presets import RUN_PRESETS
 from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage)
@@ -74,6 +75,8 @@ class Queue:
                 CREATE UNIQUE INDEX IF NOT EXISTS busy ON jobs(host) WHERE status='running';
             """)
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
+            if "judge" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN judge TEXT")
             if "build_base" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN build_base TEXT")
             if "index_only" not in columns:
@@ -114,7 +117,7 @@ class Queue:
     def _select(self, dataset, config):
         configs = catalog()
         preset, _, name = config.partition("/")
-        if dataset not in BENCHMARKS or preset not in MODEL_PRESETS or name not in configs:
+        if dataset not in BENCHMARKS or preset not in RUN_PRESETS or name not in configs:
             raise ValueError("Unknown dataset, model preset or config")
         directory = checked_path(self.generated, dataset, config)
         info = resolve_config(self.generated / dataset, configs, preset, name)
@@ -181,7 +184,9 @@ class Queue:
             self._delete(db, dataset, config, scope)
 
     def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False,
-               dependents=None, host=None, branch=None):
+               dependents=None, host=None, branch=None, judge=None):
+        if judge is not None and (not isinstance(judge, str) or judge not in JUDGE_PRESETS):
+            raise ValueError("Unknown judge preset")
         if branch is not None and host is None:
             raise ValueError("Select an A100 when requesting a branch")
         revision = source_revision(branch) if branch is not None else None
@@ -190,6 +195,8 @@ class Queue:
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             ready = flags(directory, own=bool(info["build_base"]))
+            if resume and judge:
+                ready = flags(directory, own=bool(info["build_base"]), judge=judge)
             start = next_stage(ready, info["index_only"]) if resume else "index"
             build_base = info["build_base"] if start == "index" else None
             affected = self._check(db, directory, configs, info, replacing=start == "index", dependents=dependents,
@@ -213,11 +220,11 @@ class Queue:
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
                 (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,
-                 stage,host,dependents,index_only,source_branch,source_revision)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 stage,host,dependents,index_only,source_branch,source_revision,judge)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, build_base, manifest, confirmed, now(), start,
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else host,
-                 json.dumps(affected), info["index_only"], branch, revision)).lastrowid
+                 json.dumps(affected), info["index_only"], branch, revision, judge)).lastrowid
 
     @contextmanager
     def running(self, job, *, finishing=False):

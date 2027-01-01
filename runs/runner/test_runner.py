@@ -490,6 +490,30 @@ class RunnerTest(unittest.TestCase):
         self.queue.submit("bl_tiny", key("bm25"), resume=True)
         self.assertEqual(self.queue.claim("VPS")["start_at"], "evaluate")
 
+    def test_job_judge_override(self):
+        judge = "haiku_5_5_no_trim"
+        with self.assertRaisesRegex(ValueError, "Unknown judge"):
+            self.queue.submit("bl_tiny", key("bm25"), judge="invalid")
+        self.queue.submit("bl_tiny", key("bm25"), judge=judge)
+        gpu = self.queue.claim("gpu")
+        complete(self.base)
+        self.queue.enqueue_evaluation(gpu)
+        job = self.queue.claim("VPS")
+        self.assertEqual(job["judge"], judge)
+        self.assertFalse(flags(self.base, judge=judge)[2])
+
+        def run_judge(queue, job, cmd, **kwargs):
+            self.assertEqual(cmd[-1], judge)
+            target = self.base / "evals" / judge
+            target.mkdir()
+            (target / ".done").touch()
+            return 0
+
+        with patch("runs.runner.worker.dotenv_values", return_value={"OPENROUTER_KEY": "mock"}), \
+                patch("runs.runner.worker.run_process", side_effect=run_judge):
+            evaluate(self.queue, job)
+        self.assertEqual(self.queue.history()[0]["status"], "done")
+
     def test_only_default_judge_finishes_evaluation(self):
         complete(self.base)
         root = self.base / "evals"

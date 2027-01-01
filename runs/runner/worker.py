@@ -79,13 +79,14 @@ def copy_stage(queue, remote, job, *, index_only):
 
 
 def evaluate(queue, job):
+    judge = job.get("judge") or DEFAULT_JUDGE
     directory = checked_path(queue.generated, job["dataset"], job["config"])
-    if job["cancel_requested"] and not all(flags(directory)):
+    if job["cancel_requested"] and not all(flags(directory, judge=judge)):
         queue.finish_cancel(job)
         return
-    if not all(flags(directory)[:2]):
+    if not all(flags(directory, judge=judge)[:2]):
         raise RuntimeError("The VPS is missing a completed index or answers")
-    if flags(directory)[2]:
+    if flags(directory, judge=judge)[2]:
         queue.evaluated(job)  # Restart after the CLI committed its results.
         return
     if any((directory / item).is_symlink() for item in ("evals", "answers", "requests", "requests/evaluate")):
@@ -98,8 +99,8 @@ def evaluate(queue, job):
     if settings.get("OPENROUTER_PROXY"):
         env["OPENROUTER_PROXY"] = settings["OPENROUTER_PROXY"]
     with queue.log(job).open("a") as log:
-        print("\n=== evaluate · VPS ===", file=log, flush=True)
-        cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory), DEFAULT_JUDGE]
+        print(f"\n=== evaluate · VPS · {judge} ===", file=log, flush=True)
+        cmd = ["bash", str(HERE / "evaluate.sh"), job["dataset"], job["engine"], job["config"], str(directory), judge]
 
         def consume(stream):
             for line in stream:
@@ -110,7 +111,7 @@ def evaluate(queue, job):
 
         code = run_process(queue, job, cmd, cwd=ROOT, env=env, stdout=sp.PIPE,
                            text=True, errors="replace", consume=consume)
-    if code or not all(flags(directory)):
+    if code or not all(flags(directory, judge=judge)):
         raise RuntimeError("Evaluation on the VPS did not finish. Answers were saved")
     queue.evaluated(job)
 

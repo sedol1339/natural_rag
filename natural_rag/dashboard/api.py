@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from natural_rag.datasets.context import matches as _matches, merge_spans
 from natural_rag.datasets.data import Question, RAGAnswerAndEvalsWithTrimmedAnswer, RubricsEvaluated
 from natural_rag.dashboard.discovery import PROJECT_ROOT, Results, Run, index_artifacts, local_file
 from natural_rag.dashboard.graph_stats import graph_stats
@@ -202,45 +203,6 @@ def timing_summary(results: Results) -> dict:
     return {"runs": timings}
 
 
-def _matches(text: str, loc: str | tuple[int, int]) -> Iterator[tuple[int, int]]:
-    if isinstance(loc, tuple):
-        if 0 <= loc[0] < loc[1] <= len(text):
-            yield loc
-        return
-    if not loc.strip():
-        return
-    if "<...>" in loc:
-        if loc.count("<...>") != 1 or re.search(r"[\r\n]|\\[rn]", loc):
-            return
-        left, sep, right = loc.partition(" <...> ")
-        if not sep or not left.strip() or not right.strip():
-            return
-        # Both anchors are literal. The omitted text may cross line boundaries.
-        # A standalone heading takes precedence over its table-of-contents entry.
-        starts = list(re.finditer("^" + re.escape(left) + "$", text, re.M))
-        for start in starts or re.finditer(re.escape(left), text):
-            end = text.find(right, start.end())
-            if end >= 0:
-                yield start.start(), end + len(right)
-        return
-    # Heading references in the benchmarks use <Title> or [Title].
-    if (loc[0], loc[-1]) in {("<", ">"), ("[", "]")}:
-        title = re.escape(loc[1:-1])
-        heading = re.compile(
-            rf"^(?:#{{1,6}}[ \t]+|Infobox: |(?=[^\n]+\n[-=]+$))\*{{0,2}}({title})\*{{0,2}}[ \t]*$", re.M,
-        )
-        matches = [match.span(1) for match in heading.finditer(text)]
-        if matches:
-            yield from matches
-            return
-    # Match whitespace and emphasis around words without altering displayed text.
-    tokens = re.findall(r"\s+|\w+|[^\s\w]", loc.strip())
-    separator = "" if "*" in loc else r"\*{0,2}+"
-    pattern = separator.join(r"\s+" if token.isspace() else re.escape(token) for token in tokens)
-    for match in re.finditer(r"(?=(" + pattern + r"))", text):
-        yield match.span(1)
-
-
 def document_card(doc_id: str, text: str, question: Question | None) -> dict:
     spans = []
     missing = []
@@ -254,16 +216,9 @@ def document_card(doc_id: str, text: str, question: Question | None) -> dict:
                 missing.append(loc)
             spans.extend(matches)
 
-    # Merge overlaps before slicing by Python character offsets (including non-BMP text).
-    merged: list[tuple[int, int]] = []
-    for start, end in sorted(spans):
-        if merged and start < merged[-1][1]:
-            merged[-1] = merged[-1][0], max(end, merged[-1][1])
-        else:
-            merged.append((start, end))
     parts = []
     cursor = 0
-    for start, end in merged:
+    for start, end in merge_spans(spans):
         parts.append({"before": text[cursor:start], "match": text[start:end]})
         cursor = end
     return {"id": doc_id, "parts": parts, "tail": text[cursor:], "missing": missing}

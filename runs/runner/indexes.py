@@ -7,7 +7,7 @@ import shlex
 import sys
 
 from natural_rag.index_sources import NAME, RUN_ID, owners
-from natural_rag.model_presets import compatible_index_presets, config_roles, models_for
+from natural_rag.model_presets import compatible_index_presets, config_models, config_roles
 from .results import bases, input_ready
 
 COMPONENT = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
@@ -53,7 +53,7 @@ def read_catalog(root):
 def resolve_config(root, configs, preset, name, *, pinned=None):
     """Return qualified owner IDs. The VPS pins its selection for remote execution."""
     info = configs[name].copy()
-    models_for(preset, info.pop("roles"))
+    config_models(name, preset, info.pop("roles"))
     run = root / preset / name
     saved = owners(run) if pinned is None else pinned
 

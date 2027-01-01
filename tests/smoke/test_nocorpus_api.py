@@ -102,3 +102,75 @@ class NoCorpusAPITest(unittest.TestCase):
         thread.start()
         self.addCleanup(thread.join)
         return f"http://127.0.0.1:{server.server_port}"
+
+    def test_dataset_inputs(self):
+        from natural_rag.datasets.context import relevant_context
+
+        dataset = RAGDataset.load_from_dir(ROOT / "datasets/bl_tiny")
+        q = dataset.questions[0]
+        for mode in ("context", "documents", "reference_answer"):
+            with self.subTest(mode=mode), TemporaryDirectory() as tmp, patch.object(serve, "urlopen") as complete:
+                options = SimpleNamespace(
+                    host="127.0.0.1", port=0, index_dir=Path(tmp) / "index",
+                    answer_input="context" if mode == "documents" else mode,
+                    openai_base_url="http://localhost/v1", llm_model="Qwen3.6-35B-A3B",
+                    model_timeout=300, max_completion_tokens=8192,
+                )
+                answers = Path(tmp) / "answers"
+                with serve.NoCorpusServer(options, None) as server:
+                    url = self.start_server(server)
+                    try:
+                        args = ["--dataset", "bl_tiny", "--url", url]
+                        self.assertEqual(main(["index", *args]), 0)
+                        client = EngineClient(url)
+                        index_id = client.health()["index_id"]
+                        with self.assertRaises(EngineHTTPError):
+                            client.answer(index_id, "Q", {})
+                        with self.assertRaises(EngineHTTPError):
+                            client.answer(index_id, "Q", {}, context=[], reference_answer="secret")
+                        complete.return_value = BytesIO(b'{"choices":[{"message":{"content":"generated"}}]}')
+                        self.assertEqual(main(["infer", *args, "--answers", str(answers),
+                                               "--answer-input", mode, "--limit-questions", "1"]), 0)
+                        answer = json.loads((answers / "0.json").read_text())["answer"]
+                        if mode == "reference_answer":
+                            self.assertEqual(answer, q.reference_answers[0])
+                            complete.assert_not_called()
+                        else:
+                            self.assertEqual(answer, "generated")
+                            content = json.loads(complete.call_args.args[0].data)["messages"][-1]["content"]
+                            self.assertTrue(content.startswith("Possibly relevant:"))
+                            self.assertTrue(content.endswith(q.text))
+                            if mode == "documents":
+                                ids = dict.fromkeys(source.doc_id for source in q.relevant)
+                                expected = "\n\n".join(f"[{k}]\n{dataset.documents[k].text}" for k in ids)
+                                self.assertEqual(content, f"Possibly relevant:\n\n{expected}\n\nQuestion: {q.text}")
+                            else:
+                                for item in relevant_context(q, dataset.documents):
+                                    self.assertIn(item["text"], content)
+                            self.assertNotIn(q.reference_answers[0], content)
+                            with self.assertRaises(EngineHTTPError):
+                                client.answer(index_id, "Q", {}, context=[{"text": "bad"}])
+                            complete.return_value = BytesIO(b'{"choices":[{"message":{"content":"ok"}}]}')
+                            client.answer(index_id, "Q", {}, context=[])
+                            self.assertEqual(json.loads(complete.call_args.args[0].data)["messages"][-1]["content"], "Q")
+                    finally:
+                        server.shutdown()
+
+    def test_resolve_context(self):
+        from natural_rag.datasets.context import relevant_context
+        from natural_rag.datasets.data import Document, Question
+
+        docs = {"a": Document(id="a", text="First\nnext end. Last."), "b": Document(id="b", text="Whole.")}
+        q = Question(text="Q", relevant=[{"doc_id": "a", "loc": ["First <...> end", (6, 15)]},
+                                         {"doc_id": "b", "loc": []}])
+        self.assertEqual(relevant_context(q, docs), [
+            {"doc_id": "a", "text": "First\nnext end."}, {"doc_id": "b", "text": "Whole."},
+        ])
+        q.relevant.append(q.relevant[0])
+        self.assertEqual(relevant_context(q, docs, full_documents=True), [
+            {"doc_id": "a", "text": docs["a"].text}, {"doc_id": "b", "text": "Whole."},
+        ])
+        self.assertEqual(relevant_context(Question(text="Q"), docs, full_documents=True), [])
+        q.relevant[0].loc = ["missing"]
+        with self.assertRaisesRegex(ValueError, "Unmatched locator"):
+            relevant_context(q, docs)
