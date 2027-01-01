@@ -8,6 +8,7 @@ USE_RERANKER=0
 WARM_QWEN4_DENSE=1
 CONFIG_DESCRIPTION='Inference uses thinking mode over the top 20 results from the 128-token dense index, merging overlapping passages and including complete source documents within a 6500-token prompt budget.'
 USE_INDEX=('dense 128:/index' plain:/plain)
+INFER_ARGS=(--answer-timeout 300)
 
 run_rest_api() {
   run_retrieval dense 128 --llm-mode thinking --top-k 20 --merge-overlap-from /plain --merge-doc-max-tokens 6500
