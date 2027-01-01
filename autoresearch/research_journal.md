@@ -315,3 +315,16 @@ Job #465 passed smoke on the primary A100 at `6c4bb524`, and full inference-only
 Of the 124 rubric questions, 114 went to Agent G. The router's paired quality difference versus always-Agent G was −0.59 pp [−1.40, 0.00]. At the same rate, random selection averaged 83.39%; the router's gain was +0.19 pp [−0.70, +0.98] by paired bootstrap. The question-only router remained at 74.48% and sent all questions to Dense Docs. The measured evidence collector time was 0.402/0.441 s p50/p90, with 0.050/0.079 s in preparation and 0.349/0.361 s in the model call. Simulated serial readiness was 4.594/8.555 s from archived routed answer timings. The simulation includes archived measurements from both A100 hosts and does not establish live co-residency or latency.
 
 The collector passed the quality gain threshold and missed both routing rate and serial TTFT. This screen did not advance the observed BL frontier. No live cascade or paid judge run followed.
+
+## 2027-01-01 UTC — Reciprocal rank fusion with Dense Docs on BL
+
+Commit `d034fbce` added one fixed hybrid using the existing reciprocal rank fusion with `k=60`. GTE and BM25 each supplied up to 20 results over matching 128-token windows with overlap 64. The top 20 fused rows entered the unchanged #410 Dense Docs assembly under the 6,500-token context cap. The generator was the same thinking Qwen 4 and there was no dedicated reranker. The primary A100 used the exact #410 Dense and Plain indexes plus the aligned BM25 index. All 8,615 chunk rows aligned between GTE and BM25.
+
+Smoke #467 and full #468 completed with 5/5 and 124/124 Haiku 5.5 verdicts respectively. All 138 full answers were nonempty. The full audit reproduced the order, fusion scores, provenance and rendered prompt on every question using archived #410 Dense hits and a read-only BM25 search. The 2,760 chosen rows included 684 hits found by both channels, 1,029 BM25-only hits, and 1,047 GTE-only hits. The full serialized user context stayed within the cap, with a maximum of 6,499 cl100k tokens. Both application replay and backend prefix hits were zero in #468.
+
+| Job | Quality | TTFT p50/p90, s | Readiness p50/p90, s | Questions with any complete annotated range |
+| --- | ---: | ---: | ---: | ---: |
+| Dense Docs #410 | 74.48% | 0.434 / 0.482 | 2.667 / 4.118 | 112 / 123 |
+| RRF Dense Docs #468 | 73.02% | 0.465 / 0.500 | 2.736 / 4.071 | 116 / 123 |
+
+Paired quality changed by −1.46 pp (95% bootstrap interval −7.38 to +4.35 over 124 rubric questions). Median paired TTFT changed by +31 ms over all 138 questions. Prompt bytes changed on every question and document sets changed on 135 of 138. Five questions gained their first complete annotated range and one lost its last. The total stayed at 441 of 1,777 ranges because 71 gains offset 71 losses. The hybrid did not advance the observed BL quality/TTFT frontier.
