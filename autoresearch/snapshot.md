@@ -1,5 +1,7 @@
 # Autoresearch handoff
 
+On 2027-01-01 the operator requested a merge and planning only. Merge `68ddf38c` brings in `oleg` up to `21ad01b0`. Follow the [new comparison plan](experiment_plan.md) on resumption. It supersedes the exploratory priorities below and fixes one configuration per approach, role-wise model comparisons and an external transfer check. Experiment execution remains paused.
+
 The operator requested an overnight pause. Resume only on request. The usual target is A100 `153.51.163.49`. Permission to use `153.51.191.81` was tied to the session. Read [goal.md](goal.md), [AGENTS.md](../AGENTS.md), and the [research journal](research_journal.md).
 
 Both GPUs were idle with free experiment locks. The primary proxy returned to `/mnt/rag-data/experiments/model-cache.sqlite3`. The secondary kept its original response-cache setting. Job 430 synchronized its GPU outputs and finished judging on the VPS. The runner queue was empty.
