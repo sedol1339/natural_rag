@@ -38,6 +38,8 @@ There is no controlled series of multiple independent full BL runs per config. T
 
 ## Pending ideas
 
+The operator paused new experiments on January 1. GPT-OSS #475, GTE reranker #478, E5 #479, and Gemma #481 completed without expanding the observed quality/TTFT frontier. The next model candidate, Qwen3-Embedding-4B, has a local preset commit `f5424d03` in `/tmp/natural-rag-qwen3-embed4`. Integration, weight transfer, and A100 validation are pending. Use the existing embed-index and merged top-20 configs and the coverage gate recorded in the journal before paying for full judgment.
+
 These have been discussed and remain unqueued. Start with one fixed design and predeclare its control and success criteria.
 
 1. **Fact decomposition for retrieval.** One small-model call splits the question into independent fact queries. Run searches in parallel, combine their candidates, and use the same generator and 6500-token assembly cap as #410. Measure incremental evidence recovery, answer quality and end-to-end TTFT, including the decomposition call. A prior offline lexical rewrite missed both evidence gates. This design retrieves separately for different required facts.

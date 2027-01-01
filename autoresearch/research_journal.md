@@ -371,3 +371,16 @@ Full GTE reranker job #478 completed 138 nonempty answers and 124 Haiku verdicts
 | Raw top 20 without reranking #376 | 67.12% | 0.239 / 0.249 | 82 | 182 |
 
 The paired quality change was +0.97 pp versus #406 (95% bootstrap interval −5.20 to +7.20), +0.85 pp versus #456 (−5.05 to +6.81) and +0.89 pp versus #376 (−5.45 to +7.32). On the primary host, #478 added 207 ms paired median TTFT versus #376 and had end-to-end readiness of 2.593/3.877 s. Dense Docs #410 retains higher quality and lower median TTFT, so this reranker did not expand the observed frontier.
+
+E5 merged #479 used the index from #477 and completed 138 nonempty stops and 124 verdicts on the same primary A100 as both embedding controls. Its TTFT p50/p90 was 0.205/0.223 s and readiness was 2.522/3.850 s, with zero response replay and backend prefix hits. Quality was 61.59%, a paired −6.18 pp versus GTE #402 (67.77%, 0.192/0.214 s TTFT, 95% interval −13.90 to +1.22) and −6.22 pp versus BGE-M3 #460 (67.82%, 0.203/0.219 s TTFT, interval −13.48 to +0.93). Merged E5 covered 207 complete annotated ranges across 94/123 questions versus 245 across 99/123 for GTE. An offline reconstruction with the existing Dense Docs renderer reproduced all 138 #410 prompts and found 440 complete ranges for E5 versus 441 for GTE, both across 112/123 questions. The E5 Dense Docs combination was not run live.
+
+Gemma tiny #480 passed five nonempty stops with separate reasoning and five verdicts on the same five prompts and indexes as #409. Full #481 used exactly the same 138 prompts and index artifacts as #410 on the same A100. The model served through Marlin WNA16 MoE and Triton attention at the pinned revision `99ed2040`. All 138 answers had a visible final and ended with `stop`. Both full runs had 124 verdicts and zero response replay. Gemma had 136 backend prefix hits against zero for #410.
+
+| Job | Quality | TTFT p50/p90, s | Readiness p50/p90, s |
+| --- | ---: | ---: | ---: |
+| Qwen 4 Dense Docs #410 | 74.48% | 0.434 / 0.482 | 2.667 / 4.118 |
+| Gemma 4 Dense Docs #481 | 60.52% | 0.587 / 0.638 | 9.425 / 20.356 |
+
+Gemma quality fell by a paired 13.96 pp (95% bootstrap interval −20.35 to −7.95, with 6 improved, 87 tied and 31 declined). Paired median TTFT rose 141 ms and readiness rose 6.356 s. None of the four new models expanded the observed quality/TTFT frontier.
+
+The operator paused new experiments. Qwen3-Embedding-4B is prepared in local commit `f5424d03` in `/tmp/natural-rag-qwen3-embed4` and has not been integrated into `autoresearch`. It reuses the existing embed-index and merged top-20 configurations. Weights have not been downloaded and co-residency has not been tested. If resumed, use the existing full inference-only path to compute retrieval coverage before deciding whether to resume with Haiku. The offline gate on 123 annotated questions and 1,777 ranges is at least 102 questions and 245 ranges, or at least 99 questions and 265 ranges.
