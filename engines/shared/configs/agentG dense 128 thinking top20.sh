@@ -9,5 +9,5 @@ CONFIG_DESCRIPTION='Inference: Agent G with thinking and automatic tool choice, 
 USE_INDEX=(plain:/index 'dense 128:/dense')
 
 run_rest_api() {
-  run_agent_api thinking --tools grep,read_file,list_files --dense-top-k 20
+  run_agent_api thinking --tools grep,read_file,list_files --dense-top-k 20 --chunk-size 128 --chunk-overlap 64
 }
