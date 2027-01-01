@@ -86,6 +86,22 @@ def gpt_oss_args():
     ]
 
 
+def gemma4_args(*, thinking=False, tools=False):
+    args = [
+        "--language-model-only", "--reasoning-parser", "gemma4",
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.85",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--override-generation-config", '{"max_new_tokens":8192}',
+    ]
+    if thinking:
+        args.extend(["--default-chat-template-kwargs", '{"enable_thinking":true}'])
+    if thinking or tools:
+        args.extend(["--enable-auto-tool-choice", "--tool-call-parser", "gemma4"])
+    return args
+
+
 def gte_args():
     return [
         "--dtype", "float16",
@@ -195,6 +211,18 @@ PRESETS = {
     ),
     ("vllm", "gpt-oss-20b-MXFP4"): Preset(
         model="gpt-oss-20b", path="gpt-oss-20b", role="LLM", port=8000, args=gpt_oss_args,
+    ),
+    ("vllm", "gemma-4-26B-A4B-it-qat-w4a16-ct"): Preset(
+        model="gemma-4-26B-A4B-it-qat-w4a16-ct", path="gemma-4-26B-A4B-it-qat-w4a16-ct",
+        role="LLM", port=8000, args=gemma4_args,
+    ),
+    ("vllm", "gemma-4-26B-A4B-it-qat-w4a16-ct-thinking"): Preset(
+        model="gemma-4-26B-A4B-it-qat-w4a16-ct", path="gemma-4-26B-A4B-it-qat-w4a16-ct",
+        role="LLM", port=8000, args=lambda: gemma4_args(thinking=True),
+    ),
+    ("vllm", "gemma-4-26B-A4B-it-qat-w4a16-ct-tools"): Preset(
+        model="gemma-4-26B-A4B-it-qat-w4a16-ct", path="gemma-4-26B-A4B-it-qat-w4a16-ct",
+        role="LLM", port=8000, args=lambda: gemma4_args(tools=True),
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
