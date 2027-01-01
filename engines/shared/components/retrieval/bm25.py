@@ -36,13 +36,27 @@ def build_index(path, documents, chunk_size, chunk_overlap):
     return dict(tokenizer=TOKENIZER, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
 
 
-def search(path, question, top_k):
+def search(path, question, top_k, *, include_chunk_index=False):
     with closing(open_bm25_database(path)) as db:
         rows = search_passages(db, question, top_k)
-        return [
-            {"doc_id": doc_id, "title": title, "text": text, "score": score}
-            for _, doc_id, title, text, score in rows
-        ]
+    matches = [
+        {"doc_id": doc_id, "title": title, "text": text, "score": score}
+        for _, doc_id, title, text, score in rows
+    ]
+    if include_chunk_index:
+        for (row, *_), match in zip(rows, matches, strict=True):
+            match["chunk_index"] = row
+    return matches
+
+
+def ordered_passages(path):
+    with closing(open_bm25_database(path)) as db:
+        for expected, (row, doc_id, title, text) in enumerate(db.execute(
+            "SELECT rowid - 1, doc_id, title, text FROM passages ORDER BY rowid"
+        )):
+            if row != expected:
+                raise ValueError(f"BM25 chunk rows are not contiguous at row {expected}")
+            yield {"doc_id": doc_id, "title": title, "text": text}
 
 
 def index_passages(db, chunks):

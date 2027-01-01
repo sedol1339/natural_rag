@@ -30,6 +30,7 @@ config_groups:
   Dense/BM25:
     - bm25
     - bm25 128
+    - bm25 128 thinking top20 merged
     - bm25 rerank
     - dense 1024
     - dense 128

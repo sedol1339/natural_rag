@@ -1,15 +1,19 @@
 """Serve BM25 retrieval through the Natural RAG engine API."""
 
+from contextlib import closing
 import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from types import SimpleNamespace
 
 from components.passages_api import answer_params, index_inputs, passage_question, passage_response
 from components.retrieval.arguments import add_answer_arguments, add_chunk_arguments, validate_chunks
-from components.retrieval.bm25 import build_index, search
+from components.retrieval.bm25 import build_index, ordered_passages, search
 from components.retrieval.hybrid import RERANK_CANDIDATES
 from components.retrieval.models import Models
+from components.retrieval.overlap import PassageMerger
+from components.retrieval.passages import TOKENIZER
 from components.retrieval.sources import retrieval_health
 from natural_rag.rest_api_rag.arguments import server_parser
 from natural_rag.rest_api_rag.index_manifest import (
@@ -38,6 +42,20 @@ class BM25Server(EngineServer):
                 self.manifest = parse_json(self.manifest_path.read_bytes())
                 if not self.database_path.is_file():
                     raise ValueError("the BM25 index database is missing")
+            self.passage_merger = None
+            if merge_source := getattr(options, "merge_overlap_from", None):
+                if not self.manifest:
+                    raise ValueError("overlap merging requires a saved BM25 index")
+                if options.rerank_model or "retrieval_fingerprint" in self.manifest:
+                    raise ValueError("overlap merging requires a standalone BM25 index without reranking")
+                settings = self.manifest["build_settings"]
+                if (options.chunk_size, options.chunk_overlap, TOKENIZER) != (
+                    settings["chunk_size"], settings["chunk_overlap"], settings["tokenizer"]
+                ):
+                    raise ValueError("incompatible BM25 chunk settings")
+                with closing(ordered_passages(self.database_path)) as chunks:
+                    index = SimpleNamespace(manifest=self.manifest, chunks=chunks)
+                    self.passage_merger = PassageMerger(merge_source, index)
             self.models = Models(resources, options)
 
     @property
@@ -51,6 +69,8 @@ class BM25Server(EngineServer):
         return retrieval_health("bm25", self.manifest)
 
     def build(self, request):
+        if self.passage_merger is not None:
+            raise APIError(409, "overlap merging requires a saved BM25 index")
         documents, description = index_inputs(request)
         started = perf_counter()
         manifest = create_manifest(ENGINE_VERSION, {}, documents, agent_description=description)
@@ -86,11 +106,15 @@ class BM25Server(EngineServer):
         try:
             rerank_model = self.options.rerank_model
             candidate_count = max(RERANK_CANDIDATES, top_k) if rerank_model else top_k
-            matches = search(self.database_path, question, candidate_count)
+            matches = search(self.database_path, question, candidate_count,
+                             include_chunk_index=self.passage_merger is not None)
             if rerank_model:
                 matches = self.models.rerank(question, matches, top_k)
+            passages = matches
+            if self.passage_merger is not None:
+                passages = self.passage_merger.merge([match.pop("chunk_index") for match in matches])
             answer = self.models.answer(
-                question, matches,
+                question, passages,
                 agent_description=self.manifest.get("agent_description"),
             )
         except Exception as exc:
@@ -103,6 +127,8 @@ def main(argv):
     parser = server_parser(__doc__)
     add_answer_arguments(parser)
     add_chunk_arguments(parser)
+    parser.add_argument("--merge-overlap-from", type=Path,
+                        help="Merge retrieved overlaps using a compatible plain corpus")
     args = parser.parse_args(argv)
     if not args.openai_api_key:
         parser.error("set OPENAI_API_KEY")

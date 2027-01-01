@@ -1,16 +1,20 @@
-"""Verify lossless source ranges for optionally merged Dense prompts."""
+"""Verify lossless source ranges for optionally merged retrieval prompts."""
 
 import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
+from components.bm25 import BM25Server
+from components.retrieval.bm25 import build_index, search
 from components.retrieval.corpus import document_paths, write_documents
 from components.retrieval.models import passage_prompt_token_count
 from components.retrieval.overlap import PassageMerger
 from components.retrieval.passages import iter_document_passages
 from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, create_manifest
+from natural_rag.rest_api_rag.server import APIError
 
 
 class PassageMergerTest(unittest.TestCase):
@@ -50,6 +54,35 @@ class PassageMergerTest(unittest.TestCase):
         self.assertEqual(merger.merge([1, 0, 2]), [
             {"doc_id": "repeat", "title": "Repeated", "text": "🙂abc🙂abc🙂"},
         ])
+
+    def test_bm25_merges_model_prompt_and_preserves_scored_hits(self):
+        bm25 = self.root / "bm25"
+        bm25.mkdir()
+        database = bm25 / "passages.sqlite3"
+        settings = build_index(database, self.docs, chunk_size=4, chunk_overlap=2)
+        manifest = dict(self.manifest, build_settings=settings)
+        (bm25 / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (bm25 / INDEX_DONE).touch()
+        options = SimpleNamespace(
+            host="127.0.0.1", port=0, index_dir=bm25, merge_overlap_from=self.root,
+            rerank_model=None, chunk_size=4, chunk_overlap=2, top_k=2,
+        )
+        with (patch("components.bm25.Models") as models,
+              patch("socketserver.socket.socket"), patch.object(BM25Server, "server_bind")):
+            server = BM25Server(options)
+            self.addCleanup(server.server_close)
+            models.return_value.answer.return_value = "mock answer"
+        question = "Repeated"
+        result = server.answer({"question": question, "index_id": manifest["index_id"], "params": {}})
+        original = search(database, question, 2)
+        self.assertEqual(len(original), 2)
+        self.assertEqual(result["extra"]["context"], original)
+        models.return_value.answer.assert_called_once_with(
+            question, [{"doc_id": "repeat", "title": "Repeated", "text": "🙂abc🙂abc"}],
+            agent_description=manifest.get("agent_description"),
+        )
+        with self.assertRaisesRegex(APIError, "requires a saved BM25 index"):
+            server.build({})
 
     def test_rejects_mismatched_rows_or_source(self):
         index = self.index(overlap=2)

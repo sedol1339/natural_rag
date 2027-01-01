@@ -32,10 +32,10 @@ class PassageMerger:
         reconstructed = iter_document_passages(documents, settings["chunk_size"], settings["chunk_overlap"])
         for row, (saved, passage) in enumerate(zip_longest(index.chunks, reconstructed)):
             if saved is None or passage is None:
-                raise ValueError(f"Dense chunk count differs from source reconstruction at row {row}")
+                raise ValueError(f"Saved chunk count differs from source reconstruction at row {row}")
             chunk, start, end = passage
             if any(saved.get(key) != value for key, value in chunk.items()):
-                raise ValueError(f"Dense chunk at row {row} differs from source reconstruction")
+                raise ValueError(f"Saved chunk at row {row} differs from source reconstruction")
             self.ranges.append((chunk["doc_id"], start, end))
 
         self.sections = None
