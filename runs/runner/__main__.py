@@ -10,7 +10,6 @@ from dotenv import dotenv_values
 from flask import Flask, abort, jsonify, request
 from waitress import serve
 
-from natural_rag.datasets.benchmarks import get_benchmark
 from natural_rag.model_presets import RUN_PRESETS
 from .indexes import resolve_config
 from .dashboards import register_routes
@@ -54,9 +53,7 @@ def create_app(queue, workers, key):
     @app.get("/api/state")
     def state():
         dataset = request.args.get("dataset", "bl")
-        try:
-            benchmark = get_benchmark(dataset)
-        except KeyError:
+        if dataset not in BENCHMARKS:
             abort(400)
         preset = request.args.get("preset", next(iter(RUN_PRESETS)))
         if preset not in RUN_PRESETS:
@@ -82,8 +79,7 @@ def create_app(queue, workers, key):
                                         if not input_ready(root / owner)]
             config["flags"] = flags(directory, own=bool(config["build_base"]))
             config["exists"] = directory.is_dir()
-            config["resume"] = (next_stage(config["flags"], config["index_only"],
-                                           infer_only=benchmark.offline_only or config["infer_only"])
+            config["resume"] = (next_stage(config["flags"], config["index_only"], infer_only=config["infer_only"])
                                 if config["flags"][0] or key in resets else None)
             config["reset"] = resets.get(key)
         jobs = queue.history()

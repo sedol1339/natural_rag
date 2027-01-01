@@ -17,7 +17,7 @@ from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
                       flags, has_outputs, index_dependents, input_ready, next_stage, result_complete)
 
-from natural_rag.datasets.benchmarks import BENCHMARKS, get_benchmark
+from natural_rag.datasets.benchmarks import BENCHMARKS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -119,11 +119,7 @@ class Queue:
     def _select(self, dataset, config):
         configs = catalog()
         preset, _, name = config.partition("/")
-        try:
-            get_benchmark(dataset)
-        except KeyError:
-            raise ValueError("Unknown dataset, model preset or config") from None
-        if preset not in RUN_PRESETS or name not in configs:
+        if dataset not in BENCHMARKS or preset not in RUN_PRESETS or name not in configs:
             raise ValueError("Unknown dataset, model preset or config")
         directory = checked_path(self.generated, dataset, config)
         info = resolve_config(self.generated / dataset, configs, preset, name)
@@ -202,8 +198,8 @@ class Queue:
         revision = source_revision(branch) if branch is not None else None
         with self.db() as db:
             directory, configs, info = self._select(dataset, config)
-            if not infer_only and (dataset not in BENCHMARKS or info["infer_only"]):
-                raise ValueError("This dataset or config requires infer_only=true")
+            if not infer_only and info["infer_only"]:
+                raise ValueError("This config requires infer_only=true")
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             ready = flags(directory, own=bool(info["build_base"]))

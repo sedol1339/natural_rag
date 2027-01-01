@@ -10,8 +10,8 @@ CONFIG_DESCRIPTION='Inference-only route decisions from the question using Qwen 
 
 run_rest_api() {
   case ${DATASET_NAME:-} in
-    bl|bl_tiny|musique_ans) ;;
-    *) echo 'bl question router supports bl, bl_tiny, and musique_ans' >&2; return 2 ;;
+    bl|bl_tiny) ;;
+    *) echo 'bl question router supports bl and bl_tiny' >&2; return 2 ;;
   esac
   if [[ $INFERENCE_LLM != Qwen3.5-4B ]]; then
     echo 'bl question router requires the Qwen 3.5 4B inference model' >&2

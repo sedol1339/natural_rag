@@ -166,12 +166,6 @@ and omit `judge`. The runner builds or reuses the index, publishes the answers
 to the VPS and marks the job done. Pass the same flag with `"resume":true`
 to continue after indexing. A config declaring `INFER_ONLY=1` requires the flag.
 
-Registered offline datasets such as `musique_ans` accept these submissions
-through the API, including any index-only prerequisites. Prepare the registered
-dataset path on every eligible A100 before submitting because the runner only
-copies indexes and results. Prepare the same data on the VPS for offline scoring.
-See [MuSiQue-Ans setup and scoring](../../prepare_dataset/musique_ans.md).
-
 ### Building an index from other indexes
 
 If an engine uses input indexes only during its build, set the following in
