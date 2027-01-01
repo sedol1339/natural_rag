@@ -7,6 +7,7 @@ from threading import Thread
 from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, patch
+from urllib.error import URLError
 
 from natural_rag.datasets.dataset import RAGDataset
 from natural_rag.__main__ import main
@@ -96,6 +97,43 @@ class NoCorpusAPITest(unittest.TestCase):
                     self.assertNotIn("plugins", local)
                 finally:
                     server.shutdown()
+
+    def test_question_router_sends_only_question_and_records_decisions(self):
+        server = object.__new__(serve.NoCorpusServer)
+        server.manifest = {"index_id": "test", "agent_description": "Private corpus guide"}
+        server.options = SimpleNamespace(
+            llm_model="Qwen3.5-4B", openai_base_url="http://localhost/v1",
+            max_completion_tokens=12, model_timeout=60,
+        )
+        server.answer_input = None
+        server.api_key = "test"
+        server.route_question = True
+        request = {"index_id": "test", "question": "Question only?", "params": {}}
+        cases = (
+            ("\nAGENT_G\n", "stop", "AGENT_G", None),
+            ("DENSE_DOCS", "stop", "DENSE_DOCS", None),
+            ("`AGENT_G`", "stop", "DENSE_DOCS", "invalid"),
+            ("AGENT_G", "length", "DENSE_DOCS", "invalid"),
+            ("DENSE_DOCS AGENT_G", "stop", "DENSE_DOCS", "invalid"),
+            (" ", "stop", "DENSE_DOCS", "empty"),
+            (None, "length", "DENSE_DOCS", "empty"),
+        )
+        with patch.object(serve, "urlopen") as complete:
+            for content, finish_reason, route, fallback in cases:
+                with self.subTest(content=content, finish_reason=finish_reason):
+                    complete.return_value = BytesIO(json.dumps({
+                        "choices": [{"message": {"content": content}, "finish_reason": finish_reason}],
+                    }).encode())
+                    self.assertEqual(server.answer(request), {
+                        "answer": "", "extra": {"route": route, "route_fallback": fallback},
+                    })
+                    self.assertEqual(json.loads(complete.call_args.args[0].data), {
+                        "model": "Qwen3.5-4B", "temperature": 0, "seed": 0, "max_tokens": 12,
+                        "messages": [{"role": "system", "content": serve.ROUTER_PROMPT},
+                                     {"role": "user", "content": "Question only?"}],
+                    })
+            complete.side_effect = URLError(TimeoutError())
+            self.assertEqual(server.answer(request)["extra"], {"route": "DENSE_DOCS", "route_fallback": "timeout"})
 
     def start_server(self, server):
         thread = Thread(target=server.serve_forever)

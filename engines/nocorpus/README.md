@@ -81,3 +81,24 @@ any annotations. Each mode requires exactly its own additional field on
   The CLI selects the first non-empty answer, skips questions without
   references or rubrics and fails if a graded question lacks a reference.
   Evaluation is a separate stage and still uses a judge.
+
+## BL question router
+
+The `bl question router` config uses the `Qwen 3.5 4B` preset. Submit it with
+`"infer_only": true` and no judge. The request sends one fixed zero-shot
+instruction and the question, with temperature 0, seed 0, thinking disabled and
+up to 12 output tokens. After trimming outer whitespace, a stopped completion
+must equal `DENSE_DOCS` or `AGENT_G`. Invalid, empty or timed-out completions use
+`DENSE_DOCS` with the reason recorded. Route decisions live in `answers/*.json`
+under `extra.route` and `extra.route_fallback`.
+
+From the repo root, compare with the paired Qwen 4 BL Dense Docs and Agent G
+archives that already have Haiku 5.5 verdicts:
+
+```bash
+python -m prepare_dataset.bl_router 'generated/bl/Qwen 3.5 4B/bl question router/answers'
+```
+
+Quality uses the same question-normalized rubric score as the dashboard. The
+seeded random baseline samples exactly the same number of Agent G choices on
+the paired judged questions. Request wall time covers the router call alone.

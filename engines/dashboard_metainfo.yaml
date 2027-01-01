@@ -134,6 +134,7 @@ config_groups:
     - longcontext post thinking repeat
     - longcontext post thinking dense 128
     - nocorpus
+    - bl question router
   Custom judge/reference:
     - oracle
     - oracle_ND
