@@ -270,4 +270,29 @@ Qwen4 Oracle Docs smoke #439, Qwen3.5 2B Oracle #440, Qwen3.6 Dense Docs #442, a
 
 Matched BM25 uses the prepared 128/64 FTS5 index and the exact same merged source renderer as the GTE control. BGE-M3 and BGE-reranker-v2-m3 use new model-role presets with otherwise existing Dense configs. The official Gemma shard returned HTTP 401 on both hosts and no cached credentials were available. The comparison substitutes pinned Microsoft Phi-4 BF16, using native chat in both Dense Docs and Oracle. Worker verified local weights for BGE-M3 and Phi-4 on the primary and the BGE reranker on the secondary. The BGE preset attempts received HTTP 400 before accepting jobs because the old runner process cached the preset registry, so the new presets await the next guarded idle reload.
 
-The 4B question-only router records a route in answer metadata and the offline scorer joins it against the 124 paired archived BL judgments. The runner now has explicit inference-only jobs for router collection and external transfer, preserving the default judge behavior for regular runs. MuSiQue-Ans uses all dev paragraphs in the common corpus and scores a deterministic 30-question slice per hop count (2–4); it has independent offline metrics. No scores reported for these new model and routing paths yet.
+The 4B question-only router records a route in answer metadata and the offline scorer joins it against the 124 paired archived BL judgments. Inference-only jobs collect routes without judging, and regular jobs retain their default judge behavior.
+
+## 2027-01-01 UTC — Fixed BL comparison results
+
+Each completed full answer run produced 138 nonempty answers and 124 Haiku 5.5 verdicts, with no recorded proxy response replay. Timing is across all 138 questions. Quality differences and 95% bootstrap intervals are paired over the 124 rubric questions. The archived runs and the new experiment hosts are identified separately for timing interpretation.
+
+| Job | Fixed configuration | Quality | TTFT p50/p90, s | Readiness p50/p90, s | Paired quality difference, pp |
+| --- | --- | ---: | ---: | ---: | --- |
+| 444 | Qwen 4 Oracle Docs | 84.81% | 0.638 / 2.498 | 1.863 / 3.964 | +6.09 [+0.37, +12.01] vs annotated passages #433 |
+| 445 | Qwen 3.6 BF16 Dense Docs | 65.80% | 0.623 / 0.731 | 8.536 / 12.294 | −8.67 [−14.50, −3.12] vs Qwen 4 #410 |
+| 447 | Qwen 3.5 2B Oracle | 52.11% | 0.084 / 0.127 | 0.595 / 0.946 | −26.61 [−34.58, −18.75] vs Qwen 4 #433 |
+| 448 | Qwen 4 BM25 top-20 merged | 56.76% | 0.190 / 0.205 | 2.533 / 3.691 | −11.01 [−18.98, −3.35] vs GTE #402 |
+| 455 | Phi-4 BF16 Oracle | 69.23% | 0.133 / 0.388 | 2.627 / 5.314 | −9.48 [−16.61, −2.41] vs Qwen 4 #433 |
+| 456 | BGE-reranker-v2-m3, Qwen 4 | 67.16% | 0.509 / 0.526 | 2.689 / 4.082 | +0.12 [−4.21, +4.46] vs Qwen reranker #406 |
+| 457 | Phi-4 BF16 Dense Docs | 43.24% | 0.857 / 0.915 | 3.214 / 4.363 | −31.23 [−39.28, −23.45] vs Qwen 4 #410 |
+| 460 | BGE-M3 dense, Qwen 4 | 67.82% | 0.203 / 0.219 | 2.530 / 3.725 | +0.04 [−6.65, +6.73] vs GTE #402 |
+
+Qwen 4 Oracle Docs used full gold documents, so its score is diagnostic. The Qwen 3.5 2B Dense Docs smoke #446 reached four nonempty answers. The fifth used all 65,536 tokens of context, including 59,482 reasoning tokens, leaving no visible answer. No full Dense Docs job was submitted for this preset. Oracle and Dense Docs LLM swaps each preserved all 138 generation message bodies within their matched comparison. Phi-4 used native instruct, while Qwen used the existing Oracle non-thinking and Dense Docs thinking modes. Phi-4 also showed vLLM prefix reuse on 137 requests in each run, independent of the disabled proxy replay.
+
+BGE-M3 used the same 8,615 ordered corpus chunks as GTE and normalized 1,024-dimensional vectors. The strict same-document span matcher found any complete annotated location on 103 of 123 comparable questions and 242 of 1,777 locations, compared with 99 questions and 245 locations for GTE. For BGE reranking the corresponding counts were 87 questions and 202 locations, versus 89 and 195 for Qwen reranking. Both rerankers ran on the secondary A100 and received the same ordered 32 candidate texts on all 138 questions. BGE reduced p50/p90 wall time summed across the eight calls per question from 0.343/0.369 s to 0.252/0.272 s. On that host observed TTFT was 0.509 s for BGE and 0.596 s for Qwen. The direct no-rerank control #376 used the same GTE index on the primary A100 and scored 67.12% at 0.239/0.249 s TTFT with 82 questions and 182 covered locations. The BGE quality difference versus #376 was +0.04 pp [−5.74, +5.90].
+
+For #458 the fixed question-only Qwen 3.5 4B router returned a valid Dense Docs route on every question and recorded zero fallbacks. Request time p50/p90 was 0.066/0.067 s. Offline quality was identical to always-Dense Docs #410 and the matched-rate random baseline. Always-Agent G #330 scored 84.18%; the paired router difference was −9.70 pp [−16.42, −3.00]. The archive comparison does not measure live combined latency or co-residency.
+
+The new rows do not displace Dense Docs #410 (74.48%, 0.434 s TTFT) or Agent G #330 (84.18%, 2.404 s TTFT across all questions) in the observed deployable comparison. Fresh plus2 #399 reaches 84.52% at 2.840 s. The warm full-corpus run #382 remains a separate regime at 84.10% and 0.424 s warm median TTFT, with a 43.019 s first cold request and a 611,456-token reused prefix.
+
+The operator restricted the comparison to BL. The external transfer queue was stopped, and jobs #463 and #464 were cancelled during indexing. They generated no answers and incurred no judge calls.
