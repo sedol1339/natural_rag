@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 from components.bm25 import BM25Server
 from components.dense import DenseServer
-from components.retrieval.bm25 import build_index, search
+from components.retrieval.bm25 import build_index, open_bm25_database, search
 from components.retrieval.corpus import document_paths, write_documents
 from components.retrieval.models import Models, passage_prompt_token_count, render_passage_prompt
 from components.retrieval.overlap import PassageMerger
@@ -142,6 +142,7 @@ class PassageMergerTest(unittest.TestCase):
         server.index = index
         server.default_top_k = 20
         server.route_evidence = True
+        server.bm25 = None
         server.merge_fill_candidates = 0
         server.merge_doc_max_tokens = 6500
         server.guide = None
@@ -175,6 +176,37 @@ class PassageMergerTest(unittest.TestCase):
         self.assertEqual(extra["dense_prompt_sha256"], sha256(expected.encode("utf-8")).hexdigest())
         self.assertGreaterEqual(extra["route_seconds"], 0)
         self.assertGreaterEqual(extra["dense_prepare_seconds"], 0)
+
+    def test_rrf_retains_lexical_only_row_for_document_completion(self):
+        index = self.index(overlap=1)
+        database = self.root / "passages.sqlite3"
+        build_index(database, self.docs, chunk_size=4, chunk_overlap=1)
+        server = DenseServer.__new__(DenseServer)
+        server.index = index
+        server.default_top_k = 2
+        server.route_evidence = False
+        server.merge_fill_candidates = 0
+        server.merge_doc_max_tokens = 6500
+        server.no_description = False
+        server.guide = None
+        server.passage_merger = PassageMerger(self.root, index)
+        server.bm25 = open_bm25_database(database)
+        self.addCleanup(server.close_bm25)
+        server.retriever = Mock()
+        server.retriever.search.return_value = [dict(index.chunks[row], chunk_index=row, score=1.0)
+                                                 for row in (0, 1)]
+        server.models = Mock()
+        server.models.answer.return_value = "answer"
+        question = "title"
+        result = server.answer({"question": question, "index_id": index.manifest["index_id"], "params": {"debug": True}})
+        server.retriever.search.assert_called_once_with(index, question, 2, include_chunk_index=True)
+        server.models.answer.assert_called_once_with(question, [
+            {"doc_id": doc["id"], "title": doc["title"], "text": doc["text"]} for doc in self.docs
+        ], agent_description=None, guide=None)
+        matches = result["extra"]["context"]
+        self.assertEqual([match["doc_id"] for match in matches], ["repeat", "other"])
+        self.assertIn("bm25_score", matches[1])
+        self.assertTrue(all("chunk_index" not in match for match in matches))
 
     def test_document_completion_can_skip_off_budget_document_and_complete_later_document(self):
         merger = PassageMerger(self.root, self.index(overlap=1))

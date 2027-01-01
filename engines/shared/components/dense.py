@@ -12,7 +12,7 @@ from components.retrieval.arguments import (
 )
 from components.retrieval.bm25 import open_bm25, open_bm25_database
 from components.retrieval.dense import DenseRetriever
-from components.retrieval.hybrid import RERANK_CANDIDATES, retrieve
+from components.retrieval.hybrid import RERANK_CANDIDATES, hybrid_search, retrieve
 from components.retrieval.markdown_blocks import MarkdownBlockExpander
 from components.retrieval.models import Models
 from components.retrieval.overlap import PassageMerger
@@ -43,9 +43,9 @@ class DenseServer(EngineServer):
             raise ValueError("BM25 supplement requires a positive limit and BM25 retrieval without reranking")
         merge_source = getattr(settings, "merge_overlap_from", None)
         if merge_source is not None and (
-            self.bm25_dir or self.build_bm25 or settings.rerank_model or getattr(settings, "roc_dir", None)
+            self.build_bm25 or self.bm25_supplement or settings.rerank_model or getattr(settings, "roc_dir", None)
         ):
-            raise ValueError("Passage merging requires dense retrieval over the original corpus without BM25 or reranking")
+            raise ValueError("Passage merging requires retrieval over the original corpus without BM25 supplement or reranking")
         merge_blocks = getattr(settings, "merge_markdown_blocks", False)
         if merge_blocks and merge_source is None:
             raise ValueError("Markdown block completion requires --merge-overlap-from")
@@ -53,10 +53,10 @@ class DenseServer(EngineServer):
         if self.merge_fill_candidates < 0:
             raise ValueError("--merge-fill-candidates must be nonnegative")
         if self.merge_fill_candidates and (
-            merge_source is None or merge_blocks or getattr(settings, "expand_neighbors", False)
+            merge_source is None or merge_blocks or self.bm25_dir or getattr(settings, "expand_neighbors", False)
         ):
             raise ValueError("--merge-fill-candidates requires --merge-overlap-from and cannot combine with "
-                             "Markdown block completion or neighbor expansion")
+                             "BM25, Markdown block completion or neighbor expansion")
         self.merge_fill_max_tokens = getattr(settings, "merge_fill_max_tokens", None)
         if self.merge_fill_max_tokens is not None and (
             self.merge_fill_max_tokens < 1 or not self.merge_fill_candidates
@@ -172,9 +172,13 @@ class DenseServer(EngineServer):
                 )
                 passages = matches
             else:
-                matches = self.retriever.search(
-                    self.index, question, top_k + self.merge_fill_candidates, include_chunk_index=True,
-                )
+                if self.bm25 is None:
+                    matches = self.retriever.search(
+                        self.index, question, top_k + self.merge_fill_candidates, include_chunk_index=True,
+                    )
+                else:
+                    matches = hybrid_search(self.bm25, self.retriever, self.index, question, top_k,
+                                            include_chunk_index=True)
                 rows = [match.pop("chunk_index") for match in matches]
                 if self.merge_fill_candidates:
                     passages, matches = self.passage_merger.fill(

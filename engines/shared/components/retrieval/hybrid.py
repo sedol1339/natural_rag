@@ -19,7 +19,7 @@ def retrieve(retriever, index, question, top_k, *, bm25=None, rerank=None,
     return rerank(question, matches, top_k) if rerank else matches
 
 
-def hybrid_search(db, retriever, index, question, top_k):
+def hybrid_search(db, retriever, index, question, top_k, *, include_chunk_index=False):
     candidates = {}
     dense = retriever.search(index, question, top_k, include_chunk_index=True)
     for rank, match in enumerate(dense, start=1):
@@ -35,7 +35,10 @@ def hybrid_search(db, retriever, index, question, top_k):
             candidates[chunk_index] = {**index.chunks[chunk_index], "score": 0.0}
         candidates[chunk_index]["bm25_score"] = score
         candidates[chunk_index]["score"] += 1 / (RRF_K + rank)
-    return sorted(candidates.values(), key=lambda match: match["score"], reverse=True)[:top_k]
+    ranked = sorted(candidates.items(), key=lambda item: item[1]["score"], reverse=True)[:top_k]
+    if include_chunk_index:
+        return [dict(match, chunk_index=row) for row, match in ranked]
+    return [match for _, match in ranked]
 
 def supplemented_search(db, retriever, index, question, top_k, bm25_limit):
     bm25_limit = min(bm25_limit, top_k - 1)
