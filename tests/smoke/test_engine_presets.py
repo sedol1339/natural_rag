@@ -42,12 +42,19 @@ class EnginePresetsTest(unittest.TestCase):
             roles = config_roles(source)
             for role in ROLES:
                 self.assertIn(f"USE_{role}=", source, path)
-            for preset in (["None"] if path.stem == "reference_answer" else MODEL_PRESETS):
+            if path.stem == "reference_answer":
+                presets = ["None"]
+            elif path.stem in {"bl question router", "bl evidence router"}:
+                presets = ["Qwen 3.5 4B"]
+            else:
+                presets = MODEL_PRESETS
+            for preset in presets:
                 with self.subTest(config=path.stem, preset=preset):
                     models = config_models(path.stem, preset, roles)
                     result = subprocess.run(
                         ["bash", "-euc", SCRIPT, "bash", str(path), path.stem],
-                        cwd=ROOT, capture_output=True, text=True, env={"HOME": "/tmp", **models},
+                        cwd=ROOT, capture_output=True, text=True,
+                        env={"HOME": "/tmp", "DATASET_NAME": "bl_tiny", **models},
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
                     build, _, infer = result.stdout.partition("---\n")
@@ -76,6 +83,9 @@ class EnginePresetsTest(unittest.TestCase):
                         self.assertIn(f'serve vllm {models["EMBEDDER"]}-FP16', infer if infer else build)
                     if path.stem == "nocorpus":
                         self.assertIn("--max-completion-tokens 8192", infer)
+                    if path.stem == "bl evidence router":
+                        self.assertIn("serve vllm Qwen3.5-4B-BF16\n", infer)
+                        self.assertIn("--top-k 20 --merge-overlap-from /plain --merge-doc-max-tokens 6500 --route-evidence", infer)
                     if path.stem in ("agentB llms", "agentB llms ND"):
                         self.assertIn("--max-completion-tokens 4096", infer)
 

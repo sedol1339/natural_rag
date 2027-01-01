@@ -17,11 +17,10 @@ from natural_rag.rest_api_rag.index_manifest import (
     write_staging_json,
 )
 from natural_rag.rest_api_rag.protocol import json_bytes, validate_agent_description, validate_documents
+from natural_rag.rest_api_rag.routing import route_decision
 from natural_rag.rest_api_rag.server import APIError, EngineServer, require_question, run_server
 
 VERSION = "1"
-DENSE_DOCS = "DENSE_DOCS"
-AGENT_G = "AGENT_G"
 ROUTER_PROMPT = (
     "Choose how to answer the user's question using an available reference corpus. "
     "DENSE_DOCS retrieves and reads relevant documents in one pass. "
@@ -30,22 +29,6 @@ ROUTER_PROMPT = (
     "combining evidence from several places. Otherwise choose DENSE_DOCS. "
     "Reply with exactly one label: DENSE_DOCS or AGENT_G."
 )
-
-
-def route_decision(answer, finish_reason, *, timed_out=False):
-    label = answer.strip() if isinstance(answer, str) else ""
-    if timed_out:
-        fallback = "timeout"
-    elif answer is None or (isinstance(answer, str) and not label):
-        fallback = "empty"
-    elif finish_reason != "stop" or label not in {DENSE_DOCS, AGENT_G}:
-        fallback = "invalid"
-    else:
-        fallback = None
-    return {
-        "answer": "",
-        "extra": {"route": label if fallback is None else DENSE_DOCS, "route_fallback": fallback},
-    }
 
 
 class NoCorpusServer(EngineServer):

@@ -1,16 +1,18 @@
 """Verify lossless source ranges for optionally merged retrieval prompts."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from components.bm25 import BM25Server
+from components.dense import DenseServer
 from components.retrieval.bm25 import build_index, search
 from components.retrieval.corpus import document_paths, write_documents
-from components.retrieval.models import passage_prompt_token_count
+from components.retrieval.models import Models, passage_prompt_token_count, render_passage_prompt
 from components.retrieval.overlap import PassageMerger
 from components.retrieval.passages import iter_document_passages
 from natural_rag.rest_api_rag.index_manifest import INDEX_DONE, create_manifest
@@ -132,6 +134,47 @@ class PassageMergerTest(unittest.TestCase):
         with self.assertLogs("components.retrieval.overlap", level="WARNING") as event:
             self.assertEqual(merger.expand_documents(question, rows, baseline_cost - 1, guide), baseline)
         self.assertIn(f"exceeds the {baseline_cost - 1}-token cap", event.output[0])
+
+    def test_evidence_router_sends_the_exact_whole_document_prompt(self):
+        index = self.index(overlap=1)
+        rows = [3, 6, 0]
+        server = DenseServer.__new__(DenseServer)
+        server.index = index
+        server.default_top_k = 20
+        server.route_evidence = True
+        server.merge_fill_candidates = 0
+        server.merge_doc_max_tokens = 6500
+        server.guide = None
+        server.passage_merger = PassageMerger(self.root, index)
+        server.retriever = Mock()
+        server.retriever.search.return_value = [dict(index.chunks[row], chunk_index=row) for row in rows]
+        server.models = Models.__new__(Models)
+        server.models.settings = SimpleNamespace(answer_model="Qwen3.5-4B")
+        server.models.generator = Mock()
+        complete = server.models.generator.with_options.return_value.chat.completions.create
+        complete.return_value = SimpleNamespace(choices=[SimpleNamespace(
+            finish_reason="stop", message=SimpleNamespace(
+                content="AGENT_G", tool_calls=None, function_call=None, annotations=None,
+            ),
+        )])
+        question = 'What does "🙂" refer to?'
+        result = server.answer({"question": question, "index_id": index.manifest["index_id"], "params": {}})
+        server.retriever.search.assert_called_once_with(index, question, 20, include_chunk_index=True)
+        expected = render_passage_prompt(question, [
+            {"doc_id": doc["id"], "title": doc["title"], "text": doc["text"]} for doc in self.docs
+        ])
+        server.models.generator.with_options.assert_called_once_with(max_retries=0, timeout=60)
+        complete.assert_called_once()
+        request = complete.call_args.kwargs
+        self.assertEqual(request["messages"][-1], {"role": "user", "content": expected})
+        self.assertEqual((request["model"], request["temperature"], request["seed"], request["max_tokens"]),
+                         ("Qwen3.5-4B", 0, 0, 12))
+        self.assertEqual(result["answer"], "")
+        extra = result["extra"]
+        self.assertEqual((extra["route"], extra["route_fallback"]), ("AGENT_G", None))
+        self.assertEqual(extra["dense_prompt_sha256"], sha256(expected.encode("utf-8")).hexdigest())
+        self.assertGreaterEqual(extra["route_seconds"], 0)
+        self.assertGreaterEqual(extra["dense_prepare_seconds"], 0)
 
     def test_document_completion_can_skip_off_budget_document_and_complete_later_document(self):
         merger = PassageMerger(self.root, self.index(overlap=1))

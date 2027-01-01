@@ -78,6 +78,7 @@ class DenseServer(EngineServer):
         self.staging_path = index_dir / "index.tmp"
         self.index = None
         self.default_top_k = getattr(settings, "top_k", 10)
+        self.route_evidence = getattr(settings, "route_evidence", False)
         self.rerank_candidates = getattr(settings, "rerank_candidates", RERANK_CANDIDATES)
         self.bm25 = None
         self.no_description = settings.no_description
@@ -187,6 +188,8 @@ class DenseServer(EngineServer):
                     passages = self.passage_merger.merge(rows)
                 else:
                     passages = self.block_expander.expand(question, rows, matches, self.guide)
+            if self.route_evidence:
+                return self.models.route(question, passages, started)
             answer = self.models.answer(
                 question, passages, agent_description=None if self.no_description else self.index.manifest.get("agent_description"),
                 guide=self.guide,
@@ -202,6 +205,7 @@ def main(argv):
     parser.add_argument("--port-file", type=Path, help="Write the bound port once the server is ready")
     add_dense_arguments(parser)
     add_answer_arguments(parser)
+    parser.add_argument("--route-evidence", action="store_true", help="Collect an evidence-based routing decision")
     add_rerank_candidates(parser)
     parser.add_argument("--expand-neighbors", action="store_true",
                         help="Keep the first ten hits and fill from adjacent chunks of the first five hits")
@@ -231,6 +235,8 @@ def main(argv):
     if not args.openai_api_key:
         parser.error("set OPENAI_API_KEY")
     validate_dense_arguments(parser, args)
+    if args.route_evidence and (args.answer_model != "Qwen3.5-4B" or args.guide_dir is not None):
+        parser.error("--route-evidence requires Qwen3.5-4B with no guide")
     if bool(args.plain_dir) != bool(args.roc_dir):
         parser.error("--plain-dir and --roc-dir must be used together")
     inputs = [path for path in (args.plain_dir, args.roc_dir, args.merge_overlap_from) if path is not None]
