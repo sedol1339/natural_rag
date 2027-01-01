@@ -39,6 +39,21 @@ class PresetTest(unittest.TestCase):
         self.assertIn('{"architectures":["GteNewModel"]}', embed["args"])
         self.assertEqual(embed["args"][embed["args"].index("--dtype") + 1], "float16")
 
+    def test_phi4_uses_native_generation(self):
+        (self.root / "phi-4").mkdir()
+        model = resolve_model("vllm", "phi-4-BF16", 8100)
+        self.assertEqual((model["model"], model["port"]), ("phi-4", 8000))
+        args = model["args"]
+        for flag, value in (("--dtype", "bfloat16"), ("--max-model-len", "16384"),
+                            ("--gpu-memory-utilization", "0.85")):
+            self.assertEqual(args[args.index(flag) + 1], value)
+        for flag in ("--chat-template", "--default-chat-template-kwargs", "--reasoning-parser",
+                     "--enable-auto-tool-choice", "--tool-call-parser", "--speculative-config"):
+            self.assertNotIn(flag, args)
+        with patch.dict(os.environ, LLM_GPU_MEMORY_UTILIZATION="0.8"):
+            args = resolve_model("vllm", "phi-4-BF16", 8100)["args"]
+            self.assertEqual(args[args.index("--gpu-memory-utilization") + 1], "0.8")
+
     def test_bge_pooling_roles(self):
         for model, dtype, port, role, memory in (
             ("bge-m3", "float16", 8002, "EMBEDDING", "0.05"),

@@ -64,6 +64,16 @@ def qwen3_2507_instruct_args():
     ]
 
 
+def phi4_args():
+    return [
+        "--dtype", "bfloat16",
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.85",
+        "--max-model-len", "16384",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+    ]
+
+
 def gte_args():
     return [
         "--dtype", "float16",
@@ -159,6 +169,9 @@ PRESETS = {
     ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",
         role="LLM", port=8000, args=qwen3_2507_instruct_args,
+    ),
+    ("vllm", "phi-4-BF16"): Preset(
+        model="phi-4", path="phi-4", role="LLM", port=8000, args=phi4_args,
     ),
     ("vllm", "gte-multilingual-base-FP16"): Preset(
         model="gte-multilingual-base", path="gte-multilingual-base", role="EMBEDDING", port=8002,
