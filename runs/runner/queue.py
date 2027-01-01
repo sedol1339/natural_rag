@@ -15,9 +15,9 @@ from natural_rag.judge_presets import JUDGE_PRESETS
 from natural_rag.model_presets import RUN_PRESETS
 from .indexes import read_catalog, resolve_config
 from .results import (Conflict, active_inputs, bases, checked_path, delete_results,
-                      flags, has_outputs, index_dependents, input_ready, next_stage)
+                      flags, has_outputs, index_dependents, input_ready, next_stage, result_complete)
 
-from natural_rag.datasets.benchmarks import BENCHMARKS
+from natural_rag.datasets.benchmarks import BENCHMARKS, get_benchmark
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -77,6 +77,8 @@ class Queue:
             columns = {r["name"] for r in db.execute("PRAGMA table_info(jobs)")}
             if "judge" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN judge TEXT")
+            if "infer_only" not in columns:
+                db.execute("ALTER TABLE jobs ADD COLUMN infer_only INTEGER NOT NULL DEFAULT 0")
             if "build_base" not in columns:
                 db.execute("ALTER TABLE jobs ADD COLUMN build_base TEXT")
             if "index_only" not in columns:
@@ -117,7 +119,11 @@ class Queue:
     def _select(self, dataset, config):
         configs = catalog()
         preset, _, name = config.partition("/")
-        if dataset not in BENCHMARKS or preset not in RUN_PRESETS or name not in configs:
+        try:
+            get_benchmark(dataset)
+        except KeyError:
+            raise ValueError("Unknown dataset, model preset or config") from None
+        if preset not in RUN_PRESETS or name not in configs:
             raise ValueError("Unknown dataset, model preset or config")
         directory = checked_path(self.generated, dataset, config)
         info = resolve_config(self.generated / dataset, configs, preset, name)
@@ -184,7 +190,11 @@ class Queue:
             self._delete(db, dataset, config, scope)
 
     def submit(self, dataset, config, confirmed=False, *, resume=False, remote_ready=False,
-               dependents=None, host=None, branch=None, judge=None):
+               dependents=None, host=None, branch=None, judge=None, infer_only=False):
+        if type(infer_only) is not bool:
+            raise ValueError("infer_only must be a boolean")
+        if infer_only and judge is not None:
+            raise ValueError("infer_only cannot be combined with a judge")
         if judge is not None and (not isinstance(judge, str) or judge not in JUDGE_PRESETS):
             raise ValueError("Unknown judge preset")
         if branch is not None and host is None:
@@ -192,12 +202,14 @@ class Queue:
         revision = source_revision(branch) if branch is not None else None
         with self.db() as db:
             directory, configs, info = self._select(dataset, config)
+            if not infer_only and (dataset not in BENCHMARKS or info["infer_only"]):
+                raise ValueError("This dataset or config requires infer_only=true")
             reset = db.execute("SELECT scope FROM resets WHERE dataset=? AND config=?",
                                (dataset, config)).fetchone()
             ready = flags(directory, own=bool(info["build_base"]))
             if resume and judge:
                 ready = flags(directory, own=bool(info["build_base"]), judge=judge)
-            start = next_stage(ready, info["index_only"]) if resume else "index"
+            start = next_stage(ready, info["index_only"], infer_only=infer_only) if resume else "index"
             build_base = info["build_base"] if start == "index" else None
             affected = self._check(db, directory, configs, info, replacing=start == "index", dependents=dependents,
                                    build_base=build_base)
@@ -207,7 +219,9 @@ class Queue:
                 if not start or (start == "index" and not reset):
                     raise Conflict("The state has changed. Refresh the config list")
                 confirmed = confirmed or bool(reset)
-            if start != "evaluate" and not confirmed and (remote_ready or (ready[0] if info["index_only"] else all(ready))):
+            if start != "evaluate" and not confirmed and (
+                remote_ready or result_complete(ready, index_only=info["index_only"], infer_only=infer_only)
+            ):
                 raise Conflict("Confirm replacement of the previous result")
             base = info["base"]
             hashes = []
@@ -220,11 +234,11 @@ class Queue:
             manifest = ",".join(hashes) or None
             return db.execute("""INSERT INTO jobs
                 (token,dataset,config,engine,base,build_base,manifest,confirmed,created,start_at,
-                 stage,host,dependents,index_only,source_branch,source_revision,judge)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 stage,host,dependents,index_only,source_branch,source_revision,judge,infer_only)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (uuid.uuid4().hex, dataset, config, info["engine"], base, build_base, manifest, confirmed, now(), start,
                  "evaluate" if start == "evaluate" else None, "VPS" if start == "evaluate" else host,
-                 json.dumps(affected), info["index_only"], branch, revision, judge)).lastrowid
+                 json.dumps(affected), info["index_only"], branch, revision, judge, infer_only)).lastrowid
 
     @contextmanager
     def running(self, job, *, finishing=False):
@@ -247,8 +261,8 @@ class Queue:
                           host='VPS' WHERE id=?""", (job["id"],))
             db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
 
-    def evaluated(self, job):
-        with self.running(job, finishing=True) as db:
+    def complete(self, job, *, finishing=True):
+        with self.running(job, finishing=finishing) as db:
             db.execute("UPDATE jobs SET status='done',finished=? WHERE id=?", (now(), job["id"]))
             db.execute("DELETE FROM resets WHERE dataset=? AND config=?", (job["dataset"], job["config"]))
 
@@ -298,7 +312,7 @@ class Queue:
                     ready = flags(dest)
                     if stage == "copy_index" and ready[0]:
                         stage = "infer"
-                    elif stage == "copy" and ready[1]:
+                    elif stage == "copy" and ready[1] and not job["infer_only"]:
                         stage = "evaluate"
             if not db.execute("""UPDATE jobs SET status='cancelled',stage=?,finished=? WHERE id=?
                                  AND cancel_requested=1""", (stage, now(), job["id"])).rowcount:

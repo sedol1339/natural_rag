@@ -128,7 +128,15 @@ def delete_results(directory: Path, scope):
         remove(directory / "infer_ttft.json")
 
 
-def next_stage(ready, index_only=False):
+def result_complete(ready, *, index_only, infer_only):
+    if index_only:
+        return ready[0]
+    if infer_only:
+        return ready[1]
+    return all(ready)
+
+
+def next_stage(ready, index_only=False, *, infer_only=False):
     index, answers, evaluation = ready
     if not index:
         return "index"
@@ -136,4 +144,4 @@ def next_stage(ready, index_only=False):
         return None
     if not answers:
         return "infer"
-    return None if evaluation else "evaluate"
+    return None if evaluation or infer_only else "evaluate"

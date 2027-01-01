@@ -10,8 +10,9 @@ import subprocess as sp
 from threading import Thread
 import time
 
-from .queue import BENCHMARKS, HERE, STAGES, fingerprint
-from .results import active_inputs, bases, dependencies, checked_path, flags, input_ready
+from natural_rag.datasets.benchmarks import get_benchmark
+from .queue import HERE, STAGES, fingerprint
+from .results import active_inputs, bases, dependencies, checked_path, flags, input_ready, result_complete
 from natural_rag.index_sources import owners
 
 # A100 keeps only the index and answers. The judge runs on the VPS.
@@ -243,7 +244,7 @@ class Remote:
                 continue
             status, stage, size, *details = header.decode().split()
             if details and stage == "infer":
-                details = [f"{details[0]}/{BENCHMARKS[job['dataset']].questions}"]
+                details = [f"{details[0]}/{get_benchmark(job['dataset']).questions}"]
             queue.progress[job["id"]] = " ".join(details) if status == "running" else ""
             if stage not in STAGES[:-2]:
                 raise RuntimeError("Unknown stage on the A100")
@@ -309,7 +310,9 @@ class Remote:
 
 def clear_previous(queue, job):
     dest = checked_path(queue.generated, job["dataset"], job["config"])
-    if (flags(dest)[0] if job["index_only"] else all(flags(dest))) and not job["confirmed"]:
+    if not job["confirmed"] and result_complete(
+        flags(dest), index_only=job["index_only"], infer_only=job["infer_only"],
+    ):
         raise RuntimeError("A completed result already exists on the VPS")
     queue.clear_dependents(job)
     if not dest.exists():

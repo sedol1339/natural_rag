@@ -79,7 +79,8 @@ def create_app(queue, workers, key):
                                         if not input_ready(root / owner)]
             config["flags"] = flags(directory, own=bool(config["build_base"]))
             config["exists"] = directory.is_dir()
-            config["resume"] = next_stage(config["flags"], config["index_only"]) if config["flags"][0] or key in resets else None
+            config["resume"] = (next_stage(config["flags"], config["index_only"], infer_only=config["infer_only"])
+                                if config["flags"][0] or key in resets else None)
             config["reset"] = resets.get(key)
         jobs = queue.history()
         for job in jobs:
@@ -112,7 +113,8 @@ def create_app(queue, workers, key):
         try:
             number = queue.submit(dataset, config, confirmed, resume=data.get("resume") is True,
                                   remote_ready=remote_ready, dependents=data.get("dependents"),
-                                  host=host, branch=branch, judge=data.get("judge"))
+                                  host=host, branch=branch, judge=data.get("judge"),
+                                  infer_only=data.get("infer_only", False))
             return jsonify(id=number), 201
         except ValueError as exc:
             return jsonify(error=str(exc)), 400

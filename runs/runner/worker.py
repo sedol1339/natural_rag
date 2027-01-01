@@ -62,11 +62,14 @@ def run(queue, remote, job):
     if job["start_at"] == "index" and job["stage"] not in ("infer", "copy"):
         copy_stage(queue, remote, job, index_only=True)
         if job["index_only"]:
-            queue.evaluated(job)
+            queue.complete(job)
             return
         queue.update(job, stage="infer")
     copy_stage(queue, remote, job, index_only=False)
-    queue.enqueue_evaluation(job)
+    if job["infer_only"]:
+        queue.complete(job, finishing=False)
+    else:
+        queue.enqueue_evaluation(job)
 
 
 def copy_stage(queue, remote, job, *, index_only):
@@ -87,7 +90,7 @@ def evaluate(queue, job):
     if not all(flags(directory, judge=judge)[:2]):
         raise RuntimeError("The VPS is missing a completed index or answers")
     if flags(directory, judge=judge)[2]:
-        queue.evaluated(job)  # Restart after the CLI committed its results.
+        queue.complete(job)  # Restart after the CLI committed its results.
         return
     if any((directory / item).is_symlink() for item in ("evals", "answers", "requests", "requests/evaluate")):
         raise RuntimeError("Unsafe path to the evaluation files")
@@ -113,7 +116,7 @@ def evaluate(queue, job):
                            text=True, errors="replace", consume=consume)
     if code or not all(flags(directory, judge=judge)):
         raise RuntimeError("Evaluation on the VPS did not finish. Answers were saved")
-    queue.evaluated(job)
+    queue.complete(job)
 
 
 class Workers:

@@ -6,7 +6,7 @@ Obtain the official `musique_ans_v1.0_dev.jsonl` from [Stony Brook NLP's MuSiQue
 python -m prepare_dataset.musique_ans prepare /path/to/musique_ans_v1.0_dev.jsonl
 ```
 
-This selects 30 questions per hop count (2, 3 and 4) using the SHA-256 order of the original IDs. It uses every paragraph in the entire dev split, including distractors and paragraphs from questions outside the slice, in one shared corpus. Exact `(title, text)` duplicates share an ID. The neutral corpus instruction applies to every approach. `local/musique_ans` is gitignored and must be prepared on any machine running manual inference. The paid web queue does not list this offline benchmark.
+This selects 30 questions per hop count (2, 3 and 4) using the SHA-256 order of the original IDs. It uses every paragraph in the entire dev split, including distractors and paragraphs from questions outside the slice, in one shared corpus. Exact `(title, text)` duplicates share an ID. The neutral corpus instruction applies to every approach. `local/musique_ans` is gitignored and must be prepared on each machine running inference or scoring. To submit via the [runner API](../runs/runner/README.md#running-experiments), set `"dataset":"musique_ans"` and `"infer_only":true` for both index and inference jobs.
 
 After setting up the normal engine environment, build any required source indexes with `runs/all_experiments.sh CONFIG PRESET musique_ans`, then run each answer config the same way. To score the saved answers offline, run:
 

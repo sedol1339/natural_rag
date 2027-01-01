@@ -97,7 +97,8 @@ function render(){
     job.finished && "→ "+stamp(job.finished),job.error].filter(Boolean).join(" · ");
   const current=state.stages.indexOf(job.stage);
   $("pipeline").innerHTML=state.stages.map((s,i)=>{
-    const skipped=job.start_at==="evaluate" && s!=="evaluate" || job.start_at==="infer" && ["index","copy_index"].includes(s);
+    const skipped=job.infer_only && s==="evaluate" || job.start_at==="evaluate" && s!=="evaluate" ||
+      job.start_at==="infer" && ["index","copy_index"].includes(s);
     if(skipped) return `<span class="skipped" title="Stage skipped">${labels[s]}</span>`;
     const style=job.status==="done"||i<current?"done":job.status==="cancelled"?"cancelled":i===current?statusOf(job):"wait";
     return `<span class="${style}" title="${labels[style]||""}">${labels[s]}</span>`;

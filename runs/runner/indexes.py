@@ -25,6 +25,9 @@ def read_catalog(root):
         names = [pair.partition(":")[0] for pair in pairs]
         paths = [pair.partition(":")[2] for pair in pairs]
         index_only = bool(re.search(r"^INDEX_ONLY=1$", script, re.M))
+        infer_only = re.findall(r"^[ \t]*INFER_ONLY=(.*)$", script, re.M)
+        if infer_only and (infer_only != ["1"] or index_only):
+            raise ValueError(f"Invalid INFER_ONLY in {path}")
         replace = re.findall(r"^[ \t]*REPLACE_INDEX=(.*)$", script, re.M)
         if replace and (replace != ["1"] or not pairs
                         or any(p == "/output" or p.startswith("/output/") for p in paths)):
@@ -38,7 +41,8 @@ def read_catalog(root):
             raise ValueError(f"Invalid USE_INDEX in {path}")
         inputs = ",".join(names) or None
         configs[name] = dict(engine=engine, roles=config_roles(script), base=None if replace else inputs,
-                             build_base=inputs if replace else None, index_only=index_only)
+                             build_base=inputs if replace else None, index_only=index_only,
+                             infer_only=bool(infer_only))
     graph = TopologicalSorter()
     for name, info in configs.items():
         inputs = bases(info["base"] or info["build_base"])

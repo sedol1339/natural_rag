@@ -185,6 +185,12 @@ class BuildInputsTest(unittest.TestCase):
                 catalog()
         (self.configs / "combined.sh").write_text(self.settings + "INDEX_ONLY=1\n")
         self.assertTrue(catalog()["combined"]["index_only"])
+        (self.configs / "combined.sh").write_text(self.settings + "INFER_ONLY=1\n")
+        self.assertTrue(catalog()["combined"]["infer_only"])
+        (self.configs / "combined.sh").write_text(self.settings + "INFER_ONLY=true\n")
+        with self.assertRaisesRegex(ValueError, "INFER_ONLY"):
+            catalog()
+        (self.configs / "combined.sh").write_text(self.settings + "INDEX_ONLY=1\n")
         (self.configs / "roc.sh").write_text("USE_INDEX=(combined:/index)\nREPLACE_INDEX=1\n")
         with self.assertRaises(ValueError):
             catalog()
@@ -295,6 +301,58 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(post(confirmed=True).status_code, 409)
         self.assertEqual(self.client.post("/api/jobs/1/cancel", headers=self.key).status_code, 200)
         self.assertTrue(all(flags(self.base)))
+
+    def test_infer_only_submission_validation(self):
+        payload = dict(dataset="bl_tiny", preset=PRESET, config="bm25")
+
+        def post(**overrides):
+            return self.client.post("/api/jobs", headers=self.key, json={**payload, **overrides})
+
+        for value in ("true", 1, None):
+            with self.subTest(value=value):
+                self.assertEqual(post(infer_only=value).status_code, 400)
+        self.assertEqual(post(infer_only=True, judge="haiku_5_5").status_code, 400)
+        self.assertEqual(post(dataset="musique_ans").status_code, 400)
+        self.assertEqual(post(dataset="unregistered", infer_only=True).status_code, 400)
+        self.assertEqual(post(dataset="musique_ans", config="plain", infer_only=True).status_code, 201)
+        self.assertEqual(post(dataset="musique_ans", infer_only=True).status_code, 201)
+
+        configs = catalog()
+        configs["bm25"]["infer_only"] = True
+        with patch("runs.runner.queue.catalog", return_value=configs):
+            self.assertEqual(post().status_code, 400)
+            self.assertEqual(post(infer_only=True).status_code, 201)
+
+    def test_infer_only_resume_publishes_without_a_judge(self):
+        complete(self.base)
+        for path in ("answers/.done", "evals/haiku_5_5/.done"):
+            (self.base / path).unlink()
+        number = self.queue.submit("bl_tiny", key("bm25"), resume=True, infer_only=True)
+        reopened = Queue(self.queue.state, self.queue.generated)
+        self.assertIsNone(reopened.claim("VPS"))
+        job = reopened.claim("gpu")
+        self.assertEqual(job["start_at"], "infer")
+        self.assertEqual(job["infer_only"], 1)
+        reopened.update(job, revision="test")
+
+        def copy_answers(queue, remote, claimed, *, index_only):
+            self.assertFalse(index_only)
+            queue.update(claimed, stage="copy")
+            (self.base / "answers/.done").touch()
+
+        with patch("runs.runner.worker.copy_stage", side_effect=copy_answers):
+            run(reopened, None, job)
+        completed = reopened.history()[0]
+        self.assertEqual((completed["id"], completed["status"], completed["stage"]), (number, "done", "copy"))
+        self.assertEqual(flags(self.base), [True, True, False])
+        self.assertIsNone(reopened.claim("VPS"))
+        with self.assertRaises(Conflict):
+            reopened.submit("bl_tiny", key("bm25"), resume=True, infer_only=True)
+        with self.assertRaises(Conflict):
+            reopened.submit("bl_tiny", key("bm25"), infer_only=True)
+
+        normal = reopened.submit("bl_tiny", key("bm25"), resume=True)
+        self.assertEqual(reopened.claim("VPS")["id"], normal)
 
     def test_submit_pins_source_and_host_across_queue_restart(self):
         target, other = "192.0.2.10", "192.0.2.11"
