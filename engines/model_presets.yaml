@@ -37,6 +37,11 @@ Qwen 4 35B Qwen3 Embedding:
   INFERENCE_LLM: Qwen4-35B-A3B
   EMBEDDER: Qwen3-Embedding-0.6B
 
+Qwen 4 35B Qwen3 4B Embedding:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  EMBEDDER: Qwen3-Embedding-4B
+
 Qwen 4 35B BGE-M3 Embedding:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B

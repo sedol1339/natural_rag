@@ -118,6 +118,15 @@ def dense_embedding_args(*, context_size="2048"):
     ]
 
 
+def qwen3_4b_embedding_args():
+    return [
+        "--runner", "pooling", "--dtype", "bfloat16",
+        "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.125",
+        "--max-model-len", "512", "--max-num-seqs", "1",
+        "--max-num-batched-tokens", "512", "--enforce-eager",
+    ]
+
+
 def pooling_reranker_args(*, memory="0.025"):
     return [
         "--runner", "pooling", "--dtype", "bfloat16",
@@ -231,6 +240,11 @@ PRESETS = {
     ("vllm", "Qwen3-Embedding-0.6B-FP16"): Preset(
         model="Qwen3-Embedding-0.6B", path="Qwen3-Embedding-0.6B", role="EMBEDDING",
         port=8002, args=dense_embedding_args,
+    ),
+    # Engine scripts use the -FP16 serving key for the embedding role.
+    ("vllm", "Qwen3-Embedding-4B-FP16"): Preset(
+        model="Qwen3-Embedding-4B", path="Qwen3-Embedding-4B", role="EMBEDDING",
+        port=8002, args=qwen3_4b_embedding_args,
     ),
     ("vllm", "bge-m3-FP16"): Preset(
         model="bge-m3", path="bge-m3", role="EMBEDDING", port=8002,
