@@ -101,3 +101,8 @@ class EnginePresetsTest(unittest.TestCase):
         args = PRESETS["vllm", "Qwen4-35B-A3B-FP8-tools"].args()
         self.assertIn("--enable-auto-tool-choice", args)
         self.assertIn('"enable_thinking":false', args[args.index("--default-chat-template-kwargs") + 1])
+
+    def test_gpt_oss_harmony_tool_calls(self):
+        args = PRESETS["vllm", "gpt-oss-20b-MXFP4"].args()
+        self.assertIn("--enable-auto-tool-choice", args)
+        self.assertEqual(args[args.index("--tool-call-parser") + 1], "openai")

@@ -242,7 +242,7 @@ serve_llm() {
     Qwen3-30B-A3B-Instruct-2507|phi-4) serve_models vllm "$model-BF16"; return ;;
     gpt-oss-20b)
       case $mode in
-        ''|thinking) serve_models vllm "$model-MXFP4" ;;
+        ''|thinking|tools) serve_models vllm "$model-MXFP4" ;;
         *) echo "Unsupported LLM mode for $model: $mode" >&2; return 1 ;;
       esac
       return ;;

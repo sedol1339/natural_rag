@@ -82,6 +82,7 @@ def gpt_oss_args():
         "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
         "--enable-prefix-caching", "--enable-prompt-tokens-details",
         "--override-generation-config", '{"max_new_tokens":8192}',
+        "--enable-auto-tool-choice", "--tool-call-parser", "openai",
     ]
 
 
