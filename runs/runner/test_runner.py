@@ -314,8 +314,22 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(post(infer_only=True, judge="haiku_5_5").status_code, 400)
         self.assertEqual(post(dataset="musique_ans").status_code, 400)
         self.assertEqual(post(dataset="unregistered", infer_only=True).status_code, 400)
+
+        def state(dataset):
+            return self.client.get("/api/state", headers=self.key, query_string={"dataset": dataset, "preset": PRESET})
+
+        self.assertEqual(state("unregistered").status_code, 400)
+        offline = state("musique_ans")
+        self.assertEqual(offline.status_code, 200)
+        self.assertIn("plain", offline.json["configs"])
+        self.assertNotIn("musique_ans", offline.json["datasets"])
         self.assertEqual(post(dataset="musique_ans", config="plain", infer_only=True).status_code, 201)
         self.assertEqual(post(dataset="musique_ans", infer_only=True).status_code, 201)
+
+        saved = self.queue.generated / "musique_ans" / key("bm25")
+        complete(saved)
+        (saved / "evals/haiku_5_5/.done").unlink()
+        self.assertIsNone(state("musique_ans").json["configs"]["bm25"]["resume"])
 
         configs = catalog()
         configs["bm25"]["infer_only"] = True
