@@ -360,3 +360,14 @@ Full GPT-OSS job #475 reused both physical #410 indexes and emitted identical ge
 The paired quality change was −16.32 pp (95% bootstrap interval −22.13 to −10.95 over 124 rubrics), with 2 improved, 87 tied and 35 declined. Paired median TTFT rose 31 ms and readiness fell 214 ms. Qwen 4 #410 dominates this GPT-OSS preset on the observed quality/TTFT frontier. The general engine regression suite initially exposed 16 combinations rejected by the new GPT-OSS `tools` guard. Commit `5b4e1f47` enables vLLM's native Harmony tool parser in the existing serving preset and admits the existing tool mode. All 148 local smoke tests passed after the fix. First-wave jobs remain pinned to their original answer-only model launches; no GPT-OSS tools benchmark was run.
 
 The next generator is Gemma 4 26B-A4B IT using the [W4A16 repack of the Google QAT weights](https://huggingface.co/sachin6624/gemma-4-26B-A4B-it-qat-w4a16-ct/tree/14aa4fe8f5ed1e39a9f194b83527dc732a9cd059). Commit `eb48ae49` registers the serving preset and maps the existing Dense Docs thinking mode to the native chat template and Gemma 4 reasoning parser. Keep #410's inputs and use a 32,768-token model context and 8,192-token generation limit. Twenty focused local tests passed. The pinned checkpoint occupied 16,454,201,448 bytes and left 26.13 GiB on the primary data volume. Allow up to one additional A100-hour for smoke and full BL, with quantized MoE kernel compatibility and answer termination as the smoke risks. The Gemma registry reload waits for an idle runner.
+
+Full GTE reranker job #478 completed 138 nonempty answers and 124 Haiku verdicts. All 1,104 reranker requests ran without response replay or backend prefix reuse. The 32 ordered candidates matched #406 and #456 on every question. The sum of the eight reranker calls per question was 0.191/0.202 s p50/p90 on the primary A100, versus 0.343/0.369 s for Qwen3 and 0.252/0.272 s for BGE on the secondary A100.
+
+| Job | Quality | TTFT p50/p90, s | Questions with strict evidence / 123 | Evidence covered / 1,777 |
+| --- | ---: | ---: | ---: | ---: |
+| GTE reranker #478 | 68.01% | 0.446 / 0.463 | 86 | 196 |
+| Qwen3 reranker #406 | 67.04% | 0.597 / 0.624 | 89 | 195 |
+| BGE reranker #456 | 67.16% | 0.509 / 0.526 | 87 | 202 |
+| Raw top 20 without reranking #376 | 67.12% | 0.239 / 0.249 | 82 | 182 |
+
+The paired quality change was +0.97 pp versus #406 (95% bootstrap interval −5.20 to +7.20), +0.85 pp versus #456 (−5.05 to +6.81) and +0.89 pp versus #376 (−5.45 to +7.32). On the primary host, #478 added 207 ms paired median TTFT versus #376 and had end-to-end readiness of 2.593/3.877 s. Dense Docs #410 retains higher quality and lower median TTFT, so this reranker did not expand the observed frontier.
