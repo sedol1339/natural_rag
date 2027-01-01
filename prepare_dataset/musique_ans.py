@@ -13,7 +13,7 @@ from natural_rag.datasets.benchmarks import get_benchmark
 from natural_rag.datasets.data import Document, Question, SourceLoc
 from natural_rag.datasets.dataset import RAGDataset
 from natural_rag.load_results import load_answer
-from natural_rag.rest_api_rag.protocol import fingerprint
+from natural_rag.rest_api_rag.protocol import fingerprint, serialize_corpus
 
 
 NAME = "musique_ans"
@@ -27,8 +27,14 @@ PUNCTUATION = str.maketrans("", "", string.punctuation)
 ARTICLES = re.compile(r"\b(a|an|the)\b")
 
 
+def paragraph_id(title: str, text: str) -> str:
+    identity = json.dumps([title, text], ensure_ascii=False).encode()
+    return "p-" + sha256(identity).hexdigest()
+
+
 def prepare(source: Path, destination: Path) -> None:
     rows_by_hop = {hop: {} for hop in HOPS}
+    documents = {}
     with source.open(encoding="utf-8") as file:
         for line in file:
             if not line.strip():
@@ -42,8 +48,11 @@ def prepare(source: Path, destination: Path) -> None:
             if qid in group:
                 raise ValueError(f"Duplicate question ID {qid}")
             group[qid] = row
+            for paragraph in row["paragraphs"]:
+                title, text = paragraph["title"], paragraph["paragraph_text"]
+                doc_id = paragraph_id(title, text)
+                documents.setdefault(doc_id, Document(id=doc_id, title=title, text=text))
 
-    documents = {}
     questions = []
     for hop, group in rows_by_hop.items():
         if len(group) < PER_HOP:
@@ -52,11 +61,8 @@ def prepare(source: Path, destination: Path) -> None:
             row = group[qid]
             supporting = {}
             for paragraph in row["paragraphs"]:
-                title, text = paragraph["title"], paragraph["paragraph_text"]
-                identity = json.dumps([title, text], ensure_ascii=False).encode()
-                doc_id = "p-" + sha256(identity).hexdigest()
-                documents.setdefault(doc_id, Document(id=doc_id, title=title, text=text))
                 if paragraph["is_supporting"]:
+                    doc_id = paragraph_id(paragraph["title"], paragraph["paragraph_text"])
                     supporting[doc_id] = SourceLoc(doc_id=doc_id)
             if not supporting:
                 raise ValueError(f"Missing supporting paragraphs for {qid}")
@@ -92,12 +98,19 @@ def answer_scores(answer: str, references: list[str]) -> tuple[float, float]:
 
 
 def score(dataset_path: Path, answers_dir: Path, retrieved_docs_path: Path | None) -> dict:
-    dataset = RAGDataset.load_from_dir(dataset_path, load_texts=False)
     if not (answers_dir / ".done").is_file():
         raise ValueError(f"Incomplete answer directory {answers_dir}")
     manifest = json.loads((answers_dir / "run.json").read_text(encoding="utf-8"))
+    # CLI engines can include relative text paths and preserve newlines in the API corpus.
+    dataset = RAGDataset.load_from_dir(dataset_path)
+    corpus_fingerprint = fingerprint(serialize_corpus(dataset.documents))
+    if corpus_fingerprint != manifest["corpus_fingerprint"]:
+        dataset = RAGDataset.load_from_dir(dataset_path, preserve_newlines=True)
+        corpus_fingerprint = fingerprint(serialize_corpus(dataset.documents, include_text_paths=True))
+    if corpus_fingerprint != manifest["corpus_fingerprint"]:
+        raise ValueError("Answers do not match the dataset corpus")
     expected_fingerprint = fingerprint({
-        "corpus_fingerprint": manifest["corpus_fingerprint"],
+        "corpus_fingerprint": corpus_fingerprint,
         "questions": [question.model_dump(mode="json") for question in dataset.questions],
     })
     if manifest["dataset_fingerprint"] != expected_fingerprint:

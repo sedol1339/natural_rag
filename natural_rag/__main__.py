@@ -16,7 +16,7 @@ from natural_rag.cli_arguments import add_answers_argument, add_dataset_argument
 from natural_rag.serve_models.client import logged_first_token, recording, set_directory
 from natural_rag.rest_api_rag.client import EngineAPIError, EngineClient, EngineHTTPError
 from natural_rag.index_sources import owners, owner_path, manifest_path
-from natural_rag.rest_api_rag.protocol import canonical_json, fingerprint
+from natural_rag.rest_api_rag.protocol import canonical_json, fingerprint, serialize_corpus
 from natural_rag.judge_answers import add_evaluation_arguments, evaluate
 from natural_rag.utils import atomic_write, lock_output
 
@@ -129,27 +129,12 @@ def run_http_command(args: argparse.Namespace) -> None:
 
     client = EngineClient(args.url, index_timeout=args.index_timeout, answer_timeout=args.answer_timeout)
     health = client.wait_for_health(startup_timeout=args.startup_timeout)
+    include_text_paths = health.get("accepts_text_path", False)
     dataset = RAGDataset.load_from_dir(
-        args.dataset_path, preserve_newlines=health.get("accepts_text_path", False),
+        args.dataset_path, preserve_newlines=include_text_paths,
         include_agent_description=args.include_agent_description,
     )
-    documents = [
-        doc.model_dump(mode="json", include={"id", "title", "text", "metadata"})
-        for doc in list(dataset.documents.values())[:args.limit_docs]
-    ]
-    if not documents:
-        raise ValueError("The corpus contains no documents")
-    for doc in documents:
-        if not doc["text"] or not doc["text"].strip():
-            raise ValueError(f"Document {doc['id']!r} has no text")
-
-    if health.get("accepts_text_path"):
-        for doc in documents:
-            path = dataset.documents[doc["id"]].text_path
-            if path is not None:
-                if "text_path" in doc["metadata"] and doc["metadata"]["text_path"] != path:
-                    raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
-                doc["metadata"]["text_path"] = path
+    documents = serialize_corpus(dataset.documents, limit=args.limit_docs, include_text_paths=include_text_paths)
     if args.command == "index":
         if args.run_dir is not None and ((args.run_dir / "index").is_symlink() or owners(args.run_dir)):
             raise ValueError("Cannot rebuild a shared index. Run infer directly.")

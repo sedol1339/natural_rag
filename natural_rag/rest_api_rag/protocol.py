@@ -1,8 +1,13 @@
-"""Document validation and canonical JSON for the Natural RAG API."""
+"""Document serialization and validation and canonical JSON for the Natural RAG API."""
+
+from __future__ import annotations
 
 from hashlib import sha256
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from natural_rag.datasets.data import Document
 
 
 DOCUMENT_FIELDS = {"id", "title", "text", "metadata"}
@@ -21,6 +26,25 @@ def json_bytes(value: Any) -> bytes:
 
 def fingerprint(value: Any) -> str:
     return sha256(json_bytes(value)).hexdigest()
+
+
+def serialize_corpus(documents: dict[str, Document], *, limit: int | None = None,
+                     include_text_paths: bool = False) -> list[dict[str, Any]]:
+    corpus = [doc.model_dump(mode="json", include=DOCUMENT_FIELDS)
+              for doc in list(documents.values())[:limit]]
+    if not corpus:
+        raise ValueError("The corpus contains no documents")
+    for doc in corpus:
+        if not doc["text"] or not doc["text"].strip():
+            raise ValueError(f"Document {doc['id']!r} has no text")
+    if include_text_paths:
+        for doc in corpus:
+            path = documents[doc["id"]].text_path
+            if path is not None:
+                if "text_path" in doc["metadata"] and doc["metadata"]["text_path"] != path:
+                    raise ValueError(f"Conflicting metadata.text_path for {doc['id']}")
+                doc["metadata"]["text_path"] = path
+    return corpus
 
 
 def validate_agent_description(value: object) -> str | None:
