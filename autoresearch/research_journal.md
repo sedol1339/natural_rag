@@ -296,3 +296,9 @@ For #458 the fixed question-only Qwen 3.5 4B router returned a valid Dense Docs 
 The new rows do not displace Dense Docs #410 (74.48%, 0.434 s TTFT) or Agent G #330 (84.18%, 2.404 s TTFT across all questions) in the observed deployable comparison. Fresh plus2 #399 reaches 84.52% at 2.840 s. The warm full-corpus run #382 remains a separate regime at 84.10% and 0.424 s warm median TTFT, with a 43.019 s first cold request and a 611,456-token reused prefix.
 
 The operator restricted the comparison to BL. The external transfer queue was stopped, and jobs #463 and #464 were cancelled during indexing. They generated no answers and incurred no judge calls.
+
+## 2027-01-01 UTC — Evidence-aware routing screen on BL
+
+The question-only Qwen 3.5 4B router selected Dense Docs for all 138 questions. The new collector uses the same non-thinking 4B model and one fixed instruction. Route to Dense Docs when its passages explicitly state or jointly support every requested fact. Route to Agent G when a fact or link is missing or the evidence conflicts. The collector uses the same GTE and plain indexes, top-20 merged document assembly, and 6,500-token cap as #410. Only the question and retrieved passages are visible to the router. Its inference-only mode records the route, fallback, timings, and prompt hash.
+
+The prespecified screen requires at least +4.85 percentage points of paired quality over always-Dense Docs #410, up to 30% Agent G decisions over the 138 questions, and a median simulated serial TTFT below 1 s. The quality target recovers half the observed Agent G #330 gain. Report both constant controls, the question-only #458 baseline, matched-rate random allocation, and paired bootstrap intervals across the 124 rubric questions. Join the measured router timings to archived control timings for a simulation. A positive screen would still require an end-to-end live latency and model co-residency measurement before claiming a new Pareto point.
