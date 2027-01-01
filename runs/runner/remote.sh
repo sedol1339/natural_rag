@@ -56,7 +56,9 @@ name=${config#*/}
 python -c 'import sys; from natural_rag.index_sources import RUN_ID; sys.exit(0 if RUN_ID.fullmatch(sys.argv[1]) else "Invalid run ID")' "$config"
 [[ $engine =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || { echo "Invalid engine"; exit 1; }
 config_file=engines/$engine/configs/$name.sh
-[[ -f $config_file && -f datasets/$dataset/questions.yaml ]]
+[[ -f $config_file ]] || { echo "Missing experiment config: $config_file"; exit 1; }
+dataset_path=$(python -c 'import sys; from natural_rag.datasets.benchmarks import get_benchmark; print(get_benchmark(sys.argv[1]).path)' "$dataset")
+[[ -f $dataset_path/questions.yaml ]] || { echo "Missing questions file: $dataset_path/questions.yaml"; exit 1; }
 root=generated/$dataset
 out=$root/$config
 
