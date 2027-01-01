@@ -328,3 +328,16 @@ Smoke #467 and full #468 completed with 5/5 and 124/124 Haiku 5.5 verdicts respe
 | RRF Dense Docs #468 | 73.02% | 0.465 / 0.500 | 2.736 / 4.071 | 116 / 123 |
 
 Paired quality changed by −1.46 pp (95% bootstrap interval −7.38 to +4.35 over 124 rubric questions). Median paired TTFT changed by +31 ms over all 138 questions. Prompt bytes changed on every question and document sets changed on 135 of 138. Five questions gained their first complete annotated range and one lost its last. The total stayed at 441 of 1,777 ranges because 71 gains offset 71 losses. The hybrid did not advance the observed BL quality/TTFT frontier.
+
+## 2027-01-01 UTC — Initial dense evidence for Agent G on BL
+
+One variant adds the existing native dense seed to Agent G. It supplies GTE top-20 raw hits from the 128/64 index before the first Qwen 4 thinking call. It uses the same question, system message, `grep`, `read_file`, `list_files`, automatic tool choice and step limits as unseeded #330. Job #469 failed before answering because the stock agent default expected a 512-token chunk window. Commit `dda2d396` explicitly sets the existing 128/64 index parameters. Smoke #470 completed all five answers and judgments, with seed order and text identical to the raw Dense Docs retrieval.
+
+Full job #471 on the primary A100 completed 138 nonempty answers and 124 Haiku 5.5 verdicts. The same dataset, corpus, and plain index manifests matched unseeded #330. The first chat payloads matched after removing the seed. All 138 ordered seeds exactly matched raw #410 GTE ranks. Both runs had zero proxy response replay. Backend prefix caching was observed on 265/404 chats for #471 and 255/537 for #330.
+
+| Job | Quality | TTFT p50/p90, s | Readiness p50/p90, s | Model calls | Tool calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Unseeded Agent G #330 | 84.18% | 2.404 / 5.125 | 4.378 / 8.121 | 537 | 678 |
+| Seeded Agent G #471 | 76.02% | 1.792 / 4.823 | 3.725 / 7.804 | 404 | 470 |
+
+The paired quality change was −8.16 pp (95% bootstrap interval −14.93 to −1.66 over the 124 rubric questions). The seeded agent used one search round on 68 questions versus 26 for the unseeded agent. Median total input tokens per question across all chats fell from 21,256 to 16,416 despite the longer initial prompt. Observed paired median TTFT fell 0.433 s on the rubric questions, but the timing comparison includes different A100 hosts and prefix cache behavior. Seeded Agent G is an observed intermediate point between Dense Docs and unseeded Agent G. Most of the quality gain of unseeded Agent G over Dense Docs was lost with this seed.

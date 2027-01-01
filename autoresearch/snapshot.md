@@ -22,3 +22,5 @@ The newly tested embedding and reranking models did not displace Dense Docs or t
 Use the existing 138-question inference and 124-question rubric evaluation for subsequent full BL runs. Follow [goal.md](goal.md) and [AGENTS.md](../AGENTS.md) for deployment, response replay, and result preservation.
 
 The fixed GTE + BM25 RRF Dense Docs comparison is also complete. Full job #468 scored 73.02% at 0.465 s median TTFT versus 74.48% at 0.434 s for matched #410. The paired quality interval was −7.38 to +4.35 pp. With the same index owners for GTE and Plain and the same generation budget, hybrid retrieval changed the prompts and covered at least one full annotated range on four more questions, while total range coverage stayed constant. This variant did not improve the observed frontier.
+
+Agent G with an initial raw GTE top-20 seed (#471) is complete. It reduced model and tool calls and scored 76.02% versus 84.18% for #330 (paired −8.16 pp). Observed median TTFT was 1.792 s versus 2.404 s. These latency measurements used different A100 hosts. The seeded point is intermediate between Dense Docs and unseeded Agent G in the observed results.
