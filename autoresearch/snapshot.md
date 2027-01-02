@@ -38,7 +38,7 @@ There is no controlled series of multiple independent full BL runs per config. T
 
 ## Pending ideas
 
-The operator paused new experiments on January 1. GPT-OSS #475, GTE reranker #478, E5 #479, and Gemma #481 completed without expanding the observed quality/TTFT frontier. The next model candidate, Qwen3-Embedding-4B, has a local preset commit `f5424d03` in `/tmp/natural-rag-qwen3-embed4`. Integration, weight transfer, and A100 validation are pending. Use the existing embed-index and merged top-20 configs and the coverage gate recorded in the journal before paying for full judgment.
+Qwen3-Embedding-4B `19bf56a9` is integrated, staged, and validated on the primary. Full merged #485 with verdicts from #487 has 68.10% quality at 0.221 s median TTFT, an observed nondominated point whose small quality gain remains uncertain. Agent B GTE #488 improved the matched #430 run but is dominated by secondary #319 on quality and p50. Dense Docs #490 passed the Tiny pilot. The next step is a stock `dense 128` owner build on full BL with `infer_only`, followed by the stock `dense 128 thinking top20 merged docs` config with Haiku on the primary. Compare against #410 and verify owner equivalence against #484 and exact predicted prompts. The pilot pin is `fabdfcda`. The worker and analyst hit the Codex limit before starting either full job.
 
 These have been discussed and remain unqueued. Start with one fixed design and predeclare its control and success criteria.
 
