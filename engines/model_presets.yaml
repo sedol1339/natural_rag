@@ -22,6 +22,9 @@ Qwen 3 30B 2507 Instruct BF16:
 Phi-4 BF16:
   INFERENCE_LLM: phi-4
 
+T-lite-it-2.1 BF16:
+  INFERENCE_LLM: T-lite-it-2.1
+
 GPT OSS 20B MXFP4:
   INFERENCE_LLM: gpt-oss-20b
 

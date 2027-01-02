@@ -74,6 +74,18 @@ def phi4_args():
     ]
 
 
+def t_lite_args():
+    return [
+        "--dtype", "bfloat16",
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.70",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--override-generation-config", '{"max_new_tokens":4096}',
+        "--enable-auto-tool-choice", "--tool-call-parser", "hermes",
+    ]
+
+
 def gpt_oss_args():
     # vLLM applies native Harmony parsing with medium reasoning by default.
     return [
@@ -166,6 +178,10 @@ class Preset:
 
 
 PRESETS = {
+    # t-tech/T-lite-it-2.1 at d125c970c553de58fcee3c937d5e4867d4a448d8.
+    ("vllm", "T-lite-it-2.1-BF16"): Preset(
+        model="T-lite-it-2.1", path="T-lite-it-2.1", role="LLM", port=8000, args=t_lite_args,
+    ),
     ("vllm", "Qwen4-35B-A3B-FP8"): Preset(
         model="Qwen4-35B-A3B", path="Qwen4-35B-A3B-FP8", role="LLM", port=8000,
         args=qwen4_args, qwen4=True,
