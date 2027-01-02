@@ -152,11 +152,20 @@ def gte_args():
     ]
 
 
-def dense_embedding_args(*, context_size="2048"):
+def dense_embedding_args(*, context_size="2048", dtype="float16"):
     return [
-        "--runner", "pooling", "--dtype", "float16",
+        "--runner", "pooling", "--dtype", dtype,
         "--gpu-memory-utilization", os.getenv("EMBEDDING_GPU_MEMORY_UTILIZATION") or "0.05",
         "--max-model-len", context_size, "--max-num-seqs", "32",
+    ]
+
+
+def jina_v5_nano_embedding_args():
+    return [
+        *dense_embedding_args(dtype="bfloat16"),
+        "--trust-remote-code",
+        "--hf-overrides", '{"architectures":["JinaEmbeddingsV5Model"]}',
+        "--pooler-config", '{"seq_pooling_type":"LAST","use_activation":true}',
     ]
 
 
@@ -323,6 +332,11 @@ PRESETS = {
     ("vllm", "multilingual-e5-large-instruct-FP16"): Preset(
         model="multilingual-e5-large-instruct", path="multilingual-e5-large-instruct",
         role="EMBEDDING", port=8002, args=lambda: dense_embedding_args(context_size="512"),
+    ),
+    # jinaai/jina-embeddings-v5-text-nano-retrieval at ac5d898c8d382b17167c33e5c8af644a3519b47d.
+    ("vllm", "jina-embeddings-v5-text-nano-retrieval-FP16"): Preset(
+        model="jina-embeddings-v5-text-nano-retrieval", path="jina-embeddings-v5-text-nano-retrieval",
+        role="EMBEDDING", port=8002, args=jina_v5_nano_embedding_args,
     ),
     ("vllm", "Qwen3-Reranker-0.6B-BF16"): Preset(
         model="Qwen3-Reranker-0.6B", path="Qwen3-Reranker-0.6B", role="RERANKER",

@@ -1,20 +1,58 @@
-from argparse import Namespace
+from argparse import ArgumentParser, Namespace
 from contextlib import ExitStack
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import numpy as np
 
 from components.bm25 import BM25Server
+from components.retrieval.arguments import add_dense_arguments, validate_dense_arguments
+from components.retrieval.bm25 import ordered_passages
 from components.retrieval.combined import CombinedRetrieval
+from components.retrieval.dense import DenseRetriever
 from components.dense import DenseServer
 from components.agent import AgentServer, SYSTEM, THOROUGH_SEARCH
 
 
 class DenseAgentTest(unittest.TestCase):
+    def test_jina_prefixes_only_the_embedding_requests(self):
+        parser = ArgumentParser()
+        add_dense_arguments(parser)
+        options = parser.parse_args([
+            "--embed-model", "jina-embeddings-v5-text-nano-retrieval",
+            "--embed-api-key", "test",
+        ])
+        options.embed_query_prefix = None
+        validate_dense_arguments(parser, options)
+        documents = [{"id": "1", "title": "Заголовок", "text": "Исходный текст"}]
+        chunks = [{"doc_id": "1", "title": "Заголовок", "text": "Исходный текст"}]
+
+        with TemporaryDirectory() as tmp, ExitStack() as resources:
+            retriever = DenseRetriever(resources, options)
+            with patch.object(retriever.embedder.embeddings, "create") as embed:
+                embed.return_value = Namespace(data=[Namespace(index=0, embedding=[0, 1])])
+                index = retriever.build(documents, {})
+                hits = retriever.search(index, "Где ответ?", 1)
+                self.assertEqual(embed.call_args_list, [
+                    call(model=options.embed_model, input=["Document: Заголовок\n\nИсходный текст"],
+                         encoding_format="float"),
+                    call(model=options.embed_model, input=["Query: Где ответ?"], encoding_format="float"),
+                ])
+                self.assertEqual(hits, [{**chunks[0], "score": 1.0}])
+
+            path = Path(tmp)
+            index.save(path, build_bm25=True)
+            manifest = json.loads((path / "manifest.json").read_text())
+            self.assertEqual(manifest["build_settings"]["embed_document_prefix"], "Document: ")
+            self.assertEqual(retriever.load(path, manifest).chunks, chunks)
+            self.assertEqual(list(ordered_passages(path / "passages.sqlite3")), chunks)
+            del manifest["build_settings"]["embed_document_prefix"]
+            with self.assertRaisesRegex(ValueError, "Incompatible dense settings"):
+                retriever.load(path, manifest)
+
     @patch("natural_rag.agent_sandbox.agent.Sandbox")
     @patch("natural_rag.agent_sandbox.agent.complete")
     @patch("components.retrieval.dense.DenseRetriever.embed")

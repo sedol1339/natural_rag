@@ -61,6 +61,11 @@ Qwen 4 35B E5 Instruct Embedding:
   INFERENCE_LLM: Qwen4-35B-A3B
   EMBEDDER: multilingual-e5-large-instruct
 
+Qwen 4 35B Jina v5 Nano Embedding:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  EMBEDDER: jina-embeddings-v5-text-nano-retrieval
+
 Qwen 4 35B BGE Reranker:
   INDEXING_LLM: Qwen4-35B-A3B
   INFERENCE_LLM: Qwen4-35B-A3B

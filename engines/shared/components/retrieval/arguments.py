@@ -12,6 +12,7 @@ QWEN_QUERY_PREFIX = (
 E5_INSTRUCT_QUERY_PREFIX = (
     "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: "
 )
+JINA_NANO_RETRIEVAL = "jina-embeddings-v5-text-nano-retrieval"
 
 
 def add_chunk_arguments(parser):
@@ -43,12 +44,15 @@ def validate_dense_arguments(parser, args):
         args.embed_api_key = args.openai_api_key
     if not args.embed_api_key:
         parser.error("set EMBED_API_KEY or use the generation endpoint with OPENAI_API_KEY")
+    model = args.embed_model.rsplit("/", 1)[-1].lower().split(":", 1)[0]
+    args.embed_document_prefix = "Document: " if model == JINA_NANO_RETRIEVAL else ""
     if args.embed_query_prefix is None:
-        model = args.embed_model.rsplit("/", 1)[-1].lower().split(":", 1)[0]
         if model.startswith("qwen3-embedding"):
             args.embed_query_prefix = QWEN_QUERY_PREFIX
         elif model == "multilingual-e5-large-instruct":
             args.embed_query_prefix = E5_INSTRUCT_QUERY_PREFIX
+        elif model == JINA_NANO_RETRIEVAL:
+            args.embed_query_prefix = "Query: "
         else:
             args.embed_query_prefix = ""
     validate_chunks(parser, args)

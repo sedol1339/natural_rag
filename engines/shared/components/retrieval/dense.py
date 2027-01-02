@@ -82,6 +82,7 @@ class DenseRetriever:
             "embed_base_url": settings.embed_base_url,
             "embed_model": settings.embed_model,
             "embed_query_prefix": settings.embed_query_prefix,
+            "embed_document_prefix": getattr(settings, "embed_document_prefix", ""),
             "tokenizer": TOKENIZER,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
@@ -92,7 +93,8 @@ class DenseRetriever:
 
     def load(self, path, manifest):
         # The same embedding model can be served at a different endpoint.
-        if any(manifest["build_settings"][key] != value
+        stored_settings = {"embed_document_prefix": "", **manifest["build_settings"]}
+        if any(stored_settings[key] != value
                for key, value in self.build_settings.items() if key != "embed_base_url"):
             raise ValueError("Incompatible dense settings")
         return DenseIndex.load(path, manifest)
@@ -107,8 +109,9 @@ class DenseRetriever:
         return normalize([row.embedding for row in rows], len(texts))
 
     def embed_chunks(self, chunks):
+        prefix = self.build_settings["embed_document_prefix"]
         return np.concatenate([
-            self.embed([embedding_text(chunk) for chunk in chunks[start:start + BATCH_SIZE]])
+            self.embed([prefix + embedding_text(chunk) for chunk in chunks[start:start + BATCH_SIZE]])
             for start in range(0, len(chunks), BATCH_SIZE)
         ])
 
