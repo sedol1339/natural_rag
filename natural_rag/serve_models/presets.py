@@ -81,7 +81,7 @@ def t_lite_args():
         "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
         "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
         "--enable-prefix-caching", "--enable-prompt-tokens-details",
-        "--override-generation-config", '{"max_new_tokens":4096}',
+        "--override-generation-config", '{"max_new_tokens":4096,"presence_penalty":1.0}',
         "--enable-auto-tool-choice", "--tool-call-parser", "hermes",
     ]
 
