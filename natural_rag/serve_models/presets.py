@@ -193,6 +193,13 @@ def gte_reranker_args():
     ]
 
 
+def mxbai_reranker_args():
+    return pooling_reranker_args(memory="0.04") + [
+        "--hf-overrides", '{"architectures":["Qwen2ForSequenceClassification"],'
+        '"classifier_from_token":["0","1"],"method":"from_2_way_softmax"}',
+    ]
+
+
 def llama_args():
     return ["--ctx-size", os.getenv("LLM_CONTEXT_SIZE") or "32768"]
 
@@ -205,6 +212,7 @@ class Preset:
     port: int
     args: Callable[[], list[str]]
     qwen4: bool = False
+    score_template: str | None = None  # Relative to the local checkpoint.
 
 
 PRESETS = {
@@ -328,6 +336,11 @@ PRESETS = {
         model="gte-multilingual-reranker-base", path="gte-multilingual-reranker-base",
         role="RERANKER", port=8004, args=gte_reranker_args,
     ),
+    # mixedbread-ai/mxbai-rerank-base-v2 at 3ea9d4dffa7d12a4f366be8e275c349de9fc9865.
+    ("vllm", "mxbai-rerank-base-v2-BF16"): Preset(
+        model="mxbai-rerank-base-v2", path="mxbai-rerank-base-v2", role="RERANKER",
+        port=8004, args=mxbai_reranker_args, score_template="chat_template.jinja",
+    ),
     ("llamacpp", "Qwen3.6-35B-A3B-Q4_K_M"): Preset(
         model="Qwen3.6-35B-A3B", path="Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-Q4_K_M.gguf",
         role="LLM", port=8000, args=llama_args,
@@ -360,6 +373,11 @@ def resolve_model(backend, name, proxy_port, *, alias=None):
         raise ValueError(f"Invalid model port: {port}")
 
     args = preset.args()
+    if preset.score_template:
+        template = path / preset.score_template
+        if not template.is_file():
+            raise ValueError(f"Score template not found: {template}")
+        args.extend(["--chat-template", str(template)])
     if backend == "llamacpp":
         if path.is_dir():
             path /= Path(preset.path).name

@@ -71,6 +71,11 @@ Qwen 4 35B GTE Reranker:
   INFERENCE_LLM: Qwen4-35B-A3B
   RERANKER: gte-multilingual-reranker-base
 
+Qwen 4 35B Mixedbread Reranker:
+  INDEXING_LLM: Qwen4-35B-A3B
+  INFERENCE_LLM: Qwen4-35B-A3B
+  RERANKER: mxbai-rerank-base-v2
+
 Qwen 4 35B local guide:
   INDEXING_LLM: Qwen4-35B-A3B
   INDEXING_HEAVY_LLM: Qwen4-35B-A3B
