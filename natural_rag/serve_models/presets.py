@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import re
@@ -9,7 +10,8 @@ import re
 from .models import Spec
 
 
-def qwen_args(*, thinking=False, tools=False, context_size="32768"):
+def qwen_args(*, thinking=False, tools=False, context_size="32768", generation_config=None,
+              num_speculative_tokens=3):
     args = [
         "--dtype", "bfloat16", "--language-model-only",
         "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.92",
@@ -20,8 +22,9 @@ def qwen_args(*, thinking=False, tools=False, context_size="32768"):
         '{"enable_thinking":true}' if thinking else '{"enable_thinking":false}',
         "--generation-config", "vllm",
         "--override-generation-config",
-        '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}',
-        "--speculative-config", '{"method":"mtp","num_speculative_tokens":3}',
+        generation_config or '{"temperature":1.0,"top_k":20,"top_p":0.95,"min_p":0.0,"repetition_penalty":1.0}',
+        "--speculative-config", json.dumps({"method": "mtp", "num_speculative_tokens": num_speculative_tokens},
+                                           separators=(",", ":")),
     ]
     if thinking:
         args.extend(["--reasoning-parser", "qwen3"])
@@ -30,8 +33,22 @@ def qwen_args(*, thinking=False, tools=False, context_size="32768"):
     return args
 
 
-def qwen35_args(*, thinking=False, tools=False):
-    return qwen_args(thinking=thinking, tools=tools, context_size="65536")
+def qwen35_args(*, thinking=False, tools=False, generation_config=None, num_speculative_tokens=3):
+    return qwen_args(thinking=thinking, tools=tools, context_size="65536", generation_config=generation_config,
+                     num_speculative_tokens=num_speculative_tokens)
+
+
+def qwen35_9b_args(*, thinking=False, tools=False):
+    generation_config = json.dumps({
+        "temperature": 1.0 if thinking else 0.7,
+        "top_p": 0.95 if thinking else 0.8,
+        "top_k": 20,
+        "min_p": 0.0,
+        "presence_penalty": 1.5,
+        "repetition_penalty": 1.0,
+        "max_new_tokens": 16384,
+    })
+    return qwen35_args(thinking=thinking, tools=tools, generation_config=generation_config, num_speculative_tokens=2)
 
 
 def qwen4_args(*, thinking=False, tools=False):
@@ -226,6 +243,18 @@ PRESETS = {
     ("vllm", "Qwen3.5-4B-BF16-tools"): Preset(
         model="Qwen3.5-4B", path="Qwen3.5-4B", role="LLM", port=8000,
         args=lambda: qwen35_args(tools=True),
+    ),
+    # Qwen/Qwen3.5-9B at c202236235762e1c871ad0ccb60c8ee5ba337b9a.
+    ("vllm", "Qwen3.5-9B-BF16"): Preset(
+        model="Qwen3.5-9B", path="Qwen3.5-9B", role="LLM", port=8000, args=qwen35_9b_args,
+    ),
+    ("vllm", "Qwen3.5-9B-BF16-thinking"): Preset(
+        model="Qwen3.5-9B", path="Qwen3.5-9B", role="LLM", port=8000,
+        args=lambda: qwen35_9b_args(thinking=True),
+    ),
+    ("vllm", "Qwen3.5-9B-BF16-tools"): Preset(
+        model="Qwen3.5-9B", path="Qwen3.5-9B", role="LLM", port=8000,
+        args=lambda: qwen35_9b_args(tools=True),
     ),
     ("vllm", "Qwen3-30B-A3B-Instruct-2507-BF16"): Preset(
         model="Qwen3-30B-A3B-Instruct-2507", path="Qwen3-30B-A3B-Instruct-2507",
