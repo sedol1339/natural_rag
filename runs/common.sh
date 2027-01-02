@@ -240,6 +240,7 @@ serve_llm() {
   case $model in
     Qwen3.6-35B-A3B|Qwen3.5-2B|Qwen3.5-4B|Qwen3.5-9B) preset=$model-BF16 ;;
     Qwen3-30B-A3B-Instruct-2507|phi-4|T-lite-it-2.1) serve_models vllm "$model-BF16"; return ;;
+    LFM2.5-24B-A2B-FP8) serve_models vllm "$model"; return ;;
     gemma-4-26B-A4B-it-qat-w4a16-ct) preset=$model ;;
     gpt-oss-20b)
       case $mode in

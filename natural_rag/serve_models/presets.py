@@ -115,6 +115,19 @@ def gpt_oss_args():
     ]
 
 
+def lfm25_args():
+    # The checkpoint's template always opens a reasoning block.
+    return [
+        "--gpu-memory-utilization", os.getenv("LLM_GPU_MEMORY_UTILIZATION") or "0.85",
+        "--max-model-len", os.getenv("LLM_CONTEXT_SIZE") or "32768",
+        "--max-num-seqs", os.getenv("LLM_MAX_NUM_SEQS") or "1",
+        "--enable-prefix-caching", "--enable-prompt-tokens-details",
+        "--override-generation-config", '{"max_new_tokens":8192}',
+        "--reasoning-parser", "qwen3",
+        "--enable-auto-tool-choice", "--tool-call-parser", "lfm2",
+    ]
+
+
 def gemma4_args(*, thinking=False, tools=False):
     args = [
         "--language-model-only", "--reasoning-parser", "gemma4",
@@ -265,6 +278,10 @@ PRESETS = {
     ),
     ("vllm", "gpt-oss-20b-MXFP4"): Preset(
         model="gpt-oss-20b", path="gpt-oss-20b", role="LLM", port=8000, args=gpt_oss_args,
+    ),
+    # LiquidAI/LFM2.5-24B-A2B-FP8 at f54bf39547fd5b7955abb9fe8d1b151e31fbbddb.
+    ("vllm", "LFM2.5-24B-A2B-FP8"): Preset(
+        model="LFM2.5-24B-A2B-FP8", path="LFM2.5-24B-A2B-FP8", role="LLM", port=8000, args=lfm25_args,
     ),
     ("vllm", "gemma-4-26B-A4B-it-qat-w4a16-ct"): Preset(
         model="gemma-4-26B-A4B-it-qat-w4a16-ct", path="gemma-4-26B-A4B-it-qat-w4a16-ct",
